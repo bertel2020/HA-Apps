@@ -10,6 +10,14 @@
 >
 > 🇬🇧 [English version](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.md)
 
+## Unreleased
+
+### Geändert
+
+- **Wetterdashboard**: Schneefalltage nutzen den Regensensor, wenn einer zugeordnet ist
+  - Schnee zählt nur, solange der Sensor „Regen (ein/aus)“ an ist; meldet ein Wetterdienst Schnee ohne Niederschlag, gibt das keinen Schneefalltag mehr
+  - Ohne diesen Sensor entscheidet wie bisher allein der Wetterzustand
+
 ## 1.58.0 - 2026-11-27
 
 ### Neu
@@ -23,7 +31,7 @@
   - Eine Wetter-Entität oder ein Sensor mit denselben Werten (rainy, snowy, …) sagt, ob es regnet, schneit oder hagelt
   - Wetterlage und Regen-Kachel nennen dann „Schnee“, „Schneeregen“ oder „Hagel“ statt „Regen“
   - Ohne sie steht bei höchstens 1 °C „Niederschlag“, da ein Ein/Aus-Regensensor Regen und Schnee nicht unterscheiden kann
-  - Der Reiter „Langzeit“ zählt Schneefalltage, listet jede Schnee-Saison (erster und letzter Schnee, Tage, längste Folge) und ergänzt Schnee-Rekorde; gezählt wird erst ab der Archivierung des Wetterzustands
+  - Der Reiter „Langzeit“ zählt Schneefalltage, listet jede Schnee-Saison (erster und letzter Schnee, Tage, längste Folge) und ergänzt Schnee-Rekorde; gezählt wird erst ab der Archivierung des Wetterzustands, frühere Tage nach dem Nachimport seines Verlaufs aus Home Assistant
   - Mit einer Niederschlags-Zuordnung zeigt die Tabelle auch den Niederschlag dieser Tage (Wasseräquivalent, keine Schneehöhe)
 - **Wetter- und Energiedashboard**: Spaltenhervorhebung in der Vergleichstabelle
   - Einstellung „Spaltenhervorhebung“ in der Einrichtung des Dashboards: Aus, Paare abwechselnd (Vorgabe), Hauptspalten oder Eigene Auswahl

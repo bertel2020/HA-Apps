@@ -1600,7 +1600,7 @@ class WetterService:
         entity = self.deps.index.get_entity(entity_id) if entity_id else None
         empty = {
             "snow_enabled": False, "snow_since": None, "snow_kenntage": None, "snow_seasons": [], "snow_precip": None,
-            "entries": [],
+            "snow_rain_sensor": False, "entries": [],
         }
         if entity is None or entity["aggregation_type"] != "state":
             return empty
@@ -1631,6 +1631,7 @@ class WetterService:
         return {
             "snow_enabled": True, "snow_since": since, "snow_min_minutes": config["rain_day_minutes"],
             "snow_kenntage": analysis.snow_kenntage(days, min_s), "snow_precip": precip_info,
+            "snow_rain_sensor": self._snow_rain_sensor(config) is not None,
             "snow_seasons": analysis.snow_seasons(days, min_s, today, precip), "entries": entries,
         }
 
@@ -1923,11 +1924,31 @@ class WetterService:
             row["idx"] for row in self.deps.index.get_state_map(entity_id)
             if conditions.precip_kind(row["text"]) in conditions.SNOW_KINDS
         }
+        read_cache = query_mod.QueryReadCache()
         hours = query_mod.query_state_hours(
-            self.deps.data_dir, self.deps.index, entity_id, window_start, today_start, self.deps.tz, now_local,
-            query_mod.QueryReadCache(),
+            self.deps.data_dir, self.deps.index, entity_id, window_start, today_start, self.deps.tz, now_local, read_cache,
         )
-        return analysis.snow_day_totals(hours, snow_idx, STATE_UNAVAILABLE_INDEX, self.deps.tz)
+        rain_on: dict[float, float] | None = None
+        rain_from = 0.0
+        rain_id = self._snow_rain_sensor(config)
+        if rain_id is not None:
+            rain_entity = self.deps.index.get_entity(rain_id)
+            rain_from = float(rain_entity["first_ts"] // 3600 * 3600)
+            rain_on = {
+                row.bucket_start: row.on_seconds or 0.0
+                for row in self._rows(rain_id, "switch", window_start, today_start, now_local, read_cache)
+            }
+        return analysis.snow_day_totals(hours, snow_idx, STATE_UNAVAILABLE_INDEX, self.deps.tz, rain_on, rain_from)
+
+    def _snow_rain_sensor(self, config: dict) -> str | None:
+        """Der Regen-Ein/Aus-Sensor, der die Schneefalltage schärft, oder None (dann zählt der Wetterzustand allein).
+
+        Schnee zählt nur, solange der Sensor an ist. Ein Zähler (Menge) wird dafür nicht herangezogen."""
+        entity_id = config.get("precip_dur")
+        entity = self.deps.index.get_entity(entity_id) if entity_id else None
+        if entity is None or entity["aggregation_type"] != "switch" or not entity["first_ts"]:
+            return None
+        return entity_id
 
     def _sun_segment_stats(self, config: dict) -> dict[str, dict[str, tuple[int, int]]]:
         """Name, Änderungszeit und Größe aller Stundensegmente der Entitäten, die in die Sonnentage eingehen."""

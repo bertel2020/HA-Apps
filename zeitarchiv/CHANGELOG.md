@@ -10,6 +10,14 @@
 >
 > 🇩🇪 [Änderungen auf Deutsch](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.de.md)
 
+## Unreleased
+
+### Changed
+
+- **Weather dashboard**: snowfall days use the rain sensor when one is assigned
+  - Snow only counts while the “Rain (on/off)” sensor is on, so a weather service reporting snow without any precipitation no longer makes a snowfall day
+  - Without that sensor, the weather condition alone decides, as before
+
 ## 1.58.0 - 2026-11-27
 
 ### New
@@ -23,7 +31,7 @@
   - A weather entity or a sensor with the same values (rainy, snowy, …) tells whether it rains, snows, or hails
   - The summary and the rain tile then say “Snow”, “Sleet”, or “Hail” instead of “Rain”
   - Without it, at or below 1 °C they say “Precipitation”, since an on/off rain sensor cannot tell rain from snow
-  - The “Long-term” tab counts snowfall days, lists each snow season (first and last snow, days, longest streak), and adds snow records; only days since the weather condition is archived are counted
+  - The “Long-term” tab counts snowfall days, lists each snow season (first and last snow, days, longest streak), and adds snow records; only days since the weather condition is archived are counted, earlier days after importing its history from Home Assistant
   - With a precipitation assignment, the table also shows the precipitation of those days (water equivalent, not snow depth)
 - **Weather and energy dashboard**: column highlighting in the comparison table
   - Setting "Column highlighting" in the setup of each dashboard: off, alternating pairs (default), main columns, or own selection

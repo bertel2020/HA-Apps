@@ -2966,8 +2966,10 @@
         if (!l || !l.snow_since) return '';
         const since = new Intl.DateTimeFormat(LOCALE, {day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC'})
           .format(new Date(l.snow_since + 'T12:00:00Z'));
-        const base = t('Archiviert seit {date}, frühere Winter fehlen. Angaben deiner Wetterquelle.', {date: since});
-        return l.snow_precip ? base + ' ' + t('Niederschlag: Wasseräquivalent der ganzen Tage, keine Schneehöhe; Regen am selben Tag zählt mit.') : base;
+        let text = t('Archiviert seit {date}, frühere Winter fehlen. Angaben deiner Wetterquelle.', {date: since});
+        if (l.snow_rain_sensor) text += ' ' + t('Schnee zählt nur, solange der Regensensor an ist.');
+        if (l.snow_precip) text += ' ' + t('Niederschlag: Wasseräquivalent der ganzen Tage, keine Schneehöhe; Regen am selben Tag zählt mit.');
+        return text;
       },
 
       // Solange noch kein Tag abgeschlossen ist, gibt es keine Saison; der Satz sagt, wann es losgeht.

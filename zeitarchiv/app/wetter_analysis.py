@@ -470,22 +470,33 @@ def sun_records(days: list[dict], monthly_hours: dict, today: date) -> dict | No
 
 def snow_day_totals(
     hours: dict[float, dict[int, float]], snow_idx: set[int], unavailable_idx: int, tz: ZoneInfo,
+    rain_on: dict[float, float] | None = None, rain_from: float = 0.0,
 ) -> list[dict]:
     """Sekunden mit Schnee und bekannter Zustand je Ortstag aus Stunden-Zeilen einer Zustands-Entität.
 
     ``hours`` ist ``{Stundenbeginn: {idx: Sekunden}}`` (``query_state_hours``), ``snow_idx`` die Indizes der Zustände
     mit Schnee oder Schneeregen. Rückgabe, nach Datum sortiert: ``{"date", "snow_s", "known_s"}``; ``known_s`` zählt alles
     außer „nicht verfügbar“. Der Tag ist der der Ortszeit am Stundenbeginn; die Stunden der Zeitumstellung gehören so
-    vollständig zu einem Tag."""
+    vollständig zu einem Tag.
+
+    Mit ``rain_on`` (Einschaltsekunden eines Regen-Ein/Aus-Sensors je Stunde) zählt der Schnee einer Stunde höchstens so
+    lange, wie der Sensor an war: Meldet der Wetterdienst Schnee, ohne dass etwas fällt, gibt das keinen Schneefalltag. Das
+    ist je Stunde die obere Grenze der Überschneidung (Zustand und Sensor liegen meist im selben Teil der Stunde und eine
+    Verzögerung des Anbieters von Minuten verschwindet so). Für Stunden vor ``rain_from`` (Beginn des Sensors im Archiv)
+    gilt der Zustand allein."""
     days: dict[date, list[float]] = {}
     for start, states in hours.items():
         entry = days.setdefault(datetime.fromtimestamp(start, tz).date(), [0.0, 0.0])
+        snow = 0.0
         for idx, seconds in states.items():
             if idx == unavailable_idx:
                 continue
             entry[1] += seconds
             if idx in snow_idx:
-                entry[0] += seconds
+                snow += seconds
+        if rain_on is not None and start >= rain_from:
+            snow = min(snow, rain_on.get(start, 0.0))
+        entry[0] += snow
     return [{"date": day, "snow_s": values[0], "known_s": values[1]} for day, values in sorted(days.items())]
 
 

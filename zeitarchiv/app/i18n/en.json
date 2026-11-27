@@ -5034,6 +5034,7 @@
     "Spätester letzter Schnee": "Latest last snow",
     "Saison {season}": "Season {season}",
     "von {days}": "of {days}",
+    "Schnee zählt nur, solange der Regensensor an ist.": "Snow only counts while the rain sensor is on.",
     "Niederschlag: Wasseräquivalent der ganzen Tage, keine Schneehöhe; Regen am selben Tag zählt mit.": "Precipitation: water equivalent of the whole days, not snow depth; rain on the same day is included.",
     "Es fällt Schneeregen seit {since}.": "Sleet has been falling for {since}.",
     "Es hagelt seit {since}.": "It has been hailing for {since}.",

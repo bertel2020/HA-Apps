@@ -369,3 +369,73 @@ def test_longterm_without_a_precipitation_role_has_no_precipitation_column(setup
 
     assert result["snow_precip"] is None
     assert "precip" not in result["snow_seasons"][0]
+
+
+# -- Regensensor schärft die Zählung (Schritt 8) -------------------------------------------
+
+def test_day_totals_cap_the_snow_of_an_hour_at_the_time_the_rain_sensor_was_on() -> None:
+    midnight = _ts(2026, 12, 1)
+    hours = {
+        midnight + 20 * HOUR: {1: HOUR},  # Schnee gemeldet, Sensor aus
+        midnight + 21 * HOUR: {1: HOUR},  # Sensor 30 Minuten an
+        midnight + 22 * HOUR: {1: HOUR},  # Sensor ganz an
+    }
+
+    totals = analysis.snow_day_totals(
+        hours, {1}, STATE_UNAVAILABLE_INDEX, TZ, {midnight + 21 * HOUR: 1800.0, midnight + 22 * HOUR: 3600.0}, midnight,
+    )
+
+    assert totals[0]["snow_s"] == pytest.approx(5400.0)
+    assert totals[0]["known_s"] == pytest.approx(3 * HOUR)  # die bekannte Zeit bleibt unberührt
+
+
+def test_hours_before_the_rain_sensor_started_count_by_the_state_alone() -> None:
+    midnight = _ts(2026, 12, 1)
+    hours = {midnight + 8 * HOUR: {1: HOUR}, midnight + 12 * HOUR: {1: HOUR}}
+
+    totals = analysis.snow_day_totals(hours, {1}, STATE_UNAVAILABLE_INDEX, TZ, {}, midnight + 10 * HOUR)
+
+    assert totals[0]["snow_s"] == pytest.approx(HOUR)  # 8 Uhr ohne Sensor gezählt, 12 Uhr mit Sensor (aus) nicht
+
+
+def _winter_with_rain_sensor(setup, sensor_events) -> dict:
+    service, ingest, index = setup
+    for text, ts in WINTER:
+        ingest.ingest(_state(text, ts))
+    for value, ts in sensor_events:
+        ingest.ingest(IngestEvent(
+            event_id=uuid.uuid4().hex, entity_id="binary_sensor.regen", domain="binary_sensor", ts=ts, value=float(value),
+        ))
+    config = _configure(index, weather_state=ENTITY, precip_dur="binary_sensor.regen")
+    return _days(service.snow_history(config, datetime(2026, 12, 15, 12, tzinfo=TZ)))
+
+
+def test_snow_counts_only_while_the_rain_sensor_is_on(setup) -> None:
+    days = _winter_with_rain_sensor(setup, (
+        (0, _ts(2026, 11, 10, 6)), (1, _ts(2026, 11, 10, 21)), (0, _ts(2026, 11, 10, 22, 30)), (0, _ts(2026, 12, 1, 8)),
+    ))
+
+    assert days["2026-11-10"]["snow_s"] == pytest.approx(5400.0)  # 20 Uhr: Zustand Schnee, Sensor aus
+    assert days["2026-11-11"]["snow_s"] == 0.0
+    assert days["2026-11-20"]["snow_s"] == 0.0  # Schneeregen laut Zustand, aber nichts gefallen
+
+
+def test_a_rain_sensor_that_started_later_leaves_the_earlier_days_to_the_state(setup) -> None:
+    days = _winter_with_rain_sensor(setup, ((0, _ts(2026, 11, 15, 12)), (0, _ts(2026, 12, 1, 8))))
+
+    assert days["2026-11-10"]["snow_s"] == pytest.approx(4 * HOUR)  # vor dem Sensor: Zustand allein
+    assert days["2026-11-20"]["snow_s"] == 0.0  # mit Sensor, der aus war
+
+
+def test_longterm_says_whether_the_rain_sensor_sharpens_the_count(setup) -> None:
+    service, ingest, index = setup
+    without = _longterm(setup, WINTER, weather_state=ENTITY)
+    assert without["snow_rain_sensor"] is False
+
+    for value, ts in ((0, _ts(2026, 11, 10, 6)), (0, _ts(2026, 12, 1, 8))):
+        ingest.ingest(IngestEvent(
+            event_id=uuid.uuid4().hex, entity_id="binary_sensor.regen", domain="binary_sensor", ts=ts, value=float(value),
+        ))
+    _configure(index, temperature="sensor.t", weather_state=ENTITY, precip_dur="binary_sensor.regen")
+
+    assert service.compute_longterm(datetime(2026, 12, 15, 12, tzinfo=TZ))["snow_rain_sensor"] is True
