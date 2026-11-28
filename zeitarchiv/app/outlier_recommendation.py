@@ -49,6 +49,8 @@ SILENT_AFTER_DAYS = 7
 STATUS_INSUFFICIENT = "insufficient"
 STATUS_TOO_SENSITIVE = "too_sensitive"
 STATUS_OK = "ok"
+STATUS_FINER = "finer"
+STATUS_COARSER = "coarser"
 STATUS_UNSUITABLE = "unsuitable"
 STATUS_BLIND = "blind"
 STATUS_DISABLED = "disabled"
@@ -109,10 +111,14 @@ def recommend(entity, profile: dict | None, now: float) -> dict:
     ))
     current = int(float(entity["outlier_threshold"]))
     result["borderline"] = borderline.get(current, 0.0)
-    result["status"] = (
-        STATUS_TOO_SENSITIVE
-        if result["borderline"] > TARGET_BORDERLINE_PER_30_DAYS * TOO_SENSITIVE_FACTOR else STATUS_OK
-    )
+    if result["borderline"] > TARGET_BORDERLINE_PER_30_DAYS * TOO_SENSITIVE_FACTOR:
+        result["status"] = STATUS_TOO_SENSITIVE
+    elif int(result["recommended"]) < current:
+        result["status"] = STATUS_FINER  # die aktuelle Stufe ist ruhig, eine feinere wäre es auch
+    elif int(result["recommended"]) > current:
+        result["status"] = STATUS_COARSER  # über dem Ziel, aber noch nicht „zu empfindlich“
+    else:
+        result["status"] = STATUS_OK
     return result
 
 
@@ -139,7 +145,8 @@ def recommendation_for(index, entity, now: float) -> dict:
 
 #: Reihenfolge der Beurteilungen in Listen: zuerst, was Aufmerksamkeit braucht.
 STATUS_RANK = {
-    STATUS_TOO_SENSITIVE: 0, STATUS_UNSUITABLE: 1, STATUS_BLIND: 2, STATUS_OK: 3, STATUS_DISABLED: 4, STATUS_INSUFFICIENT: 5,
+    STATUS_TOO_SENSITIVE: 0, STATUS_UNSUITABLE: 1, STATUS_BLIND: 2, STATUS_COARSER: 3, STATUS_FINER: 4, STATUS_OK: 5,
+    STATUS_DISABLED: 6, STATUS_INSUFFICIENT: 7,
 }
 
 
@@ -169,6 +176,12 @@ def describe(entity, result: dict) -> dict:
     elif status == STATUS_TOO_SENSITIVE:
         label, tone = tr("Zu empfindlich"), "warn"
         tip = tr("Bei {current} {borderline} Grenzfälle je 30 Tage, die bei gröberer Einstellung verschwinden; das Ziel sind höchstens {target}.", current=current, borderline=borderline, target=target)
+    elif status == STATUS_FINER:
+        label, tone = tr("Könnte feiner sein"), "info"
+        tip = tr("Bei {current} nur {borderline} Grenzfälle je 30 Tage; schon {recommended} läge im Ziel (höchstens {target}).", current=current, borderline=borderline, recommended=recommended, target=target)
+    elif status == STATUS_COARSER:
+        label, tone = tr("Könnte gröber sein"), "info"
+        tip = tr("Bei {current} {borderline} Grenzfälle je 30 Tage, mehr als das Ziel von höchstens {target}; mit {recommended} wären es weniger.", current=current, borderline=borderline, recommended=recommended, target=target)
     elif status == STATUS_UNSUITABLE:
         label, tone = tr("Nicht geeignet"), "err"
         tip = tr("Auch bei 100× {errors} Treffer je 30 Tage: entweder echte Fehler (Bereinigung prüfen) oder die Erkennung passt nicht zu dieser Entität.", errors=errors)
@@ -181,7 +194,7 @@ def describe(entity, result: dict) -> dict:
     else:
         label, tone = tr("Passt"), "ok"
         tip = tr("Bei {current} {borderline} Grenzfälle je 30 Tage (Ziel: höchstens {target}).", current=current, borderline=borderline, target=target)
-    if status in (STATUS_OK, STATUS_TOO_SENSITIVE) and (result["blind_share"] or 0) >= BLIND_SHARE_NOTE:
+    if status in (STATUS_OK, STATUS_FINER, STATUS_COARSER, STATUS_TOO_SENSITIVE) and (result["blind_share"] or 0) >= BLIND_SHARE_NOTE:
         tip += " " + tr("{share} % der Werte kann die Erkennung nicht prüfen.", share=format_value((result["blind_share"] or 0) * 100, 0))
     return {
         "recommended_label": recommended, "status_label": label, "status_tip": tip, "tone": tone,

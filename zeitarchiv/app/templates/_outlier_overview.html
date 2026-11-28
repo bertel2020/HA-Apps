@@ -47,7 +47,7 @@
 {% endif %}
 {% if oo.total %}
 <div class="oo-chips">
-  {% for key, label, count in [('all', _("Alle"), oo.total), ('too_sensitive', _("Zu empfindlich"), oo.counts.too_sensitive), ('unsuitable', _("Nicht geeignet"), oo.counts.unsuitable), ('blind', _("Greift kaum"), oo.counts.blind), ('ok', _("Passt"), oo.counts.ok), ('disabled', _("Ausgeschaltet"), oo.counts.disabled)] %}
+  {% for key, label, count in [('all', _("Alle"), oo.total), ('too_sensitive', _("Zu empfindlich"), oo.counts.too_sensitive), ('unsuitable', _("Nicht geeignet"), oo.counts.unsuitable), ('blind', _("Greift kaum"), oo.counts.blind), ('finer', _("Könnte feiner sein"), oo.counts.finer), ('coarser', _("Könnte gröber sein"), oo.counts.coarser), ('ok', _("Passt"), oo.counts.ok), ('disabled', _("Ausgeschaltet"), oo.counts.disabled)] %}
   <button type="button" class="oo-chip" aria-pressed="{{ 'true' if oo.status == key else 'false' }}"
           hx-get="{{ oo_url }}?status={{ key }}" hx-target="#outlier-overview" hx-swap="innerHTML">{{ label }} {{ count }}</button>
   {% endfor %}
@@ -60,10 +60,10 @@
       <button type="button" class="btn btn-sm primary" data-gc-rec-sel hidden
               hx-post="{{ oo_url }}/recommend/preview" hx-include="#oo-form" hx-target="#outlier-overview" hx-swap="innerHTML"
               data-label="{{ _('Empfehlung übernehmen ({count})') }}">{{ _("Empfehlung übernehmen") }}</button>
-      {% if oo.status == 'ok' %}
+      {% if oo.status in ('finer', 'coarser') %}
       {% if oo.differs_count %}
       <button type="button" class="btn btn-sm primary" data-gc-rec-all
-              hx-post="{{ oo_url }}/recommend/preview" hx-vals='{"all": "1", "status": "ok"}' hx-target="#outlier-overview" hx-swap="innerHTML"
+              hx-post="{{ oo_url }}/recommend/preview" hx-vals='{"all": "1", "status": "{{ oo.status }}"}' hx-target="#outlier-overview" hx-swap="innerHTML"
               title="{{ _('Entitäten, bei denen die Empfehlung von der aktuellen Schwelle abweicht') }}">{{ _("Alle übernehmen ({count})", count=oo.differs_count) }}</button>
       {% endif %}
       {% elif oo.actionable_count %}

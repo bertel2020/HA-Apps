@@ -80,7 +80,7 @@ def test_mostly_blind_values_give_no_recommendation() -> None:
 def test_some_blind_values_add_a_note_but_still_judge() -> None:
     entity = _entity()
     result = rec.recommend(entity, _profile({10: 0}, judged=3500, blind=1500), NOW)
-    assert result["status"] == rec.STATUS_OK
+    assert result["status"] == rec.STATUS_FINER
     assert "30" in rec.describe(entity, result)["status_tip"]
 
 
@@ -127,7 +127,7 @@ def test_describe_returns_labels_for_every_status() -> None:
     ]
     assert {c["status"] for c in cases} == {
         rec.STATUS_INSUFFICIENT, rec.STATUS_TOO_SENSITIVE, rec.STATUS_UNSUITABLE, rec.STATUS_BLIND,
-        rec.STATUS_DISABLED, rec.STATUS_OK,
+        rec.STATUS_DISABLED, rec.STATUS_FINER,
     }
     for result in cases:
         text = rec.describe(entity, result)

@@ -57,15 +57,15 @@ def _row(html: str, entity_id: str) -> str:
 def test_each_assessment_is_shown(client, entities) -> None:
     html = client.get("/housekeeping/ausreisser").text
     assert "Zu empfindlich" in _row(html, IDS[0]) and "50×" in _row(html, IDS[0])
-    assert "Passt" in _row(html, IDS[1])
+    assert "Könnte feiner sein" in _row(html, IDS[1])
     assert "Nicht geeignet" in _row(html, IDS[2]) and "Bereinigung öffnen" in _row(html, IDS[2])
     assert "Ausgeschaltet" in _row(html, IDS[3])
 
 
-def test_only_too_sensitive_rows_can_be_selected_and_applied(client, entities) -> None:
+def test_only_rows_with_a_different_recommendation_can_be_selected_and_applied(client, entities) -> None:
     html = client.get("/housekeeping/ausreisser").text
-    assert f'value="{IDS[0]}"' in html
-    for entity_id in IDS[1:]:
+    assert f'value="{IDS[0]}"' in html and f'value="{IDS[1]}"' in html
+    for entity_id in IDS[2:]:
         assert f'value="{entity_id}"' not in html
 
 
@@ -128,7 +128,7 @@ def test_config_page_offers_the_recommendation_only_when_too_sensitive(client, e
     assert "Zu empfindlich" in html and "Empfehlung übernehmen" in html
     assert '{&#34;outlier_threshold&#34;: &#34;50&#34;}' in html or '{&#34;outlier_threshold&#34;: &#34;100&#34;}' in html
     quiet = _config(client, IDS[1])
-    assert "Passt" in quiet and '{&#34;outlier_threshold&#34;' not in quiet
+    assert "Könnte feiner sein" in quiet and '{&#34;outlier_threshold&#34;' not in quiet
 
 
 def test_config_page_explains_unsuitable_and_unmeasured(client, entities) -> None:
