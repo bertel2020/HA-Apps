@@ -79,7 +79,7 @@
       <tbody>
       {% for row in oo.rows %}
       <tr>
-        <td>{% if row.actionable %}<input type="checkbox" name="entity_id" value="{{ row.entity_id }}" data-gc-check aria-label="{{ _('{name} auswählen', name=row.friendly_name) }}">{% endif %}</td>
+        <td>{% if row.differs %}<input type="checkbox" name="entity_id" value="{{ row.entity_id }}" data-gc-check aria-label="{{ _('{name} auswählen', name=row.friendly_name) }}">{% endif %}</td>
         <td class="entity" data-sort="{{ row.friendly_name }}">
           <a href="entities/{{ row.entity_id }}/config" class="entity-tooltip-host">
             {% if row.friendly_name != row.entity_id %}
@@ -95,7 +95,7 @@
         <td class="oo-num" data-sort="{{ row.errors if row.errors is not none else -1 }}">{{ row.errors_label }}</td>
         <td>{{ row.recommended_label }}</td>
         <td data-sort="{{ row.rank }}"><span class="gc-chip gc-chip-{{ row.tone }}" title="{{ row.status_tip }}">{{ row.status_label }}</span></td>
-        <td class="oo-act">{% if row.actionable %}<button type="button" class="btn btn-sm" hx-post="{{ oo_url }}/recommend/preview" hx-vals='{"entity_id": "{{ row.entity_id }}"}' hx-target="#outlier-overview" hx-swap="innerHTML">{{ _("Übernehmen") }}</button>{% elif row.status == 'unsuitable' %}<a class="btn btn-sm" href="entities/{{ row.entity_id }}/cleanup?filter=outliers&amp;range=all">{{ _("Bereinigung öffnen") }}</a>{% endif %}</td>
+        <td class="oo-act">{% if row.differs %}<button type="button" class="btn btn-sm" hx-post="{{ oo_url }}/recommend/preview" hx-vals='{"entity_id": "{{ row.entity_id }}"}' hx-target="#outlier-overview" hx-swap="innerHTML">{{ _("Übernehmen") }}</button>{% elif row.status == 'unsuitable' %}<a class="btn btn-sm" href="entities/{{ row.entity_id }}/cleanup?filter=outliers&amp;range=all">{{ _("Bereinigung öffnen") }}</a>{% endif %}</td>
       </tr>
       {% endfor %}
       </tbody>
