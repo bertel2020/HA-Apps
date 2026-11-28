@@ -1089,7 +1089,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
     )
 
     # --- Lücken-Erkennung: Übersicht und Sammelaktion (Housekeeping) ---------------------------------------------
-    _GAP_FILTERS = ("all", "too_sensitive", "unsuitable", "finer", "ok", "disabled")
+    _GAP_FILTERS = ("all", "too_sensitive", "unsuitable", "finer", "ok", "disabled", "insufficient")
 
     def _gap_status(value) -> str:
         """Gewählter Filter („Chip“) der Übersicht; Unbekanntes gilt als „alle“."""
@@ -1302,7 +1302,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
         return _gap_overview_response(request, message=message)
 
     # --- Ausreißer-Erkennung: Beurteilung und Sammelaktion (Housekeeping) ----------------------------------------
-    _OUTLIER_FILTERS = ("all", "too_sensitive", "unsuitable", "blind", "coarser", "finer", "ok", "disabled")
+    _OUTLIER_FILTERS = ("all", "too_sensitive", "unsuitable", "blind", "coarser", "finer", "ok", "disabled", "insufficient")
 
     def _outlier_status(value) -> str:
         """Gewählter Filter („Chip“) der Übersicht; Unbekanntes gilt als „alle“."""
@@ -1352,7 +1352,6 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
                 rows[-1]["recommended_label"] = "–"
         rows.sort(key=lambda r: (r["rank"], -(r["errors"] or 0), r["friendly_name"].lower()))
         counts = {key: sum(1 for r in rows if r["status"] == key) for key in _OUTLIER_FILTERS[1:]}
-        counts["insufficient"] = sum(1 for r in rows if r["status"] == outlier_recommendation.STATUS_INSUFFICIENT)
         shown = rows if status == "all" else [r for r in rows if r["status"] == status]
         return {
             "rows": shown, "total": len(rows), "counts": counts, "status": status, "message": message,

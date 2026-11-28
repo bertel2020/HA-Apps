@@ -47,7 +47,7 @@
 {% endif %}
 {% if oo.total %}
 <div class="oo-chips">
-  {% for key, label, count in [('all', _("Alle"), oo.total), ('too_sensitive', _("Zu empfindlich"), oo.counts.too_sensitive), ('unsuitable', _("Nicht geeignet"), oo.counts.unsuitable), ('blind', _("Greift kaum"), oo.counts.blind), ('finer', _("Könnte feiner sein"), oo.counts.finer), ('coarser', _("Könnte gröber sein"), oo.counts.coarser), ('ok', _("Passt"), oo.counts.ok), ('disabled', _("Ausgeschaltet"), oo.counts.disabled)] %}
+  {% for key, label, count in [('all', _("Alle"), oo.total), ('too_sensitive', _("Zu empfindlich"), oo.counts.too_sensitive), ('coarser', _("Könnte gröber sein"), oo.counts.coarser), ('finer', _("Könnte feiner sein"), oo.counts.finer), ('ok', _("Passt"), oo.counts.ok), ('unsuitable', _("Nicht geeignet"), oo.counts.unsuitable), ('blind', _("Greift kaum"), oo.counts.blind), ('disabled', _("Ausgeschaltet"), oo.counts.disabled), ('insufficient', _("Noch keine Empfehlung"), oo.counts.insufficient)] %}
   <button type="button" class="oo-chip" aria-pressed="{{ 'true' if oo.status == key else 'false' }}"
           hx-get="{{ oo_url }}?status={{ key }}" hx-target="#outlier-overview" hx-swap="innerHTML">{{ label }} {{ count }}</button>
   {% endfor %}

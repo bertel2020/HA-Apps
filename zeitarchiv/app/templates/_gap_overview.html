@@ -61,7 +61,7 @@
 {% endif %}
 {% if go.total %}
 <div class="oo-chips">
-  {% for key, label, count in [('all', _("Alle"), go.total), ('too_sensitive', _("Zu empfindlich"), go.counts.too_sensitive), ('unsuitable', _("Nicht geeignet"), go.counts.unsuitable), ('finer', _("Könnte feiner sein"), go.counts.finer), ('ok', _("Passt"), go.counts.ok), ('disabled', _("Ausgeschaltet"), go.counts.disabled)] %}
+  {% for key, label, count in [('all', _("Alle"), go.total), ('too_sensitive', _("Zu empfindlich"), go.counts.too_sensitive), ('unsuitable', _("Nicht geeignet"), go.counts.unsuitable), ('finer', _("Könnte feiner sein"), go.counts.finer), ('ok', _("Passt"), go.counts.ok), ('disabled', _("Ausgeschaltet"), go.counts.disabled), ('insufficient', _("Noch keine Empfehlung"), go.counts.insufficient)] %}
   <button type="button" class="oo-chip" aria-pressed="{{ 'true' if go.status == key else 'false' }}"
           hx-get="{{ go_url }}?status={{ key }}" hx-target="#gap-conflicts" hx-swap="innerHTML">{{ label }} {{ count }}</button>
   {% endfor %}
