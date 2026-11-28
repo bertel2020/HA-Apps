@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="{{ asset('css/pages/data_quality.css') }}">
 {% endblock %}
 {% block content %}
-<div class="page">
+<div class="page page-wide">
   <p class="dq-back"><a href="{{ app_root }}/housekeeping">&larr; {{ _("Housekeeping") }}</a></p>
   <h1>{{ _("Datenqualität") }} {{ hint_button(_('Datenqualität')) }}</h1>
   {% call hint_body('sub') %}{{ _("Duplikate, Zählerrückgänge, Ausreißer und Lücken aller Entitäten auf einen Blick. Eine Zahl öffnet die Bereinigung der Entität mit dem passenden Filter, ein Klick auf die Zeile zeigt die jüngsten Befunde. Alle Zahlen zählen die gesamte Historie. Bei Duplikaten zählt die Zahl alle Zeilen der doppelten Zeitstempel; beim Entfernen bleibt je Zeitstempel eine Zeile. Neu angelegte Entitäten erscheinen, sobald die Messung im Hintergrund sie erreicht hat.") }}{% endcall %}
