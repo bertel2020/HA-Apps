@@ -73,7 +73,6 @@
   <div class="gc-bar" data-gc-bar>
     <span class="gc-count" data-gc-count data-n-all="{{ _('{count} Entitäten', count=go.rows | length) }}" data-n-sel="{{ _('{count} ausgewählt') }}">{{ _("{count} Entitäten", count=go.rows | length) }}</span>
     <span class="gc-group" data-gc-group="recommendation">
-      <span class="gc-group-title">{{ _("Empfehlung") }}</span>
       <button type="button" class="btn btn-sm primary" data-gc-rec-sel hidden
               hx-post="{{ go_url }}/recommend/preview" hx-include="#gc-form" hx-target="#gap-conflicts" hx-swap="innerHTML"
               data-label="{{ _('Empfehlung übernehmen ({count})') }}">{{ _("Empfehlung übernehmen") }}</button>
