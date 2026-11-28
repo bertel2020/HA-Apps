@@ -17,6 +17,10 @@
 - **Wetterdashboard**: Schneefalltage nutzen den Regensensor, wenn einer zugeordnet ist
   - Schnee zählt nur, solange der Sensor „Regen (ein/aus)“ an ist; meldet ein Wetterdienst Schnee ohne Niederschlag, gibt das keinen Schneefalltag mehr
   - Ohne diesen Sensor entscheidet wie bisher allein der Wetterzustand
+- **Wetterdashboard**: Stunden mit Regen zählen nicht mehr als Sonne
+  - Ist ein Sensor „Regen (ein/aus)“ zugeordnet, ist eine Stunde, in der er länger als 30 Minuten an war, keine Sonnenstunde, auch wenn es hell war
+  - Betrifft Sonnenstunden, die Sonnenklasse des Tages (sonnig, wechselhaft, trüb), Kenntage und Rekorde; frühere Werte ändern sich rückwirkend
+  - Ohne diesen Sensor ändert sich nichts
 
 ## 1.58.0 - 2026-11-27
 

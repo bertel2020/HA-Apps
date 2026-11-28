@@ -17,6 +17,10 @@
 - **Weather dashboard**: snowfall days use the rain sensor when one is assigned
   - Snow only counts while the “Rain (on/off)” sensor is on, so a weather service reporting snow without any precipitation no longer makes a snowfall day
   - Without that sensor, the weather condition alone decides, as before
+- **Weather dashboard**: hours with rain no longer count as sunshine
+  - With a “Rain (on/off)” sensor assigned, an hour in which it was on for more than 30 minutes is no sun hour, however bright it was
+  - Affects sun hours, the sun class of the day (sunny, mixed, overcast), characteristic days and records; earlier values change retroactively
+  - Without that sensor nothing changes
 
 ## 1.58.0 - 2026-11-27
 

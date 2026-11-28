@@ -4073,7 +4073,7 @@
     "Für diesen Tag liegen keine Werte vor.": "There are no values for this day.",
     "Ein Außenthermometer, zum Beispiel „Station Temperatur“ in °C.": "An outdoor thermometer, for example “Station temperature” in °C.",
     "Braucht einen Zähler: eine Regenmenge, die über den Tag oder insgesamt hochzählt (state_class „total“ oder „total_increasing“), zum Beispiel „Regenmenge (täglich)“ oder „Regen gesamt“. Ein Momentanwert (state_class „measurement“), etwa eine Regenrate oder eine Menge je Intervall, steht hier nicht zur Wahl.": "Needs a counter: a rain amount that counts up over the day or in total (state_class “total” or “total_increasing”), for example “Rain amount (daily)” or “Rain total”. An instantaneous value (state_class “measurement”), such as a rain rate or an amount per interval, is not offered here.",
-    "Ein Ein/Aus-Sensor, der meldet, ob es regnet, zum Beispiel „Regen“ oder „Regensensor“.": "An on/off sensor that reports whether it is raining, for example “Rain” or “Rain sensor”.",
+    "Ein Ein/Aus-Sensor, der meldet, ob es regnet, zum Beispiel „Regen“ oder „Regensensor“. Stunden, in denen er mehr als 30 Minuten an war, zählen nicht als Sonne.": "An on/off sensor that reports whether it is raining, for example “Rain” or “Rain sensor”. Hours in which it was on for more than 30 minutes do not count as sun.",
     "Relative Luftfeuchte in %, zum Beispiel „Außen Luftfeuchtigkeit“.": "Relative humidity in %, for example “Outdoor humidity”.",
     "Luftdruck, zum Beispiel „Luftdruck relativ“ in hPa.": "Air pressure, for example “Relative pressure” in hPa.",
     "Mittlere Windgeschwindigkeit, zum Beispiel „Windgeschwindigkeit“ in km/h.": "Average wind speed, for example “Wind speed” in km/h.",

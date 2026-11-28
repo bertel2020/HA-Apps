@@ -98,7 +98,7 @@ ROLE_UNITS = {
 ROLE_HELP = {
     "temperature": N_("Ein Außenthermometer, zum Beispiel „Station Temperatur“ in °C."),
     "precip_mm": N_("Braucht einen Zähler: eine Regenmenge, die über den Tag oder insgesamt hochzählt (state_class „total“ oder „total_increasing“), zum Beispiel „Regenmenge (täglich)“ oder „Regen gesamt“. Ein Momentanwert (state_class „measurement“), etwa eine Regenrate oder eine Menge je Intervall, steht hier nicht zur Wahl."),
-    "precip_dur": N_("Ein Ein/Aus-Sensor, der meldet, ob es regnet, zum Beispiel „Regen“ oder „Regensensor“."),
+    "precip_dur": N_("Ein Ein/Aus-Sensor, der meldet, ob es regnet, zum Beispiel „Regen“ oder „Regensensor“. Stunden, in denen er mehr als 30 Minuten an war, zählen nicht als Sonne."),
     "humidity": N_("Relative Luftfeuchte in %, zum Beispiel „Außen Luftfeuchtigkeit“."),
     "pressure": N_("Luftdruck, zum Beispiel „Luftdruck relativ“ in hPa."),
     "wind": N_("Mittlere Windgeschwindigkeit, zum Beispiel „Windgeschwindigkeit“ in km/h."),
@@ -243,6 +243,9 @@ DAYLENGTH_PAST_YEARS = 5  # so viele frühere Jahre zeigt der Jahresverlauf höc
 #: Süd-Helligkeit der Eltako-Station sättigt hier; darüber steht „ab“ statt eines Messwerts.
 SUN_SENSOR_SATURATION_LX = 98800
 SUN_MAX_GAP_HOURS = 6  # längste Lücke ohne Zeilen, die zwischen zwei sonnigen Stunden als sonnig gilt
+#: Eine Stunde ist nass, wenn der Regen-Sensor (Ein/Aus) darin länger als so viele Sekunden an war (genau 30 Minuten
+#: zählt noch nicht); nasse Stunden zählen nicht als Sonnenstunde, auch wenn sie hell sind.
+SUN_WET_SECONDS = 1800.0
 
 #: Abgeschlossene Monate der Sonnentage (sun_history) je (Datenverzeichnis, Einstellungen, Monat, Archivbeginn) ->
 #: (Fingerabdruck der Rollup-Segmente, Tageseinträge). Nur im Speicher: nach einem Neustart zahlt der erste Aufruf einmal.
@@ -254,7 +257,7 @@ _SUN_MONTH_CACHE_MAX = 512  # je Eintrag etwa 30 kleine Tageseinträge; auch 40 
 #: Einstellungen, die das Ergebnis der Sonnentage bestimmen (Schlüssel des Monats-Caches).
 SUN_CACHE_CONFIG_KEYS = (
     "illuminance", "illuminance_dawn", "sun_elevation", "sun_relative", "sun_share_pct", "sun_scale_pct",
-    "sun_threshold_lx", "daylight_night_lx", "daylight_day_lx",
+    "sun_threshold_lx", "daylight_night_lx", "daylight_day_lx", "precip_dur",
 )
 #: Darstellung der Karte Wetterlage: ``large`` (zentrierter Kopf, vier Kacheln), ``compact`` (Kopf in einer Zeile,
 #: niedrigere Kacheln), ``strip`` (Kopf in einer Zeile, Kacheln als eine Leiste). Dieselben Angaben, nur anders gesetzt.
@@ -760,12 +763,32 @@ class WetterService:
             ))
         return out
 
+    def _wet_hours(
+        self, config: dict, start: datetime, end: datetime, now_local: datetime,
+        read_cache: query_mod.QueryReadCache | None = None,
+    ) -> set[float] | None:
+        """Stundenanfänge im Fenster, in denen der Regen-Sensor (Ein/Aus) länger als ``SUN_WET_SECONDS`` an war; ``None``
+        ohne zugeordneten Ein/Aus-Sensor (dann entscheidet das Licht allein, ein Zähler zählt nicht).
+
+        Die laufende Stunde wird erst nach ihrem Ende nass, bis dahin zählt sie nach Licht allein. Stunden vor dem
+        Archivbeginn des Sensors sind nie nass."""
+        rain_id = self._snow_rain_sensor(config)
+        if rain_id is None:
+            return None
+        rain_from = float(self.deps.index.get_entity(rain_id)["first_ts"] // 3600 * 3600)
+        now_ts = now_local.timestamp()
+        rows = self._rows(rain_id, "switch", start, end, now_local, read_cache or query_mod.QueryReadCache())
+        return {
+            row.bucket_start for row in rows
+            if (row.on_seconds or 0.0) > SUN_WET_SECONDS and row.bucket_start >= rain_from and row.bucket_start + 3600.0 <= now_ts
+        }
+
     def _sunshine_per_day(
         self, values: list[rollup_mod.FineRow], threshold: float, until: float | None,
-        held: list[tuple[float, float]] | None = None,
+        held: list[tuple[float, float]] | None = None, wet: set[float] | None = None,
     ) -> dict[date, float]:
         """Sonnensekunden je lokalem Kalendertag aus den nach Zeit sortierten Stundenzeilen (Regeln siehe
-        ``_summarize_sunshine``)."""
+        ``_summarize_sunshine``). Stunden in ``wet`` (siehe ``_wet_hours``) zählen nicht, auch nicht als aufgefüllte Lücke."""
         tz = self.deps.tz
         per_day: dict[date, float] = {}
 
@@ -777,14 +800,14 @@ class WetterService:
             per_day[day] = per_day.get(day, 0.0) + (seconds if bright else 0.0)
 
         for position, row in enumerate(values):
-            count(row.bucket_start, row.value >= threshold)
+            count(row.bucket_start, row.value >= threshold and (wet is None or row.bucket_start not in wet))
             following = values[position + 1] if position + 1 < len(values) else None
             if following is None or row.value < threshold or following.value < threshold:
                 continue
             missing = round((following.bucket_start - row.bucket_start) / 3600.0) - 1
             if 0 < missing <= SUN_MAX_GAP_HOURS:
                 for step in range(1, missing + 1):
-                    count(row.bucket_start + step * 3600.0, True)
+                    count(row.bucket_start + step * 3600.0, wet is None or row.bucket_start + step * 3600.0 not in wet)
                     if held is not None:
                         held.append((row.bucket_start + step * 3600.0, row.value))
         return per_day
@@ -808,7 +831,11 @@ class WetterService:
             values = self._to_relative(values, config, datetime.now(tz))
             if not values:
                 return None
-        per_day = self._sunshine_per_day(values, self._sun_threshold(config), until)
+        wet = self._wet_hours(
+            config, datetime.fromtimestamp(values[0].bucket_start, tz),
+            datetime.fromtimestamp(values[-1].bucket_start + 3600.0, tz), datetime.now(tz),
+        )
+        per_day = self._sunshine_per_day(values, self._sun_threshold(config), until, wet=wet)
         hours = {day: seconds / 3600.0 for day, seconds in per_day.items()}
         top_day = max(hours, key=lambda day: (hours[day], -day.toordinal()))
         top_start = min(row.bucket_start for row in values if datetime.fromtimestamp(row.bucket_start, tz).date() == top_day)
@@ -1719,7 +1746,8 @@ class WetterService:
         if not rows:
             return {**base, "hours": [], "sun_hours": None, "peak": None}
         held: list[tuple[float, float]] = []
-        per_day = self._sunshine_per_day(rows, threshold, until.timestamp(), held)
+        wet = self._wet_hours(config, start, until, now_local)
+        per_day = self._sunshine_per_day(rows, threshold, until.timestamp(), held, wet)
         by_hour: dict[float, list] = {
             row.bucket_start: [row.bucket_start, row.value, row.max_value if row.max_value is not None else row.value, False]
             for row in rows
@@ -1757,7 +1785,8 @@ class WetterService:
             key=lambda row: row.bucket_start,
         )
         sun_rows = self._to_relative(main_rows, config, now_local, read_cache) if self._sun_relative(config) else main_rows
-        sun_seconds = self._sunshine_per_day(sun_rows, self._sun_threshold(config), now_local.timestamp())
+        wet = self._wet_hours(config, start, read_end, now_local, read_cache)
+        sun_seconds = self._sunshine_per_day(sun_rows, self._sun_threshold(config), now_local.timestamp(), wet=wet)
         night_lx, day_lx = config["daylight_night_lx"], config["daylight_day_lx"]
         light_rows = main_rows
         dawn_id = config["illuminance_dawn"]
@@ -1958,6 +1987,9 @@ class WetterService:
             ids.append(dawn_id)
         if self._sun_relative(config):
             ids.append(config["sun_elevation"])
+        rain_id = self._snow_rain_sensor(config)
+        if rain_id is not None:
+            ids.append(rain_id)  # Schalter und Messwerte liegen beide im Stundenlevel, derselbe Pfad
         stats: dict[str, dict[str, tuple[int, int]]] = {}
         for entity_id in ids:
             directory = rollup_mod.rollup_path(self.deps.data_dir, entity_id, rollup_mod.FINE_LEVEL["standard"])
