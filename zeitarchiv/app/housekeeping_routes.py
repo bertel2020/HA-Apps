@@ -1359,7 +1359,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
         return {
             "rows": shown, "total": len(rows), "counts": counts, "status": status, "message": message,
             "undo": undo or [], "confirm": confirm,
-            "actionable_count": sum(1 for r in rows if r["actionable"]),
+            "actionable_count": sum(1 for r in shown if r["actionable"]),
             # Filter „feiner/gröber“: Sammelknopf für alle sichtbaren Zeilen mit abweichender Empfehlung.
             "differs_count": sum(1 for r in shown if r["differs"]) if status in _OUTLIER_ADJUSTABLE else 0,
         }
