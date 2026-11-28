@@ -9,12 +9,10 @@ from __future__ import annotations
 
 from .i18n import tr
 
-#: Anzeige einer Schalter-Serie im Chart: die Dauer, nur die Anzahl, oder Dauer (Balken) und Anzahl (Linie) zusammen.
+#: Anzeige einer Schalter-Serie im Chart: die Dauer, die Anzahl, oder die Anzahl mit der Dauer in der Legende ("both").
 SERIES_METRICS = ("duration", "count", "both")
 #: Der Anzeigemodus der Entität (entities.display_mode) als Standard der Serie; "onoff" und "time" zeigen die Dauer.
 DISPLAY_MODE_METRICS = {"count": "count", "both": "both"}
-#: Anhang der Serien-Kennung für die zusätzliche Anzahl-Serie bei "Beides".
-COUNT_SUFFIX = "#count"
 
 
 def _counted(points: list[dict] | None) -> list[dict] | None:
@@ -29,10 +27,11 @@ def default_metric(display_mode: str | None) -> str:
 
 
 def switch_count_entries(entry: dict, metric: str) -> list[dict]:
-    """Die Serien, die für einen Schalter mit gewählter Anzeige in die Antwort kommen.
+    """Die Serie, die für einen Schalter mit gewählter Anzeige in die Antwort kommt.
 
-    "count": die Dauer-Serie wird durch die Anzahl-Serie ersetzt. "both": die Dauer-Serie bleibt, dahinter kommt die
-    Anzahl als Linie unter der Kennung ``<entity_id>#count`` (``base_entity_id`` verweist auf die Entität).
+    "count": die Dauer-Serie wird durch die Anzahl-Serie ersetzt. "both": gezeichnet wird ebenfalls nur die Anzahl; die
+    Dauer-Punkte hängen als ``duration_points`` an der Serie, damit die Legende Ø und Σ der Dauer in einer Zeile
+    darunter zeigen kann (keine zweite Serie, keine zweite Achse).
     ``source_type`` nennt den Schalter hinter der Zähler-Serie; die Oberfläche bietet dort die Anzeige weiter an.
     Eine unbekannte Anzahl (Rollup aus der Zeit vor der Zählung) bleibt ``None``, nie 0."""
     counted = dict(
@@ -47,10 +46,6 @@ def switch_count_entries(entry: dict, metric: str) -> list[dict]:
             dict(year, points=_counted(year["points"]), cut_points=_counted(year.get("cut_points")))
             for year in counted["years"]
         ]
-    if metric == "count":
-        return [counted]
-    extra = dict(
-        counted, entity_id=entry["entity_id"] + COUNT_SUFFIX, base_entity_id=entry["entity_id"],
-        friendly_name=f"{entry['friendly_name']} · {tr('Anzahl')}", base_name=entry["friendly_name"], chart_type="line",
-    )
-    return [entry, extra]
+    if metric == "both":
+        counted["duration_points"] = entry["points"]
+    return [counted]

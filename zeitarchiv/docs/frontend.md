@@ -672,8 +672,10 @@ Kacheln und Karte brauchen dafür keinen eigenen Zeichenpfad, Summen, Achsen je 
 und Tabellen gelten für Zähler schon. Die Wahl je Serie (`seriesStyle[id].metric`, `duration`/`count`/`both`)
 reist als Abfrageparameter `metrics`; weil die Antwort je nach Wahl andere Serien enthält, lädt
 `setSeriesMetric()` neu. Eine Wahl, die dem Standard der Entität (`default_metric` aus
-`entities.display_mode`) entspricht, wird nicht gespeichert. Bei „Beides“ liefert der Server zusätzlich die Serie
-`<entity_id>#count` als Linie (`base_entity_id`); die Oberfläche legt sie auf die zweite Achse. Auf der
+`entities.display_mode`) entspricht, wird nicht gespeichert. Bei „Beides“ (im Chart-Editor „Anzahl, Dauer in der Legende“) bleibt es bei der einen Anzahl-Serie; die Dauer
+hängt als `duration_points` an ihr, und `seriesStats` (Editor) und `buildLegendItems()` (Kachel, Karte) machen daraus eine
+nicht umschaltbare Zeile „… · Dauer“ mit Ø und Σ. Die Dauer-Zelle einer Tabelle (`seconds` an der Zelle) zeigt
+`NumberFormat.fmtDuration`; die Einheit „Einschaltungen“ steht bei genau 1 im Singular. Auf der
 Entitätsseite sitzt die Wahl als Segmentschalter „Anzeige“ im Optionen-Menü (`setSwitchMetric()`), die Vorgabe
 steht als `SWITCH_METRIC_DEFAULT` im Template. Eine unbekannte Anzahl bleibt `null`; fehlt sie im ganzen Zeitraum (`countsMissing`),
 sagt die Seite das in einem Hinweis, statt eine 0 zu zeigen.

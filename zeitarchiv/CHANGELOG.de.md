@@ -14,6 +14,12 @@
 
 ### Geändert
 
+- **Schalter**: Dauer und Anzahl in Charts und Tabellen
+  - Charts: „Anzahl, Dauer in der Legende“ zeichnet nur die Anzahl; die Dauer (Ø und Σ) steht in einer eigenen Legendenzeile, ohne zweite Achse
+  - Tabellen: Die Einschaltdauer eines Schalters erscheint als Zeit („18m“) statt als bloße Sekundenzahl
+  - „1 Einschaltung“ statt „1 Einschaltungen“
+- **Wetterdashboard**: Der Hinweis zu „Wetterzustand“ erklärt, dass er den Text der Wetterlage ändert und keine eigene Anzeige hat
+
 - **Wetterdashboard**: Schneefalltage nutzen den Regensensor, wenn einer zugeordnet ist
   - Schnee zählt nur, solange der Sensor „Regen (ein/aus)“ an ist; meldet ein Wetterdienst Schnee ohne Niederschlag, gibt das keinen Schneefalltag mehr
   - Ohne diesen Sensor entscheidet wie bisher allein der Wetterzustand

@@ -171,9 +171,8 @@ Serie nennt ihn als `default_metric`. Für andere Entitätstypen und bei
   ist die Anzahl, `unit` ist „Einschaltungen“, `aggregation_type` ist `counter`,
   `source_type` nennt weiter `switch`. `compare_points`, `compare_cut_points` und
   `years` sind entsprechend umgerechnet.
-- `both`: Die Dauer-Serie bleibt, dahinter steht die Zusatzserie
-  `<entity_id>#count` (`base_entity_id` nennt die Entität, `chart_type` ist `line`)
-  mit denselben Eigenschaften wie bei `count`.
+- `both`: wie `count`, zusätzlich hängen die Dauer-Punkte als `duration_points` an der Serie. Gezeichnet wird nur
+  die Anzahl; die Legende zeigt Ø und Σ der Dauer in einer Zeile darunter (keine Zusatzserie, keine zweite Achse).
 - Eine unbekannte Anzahl steht als `null`, nie als 0.
 
 `compare_mode` kennt hier zusätzlich `longterm` (im Chart-Editor

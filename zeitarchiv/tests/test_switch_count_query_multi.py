@@ -73,11 +73,11 @@ def test_count_comes_as_a_counter_series_with_a_unit(setup) -> None:
     assert [p["value"] for p in series["points"]] == [2, 1]
 
 
-def test_both_adds_the_count_as_a_second_series(setup) -> None:
-    duration, count = _query(setup, f"&metrics={ENTITY}:both")
-    assert (duration["entity_id"], duration["aggregation_type"]) == (ENTITY, "switch")
-    assert (count["entity_id"], count["base_entity_id"], count["chart_type"]) == (ENTITY + "#count", ENTITY, "line")
-    assert count["friendly_name"] == "Abtauvorgänge · Anzahl"
+def test_both_is_one_count_series_with_the_duration_for_the_legend(setup) -> None:
+    (count,) = _query(setup, f"&metrics={ENTITY}:both")
+    assert (count["entity_id"], count["aggregation_type"]) == (ENTITY, "counter")
+    assert [p["value"] for p in count["points"]] == [2, 1]
+    assert [p["value"] for p in count["duration_points"]] == [900.0, 240.0]
 
 
 def test_the_display_mode_of_the_entity_is_the_default(setup) -> None:
@@ -88,7 +88,7 @@ def test_the_display_mode_of_the_entity_is_the_default(setup) -> None:
 
 def test_an_explicit_duration_overrides_the_default_of_the_entity(setup) -> None:
     setup.index.set_config(ENTITY, display_mode="both")
-    assert len(_query(setup)) == 2
+    assert len(_query(setup)) == 1 and "duration_points" in _query(setup)[0]
     (series,) = _query(setup, f"&metrics={ENTITY}:duration")
     assert series["aggregation_type"] == "switch" and series["default_metric"] == "both"
 

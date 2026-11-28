@@ -181,7 +181,7 @@
                         title="{{ _('Anzeige') }}" aria-label="{{ _('Anzeige') }}">
                   <option value="duration" :selected="metricValue(id) === 'duration'">{{ _("Dauer") }}</option>
                   <option value="count" :selected="metricValue(id) === 'count'">{{ _("Anzahl") }}</option>
-                  <option value="both" :selected="metricValue(id) === 'both'">{{ _("Beides") }}</option>
+                  <option value="both" :selected="metricValue(id) === 'both'">{{ _("Anzahl, Dauer in der Legende") }}</option>
                 </select>
                 <label class="entity-name-axis" x-show="canOwnAxis(id)" x-cloak
                        title="{{ _('Die Linie bekommt eine eigene Achse, ihre Skala richtet sich nur nach ihr') }}">

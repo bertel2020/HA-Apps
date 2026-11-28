@@ -1249,8 +1249,8 @@ bei vorhandenen Entitäten als eigene Feldgruppe **Kategorie** unter
 - Linien lassen sich glätten (Optionen-Menü), was kurzfristiges Rauschen
   visuell unterdrückt, ohne die zugrunde liegenden Werte zu verändern.
 - **Anzeige** (Optionen-Menü, nur bei Schaltern mit Balken oder Linie): **Dauer**,
-  **Anzahl** der Einschaltungen oder **Beides** (Dauer als Balken, Anzahl als Linie auf der
-  rechten Achse). Vorgabe ist der [Anzeigemodus](#anzeigemodus) der Entität; der
+  **Anzahl** der Einschaltungen oder **Anzahl, Dauer in der Legende** (Anzahl als Balken, die
+  Dauer als Ø und Σ in einer Zeile der Legende). Vorgabe ist der [Anzeigemodus](#anzeigemodus) der Entität; der
   Zeitstrahl und die Rohwerte zeigen 0/1. Fehlt die Anzahl für den Zeitraum noch, steht
   ein Hinweis unter dem Chart.
 - **Rohwerte** zeigt statt aggregierter Punkte jeden einzelnen
@@ -1586,8 +1586,8 @@ eines bestehenden (Kachelmenü ⋮).
   als mehrzeilige Darstellung mit einer Zeile je Entität, sodass sich
   AN-Intervalle mehrerer Schalter direkt untereinander vergleichen lassen.
 - **Anzeige je Schalter:** Jede Schalter-Zeile unter **Ausgewählt** hat ein Feld
-  „Anzeige“ mit **Dauer**, **Anzahl** (der Einschaltungen) und **Beides** (Dauer als Balken,
-  Anzahl als Linie auf einer zweiten Achse). Ohne eigene Wahl gilt der
+  „Anzeige“ mit **Dauer**, **Anzahl** (der Einschaltungen) und **Anzahl, Dauer in der Legende**
+  (Anzahl als Balken, Dauer als Ø und Σ in der Legende, ohne zweite Achse). Ohne eigene Wahl gilt der
   [Anzeigemodus](#anzeigemodus) der Entität; eine Wahl, die ihm entspricht, wird nicht
   gespeichert, das Chart folgt ihm weiter. Das Feld fehlt bei Donut, Zeitstrahl und Rohwerten.
   Balken und Linien eines Schalters zeigen sonst immer die Dauer (z. B. „2h 7m“).
@@ -2354,8 +2354,8 @@ Nur bei Schaltern (siehe unten, welche Domains dazugehören):
   Bewegungssensoren.
 - **Anzahl (Einschaltvorgänge)** zeigt, wie oft der Schalter im Zeitraum
   eingeschaltet wurde.
-- **Zeit und Anzahl** zeigt beides: die Dauer als Balken, die Anzahl als Linie auf einer
-  zweiten Achse.
+- **Zeit und Anzahl** zeigt beides: in Charts die Anzahl als Balken und die Dauer (Ø, Σ) in der
+  Legende, auf der Entitätsseite die Dauer als Balken und die Anzahl als Linie auf einer zweiten Achse.
 
 Der Anzeigemodus der Entität ist die Vorgabe für Verlaufsansicht, Charts,
 Dashboard-Kacheln und die Lovelace-Karte; dort lässt er sich je Serie ändern (siehe

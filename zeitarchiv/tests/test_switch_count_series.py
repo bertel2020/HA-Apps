@@ -27,12 +27,14 @@ def test_count_replaces_the_duration_series_by_a_counter() -> None:
     assert [p["value"] for p in series["compare_points"]] == [1]
 
 
-def test_both_keeps_the_duration_and_adds_the_count_as_a_line() -> None:
-    duration, count = switch_counts.switch_count_entries(_entry(), "both")
-    assert duration["aggregation_type"] == "switch" and duration["points"][0]["value"] == 900.0
-    assert count["entity_id"] == "binary_sensor.defrost#count" and count["base_entity_id"] == "binary_sensor.defrost"
-    assert count["base_name"] == "Abtauvorgänge" and "source_type" not in duration
-    assert (count["aggregation_type"], count["chart_type"], count["friendly_name"]) == ("counter", "line", "Abtauvorgänge · Anzahl")
+def test_both_draws_only_the_count_and_carries_the_duration_for_the_legend() -> None:
+    (count,) = switch_counts.switch_count_entries(_entry(), "both")
+    assert count["entity_id"] == "binary_sensor.defrost" and "base_entity_id" not in count
+    assert (count["aggregation_type"], count["friendly_name"]) == ("counter", "Abtauvorgänge")
+    assert count["points"][0]["value"] == 2  # gezeichnet wird die Anzahl
+    assert count["duration_points"][0]["value"] == 900.0  # die Dauer nur für die Legende
+    (plain,) = switch_counts.switch_count_entries(_entry(), "count")
+    assert "duration_points" not in plain
 
 
 def test_previous_years_are_counted_too() -> None:

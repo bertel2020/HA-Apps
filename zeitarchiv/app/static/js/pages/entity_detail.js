@@ -571,7 +571,7 @@ function selectBrush() {
             min: known.length ? whole(Math.min(...known)) : '—',
             max: known.length ? whole(Math.max(...known)) : '—',
             average: complete ? NumberFormat.fmt(total / counts.length, 1) + (per ? ' ' + per : '') : '—',
-            sum: complete ? `${whole(total)} ${t('Einschaltungen')}` : '—',
+            sum: complete ? `${whole(total)} ${total === 1 ? t('Einschaltung') : t('Einschaltungen')}` : '—',
           };
         },
         get entityStat() {
@@ -1396,7 +1396,7 @@ function selectBrush() {
           // Tooltip einer Schalter-Ansicht: immer beides, auch wenn nur eines gezeichnet ist.
           const switchTip = (seconds, count) => {
             const parts = [];
-            if (Number.isFinite(count)) parts.push(`${NumberFormat.fmt(count, 0)} ${t('Einschaltungen')}`);
+            if (Number.isFinite(count)) parts.push(`${NumberFormat.fmt(count, 0)} ${count === 1 ? t('Einschaltung') : t('Einschaltungen')}`);
             else if (metric !== 'duration') parts.push(t('Anzahl nicht erfasst'));
             if (Number.isFinite(seconds)) parts.push(NumberFormat.fmtDuration(seconds));
             return parts.join(' · ');

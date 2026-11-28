@@ -942,8 +942,12 @@
           const minima = points.map(p => Number.isFinite(p.min) ? p.min : p.value).filter(Number.isFinite);
           const maxima = points.map(p => Number.isFinite(p.max) ? p.max : p.value).filter(Number.isFinite);
           const isDuration = this.isDurationSeries(s);
-          const unit = s.unit ? ` ${s.unit}` : '';
-          const formatted = value => isDuration ? NumberFormat.fmtDuration(value) : `${fmtNum(value, this.effectiveDecimals(s))}${unit}`;
+          const formatted = value => {
+            if (isDuration) return NumberFormat.fmtDuration(value);
+            // Einschaltungen (Zähler-Serie eines Schalters) stehen bei genau einem Wert im Singular.
+            const unit = s.source_type === 'switch' && value === 1 ? t('Einschaltung') : s.unit;
+            return `${fmtNum(value, this.effectiveDecimals(s))}${unit ? ' ' + unit : ''}`;
+          };
           // Summe bei Zählern sinnvoll — Bucket-Werte sind dort bereits
           // Deltas je Zeitfenster (siehe query.py), deren Summe den
           // Gesamtverbrauch im Zeitraum ergibt — UND bei Schaltern, deren
@@ -1045,7 +1049,7 @@
           return {label: t('bis {cut}', {cut: where}), sum: cut};
         },
         get seriesStats() {
-          return this.series.map((s, i) => {
+          return this.series.flatMap((s, i) => {
             // Vergleichs-Nebenserie (Vorjahr/Vorperiode, siehe render()) taucht
             // sonst in keiner Legende auf — dieselbe Rechnung wie die Hauptserie,
             // nur auf s.compare_points angewendet, damit Chip- und Tabellen-
@@ -1058,7 +1062,7 @@
                   cut: this.compareCutFor(s),
                 }
               : null;
-            return {
+            const main = {
               entityId: s.entity_id,
               name: this.entityNames[s.entity_id] || s.friendly_name,
               isState: s.aggregation_type === 'state',
@@ -1071,6 +1075,14 @@
               ...(s.aggregation_type === 'state' ? {last: '—', min: '—', max: '—', average: '—', sum: null} : {}),
               compare,
             };
+            // Schalter mit "Anzahl, Dauer in der Legende": eine Zeile darunter mit Ø und Σ der Dauer, ohne eigene Serie im Chart.
+            if (!s.duration_points) return [main];
+            const durationSeries = {aggregation_type: 'switch', display_mode: 'time', unit: '', decimals: null};
+            return [main, {
+              ...this.seriesStatsFor(durationSeries, s.duration_points, this.windowEnd),
+              entityId: `${s.entity_id}#duration`, name: `${main.name} · ${t('Dauer')}`, color: main.color,
+              isState: false, stateRows: [], stack: '', stackKey: '', compare: null, extra: true,
+            }];
           });
         },
         // Eigene, nicht umschaltbare Legende für den Balken-Renderpfad bei
@@ -1584,6 +1596,8 @@
         // fest (setOption(..., true) baut die Optionen sonst komplett neu auf
         // und würde die Auswahl sofort wieder verwerfen).
         toggleLegendItem(entityId, seriesName) {
+          // Die Dauer-Zeile einer Schalter-Serie ("Anzahl, Dauer in der Legende") ist keine Serie im Chart.
+          if (entityId.endsWith('#duration')) return;
           const idx = this.legendHiddenIds.indexOf(entityId);
           if (idx === -1) this.legendHiddenIds.push(entityId);
           else this.legendHiddenIds.splice(idx, 1);

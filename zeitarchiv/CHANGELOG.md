@@ -14,6 +14,12 @@
 
 ### Changed
 
+- **Switches**: duration and count in charts and tables
+  - Charts: “Count, duration in the legend” draws only the count; the duration (average and total) appears in its own legend row, without a second axis
+  - Tables: the on-time of a switch shows as a time (“18m”) instead of a bare number of seconds
+  - “1 switch-on” instead of “1 switch-ons”
+- **Weather dashboard**: the hint on “Weather condition” explains that it changes the wording of the weather summary and has no display of its own
+
 - **Weather dashboard**: snowfall days use the rain sensor when one is assigned
   - Snow only counts while the “Rain (on/off)” sensor is on, so a weather service reporting snow without any precipitation no longer makes a snowfall day
   - Without that sensor, the weather condition alone decides, as before
