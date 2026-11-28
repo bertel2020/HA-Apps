@@ -12,6 +12,15 @@
 
 ## Unreleased
 
+### Neu
+
+- **Housekeeping**: Filter und Empfehlungen bei Ausreißern und Lücken-Erkennung
+  - Chips über der Tabelle filtern nach Beurteilung (zu empfindlich, nicht geeignet, könnte feiner sein, passt, ausgeschaltet, noch keine Empfehlung) und zeigen die Anzahl
+  - Ausreißer: „Könnte feiner sein“ und „Könnte gröber sein“ ersetzen „Passt“, wenn die Empfehlung von der aktuellen Stufe abweicht
+  - Ausreißer: „Übernehmen“ gibt es bei jeder Zeile mit abweichender Empfehlung, nicht nur bei „Zu empfindlich“
+  - „Empfehlungen übernehmen“ gilt für die Zeilen des gewählten Filters; Vorschau und „Rückgängig“ bleiben
+- **Darstellung**: Mit Breiter Darstellung nutzt auch die Datenqualität die volle Breite
+
 ### Geändert
 
 - **Schalter**: Dauer und Anzahl in Charts und Tabellen

@@ -12,6 +12,15 @@
 
 ## Unreleased
 
+### New
+
+- **Housekeeping**: filters and recommendations for outliers and gap detection
+  - Chips above the table filter by assessment (too sensitive, not suitable, could be finer, fits, switched off, no recommendation yet) and show the count
+  - Outliers: “Could be finer” and “Could be coarser” replace “Fits” when the recommendation differs from the current level
+  - Outliers: “Apply” is offered on every row whose recommendation differs, not only on “Too sensitive”
+  - “Apply recommendations” acts on the rows of the selected filter; the preview and “Undo” stay
+- **Appearance**: with wide layout, the data quality page uses the full width
+
 ### Changed
 
 - **Switches**: duration and count in charts and tables
