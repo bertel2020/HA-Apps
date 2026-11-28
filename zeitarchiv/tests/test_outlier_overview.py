@@ -87,13 +87,13 @@ def test_preview_names_old_and_new_and_writes_nothing(client, entities) -> None:
     assert entities.get_entity(IDS[0])["outlier_threshold"] == "20"
 
 
-def test_apply_all_only_touches_the_too_sensitive_ones(client, entities, remeasured) -> None:
+def test_apply_all_touches_every_visible_row_with_a_different_recommendation(client, entities, remeasured) -> None:
     r = client.post("/housekeeping/ausreisser/recommend/apply", data={"all": "1"})
     assert r.status_code == 200
     assert entities.get_entity(IDS[0])["outlier_threshold"] in ("50", "100")
-    assert entities.get_entity(IDS[1])["outlier_threshold"] == "50"
-    assert entities.get_entity(IDS[2])["outlier_threshold"] == "50"
-    assert remeasured == [[IDS[0]]]
+    assert entities.get_entity(IDS[1])["outlier_threshold"] == "10"  # „könnte feiner sein“
+    assert entities.get_entity(IDS[2])["outlier_threshold"] == "50"  # nicht geeignet: keine Empfehlung
+    assert remeasured == [[IDS[0], IDS[1]]]
     assert f'value="{IDS[0]}|20"' in r.text  # Rückgängig trägt die alte Stufe
 
 

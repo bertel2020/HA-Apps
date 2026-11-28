@@ -1303,7 +1303,6 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
 
     # --- Ausreißer-Erkennung: Beurteilung und Sammelaktion (Housekeeping) ----------------------------------------
     _OUTLIER_FILTERS = ("all", "too_sensitive", "unsuitable", "blind", "coarser", "finer", "ok", "disabled")
-    _OUTLIER_ADJUSTABLE = (outlier_recommendation.STATUS_FINER, outlier_recommendation.STATUS_COARSER)
 
     def _outlier_status(value) -> str:
         """Gewählter Filter („Chip“) der Übersicht; Unbekanntes gilt als „alle“."""
@@ -1347,7 +1346,6 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
                 ),
                 "recommended": recommended if show_recommended else None,
                 "differs": differs,
-                "actionable": differs and recommendation["status"] in outlier_recommendation.ACTIONABLE,
                 **details,
             })
             if not show_recommended:
@@ -1359,22 +1357,17 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
         return {
             "rows": shown, "total": len(rows), "counts": counts, "status": status, "message": message,
             "undo": undo or [], "confirm": confirm,
-            "actionable_count": sum(1 for r in shown if r["actionable"]),
-            # Filter „feiner/gröber“: Sammelknopf für alle sichtbaren Zeilen mit abweichender Empfehlung.
-            "differs_count": sum(1 for r in shown if r["differs"]) if status in _OUTLIER_ADJUSTABLE else 0,
+            # Sammelknopf „Alle übernehmen“: gilt für die sichtbaren Zeilen (gewählter Filter) mit abweichender Empfehlung.
+            "differs_count": sum(1 for r in shown if r["differs"]),
         }
 
     def _outlier_recommendation_targets(form) -> list[dict]:
-        """Entitäten, bei denen die Empfehlung etwas ändert: für „alle“ nur die zu empfindlichen, im Filter „feiner/gröber“ jede
-        sichtbare mit abweichender Empfehlung, bei einer Auswahl jede gewählte mit abweichender Empfehlung. Die Empfehlung
-        wird hier neu berechnet, nicht aus dem Browser übernommen."""
+        """Entitäten, bei denen die Empfehlung etwas ändert: für „alle“ jede im gewählten Filter sichtbare, bei einer Auswahl
+        jede gewählte, jeweils mit abweichender Empfehlung. Die Empfehlung wird hier neu berechnet, nicht aus dem Browser
+        übernommen."""
         status = _outlier_status(form.get("status"))
         listed = {row["entity_id"]: row for row in _outlier_overview_context(status=status)["rows"]}
-        if form.get("all"):
-            if status in _OUTLIER_ADJUSTABLE:
-                return [row for row in listed.values() if row["differs"]]
-            return [row for row in listed.values() if row["actionable"]]
-        chosen = [str(v) for k, v in form.multi_items() if k == "entity_id"]
+        chosen = list(listed) if form.get("all") else [str(v) for k, v in form.multi_items() if k == "entity_id"]
         return [listed[i] for i in dict.fromkeys(chosen) if i in listed and listed[i]["differs"]]
 
     def _outlier_overview_response(request: Request, **context) -> HTMLResponse:

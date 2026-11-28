@@ -60,16 +60,10 @@
       <button type="button" class="btn btn-sm primary" data-gc-rec-sel hidden
               hx-post="{{ oo_url }}/recommend/preview" hx-include="#oo-form" hx-target="#outlier-overview" hx-swap="innerHTML"
               data-label="{{ _('Empfehlung übernehmen ({count})') }}">{{ _("Empfehlung übernehmen") }}</button>
-      {% if oo.status in ('finer', 'coarser') %}
       {% if oo.differs_count %}
       <button type="button" class="btn btn-sm primary" data-gc-rec-all
               hx-post="{{ oo_url }}/recommend/preview" hx-vals='{"all": "1", "status": "{{ oo.status }}"}' hx-target="#outlier-overview" hx-swap="innerHTML"
-              title="{{ _('Entitäten, bei denen die Empfehlung von der aktuellen Schwelle abweicht') }}">{{ _("Alle übernehmen ({count})", count=oo.differs_count) }}</button>
-      {% endif %}
-      {% elif oo.actionable_count %}
-      <button type="button" class="btn btn-sm primary" data-gc-rec-all
-              hx-post="{{ oo_url }}/recommend/preview" hx-vals='{"all": "1", "status": "{{ oo.status }}"}' hx-target="#outlier-overview" hx-swap="innerHTML"
-              title="{{ _('Entitäten, bei denen die Ausreißer-Erkennung zu empfindlich ist') }}">{{ _("Alle zu empfindlichen übernehmen ({count})", count=oo.actionable_count) }}</button>
+              title="{{ _('Entitäten, bei denen die Empfehlung von der aktuellen Schwelle abweicht') }}">{{ _("Empfehlungen übernehmen ({count})", count=oo.differs_count) }}</button>
       {% endif %}
     </span>
     <button type="button" class="btn btn-sm" data-gc-clear hidden>{{ _("Auswahl aufheben") }}</button>
