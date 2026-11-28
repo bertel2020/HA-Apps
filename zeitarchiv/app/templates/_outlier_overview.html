@@ -31,16 +31,17 @@
     </ul>
   </details>
   <form id="oo-confirm-form">
+    <input type="hidden" name="status" value="{{ oo.confirm.status }}">
     {% if oo.confirm.all %}<input type="hidden" name="all" value="1">{% else %}{% for entity_id in oo.confirm.entity_ids %}<input type="hidden" name="entity_id" value="{{ entity_id }}">{% endfor %}{% endif %}
   </form>
   <div class="gc-modal-actions">
-    <button type="button" class="btn btn-sm" data-gc-cancel hx-get="{{ oo_url }}" hx-target="#outlier-overview" hx-swap="innerHTML">{{ _("Abbrechen") }}</button>
+    <button type="button" class="btn btn-sm" data-gc-cancel hx-get="{{ oo_url }}?status={{ oo.status }}" hx-target="#outlier-overview" hx-swap="innerHTML">{{ _("Abbrechen") }}</button>
     <button type="button" class="btn btn-sm primary" hx-post="{{ oo_url }}/recommend/apply" hx-include="#oo-confirm-form"
             hx-target="#outlier-overview" hx-swap="innerHTML" hx-disabled-elt="this">{{ _("Übernehmen") }}</button>
   </div>
   {% else %}
   <p class="gc-text">{{ _("Nichts zu ändern.") }}</p>
-  <div class="gc-modal-actions"><button type="button" class="btn btn-sm" data-gc-cancel hx-get="{{ oo_url }}" hx-target="#outlier-overview" hx-swap="innerHTML">{{ _("Schließen") }}</button></div>
+  <div class="gc-modal-actions"><button type="button" class="btn btn-sm" data-gc-cancel hx-get="{{ oo_url }}?status={{ oo.status }}" hx-target="#outlier-overview" hx-swap="innerHTML">{{ _("Schließen") }}</button></div>
   {% endif %}
 </dialog>
 {% endif %}
@@ -52,15 +53,22 @@
   {% endfor %}
 </div>
 <form id="oo-form">
+  <input type="hidden" name="status" value="{{ oo.status }}">
   <div class="gc-bar" data-gc-bar>
     <span class="gc-count" data-gc-count data-n-all="{{ _('{count} Entitäten', count=oo.rows | length) }}" data-n-sel="{{ _('{count} ausgewählt') }}">{{ _("{count} Entitäten", count=oo.rows | length) }}</span>
     <span class="gc-group" data-gc-group="recommendation">
       <button type="button" class="btn btn-sm primary" data-gc-rec-sel hidden
               hx-post="{{ oo_url }}/recommend/preview" hx-include="#oo-form" hx-target="#outlier-overview" hx-swap="innerHTML"
               data-label="{{ _('Empfehlung übernehmen ({count})') }}">{{ _("Empfehlung übernehmen") }}</button>
-      {% if oo.actionable_count %}
+      {% if oo.status == 'ok' %}
+      {% if oo.differs_count %}
       <button type="button" class="btn btn-sm primary" data-gc-rec-all
-              hx-post="{{ oo_url }}/recommend/preview" hx-vals='{"all": "1"}' hx-target="#outlier-overview" hx-swap="innerHTML"
+              hx-post="{{ oo_url }}/recommend/preview" hx-vals='{"all": "1", "status": "ok"}' hx-target="#outlier-overview" hx-swap="innerHTML"
+              title="{{ _('Entitäten, bei denen die Empfehlung von der aktuellen Schwelle abweicht') }}">{{ _("Alle übernehmen ({count})", count=oo.differs_count) }}</button>
+      {% endif %}
+      {% elif oo.actionable_count %}
+      <button type="button" class="btn btn-sm primary" data-gc-rec-all
+              hx-post="{{ oo_url }}/recommend/preview" hx-vals='{"all": "1", "status": "{{ oo.status }}"}' hx-target="#outlier-overview" hx-swap="innerHTML"
               title="{{ _('Entitäten, bei denen die Ausreißer-Erkennung zu empfindlich ist') }}">{{ _("Alle zu empfindlichen übernehmen ({count})", count=oo.actionable_count) }}</button>
       {% endif %}
     </span>
@@ -95,7 +103,7 @@
         <td class="oo-num" data-sort="{{ row.errors if row.errors is not none else -1 }}">{{ row.errors_label }}</td>
         <td>{{ row.recommended_label }}</td>
         <td data-sort="{{ row.rank }}"><span class="gc-chip gc-chip-{{ row.tone }}" title="{{ row.status_tip }}">{{ row.status_label }}</span></td>
-        <td class="oo-act">{% if row.differs %}<button type="button" class="btn btn-sm" hx-post="{{ oo_url }}/recommend/preview" hx-vals='{"entity_id": "{{ row.entity_id }}"}' hx-target="#outlier-overview" hx-swap="innerHTML">{{ _("Übernehmen") }}</button>{% elif row.status == 'unsuitable' %}<a class="btn btn-sm" href="entities/{{ row.entity_id }}/cleanup?filter=outliers&amp;range=all">{{ _("Bereinigung öffnen") }}</a>{% endif %}</td>
+        <td class="oo-act">{% if row.differs %}<button type="button" class="btn btn-sm" hx-post="{{ oo_url }}/recommend/preview" hx-vals='{"entity_id": "{{ row.entity_id }}", "status": "{{ oo.status }}"}' hx-target="#outlier-overview" hx-swap="innerHTML">{{ _("Übernehmen") }}</button>{% elif row.status == 'unsuitable' %}<a class="btn btn-sm" href="entities/{{ row.entity_id }}/cleanup?filter=outliers&amp;range=all">{{ _("Bereinigung öffnen") }}</a>{% endif %}</td>
       </tr>
       {% endfor %}
       </tbody>

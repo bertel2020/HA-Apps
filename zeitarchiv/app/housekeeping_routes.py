@@ -1089,9 +1089,18 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
     )
 
     # --- Lücken-Erkennung: Übersicht und Sammelaktion (Housekeeping) ---------------------------------------------
-    def _gap_overview_context(*, message: str | None = None, undo: list[str] | None = None, confirm: dict | None = None) -> dict:
+    _GAP_FILTERS = ("all", "too_sensitive", "unsuitable", "finer", "ok", "disabled")
+
+    def _gap_status(value) -> str:
+        """Gewählter Filter („Chip“) der Übersicht; Unbekanntes gilt als „alle“."""
+        return value if value in _GAP_FILTERS else "all"
+
+    def _gap_overview_context(
+        *, message: str | None = None, undo: list[str] | None = None, confirm: dict | None = None, status: str = "all",
+    ) -> dict:
         """Zeilen des Abschnitts „Lücken-Erkennung“: je Entität Methode, Schwelle, gefundene Lücken (aus dem Cache der
-        Datenqualität, nur zur aktuellen Schwelle und Methode gültig, sonst „–“) und Beginn der Aufzeichnung."""
+        Datenqualität, nur zur aktuellen Schwelle und Methode gültig, sonst „–“) und Beginn der Aufzeichnung. ``status``
+        schränkt die gezeigten Zeilen auf eine Beurteilung ein; die Zähler der Chips gelten immer für alle."""
         entries = deps.index.list_cleanup_alltime_stats(with_daily=False)
         entities = [e for e in deps.index.list_entities() if e["aggregation_type"] != STATE_TYPE]
         recommendations = gap_recommendation.recommendations(deps.index, entities, entries, time.time())
@@ -1123,6 +1132,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
                 "since_label": (
                     formats.format_date(datetime.fromtimestamp(since, deps.tz)) if since is not None else tr("noch nicht begonnen")
                 ) if method == "receive" else "–",
+                "status": recommendation["status"],
                 "recommended": recommendation["recommended"],
                 "differs": differs,
                 "energy": entity_id in energy_texts,
@@ -1136,10 +1146,13 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
             if recommendation["recommended"] == "off" and entity_id in energy_texts and differs:
                 rows[-1]["status_tip"] += " " + tr(str(gap_recommendation.ENERGY_OFF_NOTE))
         rows.sort(key=lambda r: (r["rank"], r["gaps"] is None, -(r["gaps"] or 0), r["friendly_name"].lower()))
+        counts = {key: sum(1 for r in rows if r["status"] == key) for key in _GAP_FILTERS[1:]}
+        shown = rows if status == "all" else [r for r in rows if r["status"] == status]
         return {
-            "rows": rows, "message": message, "undo": undo or [], "confirm": confirm,
+            "rows": shown, "total": len(rows), "counts": counts, "status": status,
+            "message": message, "undo": undo or [], "confirm": confirm,
             "threshold_options": list(GAP_THRESHOLD_LABELS.items()),
-            "actionable_count": sum(1 for r in rows if r["actionable"]),
+            "actionable_count": sum(1 for r in shown if r["actionable"]),
         }
 
     def _gap_overview_targets(form) -> tuple[list[dict], str | None]:
@@ -1149,7 +1162,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
         if threshold is None or str(threshold) not in GAP_THRESHOLD_LABELS:
             raise HTTPException(status_code=400, detail=tr("Ungültiger Lücken-Schwellwert"))
         threshold = str(threshold)
-        listed = {row["entity_id"]: row for row in _gap_overview_context()["rows"]}
+        listed = {row["entity_id"]: row for row in _gap_overview_context(status=_gap_status(form.get("status")))["rows"]}
         chosen = list(listed) if form.get("all") else [str(v) for k, v in form.multi_items() if k == "entity_id"]
         targets = [listed[i] for i in dict.fromkeys(chosen) if i in listed and listed[i]["threshold"] != threshold]
         return targets, threshold
@@ -1164,15 +1177,16 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
         return deps.templates.TemplateResponse(request, "_gap_overview.html", {"gap_overview": _gap_overview_context(**context)})
 
     @router.get("/housekeeping/luecken-erkennung", response_class=HTMLResponse)
-    def gap_overview_view(request: Request) -> HTMLResponse:
-        return _gap_overview_response(request)
+    def gap_overview_view(request: Request, status: str = "all") -> HTMLResponse:
+        return _gap_overview_response(request, status=_gap_status(status))
 
     @router.post("/housekeeping/luecken-erkennung/preview", response_class=HTMLResponse)
     @_form_in_threadpool
     def gap_overview_preview(request: Request, form) -> HTMLResponse:
         targets, threshold = _gap_overview_targets(form)
         confirm = {
-            "all": bool(form.get("all")), "entity_ids": [t["entity_id"] for t in targets], "count": len(targets),
+            "all": bool(form.get("all")), "status": _gap_status(form.get("status")),
+            "entity_ids": [t["entity_id"] for t in targets], "count": len(targets),
             "threshold": threshold, "threshold_label": GAP_THRESHOLD_LABELS[threshold], "groups": _gap_groups(targets),
             "energy_names": [t["friendly_name"] for t in targets if t["energy"]] if threshold == "off" else [],
             "entities": [
@@ -1180,9 +1194,9 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
                 for t in targets
             ],
         }
-        return _gap_overview_response(request, confirm=confirm)
+        return _gap_overview_response(request, confirm=confirm, status=confirm["status"])
 
-    def _gap_set(request: Request, changes: list[tuple[dict, str]]) -> HTMLResponse:
+    def _gap_set(request: Request, changes: list[tuple[dict, str]], status: str = "all") -> HTMLResponse:
         """Setzt die Schwelle je Entität (Zeile, neue Schwelle) und stößt die Neumessung der Lücken an. Nur die Einstellung
         ändert sich, nie Daten; je Entität mit kurzer Sperre, eine gerade gesperrte (Backup, Import) bleibt stehen."""
         done: list[tuple[dict, str]] = []
@@ -1216,19 +1230,21 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
             message += " " + tr("{busy} Entität(en) waren gerade gesperrt und blieben unverändert.", busy=busy)
         logger.info("Lücken-Erkennung gesetzt · event=gap_threshold_bulk_set count=%d busy=%d remeasure=%d",
                     len(done), busy, remeasured)
-        return _gap_overview_response(request, message=message, undo=[f"{r['entity_id']}|{r['threshold']}" for r, _t in done])
+        return _gap_overview_response(
+            request, message=message, undo=[f"{r['entity_id']}|{r['threshold']}" for r, _t in done], status=status,
+        )
 
     @router.post("/housekeeping/luecken-erkennung/apply", response_class=HTMLResponse)
     @_form_in_threadpool
     def gap_overview_apply(request: Request, form) -> HTMLResponse:
         targets, threshold = _gap_overview_targets(form)
-        return _gap_set(request, [(row, threshold) for row in targets])
+        return _gap_set(request, [(row, threshold) for row in targets], _gap_status(form.get("status")))
 
     def _gap_recommendation_targets(form) -> list[dict]:
         """Entitäten, bei denen die Empfehlung etwas ändert: für „alle“ nur die gestörten (zu empfindlich, nicht
-        geeignet), bei einer Auswahl jede gewählte mit abweichender Empfehlung. Die Empfehlung wird hier neu berechnet,
+        geeignet) im gewählten Filter, bei einer Auswahl jede gewählte mit abweichender Empfehlung. Die Empfehlung wird hier neu berechnet,
         nicht aus dem Browser übernommen."""
-        listed = {row["entity_id"]: row for row in _gap_overview_context()["rows"]}
+        listed = {row["entity_id"]: row for row in _gap_overview_context(status=_gap_status(form.get("status")))["rows"]}
         if form.get("all"):
             return [row for row in listed.values() if row["actionable"]]
         chosen = [str(v) for k, v in form.multi_items() if k == "entity_id"]
@@ -1243,7 +1259,8 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
             key = (str(row["threshold_label"]), row["recommended_label"])
             groups[key] = groups.get(key, 0) + 1
         confirm = {
-            "mode": "recommend", "all": bool(form.get("all")), "entity_ids": [t["entity_id"] for t in targets],
+            "mode": "recommend", "all": bool(form.get("all")), "status": _gap_status(form.get("status")),
+            "entity_ids": [t["entity_id"] for t in targets],
             "count": len(targets),
             "groups": [{"old": o, "new": n, "count": c} for (o, n), c in sorted(groups.items(), key=lambda kv: -kv[1])],
             "energy_names": [t["friendly_name"] for t in targets if t["energy"] and t["recommended"] == "off"],
@@ -1252,12 +1269,14 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
                 for t in targets
             ],
         }
-        return _gap_overview_response(request, confirm=confirm)
+        return _gap_overview_response(request, confirm=confirm, status=confirm["status"])
 
     @router.post("/housekeeping/luecken-erkennung/recommend/apply", response_class=HTMLResponse)
     @_form_in_threadpool
     def gap_recommend_apply(request: Request, form) -> HTMLResponse:
-        return _gap_set(request, [(row, row["recommended"]) for row in _gap_recommendation_targets(form)])
+        return _gap_set(
+            request, [(row, row["recommended"]) for row in _gap_recommendation_targets(form)], _gap_status(form.get("status")),
+        )
 
     @router.post("/housekeeping/luecken-erkennung/undo", response_class=HTMLResponse)
     @_form_in_threadpool
@@ -1284,6 +1303,10 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
 
     # --- Ausreißer-Erkennung: Beurteilung und Sammelaktion (Housekeeping) ----------------------------------------
     _OUTLIER_FILTERS = ("all", "too_sensitive", "unsuitable", "blind", "ok", "disabled")
+
+    def _outlier_status(value) -> str:
+        """Gewählter Filter („Chip“) der Übersicht; Unbekanntes gilt als „alle“."""
+        return value if value in _OUTLIER_FILTERS else "all"
 
     def _outlier_overview_context(
         *, message: str | None = None, undo: list[str] | None = None, confirm: dict | None = None, status: str = "all",
@@ -1336,13 +1359,19 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
             "rows": shown, "total": len(rows), "counts": counts, "status": status, "message": message,
             "undo": undo or [], "confirm": confirm,
             "actionable_count": sum(1 for r in rows if r["actionable"]),
+            # „Passt“-Filter: Sammelknopf für alle sichtbaren Zeilen mit abweichender Empfehlung.
+            "differs_count": sum(1 for r in shown if r["differs"]) if status == outlier_recommendation.STATUS_OK else 0,
         }
 
     def _outlier_recommendation_targets(form) -> list[dict]:
-        """Entitäten, bei denen die Empfehlung etwas ändert: für „alle“ nur die zu empfindlichen, bei einer Auswahl jede
-        gewählte mit abweichender Empfehlung. Die Empfehlung wird hier neu berechnet, nicht aus dem Browser übernommen."""
-        listed = {row["entity_id"]: row for row in _outlier_overview_context()["rows"]}
+        """Entitäten, bei denen die Empfehlung etwas ändert: für „alle“ nur die zu empfindlichen, im Filter „Passt“ jede
+        sichtbare mit abweichender Empfehlung, bei einer Auswahl jede gewählte mit abweichender Empfehlung. Die Empfehlung
+        wird hier neu berechnet, nicht aus dem Browser übernommen."""
+        status = _outlier_status(form.get("status"))
+        listed = {row["entity_id"]: row for row in _outlier_overview_context(status=status)["rows"]}
         if form.get("all"):
+            if status == outlier_recommendation.STATUS_OK:
+                return [row for row in listed.values() if row["differs"]]
             return [row for row in listed.values() if row["actionable"]]
         chosen = [str(v) for k, v in form.multi_items() if k == "entity_id"]
         return [listed[i] for i in dict.fromkeys(chosen) if i in listed and listed[i]["differs"]]
@@ -1352,7 +1381,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
 
     @router.get("/housekeeping/ausreisser", response_class=HTMLResponse)
     def outlier_overview_view(request: Request, status: str = "all") -> HTMLResponse:
-        return _outlier_overview_response(request, status=status if status in _OUTLIER_FILTERS else "all")
+        return _outlier_overview_response(request, status=_outlier_status(status))
 
     @router.post("/housekeeping/ausreisser/recommend/preview", response_class=HTMLResponse)
     @_form_in_threadpool
@@ -1363,14 +1392,15 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
             key = (str(row["threshold_label"]), row["recommended_label"])
             groups[key] = groups.get(key, 0) + 1
         confirm = {
-            "all": bool(form.get("all")), "entity_ids": [t["entity_id"] for t in targets], "count": len(targets),
+            "all": bool(form.get("all")), "status": _outlier_status(form.get("status")),
+            "entity_ids": [t["entity_id"] for t in targets], "count": len(targets),
             "groups": [{"old": o, "new": n, "count": c} for (o, n), c in sorted(groups.items(), key=lambda kv: -kv[1])],
             "entities": [
                 {"name": t["friendly_name"], "id": t["entity_id"], "old": t["threshold_label"], "new": t["recommended_label"]}
                 for t in targets
             ],
         }
-        return _outlier_overview_response(request, confirm=confirm)
+        return _outlier_overview_response(request, confirm=confirm, status=confirm["status"])
 
     @router.post("/housekeeping/ausreisser/recommend/apply", response_class=HTMLResponse)
     @_form_in_threadpool
@@ -1401,7 +1431,10 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
             message += " " + tr("{busy} Entität(en) waren gerade gesperrt und blieben unverändert.", busy=busy)
         logger.info("Ausreißer-Schwelle gesetzt · event=outlier_threshold_bulk_set count=%d busy=%d remeasure=%d",
                     len(done), busy, remeasured)
-        return _outlier_overview_response(request, message=message, undo=[f"{r['entity_id']}|{r['threshold']}" for r in done])
+        return _outlier_overview_response(
+            request, message=message, undo=[f"{r['entity_id']}|{r['threshold']}" for r in done],
+            status=_outlier_status(form.get("status")),
+        )
 
     @router.post("/housekeeping/ausreisser/undo", response_class=HTMLResponse)
     @_form_in_threadpool

@@ -45,21 +45,31 @@
   </details>
   <form id="gc-confirm-form">
     {% if not recommend_mode %}<input type="hidden" name="threshold" value="{{ go.confirm.threshold }}">{% endif %}
+    <input type="hidden" name="status" value="{{ go.confirm.status }}">
     {% if go.confirm.all %}<input type="hidden" name="all" value="1">{% else %}{% for entity_id in go.confirm.entity_ids %}<input type="hidden" name="entity_id" value="{{ entity_id }}">{% endfor %}{% endif %}
   </form>
   <div class="gc-modal-actions">
-    <button type="button" class="btn btn-sm" data-gc-cancel hx-get="{{ go_url }}" hx-target="#gap-conflicts" hx-swap="innerHTML">{{ _("Abbrechen") }}</button>
+    <button type="button" class="btn btn-sm" data-gc-cancel hx-get="{{ go_url }}?status={{ go.status }}" hx-target="#gap-conflicts" hx-swap="innerHTML">{{ _("Abbrechen") }}</button>
     <button type="button" class="btn btn-sm primary" hx-post="{{ go_url }}{{ '/recommend' if recommend_mode else '' }}/apply" hx-include="#gc-confirm-form"
             hx-target="#gap-conflicts" hx-swap="innerHTML" hx-disabled-elt="this">{{ _("Übernehmen") }}</button>
   </div>
   {% else %}
   <p class="gc-text">{{ _("Nichts zu ändern.") }}</p>
-  <div class="gc-modal-actions"><button type="button" class="btn btn-sm" data-gc-cancel hx-get="{{ go_url }}" hx-target="#gap-conflicts" hx-swap="innerHTML">{{ _("Schließen") }}</button></div>
+  <div class="gc-modal-actions"><button type="button" class="btn btn-sm" data-gc-cancel hx-get="{{ go_url }}?status={{ go.status }}" hx-target="#gap-conflicts" hx-swap="innerHTML">{{ _("Schließen") }}</button></div>
   {% endif %}
 </dialog>
 {% endif %}
+{% if go.total %}
+<div class="oo-chips">
+  {% for key, label, count in [('all', _("Alle"), go.total), ('too_sensitive', _("Zu empfindlich"), go.counts.too_sensitive), ('unsuitable', _("Nicht geeignet"), go.counts.unsuitable), ('finer', _("Könnte feiner sein"), go.counts.finer), ('ok', _("Passt"), go.counts.ok), ('disabled', _("Ausgeschaltet"), go.counts.disabled)] %}
+  <button type="button" class="oo-chip" aria-pressed="{{ 'true' if go.status == key else 'false' }}"
+          hx-get="{{ go_url }}?status={{ key }}" hx-target="#gap-conflicts" hx-swap="innerHTML">{{ label }} {{ count }}</button>
+  {% endfor %}
+</div>
+{% endif %}
 {% if go.rows %}
 <form id="gc-form">
+  <input type="hidden" name="status" value="{{ go.status }}">
   <div class="gc-bar" data-gc-bar>
     <span class="gc-count" data-gc-count data-n-all="{{ _('{count} Entitäten', count=go.rows | length) }}" data-n-sel="{{ _('{count} ausgewählt') }}">{{ _("{count} Entitäten", count=go.rows | length) }}</span>
     <span class="gc-group" data-gc-group="recommendation">
@@ -69,7 +79,7 @@
               data-label="{{ _('Empfehlung übernehmen ({count})') }}">{{ _("Empfehlung übernehmen") }}</button>
       {% if go.actionable_count %}
       <button type="button" class="btn btn-sm primary" data-gc-rec-all
-              hx-post="{{ go_url }}/recommend/preview" hx-vals='{"all": "1"}' hx-target="#gap-conflicts" hx-swap="innerHTML"
+              hx-post="{{ go_url }}/recommend/preview" hx-vals='{"all": "1", "status": "{{ go.status }}"}' hx-target="#gap-conflicts" hx-swap="innerHTML"
               title="{{ _('Entitäten, bei denen die Lücken-Erkennung zu empfindlich ist oder nicht geeignet scheint') }}">{{ _("Empfehlungen übernehmen ({count})", count=go.actionable_count) }}</button>
       {% endif %}
     </span>
@@ -82,7 +92,7 @@
               hx-post="{{ go_url }}/preview" hx-include="#gc-form" hx-target="#gap-conflicts" hx-swap="innerHTML"
               data-label="{{ _('Auf Auswahl setzen ({count})') }}">{{ _("Auf Auswahl setzen") }}</button>
       <button type="button" class="btn btn-sm" data-gc-all
-              hx-post="{{ go_url }}/preview" hx-vals='{"all": "1"}' hx-include="[name=threshold]" hx-target="#gap-conflicts" hx-swap="innerHTML">{{ _("Auf alle setzen ({count})", count=go.rows | length) }}</button>
+              hx-post="{{ go_url }}/preview" hx-vals='{"all": "1", "status": "{{ go.status }}"}' hx-include="[name=threshold]" hx-target="#gap-conflicts" hx-swap="innerHTML">{{ _("Auf alle setzen ({count})", count=go.rows | length) }}</button>
     </span>
     <button type="button" class="btn btn-sm" data-gc-clear hidden>{{ _("Auswahl aufheben") }}</button>
   </div>
