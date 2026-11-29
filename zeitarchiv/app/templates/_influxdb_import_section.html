@@ -19,6 +19,10 @@
         <span>{{ _("Datenbank") }}</span>
         <input type="text" name="database" id="influx-database" class="map-input" value="{{ influx_database }}" placeholder="{{ influx_default_database }}" autocomplete="off" spellcheck="false" title="{{ _('Name der InfluxDB-Datenbank, in die die Home-Assistant-Integration schreibt') }}" onchange="onInfluxConfigChanged()">
       </label>
+      <label class="ha-import-field" style="width:100%;max-width:480px;" for="influx-retention">
+        <span>{{ _("Retention Policy") }}</span>
+        {% include "_influxdb_retention_select.html" %}
+      </label>
     </div>
 
     <div class="ha-import-config-block">

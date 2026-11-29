@@ -3058,6 +3058,12 @@ prüfen“, Vorschau (Dry Run), Import starten.
 - **Adresse:** Als Vorgabe steht der interne Add-on-Hostname. Er enthält einen
   installationsabhängigen Teil und lässt sich anpassen. Bei einer https-Adresse
   mit selbstsigniertem Zertifikat die Option „Zertifikat prüfen“ abschalten.
+- **Retention Policy:** Ohne Auswahl liest InfluxDB nur die Standard-Policy
+  der Datenbank (meist `autogen`). Liegen Langzeitdaten in einer weiteren
+  Policy, zeigt „Verbindung prüfen“ alle Policies der Datenbank zur Auswahl:
+  eine einzelne Policy oder „Alle Retention Policies“. Bei „Alle“ werden gleiche
+  Zeitstempel aus mehreren Policies beim Import zu einem Punkt zusammengeführt;
+  die Punktzahl der Vorschau kann bei Überschneidungen höher ausfallen.
 - **Zugangsdaten:** Benutzer und Passwort sind optional. Das Passwort wird
   nicht gespeichert, steht in keinem Importbericht und wird nur für die Dauer
   der Abfrage im Speicher gehalten. Nach dem Neuladen der Seite muss es neu

@@ -526,3 +526,68 @@ def test_a_cancelled_fetch_stops_with_import_cancelled(monkeypatch) -> None:
     with pytest.raises(influxdb_import.ImportCancelled):
         influxdb_import.fetch_history_rows("sensor.pv", START, START + timedelta(days=1), should_cancel=lambda: True)
 
+
+
+# ------------------------------------------------------------ Retention Policy
+
+
+def _policies(*rows: list) -> bytes:
+    return _reply({"columns": ["name", "duration", "shardGroupDuration", "replicaN", "default"], "values": list(rows)})
+
+
+def test_without_a_policy_the_queries_stay_as_before(monkeypatch) -> None:
+    seen = _fake(monkeypatch, lambda params: b"")
+    influxdb_import.fetch_history_rows("sensor.a", START, START + timedelta(days=1))
+    influxdb_import.fetch_monthly_counts("sensor.a", START, START + timedelta(days=1), BERLIN)
+    influxdb_import.fetch_availability(["sensor.a"], START, START + timedelta(days=1))
+    assert all("FROM /.*/ WHERE" in params_of(r)["q"][0] for r in seen)
+
+
+def test_a_named_policy_is_used_in_every_query(monkeypatch) -> None:
+    seen = _fake(monkeypatch, lambda params: b"")
+    end = START + timedelta(days=1)
+    influxdb_import.fetch_history_rows("sensor.a", START, end, retention_policy="infinite")
+    influxdb_import.fetch_monthly_counts("sensor.a", START, end, BERLIN, retention_policy="infinite")
+    influxdb_import.fetch_availability(["sensor.a"], START, end, retention_policy="infinite")
+    queries = [params_of(r)["q"][0] for r in seen]
+    assert len(queries) == 5 and all('FROM "infinite"./.*/ WHERE' in q for q in queries)
+
+
+def test_a_policy_name_cannot_break_out_of_the_query(monkeypatch) -> None:
+    seen = _fake(monkeypatch, lambda params: b"")
+    influxdb_import.fetch_history_rows("sensor.a", START, START + timedelta(days=1), retention_policy='a"b\\c')
+    assert 'FROM "a\\"b\\\\c"./.*/' in params_of(seen[0])["q"][0]
+
+
+def test_all_policies_read_every_policy_of_the_database(monkeypatch) -> None:
+    def handler(params):
+        return _policies(["autogen", "8736h0m0s", "168h0m0s", 1, True], ["infinite", "0s", "168h0m0s", 1, False]) \
+            if params["q"][0].startswith("SHOW RETENTION") else b""
+
+    seen = _fake(monkeypatch, handler)
+    influxdb_import.fetch_history_rows("sensor.a", START, START + timedelta(days=1), database="ha", retention_policy="*")
+    assert params_of(seen[0])["q"][0] == 'SHOW RETENTION POLICIES ON "ha"'
+    assert 'FROM "autogen"./.*/, "infinite"./.*/ WHERE' in params_of(seen[1])["q"][0]
+
+
+def test_all_policies_with_a_single_policy_falls_back_to_the_default(monkeypatch) -> None:
+    seen = _fake(monkeypatch, lambda params: _policies(["autogen", "0s", "168h0m0s", 1, True])
+                 if params["q"][0].startswith("SHOW RETENTION") else b"")
+    influxdb_import.fetch_history_rows("sensor.a", START, START + timedelta(days=1), database="ha", retention_policy="*")
+    assert "FROM /.*/ WHERE" in params_of(seen[1])["q"][0]
+
+
+def test_the_same_timestamp_in_two_policies_counts_once(monkeypatch) -> None:
+    rows = [[BASE, 1.0], [BASE + 60_000, 2.0]]
+    _fake(monkeypatch, lambda params: _reply(_values("W", rows), _values("W", rows)))
+    result = influxdb_import.fetch_history_rows("sensor.a", START, START + timedelta(days=1))
+    assert [v for _, v in result.rows] == [1.0, 2.0]
+
+
+def test_fetch_retention_policies_parses_name_duration_and_default(monkeypatch) -> None:
+    _fake(monkeypatch, lambda params: _policies(["autogen", "8736h0m0s", "168h0m0s", 1, True], ["infinite", "0s", "168h0m0s", 1, False]))
+    policies = influxdb_import.fetch_retention_policies("http://i:8086", "ha", None)
+    assert policies == [
+        influxdb_import.RetentionPolicy("autogen", "8736h0m0s", True),
+        influxdb_import.RetentionPolicy("infinite", "0s", False),
+    ]

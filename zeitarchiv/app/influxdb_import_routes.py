@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+import re
 import threading
 from datetime import datetime, timedelta, timezone
 
@@ -116,6 +117,8 @@ class _Config:
     username: str
     password: str
     verify_tls: bool
+    # "" = Standard des Servers, "*" = alle Policies, sonst der Name
+    retention_policy: str = ""
 
     @property
     def auth(self) -> tuple[str, str] | None:
@@ -124,7 +127,7 @@ class _Config:
     def connection_key(self) -> tuple:
         custom = self.range_preset == "custom"
         return (
-            self.base_url, self.database, self.username, self.verify_tls,
+            self.base_url, self.database, self.username, self.verify_tls, self.retention_policy,
             self.range_preset, self.date_from if custom else "", self.date_to if custom else "",
         )
 
@@ -135,6 +138,7 @@ class _Config:
             "database": self.database,
             "username": self.username,
             "verify_tls": self.verify_tls,
+            "retention_policy": self.retention_policy,
             "range_preset": self.range_preset,
             "date_from": self.date_from,
             "date_to": self.date_to,
@@ -154,6 +158,9 @@ class InfluxImportService:
         # beim VictoriaMetrics-Reiter.
         self._availability_lock = threading.Lock()
         self._availability: dict | None = None
+        # Zuletzt beim Verbindungstest gelesene Policies (Schlüssel: Adresse, Datenbank, Benutzer),
+        # damit die Auswahl beim Neuzeichnen der Sektion erhalten bleibt, ohne Netzabfrage.
+        self._policies: tuple[tuple, list] | None = None
 
     # ------------------------------------------------------------------ Formular
 
@@ -172,6 +179,7 @@ class InfluxImportService:
             username=str(form.get("username") or "").strip(),
             password=str(form.get("password") or ""),
             verify_tls=form.get("verify_tls") == "on",
+            retention_policy=str(form.get("retention_policy") or "").strip(),
         )
 
     @staticmethod
@@ -197,6 +205,42 @@ class InfluxImportService:
         return start, end
 
     # ------------------------------------------------------------------ Kontext
+
+    @staticmethod
+    def _policy_key(config: _Config) -> tuple:
+        return (config.base_url, config.database, config.username)
+
+    @staticmethod
+    def _duration_label(duration: str) -> str:
+        """InfluxDB-Dauer (``8736h0m0s``, ``0s`` = unbegrenzt) als Text."""
+        match = re.fullmatch(r"(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?", duration)
+        hours = int(match.group(1) or 0) if match else 0
+        if not match or (not hours and not match.group(2) and not int(match.group(3) or 0)):
+            return tr("unbegrenzt")
+        days = hours // 24
+        if days and days % 7 == 0:
+            return tr("{n} Wochen", n=days // 7)
+        return tr("{n} Tage", n=days) if days else duration
+
+    def _retention_options(self, config: _Config) -> list[dict]:
+        """Einträge des Auswahlfelds: Standard, je Policy, bei mehreren „Alle“.
+        Ohne Verbindungstest nur Standard (und eine schon gewählte Policy, damit
+        die Auswahl nach dem Neuzeichnen nicht verschwindet)."""
+        cached = self._policies
+        policies = cached[1] if cached and cached[0] == self._policy_key(config) else []
+        default = next((p for p in policies if p.default), None)
+        options = [{
+            "value": "",
+            "label": tr("Standard des Servers") + (f" ({default.name})" if default else ""),
+        }]
+        for policy in policies:
+            options.append({"value": policy.name, "label": f"{policy.name} · {self._duration_label(policy.duration)}"})
+        if len(policies) > 1:
+            options.append({"value": influxdb_import.ALL_POLICIES, "label": tr("Alle Retention Policies")})
+        chosen = config.retention_policy
+        if chosen and all(o["value"] != chosen for o in options):
+            options.append({"value": chosen, "label": chosen})
+        return options
 
     def context(
         self,
@@ -254,6 +298,8 @@ class InfluxImportService:
             "influx_default_base_url": influxdb_import.DEFAULT_BASE_URL,
             "influx_database": config.database,
             "influx_default_database": influxdb_import.DEFAULT_DATABASE,
+            "influx_retention_policy": config.retention_policy,
+            "influx_retention_options": self._retention_options(config),
             "influx_username": config.username,
             "influx_verify_tls": config.verify_tls,
             "influx_entities": entities,
@@ -298,6 +344,7 @@ class InfluxImportService:
         return influxdb_import.fetch_history_rows(
             entity_id, start, end, config.base_url, config.database, config.auth, config.verify_tls,
             state_mapper=mapper, should_cancel=None if dry else self._cancel.is_set,
+            retention_policy=config.retention_policy,
         )
 
     def _sections(
@@ -308,6 +355,7 @@ class InfluxImportService:
         months = influxdb_import.fetch_monthly_counts(
             entity_id, start, end, self.deps.tz, config.base_url, config.database, config.auth,
             config.verify_tls, state=bool(self._state_entity_ids([entity_id])),
+            retention_policy=config.retention_policy,
         )
         return influxdb_import.plan_sections(months, start, end, self.deps.tz)
 
@@ -323,7 +371,7 @@ class InfluxImportService:
         try:
             return influxdb_import.fetch_availability(
                 entity_ids, start, end, config.base_url, config.database, config.auth, config.verify_tls,
-                state_entity_ids=self._state_entity_ids(entity_ids),
+                state_entity_ids=self._state_entity_ids(entity_ids), retention_policy=config.retention_policy,
             ), None
         except (influxdb_import.InfluxApiError, ValueError) as exc:
             logger.warning(
@@ -370,12 +418,31 @@ class InfluxImportService:
                 logger.warning("InfluxDB-Verbindungstest fehlgeschlagen · %s", exc)
                 context = {"ok": False, "message": str(exc)}
             else:
+                try:
+                    policies = await run_in_threadpool(
+                        influxdb_import.fetch_retention_policies,
+                        config.base_url, config.database, config.auth, config.verify_tls,
+                    )
+                except influxdb_import.InfluxApiError as exc:
+                    # Fehlende Rechte für SHOW RETENTION POLICIES: Import läuft mit dem Standard weiter.
+                    logger.info("InfluxDB-Policies nicht lesbar · %s", exc)
+                    policies = []
+                self._policies = (self._policy_key(config), policies)
                 parts = [tr("Verbindung hergestellt")]
                 if version:
                     parts.append(tr("InfluxDB {version}", version=version))
                 parts.append(tr("Datenbank „{database}“ enthält Daten aus {count} Domains", database=config.database, count=len(domains)))
-                logger.info("InfluxDB-Verbindungstest erfolgreich · Version=%s · Domains=%d", version or "?", len(domains))
-                context = {"ok": True, "message": " · ".join(parts)}
+                if len(policies) > 1:
+                    parts.append(tr("{count} Retention Policies", count=len(policies)))
+                logger.info(
+                    "InfluxDB-Verbindungstest erfolgreich · Version=%s · Domains=%d · Policies=%d",
+                    version or "?", len(domains), len(policies),
+                )
+                context = {
+                    "ok": True, "message": " · ".join(parts),
+                    "influx_retention_oob": True, "influx_retention_policy": config.retention_policy,
+                    "influx_retention_options": self._retention_options(config),
+                }
             return deps.templates.TemplateResponse(request, "_connection_check_result.html", context)
 
         @router.post("/import/influxdb/availability", response_class=HTMLResponse)

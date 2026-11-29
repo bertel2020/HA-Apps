@@ -1,0 +1,3 @@
+<select name="retention_policy" id="influx-retention" class="map-input"{% if influx_retention_oob %} hx-swap-oob="true"{% endif %} title="{{ _('Retention Policy der Datenbank, aus der gelesen wird. Ohne Auswahl liest InfluxDB nur die Standard-Policy; Langzeitdaten liegen oft in einer weiteren.') }}" onchange="onInfluxConfigChanged()">
+  {% for option in influx_retention_options %}<option value="{{ option.value }}" {% if option.value == influx_retention_policy %}selected{% endif %}>{{ option.label }}</option>{% endfor %}
+</select>

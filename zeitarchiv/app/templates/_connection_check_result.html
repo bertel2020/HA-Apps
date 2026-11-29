@@ -1,1 +1,2 @@
 <span class="ha-conn-result {{ 'is-ok' if ok else 'is-error' }}" role="status">{{ message }}</span>
+{% if influx_retention_oob %}{% include "_influxdb_retention_select.html" %}{% endif %}

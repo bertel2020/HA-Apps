@@ -243,6 +243,7 @@ def test_connection_check_shows_version_database_and_never_the_password(service,
         return "1.8.10", ["sensor", "switch"]
 
     monkeypatch.setattr(influxdb_import, "check_connection", fake)
+    monkeypatch.setattr(influxdb_import, "fetch_retention_policies", lambda *args, **kwargs: [])
     endpoint = _endpoint(service, "/import/influxdb/connection", "POST")
     template, context = asyncio.run(endpoint(_request("/import/influxdb/connection", FORM)))
     assert template == "_connection_check_result.html" and context["ok"] is True
@@ -436,3 +437,55 @@ def test_the_cancel_route_only_acts_on_a_running_import(service) -> None:
     template, context = endpoint(_request("/import/influxdb/cancel", []))
     assert template == "_job_progress.html" and context["cancel_url"] == "import/influxdb/cancel"
     assert not service._influx._cancel.is_set()  # nichts läuft: nichts vorzumerken
+
+
+# ------------------------------------------------------------ Retention Policy
+
+POLICIES = [
+    influxdb_import.RetentionPolicy("autogen", "8736h0m0s", True),
+    influxdb_import.RetentionPolicy("infinite", "0s", False),
+]
+
+
+def test_connection_check_offers_the_policies_and_keeps_the_choice(service, monkeypatch) -> None:
+    monkeypatch.setattr(influxdb_import, "check_connection", lambda *args, **kwargs: ("1.8.10", ["sensor"]))
+    monkeypatch.setattr(influxdb_import, "fetch_retention_policies", lambda *args, **kwargs: POLICIES)
+    endpoint = _endpoint(service, "/import/influxdb/connection", "POST")
+    _, context = asyncio.run(endpoint(_request("/import/influxdb/connection", [*FORM, ("retention_policy", "infinite")])))
+    assert "2 " in context["message"] and "Retention" in context["message"]
+    assert context["influx_retention_policy"] == "infinite"
+    assert [o["value"] for o in context["influx_retention_options"]] == ["", "autogen", "infinite", "*"]
+    assert context["influx_retention_options"][0]["label"].endswith("(autogen)")
+    assert "unbegrenzt" in context["influx_retention_options"][2]["label"]
+    assert "52 Wochen" in context["influx_retention_options"][1]["label"]
+    # Die Liste bleibt beim Neuzeichnen der Sektion erhalten, ohne neue Abfrage
+    config = service._influx._config(_FormFrom([*FORM, ("retention_policy", "infinite")]))
+    assert [o["value"] for o in service._influx.context(config=config)["influx_retention_options"]] == ["", "autogen", "infinite", "*"]
+
+
+def test_a_single_policy_offers_no_all_entry_and_a_missing_right_is_tolerated(service, monkeypatch) -> None:
+    monkeypatch.setattr(influxdb_import, "check_connection", lambda *args, **kwargs: ("1.8.10", ["sensor"]))
+    monkeypatch.setattr(influxdb_import, "fetch_retention_policies", lambda *args, **kwargs: POLICIES[:1])
+    endpoint = _endpoint(service, "/import/influxdb/connection", "POST")
+    _, context = asyncio.run(endpoint(_request("/import/influxdb/connection", FORM)))
+    assert [o["value"] for o in context["influx_retention_options"]] == ["", "autogen"]
+
+    def refused(*args, **kwargs):
+        raise influxdb_import.InfluxApiError("keine Berechtigung")
+
+    monkeypatch.setattr(influxdb_import, "fetch_retention_policies", refused)
+    _, context = asyncio.run(endpoint(_request("/import/influxdb/connection", FORM)))
+    assert context["ok"] is True
+    assert [o["value"] for o in context["influx_retention_options"]] == [""]
+
+
+def test_the_policy_is_part_of_the_availability_key_and_reaches_the_queries(service, monkeypatch) -> None:
+    seen = _fake_influx(monkeypatch, _history)
+    endpoint = _endpoint(service, "/import/influxdb/availability", "POST")
+    asyncio.run(endpoint(_request("/import/influxdb/availability", [*FORM, ("retention_policy", "infinite")])))
+    assert seen and all('FROM "infinite"./.*/' in urllib.parse.parse_qs(urllib.parse.urlsplit(r.full_url).query)["q"][0] for r, _ in seen)
+    with_policy = service._influx._config(_FormFrom([*FORM, ("retention_policy", "infinite")]))
+    without = service._influx._config(_FormFrom(FORM))
+    assert with_policy.connection_key() != without.connection_key()
+    assert service._influx.context(config=without)["influx_availability_checked"] is False
+    assert service._influx.context(config=with_policy)["influx_availability_checked"] is True

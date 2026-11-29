@@ -60,6 +60,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from collections.abc import Callable, Iterator
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -90,6 +91,9 @@ ENTITY_BATCH_SIZE = 40
 # Bestand (Raspberry Pi 4): Quartale mit rund 1,8 Mio Punkten brauchten 3 bis 6
 # Minuten und liefen sauber durch.
 SECTION_TARGET_ROWS = 2_000_000
+
+# Auswahlwert "alle Retention Policies" (Formularwert; leer = Standard des Servers).
+ALL_POLICIES = "*"
 
 VALUE_FIELD = "value"
 STATE_FIELD = "state"
@@ -130,6 +134,18 @@ def _quote(value: str) -> str:
 def _regex_escape(value: str) -> str:
     # Nur für das /…/-Literal von InfluxQL: Schrägstrich und Regex-Zeichen.
     return re.sub(r"([\\/.^$*+?()\[\]{}|])", r"\\\1", value)
+
+
+def _ident(value: str) -> str:
+    """Bezeichner (Datenbank, Retention Policy) in doppelten Anführungszeichen."""
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+@dataclass(frozen=True)
+class RetentionPolicy:
+    name: str
+    duration: str  # "0s" = unbegrenzt
+    default: bool
 
 
 def _request(
@@ -226,6 +242,52 @@ def _explain(message: str) -> str:
     return tr("InfluxDB meldet: {message}", message=message[:200])
 
 
+def fetch_retention_policies(
+    base_url: str | None,
+    database: str,
+    auth: tuple[str, str] | None,
+    verify_tls: bool = True,
+) -> list[RetentionPolicy]:
+    """Retention Policies der Datenbank (``SHOW RETENTION POLICIES``). Eine
+    Abfrage ohne Angabe liest nur die Standard-Policy; weitere (z. B. eine
+    unbegrenzte für Langzeitwerte) sind nur über ``FROM "policy"./.*/``
+    erreichbar."""
+    request = _request(base_url or DEFAULT_BASE_URL, database, f"SHOW RETENTION POLICIES ON {_ident(database)}", auth)
+    policies: list[RetentionPolicy] = []
+    for result in _results(_open_lines(request, verify_tls)):
+        for series in result.get("series") or []:
+            columns = series.get("columns") or []
+            try:
+                name_at, duration_at, default_at = (columns.index(c) for c in ("name", "duration", "default"))
+            except ValueError:
+                continue
+            for row in series.get("values") or []:
+                if isinstance(row, list) and len(row) > max(name_at, duration_at, default_at) and isinstance(row[name_at], str):
+                    policies.append(RetentionPolicy(row[name_at], str(row[duration_at]), bool(row[default_at])))
+    return policies
+
+
+def _from_clause(
+    retention_policy: str | None,
+    base_url: str | None,
+    database: str | None,
+    auth: tuple[str, str] | None,
+    verify_tls: bool,
+) -> str:
+    """FROM-Quelle der Abfragen: ohne Angabe wie bisher ``/.*/`` (Standard-Policy
+    des Servers), mit Namen ``"policy"./.*/``, mit ``ALL_POLICIES`` alle
+    Policies der Datenbank. Gleiche Zeitstempel aus mehreren Policies
+    kollabieren beim Abruf auf den ersten Punkt (siehe fetch_history_rows)."""
+    if not retention_policy:
+        return "/.*/"
+    if retention_policy == ALL_POLICIES:
+        names = [p.name for p in fetch_retention_policies(base_url, database or DEFAULT_DATABASE, auth, verify_tls)]
+        if len(names) > 1:
+            return ", ".join(f"{_ident(name)}./.*/" for name in names)
+        return "/.*/"
+    return f"{_ident(retention_policy)}./.*/"
+
+
 def check_connection(
     base_url: str | None,
     database: str,
@@ -291,6 +353,7 @@ def fetch_history_rows(
     state_mapper: Callable[[str, float], float | None] | None = None,
     max_rows: int = MAX_IMPORT_ROWS_PER_ENTITY,
     should_cancel: Callable[[], bool] | None = None,
+    retention_policy: str | None = None,
 ) -> HistoryFetchResult:
     """Liest die Rohpunkte einer Entität zeitfensterweise über GET /query.
     Mehrere Serien und Measurements derselben Entität (Umbenennung,
@@ -306,11 +369,12 @@ def fetch_history_rows(
     result = HistoryFetchResult()
     points: dict[float, float] = {}
     where = _entity_filter(entity_id)
+    source = _from_clause(retention_policy, base_url, database, auth, verify_tls)
     window_start = start
     while window_start < end:
         window_end = min(window_start + HISTORY_CHUNK, end)
         query = (
-            f'SELECT "{field}" FROM /.*/ WHERE {where} '
+            f'SELECT "{field}" FROM {source} WHERE {where} '
             f"AND time >= {int(window_start.timestamp() * 1000)}ms "
             f"AND time < {int(window_end.timestamp() * 1000)}ms"
         )
@@ -364,6 +428,7 @@ def fetch_monthly_counts(
     auth: tuple[str, str] | None = None,
     verify_tls: bool = True,
     state: bool = False,
+    retention_policy: str | None = None,
 ) -> dict[tuple[int, int], int]:
     """Punkte je lokalem Monat im Fenster ``[start, end)``, über alle Serien und
     Measurements der Entität. Gezählt wird je UTC-Tag (``GROUP BY time(1d)``)
@@ -372,8 +437,9 @@ def fetch_monthly_counts(
     ist für die Abschnittsgröße unerheblich. Tage ohne Punkte fehlen
     (``fill(none)``). Antworten außerhalb des Fensters werden verworfen."""
     field = STATE_FIELD if state else VALUE_FIELD
+    source = _from_clause(retention_policy, base_url, database, auth, verify_tls)
     query = (
-        f'SELECT count("{field}") FROM /.*/ WHERE {_entity_filter(entity_id)} '
+        f'SELECT count("{field}") FROM {source} WHERE {_entity_filter(entity_id)} '
         f"AND time >= {int(start.timestamp() * 1000)}ms AND time < {int(end.timestamp() * 1000)}ms "
         "GROUP BY time(1d) fill(none)"
     )
@@ -435,6 +501,7 @@ def fetch_availability(
     auth: tuple[str, str] | None = None,
     verify_tls: bool = True,
     state_entity_ids: set[str] | None = None,
+    retention_policy: str | None = None,
 ) -> dict[str, EntityAvailability]:
     """Verfügbarkeits-Vorschau für die Auswahltabelle: je Batch drei
     Abfragen (Anzahl, erster, letzter Zeitpunkt über das gesamte Fenster)
@@ -445,6 +512,7 @@ def fetch_availability(
     ``state_entity_ids`` nennt die Zustands-Entitäten, deren Zeitreihe im
     Textfeld ``state`` liegt."""
     state_entity_ids = state_entity_ids or set()
+    source = _from_clause(retention_policy, base_url, database, auth, verify_tls)
     result = {eid: EntityAvailability(eid) for eid in entity_ids}
     time_clause = (
         f"time >= {int(start.timestamp() * 1000)}ms AND time < {int(end.timestamp() * 1000)}ms"
@@ -463,9 +531,9 @@ def fetch_availability(
             objects = "|".join(sorted({_regex_escape(o) for _, o in wanted}))
             where = f'"domain" =~ /^({domains})$/ AND "entity_id" =~ /^({objects})$/ AND {time_clause}'
             queries = {
-                "count": f'SELECT count("{field}") FROM /.*/ WHERE {where} GROUP BY "domain", "entity_id"',
-                "first": f'SELECT first("{field}") FROM /.*/ WHERE {where} GROUP BY "domain", "entity_id"',
-                "last": f'SELECT last("{field}") FROM /.*/ WHERE {where} GROUP BY "domain", "entity_id"',
+                "count": f'SELECT count("{field}") FROM {source} WHERE {where} GROUP BY "domain", "entity_id"',
+                "first": f'SELECT first("{field}") FROM {source} WHERE {where} GROUP BY "domain", "entity_id"',
+                "last": f'SELECT last("{field}") FROM {source} WHERE {where} GROUP BY "domain", "entity_id"',
             }
             found: dict[str, dict[str, float]] = {}
             for key, query in queries.items():
