@@ -140,6 +140,13 @@
       // Trefferzahl in der Fußzeile des Filtermenüs: kommt mit der Tabelle (data-total am Pager), keine eigene Abfrage.
       const total = document.querySelector('#entities-table .pager')?.dataset.total;
       document.getElementById('ent-filter-hits').textContent = total === undefined ? '' : `${total} ${t('Treffer')}`;
+      // Sortierung aus der gelieferten Tabelle übernehmen, damit Seitenwechsel, Zeilen/Seite, Suche
+      // und Filter sie mitschicken (sort/dir stehen als Hidden-Felder in #controls).
+      const pager = document.querySelector('#entities-table .pager');
+      if (pager && pager.dataset.sort) {
+        document.getElementById('sort-field').value = pager.dataset.sort;
+        document.getElementById('dir-field').value = pager.dataset.dir;
+      }
       const shown = document.querySelector('#entities-table .pager-page-input');
       if (!shown) return;
       document.getElementById('page-field').value = shown.value;

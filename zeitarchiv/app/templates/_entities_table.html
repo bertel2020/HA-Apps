@@ -47,7 +47,7 @@
         {% if col.key == 'area' %}{# Räume liegen im Katalog, nicht in der Datenbank: nicht sortierbar #}{{ col.label }}{% else %}
         <a href="entities-table?sort={{ col.key }}&dir={{ col.next_dir }}&search={{ search | urlencode }}&unit={{ unit | urlencode }}{% for t in type %}&type={{ t }}{% endfor %}"
            class="{{ 'active' if col.active else '' }}"
-           hx-get="entities-table?sort={{ col.key }}&dir={{ col.next_dir }}"
+           hx-get="entities-table" hx-vals='{"sort": "{{ col.key }}", "dir": "{{ col.next_dir }}"}'
            hx-include="#controls" hx-target="#entities-table" hx-swap="innerHTML">
           {{ col.label }}{% if col.active %} {{ col.arrow }}{% endif %}
         </a>{% endif %}
@@ -95,7 +95,7 @@
   {% endif %}
 </div>
 
-<div class="pager" data-total="{{ pagination.total }}" style="justify-content:space-between;">
+<div class="pager" data-sort="{{ sort }}" data-dir="{{ dir }}" data-total="{{ pagination.total }}" style="justify-content:space-between;">
   <div style="display:flex;align-items:center;gap:10px;">
     {% if pagination.page_size %}
     <span class="pager-range">{{ _("{start}&ndash;{end} von {total}", start=pagination.start, end=pagination.end, total=pagination.total) }}</span>

@@ -84,6 +84,8 @@
                (analog zum offset-field-Muster bei Bereinigung, Abschnitt 04) — der Pager
                im entities-table-Fragment schreibt nur hierhin. -->
           <input type="hidden" name="page" id="page-field" value="1">
+          <input type="hidden" name="sort" id="sort-field" value="entity_id">
+          <input type="hidden" name="dir" id="dir-field" value="asc">
           <!-- Unterscheidet "Spalten-Auswahl kam bewusst aus diesem Formular mit"
                von "columns fehlt einfach im Request" (z. B. ein direkter Aufruf von
                /entities-table ohne dieses Feld) — sonst würde Letzteres die
