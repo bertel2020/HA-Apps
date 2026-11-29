@@ -20,6 +20,9 @@
   - Outliers: “Apply” is offered on every row whose recommendation differs, not only on “Too sensitive”
   - “Apply recommendations” acts on the rows of the selected filter; the preview and “Undo” stay
 - **Appearance**: with wide layout, the data quality page uses the full width
+- **InfluxDB import**: choose the retention policy
+  - New “Retention policy” field: server default, a single policy or all; “Check connection” fills the list
+  - Until now the import read only the default policy; long-term data in another policy is no longer hidden
 
 ### Changed
 

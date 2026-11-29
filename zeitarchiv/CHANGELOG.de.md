@@ -20,6 +20,9 @@
   - Ausreißer: „Übernehmen“ gibt es bei jeder Zeile mit abweichender Empfehlung, nicht nur bei „Zu empfindlich“
   - „Empfehlungen übernehmen“ gilt für die Zeilen des gewählten Filters; Vorschau und „Rückgängig“ bleiben
 - **Darstellung**: Mit Breiter Darstellung nutzt auch die Datenqualität die volle Breite
+- **InfluxDB-Import**: Retention Policy wählbar
+  - Neues Feld „Retention Policy“: Standard des Servers, eine einzelne Policy oder alle; die Liste füllt „Verbindung prüfen“
+  - Bisher las der Import nur die Standard-Policy; Langzeitdaten in einer weiteren Policy bleiben nicht mehr unsichtbar
 
 ### Geändert
 
