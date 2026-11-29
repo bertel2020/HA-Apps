@@ -86,6 +86,17 @@
     // gemerkt: Wer eine Entität öffnet und zurückkehrt, findet die Liste so wieder, wie er sie
     // verlassen hat. Wiederhergestellt wird vor dem ersten Laden der Tabelle; Filter einer
     // ausgeblendeten Spalte bleiben außen vor (sonst unsichtbar wirksam, s. onColumnToggle).
+    // Sortierung: wie Seite und Filter je Browser-Tab gemerkt, vor dem ersten Laden wiederhergestellt.
+    // Eine unbekannte Spalte fällt serverseitig auf entity_id zurück (SORTABLE_COLUMNS), eine
+    // ausgeblendete sortiert weiter — ohne Kopf zum Umschalten; dann genügt ein Klick auf eine andere Spalte.
+    const SORT_KEY = 'zeitarchiv.entities.sort';
+    try {
+      const st = JSON.parse(sessionStorage.getItem(SORT_KEY) || 'null');
+      if (st && typeof st.sort === 'string' && (st.dir === 'asc' || st.dir === 'desc')) {
+        document.getElementById('sort-field').value = st.sort;
+        document.getElementById('dir-field').value = st.dir;
+      }
+    } catch (_) { /* Standardsortierung */ }
     const FILTER_KEY = 'zeitarchiv.entities.filters';
     function saveEntitiesFilters() {
       try {
@@ -146,6 +157,7 @@
       if (pager && pager.dataset.sort) {
         document.getElementById('sort-field').value = pager.dataset.sort;
         document.getElementById('dir-field').value = pager.dataset.dir;
+        try { sessionStorage.setItem(SORT_KEY, JSON.stringify({sort: pager.dataset.sort, dir: pager.dataset.dir})); } catch (_) { /* nur Komfort */ }
       }
       const shown = document.querySelector('#entities-table .pager-page-input');
       if (!shown) return;
