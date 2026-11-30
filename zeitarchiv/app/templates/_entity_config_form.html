@@ -109,7 +109,7 @@
   {% call hint_body() %}{{ _("Überspringt Werte, die nach der Nachkommastellen-Regel dem Vorwert gleichen. Spätestens nach dem eingestellten Lebenszeichen bleibt trotzdem ein Wert erhalten.") }}{% endcall %}
 </div>
 {% if value_filter == 'decimals' %}
-<div class="field cfg-row">
+<div class="field cfg-row cfg-sub">
   <label>{{ _("Lebenszeichen") }} {{ hint_button(_('Lebenszeichen')) }}{{ adj('value_filter_heartbeat') }}</label>
   <p class="cfg-short">{{ _("Längster Abstand zwischen zwei gespeicherten Werten") }}</p>
   <span class="dd-picker-wrap">

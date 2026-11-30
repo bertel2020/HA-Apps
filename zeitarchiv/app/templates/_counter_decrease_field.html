@@ -27,7 +27,7 @@
 {# Regel „Fehlwerte automatisch markieren“ (counter_auto.py): nur solange Fehlwerte gemeldet werden. Einschalten mit
    Rückfrage, weil der stündliche Lauf danach von selbst markiert; ausschalten ohne. Das Feld wird nach dem Umschalten
    vom Server neu gerendert, die Beschriftung des Knopfes ändert deshalb erst die Antwort (siehe selectDDRequest). #}
-<div class="field cfg-row">
+<div class="field cfg-row cfg-sub">
   <label>{{ _("Fehlwerte automatisch markieren") }} {{ hint_button(_('Fehlwerte automatisch markieren')) }}</label>
   <p class="cfg-short">{{ _("Rückgänge, die sofort zurückkehren, markiert der stündliche Lauf") }}</p>
   <span class="dd-picker-wrap">
