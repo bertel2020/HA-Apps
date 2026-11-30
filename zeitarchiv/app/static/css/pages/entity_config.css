@@ -23,6 +23,9 @@
   .cfg-row{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:20px;row-gap:2px;align-items:center;
     padding:12px 0;border-bottom:1px solid var(--border);}
   .cfg-row:last-child{border-bottom:0;}
+  /* „Zählerrückgänge“ und die Regel darunter liegen in einer Hülle (display:contents, _counter_decrease_field.html):
+     die letzte Zeile der Hülle ist nicht die letzte des Abschnitts und braucht ihre Linie. */
+  #counter-decrease-field:not(:last-child) > .cfg-row:last-child{border-bottom:1px solid var(--border);}
   .cfg-row > *{grid-column:1/-1;}
   .cfg-row > label{grid-column:1;grid-row:1;margin:0;}
   .cfg-row > .cfg-short{grid-column:1;grid-row:2;margin:0;font-size:calc(12.5px * var(--font-scale, 1));color:var(--ink-muted);}
@@ -35,7 +38,6 @@
   .badge.adjusted{margin-left:8px;vertical-align:1px;color:var(--warning);border-color:var(--warning);background:var(--warning-soft);cursor:pointer;}
   .badge.adjusted:hover,.badge.adjusted:focus-visible{background:var(--warning);color:var(--surface);outline:none;}
   .badge.fixed{margin-left:6px;color:var(--ink-faint);}
-  .cfg-row .counter-auto,.cfg-row .dup-auto-box{margin-top:10px;}
   .preview{margin-top:10px;padding-top:14px;}
   .entity-data-management{margin-top:28px;padding-top:22px;border-top:1px solid var(--border);}
   .entity-data-management > .hint{margin:0 0 14px;}
@@ -71,13 +73,3 @@
     .entity-data-action .btn{width:100%;}
   }
 
-/* Regel „Fehlwerte automatisch markieren“ unter dem Feld „Zählerrückgänge“ (_counter_decrease_field.html). */
-.counter-auto,.dup-auto-box{
-  margin-top:10px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface-alt);
-  display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;max-width:560px;
-}
-.counter-auto .counter-auto-state,.dup-auto-box .counter-auto-state{
-  padding:0 8px;border-radius:10px;font-weight:600;font-size:calc(12px * var(--font-scale, 1));
-  background:var(--surface);color:var(--ink-muted);
-}
-.counter-auto .hint,.dup-auto-box .hint{flex-basis:100%;margin:0;}

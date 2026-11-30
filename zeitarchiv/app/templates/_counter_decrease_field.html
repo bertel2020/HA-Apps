@@ -5,7 +5,8 @@
 {# Konfiguration → „Zählerrückgänge“ (nur bei Zählern): „Erlauben“ für Zähler, die sich planmäßig
    zurücksetzen (täglich, wöchentlich, monatlich). Wird von entity_config_form eingebunden und von
    POST /entities/{id}/counter-decreases (housekeeping_routes.py) allein neu gerendert. #}
-<div class="field cfg-row" id="counter-decrease-field">
+<div id="counter-decrease-field" style="display:contents">
+<div class="field cfg-row">
   <label>{{ _("Zählerrückgänge") }} {{ hint_button(_('Zählerrückgänge')) }}</label>
   <p class="cfg-short">{{ _("Rückgänge des Zählerstands melden oder erlauben") }}</p>
   <span class="dd-picker-wrap">
@@ -19,24 +20,27 @@
     </div>
   </span>
   {% call hint_body() %}{{ _("Melden (Standard): ein Rückgang des Zählerstands wird auf der Bereinigungs-Seite markiert, gemeldet und in Housekeeping gelistet. Nur Fehlwerte melden: für Zähler, die sich zu beliebigen Zeiten zurücksetzen. Resets gelten als normal, Fehlwerte, Spitzen und offene Rückgänge werden weiter gemeldet. Erlauben: für Zähler, bei denen auch Fehlwerte keine Rolle spielen. Rückgänge gelten dann als normal, bereits gespeicherte Werte bleiben unverändert.") }}{% endcall %}
-  {% if counter_mode == 'allow' %}<p class="hint hint-status">{{ _("Rückgänge sind für diesen Zähler erlaubt: keine Markierung, keine Meldung, kein Eintrag in Housekeeping.") }}</p>
-  {% else %}
+  {% if counter_mode == 'allow' %}<p class="hint hint-status">{{ _("Rückgänge sind für diesen Zähler erlaubt: keine Markierung, keine Meldung, kein Eintrag in Housekeeping.") }}</p>{% endif %}
   {% if counter_mode == 'resets' %}<p class="hint hint-status">{{ _("Resets gelten für diesen Zähler als normal; Fehlwerte, Spitzen und offene Rückgänge werden weiter gemeldet.") }}</p>{% endif %}
-  {# Regel „Fehlwerte automatisch markieren“ (counter_auto.py): nur bei „Melden“. Einschalten mit Rückfrage,
-     weil der stündliche Lauf danach von selbst markiert; ausschalten ohne. #}
-  <div class="counter-auto">
-    <strong>{{ _("Fehlwerte automatisch markieren") }}</strong>
-    <span class="counter-auto-state">{{ _("Ein") if counter_auto_on else _("Aus") }}</span>
-    {% if counter_auto_on %}
-    <button type="button" class="btn btn-sm" hx-post="{{ app_root }}/entities/{{ entity_id }}/counter-decreases" hx-vals='{"auto_mark": "off"}'
-            hx-target="#counter-decrease-field" hx-swap="outerHTML">{{ _("Ausschalten") }}</button>
-    {% else %}
-    <button type="button" class="btn btn-sm" hx-post="{{ app_root }}/entities/{{ entity_id }}/counter-decreases" hx-vals='{"auto_mark": "on"}'
-            hx-target="#counter-decrease-field" hx-swap="outerHTML"
-            hx-confirm="{{ _('Fehlwerte ab jetzt automatisch markieren? Rückgänge, die sofort zurückkehren, werden künftig vom stündlichen Lauf zur Löschung markiert. Vorhandene Rückgänge bleiben unberührt, und nichts wird endgültig entfernt: die Werte stehen im Reiter „Markiert“ und lassen sich zurücknehmen.') }}">{{ _("Einschalten …") }}</button>
-    {% endif %}
-    <p class="hint">{{ _("Ein Rückgang, der sofort zurückkehrt (der Stand erreicht den Vorwert innerhalb von 30 Minuten wieder, bei selteneren Werten schon mit dem nächsten Wert), wird vom stündlichen Lauf zur Löschung markiert, samt aller niedrigen Werte dazwischen. Zurückgenommene Werte werden nicht erneut markiert.") }}</p>
-    {% if counter_auto_halted %}<p class="hint hint-status">{{ _("Angehalten: in einem Lauf gab es mehr als {limit} zurückkehrende Rückgänge. Die Regel markiert nichts mehr, bis sie neu eingeschaltet wird.", limit=counter_auto_limit) }}</p>{% endif %}
-  </div>
-  {% endif %}
+</div>
+{% if counter_mode != 'allow' %}
+{# Regel „Fehlwerte automatisch markieren“ (counter_auto.py): nur solange Fehlwerte gemeldet werden. Einschalten mit
+   Rückfrage, weil der stündliche Lauf danach von selbst markiert; ausschalten ohne. Das Feld wird nach dem Umschalten
+   vom Server neu gerendert, die Beschriftung des Knopfes ändert deshalb erst die Antwort (siehe selectDDRequest). #}
+<div class="field cfg-row">
+  <label>{{ _("Fehlwerte automatisch markieren") }} {{ hint_button(_('Fehlwerte automatisch markieren')) }}</label>
+  <p class="cfg-short">{{ _("Rückgänge, die sofort zurückkehren, markiert der stündliche Lauf") }}</p>
+  <span class="dd-picker-wrap">
+    <button type="button" class="btn" id="counter-auto-btn" onclick="toggleDDPicker('counter-auto')">{{ _("Ein") if counter_auto_on else _("Aus") }} ▾</button>
+    <input type="hidden" name="auto_mark" id="counter-auto-input" value="{{ 'on' if counter_auto_on else 'off' }}"
+           hx-post="{{ app_root }}/entities/{{ entity_id }}/counter-decreases" hx-trigger="change" hx-target="#counter-decrease-field" hx-swap="outerHTML">
+    <div class="dd-picker-popover" id="counter-auto-popover">
+      <div class="dd-picker-row" onclick="selectDDRequest('counter-auto', 'off')">{{ _("Aus") }}</div>
+      <div class="dd-picker-row" onclick="selectDDRequest('counter-auto', 'on', '{{ _("Fehlwerte ab jetzt automatisch markieren? Rückgänge, die sofort zurückkehren, werden künftig vom stündlichen Lauf zur Löschung markiert. Vorhandene Rückgänge bleiben unberührt, und nichts wird endgültig entfernt: die Werte stehen im Reiter „Markiert“ und lassen sich zurücknehmen.") | e }}')">{{ _("Ein") }}</div>
+    </div>
+  </span>
+  {% call hint_body() %}{{ _("Ein Rückgang, der sofort zurückkehrt (der Stand erreicht den Vorwert innerhalb von 30 Minuten wieder, bei selteneren Werten schon mit dem nächsten Wert), wird vom stündlichen Lauf zur Löschung markiert, samt aller niedrigen Werte dazwischen. Zurückgenommene Werte werden nicht erneut markiert.") }}{% endcall %}
+  {% if counter_auto_halted %}<p class="hint hint-status">{{ _("Angehalten: in einem Lauf gab es mehr als {limit} zurückkehrende Rückgänge. Die Regel markiert nichts mehr, bis sie neu eingeschaltet wird.", limit=counter_auto_limit) }}</p>{% endif %}
+</div>
+{% endif %}
 </div>

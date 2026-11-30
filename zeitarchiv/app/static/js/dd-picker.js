@@ -46,6 +46,18 @@ function selectDDOption(prefix, value, label) {
   input.dispatchEvent(new Event('change', {bubbles: true}));
 }
 
+// Wie selectDDOption, aber ohne die Beschriftung des Knopfes zu ändern: für Felder, die der Server nach dem Request
+// neu rendert. Mit ``confirmText`` fragt htmx vorher nach (hx-confirm); bricht man ab, bleibt die Anzeige unverändert,
+// weil sie nie umgestellt wurde.
+function selectDDRequest(prefix, value, confirmText) {
+  const input = document.getElementById(prefix + '-input');
+  input.value = value;
+  if (confirmText) input.setAttribute('hx-confirm', confirmText);
+  else input.removeAttribute('hx-confirm');
+  document.getElementById(prefix + '-popover').classList.remove('open');
+  input.dispatchEvent(new Event('change', {bubbles: true}));
+}
+
 // Uhrzeit-Eingabe: zwei editierbare Zahlenfelder (Stunde/Minute) mit
 // Pfeiltasten statt eines Dropdowns — Ersatz für das native
 // <input type="time">, dessen Auswahl-Popup sich nicht im App-Stil
