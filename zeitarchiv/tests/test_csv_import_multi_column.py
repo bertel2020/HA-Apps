@@ -100,3 +100,22 @@ def test_include_existing_months_fills_gaps_in_an_archived_month(client) -> None
     client.post("/import/csv/start", data={**data, "include_existing_months": "on"})
     assert "neue Zeilen (2026-01)" in _wait_for_result(client, "Import abgeschlossen")
     assert index.get_entity("sensor.mc_gap")["row_count"] == 2
+
+
+def test_time_range_limits_the_imported_rows_and_rejects_an_inverted_range(client) -> None:
+    index.get_or_create_entity("sensor.mc_range", "sensor", "total_increasing", "kWh")
+    _upload(client, "Zeitraum;PV\n15.01.2026;1\n16.01.2026;2\n17.01.2026;3\n18.01.2026;4\n")
+    data = {**FORM, "value_col": "1", "entity_id": "sensor.mc_range"}
+
+    kept = client.post("/import/csv/preview", data={**data, "range_from": "2026-01-16T00:00"}).text
+    assert 'name="range_from" value="2026-01-16T00:00"' in kept
+
+    wrong = client.post(
+        "/import/csv/start", data={**data, "range_from": "2026-01-18T00:00", "range_to": "2026-01-16T00:00"}
+    ).text
+    assert "Der Zeitraum ist ungültig." in wrong
+    assert index.get_entity("sensor.mc_range")["row_count"] == 0
+
+    client.post("/import/csv/start", data={**data, "range_from": "2026-01-16T00:00", "range_to": "2026-01-17T23:59"})
+    _wait_for_result(client, "sensor.mc_range")
+    assert index.get_entity("sensor.mc_range")["row_count"] == 2

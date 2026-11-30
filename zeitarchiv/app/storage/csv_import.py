@@ -341,6 +341,21 @@ class ParseResult:
     skipped_examples: list[tuple[int, str, str]] = field(default_factory=list)
 
 
+def filter_to_range(rows: list[tuple[float, float]], start: float | None, end: float | None) -> None:
+    """Behält nur Zeilen mit start <= ts <= end (je Grenze optional) — direkt in
+    der Liste, ohne zweite Kopie: bei bis zu 10 Millionen Zeilen wäre eine
+    gefilterte Kopie neben dem Original ein Speicherspitzenwert unter der
+    Importphase (siehe _group_by_month in symcon_import.py)."""
+    if start is None and end is None:
+        return
+    kept = 0
+    for row in rows:
+        if (start is None or row[0] >= start) and (end is None or row[0] <= end):
+            rows[kept] = row
+            kept += 1
+    del rows[kept:]
+
+
 #: Wie oft parse_rows() den Fortschritt meldet. 50.000 Zeilen sind bei
 #: gemessenen rund 1,5 µs je Zeile etwa 75 ms — fein genug für eine Anzeige,
 #: die alle 500 ms abgefragt wird, und selten genug, dass der Rückruf selbst

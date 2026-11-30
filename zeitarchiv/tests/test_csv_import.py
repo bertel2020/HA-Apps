@@ -386,3 +386,18 @@ def _run_all() -> None:
 
 if __name__ == "__main__":
     _run_all()
+
+
+def test_filter_to_range_keeps_only_rows_inside_the_bounds_in_place() -> None:
+    rows = [(1.0, 10.0), (2.0, 20.0), (3.0, 30.0), (4.0, 40.0)]
+    same = rows
+    csv_import.filter_to_range(rows, 2.0, 3.0)
+    assert rows == [(2.0, 20.0), (3.0, 30.0)] and rows is same
+
+    open_end = [(1.0, 1.0), (2.0, 2.0)]
+    csv_import.filter_to_range(open_end, 2.0, None)
+    assert open_end == [(2.0, 2.0)]
+
+    untouched = [(1.0, 1.0), (2.0, 2.0)]
+    csv_import.filter_to_range(untouched, None, None)
+    assert len(untouched) == 2

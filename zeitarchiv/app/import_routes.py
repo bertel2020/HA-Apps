@@ -1284,6 +1284,7 @@ class ImportService:
         self, path: Path, delimiter: str, has_header: bool, ts_col: int, value_col: int,
         ts_format: str, custom_pattern: str, phase_label: str,
         state_mapper=None, cumulate: bool = False,
+        time_range: tuple[float | None, float | None] = (None, None),
     ) -> csv_import.ParseResult:
         """parse_rows() mit angeschlossener Fortschrittsanzeige.
 
@@ -1298,10 +1299,12 @@ class ImportService:
         vielen unlesbaren Zeilen liefe sonst gegen eine Zahl, die sie nie
         erreicht."""
         self._csv_progress.set_phase(phase_label, csv_import.count_data_rows(path, has_header))
-        return csv_import.parse_rows(
+        parsed = csv_import.parse_rows(
             path, delimiter, has_header, ts_col, value_col, ts_format, custom_pattern, self.deps.tz,
             on_progress=self._csv_progress.advance, state_mapper=state_mapper, cumulate=cumulate,
         )
+        csv_import.filter_to_range(parsed.rows, *time_range)
+        return parsed
 
 
 
@@ -1431,6 +1434,8 @@ class ImportService:
         entity_id: str = "",
         cumulate: bool = False,
         include_existing_months: bool = False,
+        range_from: str = "",
+        range_to: str = "",
         extra_mappings: list[dict] | None = None,
     ) -> dict:
         entity_rows = self.deps.index.list_entities()
@@ -1519,6 +1524,8 @@ class ImportService:
             "entity_id": entity_id,
             "cumulate": cumulate,
             "include_existing_months": include_existing_months,
+            "range_from": range_from,
+            "range_to": range_to,
             "extra_mappings": extra_mappings or [],
         }
 
@@ -1547,6 +1554,25 @@ class ImportService:
     @staticmethod
     def _csv_include_existing(form) -> bool:
         return form.get("include_existing_months") == "on"
+
+    def _csv_time_range(self, form) -> tuple[tuple[float | None, float | None], str | None]:
+        """Zeitraumfilter des CSV-Imports aus den Feldern range_from/range_to
+        (datetime-local, Ortszeit der Installation). „Bis“ gilt einschließlich der
+        angegebenen Minute. Rückgabe: ((von, bis), Fehlertext oder None)."""
+        bounds: list[float | None] = []
+        for key, plus in (("range_from", 0.0), ("range_to", 59.999)):
+            raw = str(form.get(key) or "").strip()
+            if not raw:
+                bounds.append(None)
+                continue
+            try:
+                parsed = datetime.fromisoformat(raw)
+            except ValueError:
+                return (None, None), tr("Der Zeitraum ist ungültig.")
+            bounds.append(parsed.replace(tzinfo=self.deps.tz).timestamp() + plus)
+        if bounds[0] is not None and bounds[1] is not None and bounds[0] > bounds[1]:
+            return (None, None), tr("Der Zeitraum ist ungültig.")
+        return (bounds[0], bounds[1]), None
 
 
 
@@ -2766,6 +2792,8 @@ class ImportService:
             delimiter, has_header, ts_col, value_col, ts_format, custom_pattern, entity_id = self._csv_form_params(form)
             cumulate = self._csv_cumulate(form)
             include_existing_months = self._csv_include_existing(form)
+            range_from = str(form.get("range_from") or "")
+            range_to = str(form.get("range_to") or "")
             extra_mappings = self._csv_extra_mappings(form)
             if form.get("add_extra"):
                 extra_mappings.append({"col": min(value_col + 1, 99), "entity_id": ""})
@@ -2784,6 +2812,8 @@ class ImportService:
                         entity_id=entity_id,
                         cumulate=cumulate,
                         include_existing_months=include_existing_months,
+                        range_from=range_from,
+                        range_to=range_to,
                         extra_mappings=extra_mappings,
                     )
 
@@ -2808,6 +2838,8 @@ class ImportService:
             cumulate = self._csv_cumulate(form)
             include_existing_months = self._csv_include_existing(form)
             pairs, pair_error = self._csv_pairs(value_col, entity_id, self._csv_extra_mappings(form))
+            time_range, range_error = self._csv_time_range(form)
+            pair_error = pair_error or range_error
             plans: list[symcon_import.ImportPlan] = []
             errors: list[str] = []
             if pair_error:
@@ -2830,6 +2862,7 @@ class ImportService:
                             path, delimiter, has_header, ts_col, col, ts_format, custom_pattern,
                             phase_label=tr("Datei wird gelesen…"), state_mapper=dry_mapper,
                             cumulate=self._csv_cumulate_for(target, cumulate),
+                            time_range=time_range,
                         )
                         self._csv_progress.set_phase(N_("Vorschau wird berechnet…"))
                         with self.deps.coordinator.entity(target):
@@ -2908,6 +2941,8 @@ class ImportService:
             source_path = self._csv_uploaded_path()
             extra_mappings = self._csv_extra_mappings(form)
             pairs, pair_error = self._csv_pairs(value_col, entity_id, extra_mappings)
+            time_range, range_error = self._csv_time_range(form)
+            pair_error = pair_error or range_error
             if pair_error:
                 # Kein Auftrag, keine Anzeige: Das ist ein Formularfehler, der
                 # sofort beantwortet gehört, nicht ein Lauf, der scheitert.
@@ -2948,6 +2983,8 @@ class ImportService:
                             "value_column": value_col,
                             "cumulate": cumulate,
                             "include_existing_months": include_existing_months,
+                            "range_from": str(form.get("range_from") or ""),
+                            "range_to": str(form.get("range_to") or ""),
                             "extra_mappings": [
                                 {"value_column": m["col"], "entity_id": m["entity_id"]} for m in extra_mappings
                             ],
@@ -2981,6 +3018,7 @@ class ImportService:
                             phase_label=tr("Schritt 1/2 · Datei wird gelesen…"),
                             state_mapper=ha_import.state_mapper_for(self.deps.index, target),
                             cumulate=self._csv_cumulate_for(target, cumulate),
+                            time_range=time_range,
                         )
                         # Zweite Phase ohne Gesamtzahl: Wie viele Monate wirklich
                         # geschrieben werden, entscheidet erst die Klassifizierung

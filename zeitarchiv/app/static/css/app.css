@@ -708,11 +708,11 @@ a.stat:hover .label{color:var(--accent-line);}
 
 /* Toolbar / Filter-Chips / Suche */
 #controls,.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
-#controls input[type="search"],.search,#controls select,#controls input[type="date"],#controls input[type="time"],select,input[type="date"],input[type="time"],input[type="month"]{
+#controls input[type="search"],.search,#controls select,#controls input[type="date"],#controls input[type="time"],select,input[type="date"],input[type="time"],input[type="datetime-local"],input[type="month"]{
   font-family:var(--font-display);font-size:calc(13px * var(--font-scale, 1));padding:7px 11px;border-radius:8px;
   border:1px solid var(--border);background:var(--surface);color:var(--ink);min-height:36px;box-sizing:border-box;
 }
-input[type="date"],input[type="time"],input[type="month"]{color-scheme:inherit;}
+input[type="date"],input[type="time"],input[type="datetime-local"],input[type="month"]{color-scheme:inherit;}
 #controls input[type="search"],.search{min-width:250px;}
 /* Buttons/Filter-Chips rechtsbündig, unabhängig von der (unveränderten)
    Breite des Suchfelds davor — auto-Margin auf dem ELEMENT DIREKT NACH dem

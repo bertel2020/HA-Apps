@@ -19,6 +19,8 @@
   - Outliers: “Could be finer” and “Could be coarser” replace “Fits” when the recommendation differs from the current level
   - Outliers: “Apply” is offered on every row whose recommendation differs, not only on “Too sensitive”
   - “Apply recommendations” acts on the rows of the selected filter; the preview and “Undo” stay
+- **Import**
+  - CSV import: optional period (from – to), so that only the values of a gap are imported
 - **Appearance**: with wide layout, the data quality page uses the full width
 - **InfluxDB import**: choose the retention policy
   - New “Retention policy” field: server default, a single policy or all; “Check connection” fills the list

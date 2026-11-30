@@ -213,6 +213,19 @@
     <span>{{ _("Archivlücken füllen") }} &mdash; {{ _("Füllt in abgeschlossenen Monatsarchiven ausschließlich fehlende Zeitstempel. Vorhandene Werte bleiben unverändert. Betroffene Monatsarchive und Rollups werden anschließend neu aufgebaut. Für den laufenden Monat ist die Option nicht nötig.") }}</span>
   </label>
 
+  <div class="ha-import-config-block">
+    <span class="ha-import-config-label">{{ _("Nur Werte aus dem Zeitraum importieren:") }}</span>
+    <span class="ha-custom-range">
+      <label class="ha-import-field" for="csv-range-from"><span>{{ _("von") }}</span>
+        <input type="datetime-local" id="csv-range-from" name="range_from" value="{{ range_from }}"
+               hx-post="import/csv/preview" hx-trigger="change" hx-include="#csv-form" hx-target="#csv-section" hx-swap="outerHTML"></label>
+      <label class="ha-import-field" for="csv-range-to"><span>{{ _("bis (einschließlich)") }}</span>
+        <input type="datetime-local" id="csv-range-to" name="range_to" value="{{ range_to }}"
+               hx-post="import/csv/preview" hx-trigger="change" hx-include="#csv-form" hx-target="#csv-section" hx-swap="outerHTML"></label>
+    </span>
+    <span class="ha-import-config-label" style="font-weight:400;">{{ _("Leer lassen = ganze Datei. Ortszeit der Installation.") }}</span>
+  </div>
+
   <div class="csv-action-row">
     <div class="field">
       <label>{{ _("Entität") }}</label>

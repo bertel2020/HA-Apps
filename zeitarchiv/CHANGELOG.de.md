@@ -19,6 +19,8 @@
   - Ausreißer: „Könnte feiner sein“ und „Könnte gröber sein“ ersetzen „Passt“, wenn die Empfehlung von der aktuellen Stufe abweicht
   - Ausreißer: „Übernehmen“ gibt es bei jeder Zeile mit abweichender Empfehlung, nicht nur bei „Zu empfindlich“
   - „Empfehlungen übernehmen“ gilt für die Zeilen des gewählten Filters; Vorschau und „Rückgängig“ bleiben
+- **Import**
+  - CSV-Import: optionaler Zeitraum (von – bis), damit nur die Werte einer Lücke importiert werden
 - **Darstellung**: Mit Breiter Darstellung nutzt auch die Datenqualität die volle Breite
 - **InfluxDB-Import**: Retention Policy wählbar
   - Neues Feld „Retention Policy“: Standard des Servers, eine einzelne Policy oder alle; die Liste füllt „Verbindung prüfen“
