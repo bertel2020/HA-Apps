@@ -42,6 +42,10 @@
   - Betrifft Sonnenstunden, die Sonnenklasse des Tages (sonnig, wechselhaft, trüb), Kenntage und Rekorde; frühere Werte ändern sich rückwirkend
   - Ohne diesen Sensor ändert sich nichts
 
+### Behoben
+
+- **Import**: CSV- und Symcon-Import zeigen die mit „Archivlücken füllen“ ergänzten Zeilen in Vorschau und Ergebnis an, statt „0 Datensätze importiert“
+
 ## 1.58.0 - 2026-11-27
 
 ### Neu

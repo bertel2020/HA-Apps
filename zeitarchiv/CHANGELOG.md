@@ -42,6 +42,10 @@
   - Affects sun hours, the sun class of the day (sunny, mixed, overcast), characteristic days and records; earlier values change retroactively
   - Without that sensor nothing changes
 
+### Fixed
+
+- **Import**: CSV and Symcon import show the rows added with “Fill archive gaps” in the preview and the result, instead of “0 records imported”
+
 ## 1.58.0 - 2026-11-27
 
 ### New
