@@ -45,6 +45,9 @@
 ### Fixed
 
 - **Import**: CSV and Symcon import show the rows added with “Fill archive gaps” in the preview and the result, instead of “0 records imported”
+- **Entities**: the list keeps its sort order when you change page, rows per page, search or filters, and when you come back from an entity
+- **Data cleanup**: choosing the year or month in the calendar no longer closes the popup
+- **Confirmation dialogs**: long entity IDs wrap instead of being cut off
 
 ## 1.58.0 - 2026-11-27
 

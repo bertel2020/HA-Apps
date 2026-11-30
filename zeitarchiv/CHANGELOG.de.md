@@ -45,6 +45,9 @@
 ### Behoben
 
 - **Import**: CSV- und Symcon-Import zeigen die mit „Archivlücken füllen“ ergänzten Zeilen in Vorschau und Ergebnis an, statt „0 Datensätze importiert“
+- **Entitäten**: Die Liste behält ihre Sortierung beim Wechsel von Seite, Zeilen pro Seite, Suche und Filtern sowie beim Zurückkehren von einer Entität
+- **Bereinigen**: Jahr oder Monat im Kalender zu wählen schließt das Popup nicht mehr
+- **Bestätigungsdialoge**: Lange Entity-IDs werden umgebrochen statt abgeschnitten
 
 ## 1.58.0 - 2026-11-27
 
