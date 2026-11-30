@@ -66,6 +66,11 @@ def counter_decreases_flagged(entity) -> bool:
     return entity["state_class"] == "total_increasing" and entity["counter_decreases"] != "allow"
 
 
+def counter_resets_normal(entity) -> bool:
+    """Ob Resets bei diesem Zähler als normal gelten (Konfiguration → „Zählerrückgänge“ = „Nur Fehlwerte melden“)."""
+    return entity["counter_decreases"] == "resets"
+
+
 def outlier_mode(entity) -> str:
     """Bezugsgröße der Ausreißer-Erkennung (siehe cleanup.OutlierDetector).
 
@@ -161,6 +166,7 @@ def alltime_counts(
         tz=tz,
         decimals=entity["decimals"],
         counter_decrease_enabled=counter_decreases_flagged(entity),
+        counter_resets_normal=counter_resets_normal(entity),
         outlier_mode=outlier_mode(entity),
         reasons=False,
         gap_tiers_since=now.timestamp() - gap_recommendation.WINDOW_DAYS * 86400,

@@ -366,12 +366,12 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
             })
         return rows
 
-    # Zählermodus („report“/„allow“) für das Konfigurationsfeld; None bei allem, was kein Zähler ist.
+    # Zählermodus („report“/„resets“/„allow“) für das Konfigurationsfeld; None bei allem, was kein Zähler ist.
     def _counter_mode(entity_id: str) -> str | None:
         entity = deps.index.get_entity(entity_id)
         if entity is None or entity["state_class"] != "total_increasing":
             return None
-        return "allow" if entity["counter_decreases"] == "allow" else "report"
+        return entity["counter_decreases"] if entity["counter_decreases"] in ("resets", "allow") else "report"
 
     deps.templates.env.globals["counter_decrease_mode"] = _counter_mode
     deps.templates.env.globals["counter_auto_limit"] = counter_auto.MAX_PER_RUN
@@ -431,6 +431,10 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
             }
         return {
             "counter_decreases": rows,
+            "counter_resets": [
+                {"entity_id": row["entity_id"], "name": row["custom_name"] or row["friendly_name"] or row["entity_id"]}
+                for row in deps.index.list_counter_decreases_resets()
+            ],
             "counter_allowed": [
                 {"entity_id": row["entity_id"], "name": row["custom_name"] or row["friendly_name"] or row["entity_id"]}
                 for row in deps.index.list_counter_decreases_allowed()
@@ -2033,13 +2037,13 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
 
     @router.post("/entities/{entity_id}/counter-decreases", response_class=HTMLResponse)
     async def entity_counter_decreases(request: Request, entity_id: str) -> HTMLResponse:
-        """Stellt einen Zähler auf „Melden“ oder „Erlauben“ (planmäßig zurücksetzender Zähler).
+        """Stellt einen Zähler auf „Melden“, „Nur Fehlwerte melden“ oder „Erlauben“ (planmäßig zurücksetzender Zähler).
         Kommt von der Konfigurationsseite (liefert nur das Feld zurück) oder aus Housekeeping
         (Feld ``from=housekeeping``, liefert den Abschnitt Zählerrückgänge zurück)."""
         form = await request.form()
         auto_mark = form.get("auto_mark")
         mode = str(form.get("counter_decreases", "" if auto_mark else "x"))
-        if (mode and mode not in ("report", "allow")) or auto_mark not in (None, "on", "off"):
+        if (mode and mode not in ("report", "resets", "allow")) or auto_mark not in (None, "on", "off"):
             raise HTTPException(status_code=400, detail=tr("Ungültige Eingabe"))
         current = _counter_mode(entity_id)
         if current is None:
@@ -2048,7 +2052,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
             await run_in_threadpool(counter_bulk.set_mode, deps.data_dir, deps.index, deps.tz, entity_id, mode)
             current = mode
         if auto_mark:
-            if current != "report":  # die Regel gibt es nur bei „Melden“
+            if current == "allow":  # die Regel gibt es nur, solange Fehlwerte gemeldet werden
                 raise HTTPException(status_code=409, detail=tr("Nur bei „Melden“ möglich"))
             deps.index.set_counter_auto_mark(entity_id, auto_mark == "on", time.time())
         mode = current

@@ -26,6 +26,11 @@
   - New “Retention policy” field: server default, a single policy or all; “Check connection” fills the list
   - Until now the import read only the default policy; long-term data in another policy is no longer hidden
 
+- **Counter decreases**: new setting “Report only bad values” for counters that reset at arbitrary times
+  - Resets count as normal and are no longer reported
+  - Bad values, spikes and open decreases are still reported; “Mark bad values automatically” stays available
+  - Housekeeping offers the setting on rows rated “Probably a reset” and lists these counters separately
+
 ### Changed
 
 - **Switches**: duration and count in charts and tables

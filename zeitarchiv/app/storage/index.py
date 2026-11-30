@@ -4772,8 +4772,9 @@ class Index:
         return [{"idx": int(r["idx"]), "text": r["text"], "label": r["label"]} for r in rows]
 
     def set_counter_decreases(self, entity_id: str, mode: str) -> None:
-        """"report" oder "allow" — bei "allow" gelten Rückgänge dieses Zählers als normal."""
-        if mode not in ("report", "allow"):
+        """"report", "resets" (Resets gelten als normal, Fehlwerte werden weiter gemeldet) oder "allow"
+        (alle Rückgänge gelten als normal)."""
+        if mode not in ("report", "resets", "allow"):
             raise ValueError(mode)
         with self._lock, self._conn:
             self._conn.execute("UPDATE entities SET counter_decreases = ? WHERE entity_id = ?", (mode, entity_id))
@@ -4862,6 +4863,12 @@ class Index:
         return self._read_conn().execute(
             "SELECT entity_id, custom_name, friendly_name FROM entities "
             "WHERE counter_decreases = 'allow' ORDER BY COALESCE(custom_name, friendly_name, entity_id)"
+        ).fetchall()
+
+    def list_counter_decreases_resets(self) -> list[sqlite3.Row]:
+        return self._read_conn().execute(
+            "SELECT entity_id, custom_name, friendly_name FROM entities "
+            "WHERE counter_decreases = 'resets' ORDER BY COALESCE(custom_name, friendly_name, entity_id)"
         ).fetchall()
 
     def clear_entity_data(self, entity_id: str) -> None:

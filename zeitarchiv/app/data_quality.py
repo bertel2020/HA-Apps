@@ -581,6 +581,7 @@ def findings_for_entity(data_dir: Path, index: Index, tz: ZoneInfo, entity, now:
         tz=tz,
         decimals=decimals,
         counter_decrease_enabled=counter_enabled,
+        counter_resets_normal=cleanup_stats.counter_resets_normal(entity),
         outlier_mode=cleanup_stats.outlier_mode(entity),
         # Duplikate: ein Zeitstempel belegt mindestens zwei Zeilen, deshalb mehr holen und unten je
         # Zeitstempel zu einem Eintrag zusammenfassen.

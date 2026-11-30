@@ -26,6 +26,11 @@
   - Neues Feld „Retention Policy“: Standard des Servers, eine einzelne Policy oder alle; die Liste füllt „Verbindung prüfen“
   - Bisher las der Import nur die Standard-Policy; Langzeitdaten in einer weiteren Policy bleiben nicht mehr unsichtbar
 
+- **Zählerrückgänge**: neue Einstellung „Nur Fehlwerte melden“ für Zähler, die sich zu beliebigen Zeiten zurücksetzen
+  - Resets gelten als normal und werden nicht mehr gemeldet
+  - Fehlwerte, Spitzen und offene Rückgänge werden weiter gemeldet; „Fehlwerte automatisch markieren“ bleibt möglich
+  - Housekeeping bietet die Einstellung an Zeilen mit „Vermutlich Reset“ an und führt diese Zähler in einer eigenen Liste
+
 ### Geändert
 
 - **Schalter**: Dauer und Anzahl in Charts und Tabellen

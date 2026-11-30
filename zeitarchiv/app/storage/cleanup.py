@@ -488,6 +488,7 @@ def analyze_raw_rows_page(
     tz: ZoneInfo,
     decimals: str = "auto",
     counter_decrease_enabled: bool = False,
+    counter_resets_normal: bool = False,
     outlier_mode: str = "standard",
     match_window: tuple[int, int] | None = None,
     collect: dict[str, int] | None = None,
@@ -546,7 +547,7 @@ def analyze_raw_rows_page(
         options = dict(
             filter_=filter_, gap_threshold_minutes=gap_threshold_minutes, outlier_factor=outlier_factor,
             tz=tz, decimals=decimals, counter_decrease_enabled=counter_decrease_enabled,
-            outlier_mode=outlier_mode, receive_gaps=receive_gaps, gap_stored_until=gap_stored_until,
+            counter_resets_normal=counter_resets_normal, outlier_mode=outlier_mode, receive_gaps=receive_gaps, gap_stored_until=gap_stored_until,
             gap_tiers_since=gap_tiers_since,
         )
         probe = analyze_raw_rows_page(rows_factory, page=1, page_size=1, reasons=False, **options)
@@ -702,6 +703,11 @@ def analyze_raw_rows_page(
     tier_first: float | None = None
     tier_last: float | None = None
 
+    # Modus „Nur Fehlwerte melden“: Resets zählen nicht als Rückgang. Ein eigener Durchlauf, weil die Einordnung
+    # Folgewerte bis zu 30 Minuten voraus braucht.
+    reset_stamps = (
+        counter_reset_timestamps(rows_factory(), tz) if counter_decrease_enabled and counter_resets_normal else set()
+    )
     seen_rows = 0
     for ts, value, following in _with_following(rows_factory()):
         seen_rows += 1
@@ -752,6 +758,7 @@ def analyze_raw_rows_page(
                 and ts > counter_previous_ts
                 and _dropped(counter_previous_value, value)
                 and not _is_planned_reset(counter_previous_ts, ts, counter_previous_value, value, following, tz)
+                and ts not in reset_stamps
             ):
                 counter_decrease_reason = _NO_REASON if not reasons else _counter_decrease_reason(
                     counter_previous_value, value
@@ -1304,6 +1311,26 @@ def marked_timestamps(decreases: Iterable[dict]) -> list[float]:
     return sorted({ts for item in decreases if item["returns"] for ts in item["marks"]})
 
 
+COUNTER_MODE_RESETS = "resets"
+
+
+def is_plain_reset(item: dict) -> bool:
+    """Ein Rückgang, der niedrig bleibt und keine Spitze davor hat: ein Reset oder Zählerwechsel."""
+    return item["returns"] is False and item["level_before"] is None
+
+
+def without_resets(decreases: list[dict]) -> list[dict]:
+    """Die Rückgänge ohne die Resets. Gilt für Zähler im Modus „Nur Fehlwerte melden“ (``resets``): ein Reset
+    ist dort normal, Fehlwert, Spitze und „noch offen“ bleiben gemeldet. Einzige Stelle für diese Auswahl."""
+    return [item for item in decreases if not is_plain_reset(item)]
+
+
+def counter_reset_timestamps(rows: Iterable[tuple[float, float]], tz: ZoneInfo) -> set[float]:
+    """Zeitstempel der Resets eines Zählers (siehe is_plain_reset), für die Zählung der Bereinigungsansicht
+    und der Datenqualität im Modus ``resets``."""
+    return {item["ts"] for item in classify_counter_decreases(rows, tz) if is_plain_reset(item)}
+
+
 def scan_counter_decreases(
     data_dir: Path,
     index: Index,
@@ -1329,6 +1356,8 @@ def scan_counter_decreases(
         decreases = classify_counter_decreases(
             iter_raw_rows(data_dir, index, entity_id, window_start, window_end, tz, now=now), tz
         )
+        if entity["counter_decreases"] == COUNTER_MODE_RESETS:
+            decreases = without_resets(decreases)
         if not decreases:
             continue
         last = decreases[-1]

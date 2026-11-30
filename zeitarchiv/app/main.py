@@ -2806,7 +2806,7 @@ def _entities_table_response(
             # Nur Zähler kennen die Einstellung (Standard: melden); bei allen anderen
             # Typen wäre „Melden“ eine Aussage über etwas, das es dort nicht gibt.
             entry["counter_decreases_label"] = (
-                (tr("Erlaubt") if row["counter_decreases"] == "allow" else tr("Melden"))
+                {"allow": tr("Erlaubt"), "resets": tr("Nur Fehlwerte melden")}.get(row["counter_decreases"], tr("Melden"))
                 if row["aggregation_type"] == "counter"
                 else "—"
             )
@@ -5212,6 +5212,7 @@ def _rows_fragment(
             tz=TZ,
             decimals=entity["decimals"],
             counter_decrease_enabled=cleanup_stats.counter_decreases_flagged(entity),
+            counter_resets_normal=cleanup_stats.counter_resets_normal(entity),
             outlier_mode=cleanup_stats.outlier_mode(entity),
             sort=sort,
             gap_tiers_since=(now.timestamp() - gap_recommendation.WINDOW_DAYS * 86400) if range_key == "all" else None,
@@ -5260,6 +5261,9 @@ def _rows_fragment(
             if cleanup_stats.counter_decreases_flagged(entity)
             else {}
         )
+        if counter_decreases and entity["counter_decreases"] == cleanup.COUNTER_MODE_RESETS:
+            for reset_ts in cleanup.counter_reset_timestamps(rows, TZ):
+                counter_decreases.pop(reset_ts, None)
         counts = {
             "all": len(rows),
             "outliers": len(outliers),

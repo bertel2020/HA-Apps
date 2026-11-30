@@ -82,7 +82,8 @@
               <td class="cd-num" data-sort="{{ row.count }}">{{ row.count_label }}</td>
               <td data-sort="{{ row.last_ts }}">{{ row.last_label }}{% if row.change %}<div class="counter-note">{{ row.change }}</div>{% endif %}</td>
               {# Die Einordnung nennt die Deutung („Vermutlich …“), die Begründung steht in jedem Fall sichtbar darunter. #}
-              <td>{% if row.verdict != 'none' %}<span class="counter-verdict {{ row.verdict }}">{% if row.verdict == 'returns' %}{{ _("Vermutlich Fehlwert") }}{% elif row.verdict == 'spike' %}{{ _("Spitze davor") }}{% elif row.verdict == 'stays' %}{{ _("Vermutlich Reset") }}{% else %}{{ _("Noch offen") }}{% endif %}</span>{% endif %}<div class="counter-note">{{ row.note }}</div>{% if row.verdict == 'stays' %}<button type="button" class="counter-allow-link" hx-post="entities/{{ row.entity_id }}/counter-decreases" hx-vals='{"counter_decreases": "allow", "from": "housekeeping"}'
+              <td>{% if row.verdict != 'none' %}<span class="counter-verdict {{ row.verdict }}">{% if row.verdict == 'returns' %}{{ _("Vermutlich Fehlwert") }}{% elif row.verdict == 'spike' %}{{ _("Spitze davor") }}{% elif row.verdict == 'stays' %}{{ _("Vermutlich Reset") }}{% else %}{{ _("Noch offen") }}{% endif %}</span>{% endif %}<div class="counter-note">{{ row.note }}</div>{% if row.verdict == 'stays' %}<button type="button" class="counter-allow-link" hx-post="entities/{{ row.entity_id }}/counter-decreases" hx-vals='{"counter_decreases": "resets", "from": "housekeeping"}'
+                      hx-target="#counter-decreases" hx-swap="innerHTML" title="{{ _('Der Zähler setzt sich zu beliebigen Zeiten zurück: nur Fehlwerte melden') }}">{{ _("Nur Fehlwerte melden") }}</button> <button type="button" class="counter-allow-link" hx-post="entities/{{ row.entity_id }}/counter-decreases" hx-vals='{"counter_decreases": "allow", "from": "housekeeping"}'
                       hx-target="#counter-decreases" hx-swap="innerHTML" title="{{ _('Der Zähler setzt sich planmäßig zurück: Rückgänge nicht mehr melden') }}">{{ _("Rückgänge erlauben") }}</button>{% endif %}</td>
             </tr>
             {% endfor %}
@@ -92,6 +93,25 @@
           <div class="empty">{{ _("Keine Zählerrückgänge in den letzten 30 Tagen gefunden.") }}</div>
           {% endif %}
         </div>
+{% if counter_resets %}
+<details class="counter-allowed">
+  <summary>
+    <span class="counter-allowed-count">{{ _("{count} Zähler, bei denen nur Fehlwerte gemeldet werden", count=counter_resets | length) }}</span>
+    <span class="counter-allowed-hint">{{ _("Für diese Zähler gelten Resets als normal, Fehlwerte werden weiter gemeldet.") }}</span>
+  </summary>
+  <ul class="counter-allowed-list">
+    {% for row in counter_resets %}
+    <li>
+      <a href="entities/{{ row.entity_id }}/config" class="counter-allowed-entity">
+        <span class="name">{{ row.name }}</span>{% if row.name != row.entity_id %}<span class="id">{{ row.entity_id }}</span>{% endif %}
+      </a>
+      <span class="counter-allowed-action"><button type="button" class="btn btn-sm" hx-post="entities/{{ row.entity_id }}/counter-decreases" hx-vals='{"counter_decreases": "report", "from": "housekeeping"}'
+              hx-target="#counter-decreases" hx-swap="innerHTML">{{ _("Wieder melden") }}</button></span>
+    </li>
+    {% endfor %}
+  </ul>
+</details>
+{% endif %}
 {% if counter_allowed %}
 <details class="counter-allowed">
   <summary>
