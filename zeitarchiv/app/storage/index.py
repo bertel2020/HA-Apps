@@ -2048,9 +2048,13 @@ class Index:
 
     def complete_ingest_event(
         self, event_id: str, entity_id: str, ts: float, *, recorded: bool,
-        value: float | None = None,
+        value: float | None = None, received: bool = True,
     ) -> None:
-        """Committed Event-Abschluss und Metadaten atomar in SQLite."""
+        """Committed Event-Abschluss und Metadaten atomar in SQLite.
+
+        received=False: der Wert wurde von der App selbst nachgeschrieben (Lebenszeichen-Job), nichts wurde
+        empfangen. Dann rücken last_seen_ts und die Empfangs-Pausen nicht vor — die „Keine neuen Werte“-Meldung und
+        die Lücken-Erkennung zeigen weiter den echten Empfang."""
         with self._lock, self._conn:
             state = self._conn.execute(
                 "SELECT status FROM ingested_events WHERE event_id = ?", (event_id,)
@@ -2064,7 +2068,7 @@ class Index:
             seen = self._conn.execute(
                 "SELECT last_seen_ts, receive_gaps_since FROM entities WHERE entity_id = ?", (entity_id,)
             ).fetchone()
-            if seen is not None:
+            if seen is not None and received:
                 previous = seen["last_seen_ts"]
                 if previous is not None and ts - previous > MIN_RECEIVE_GAP_SECONDS:
                     self._conn.execute(
@@ -2087,13 +2091,13 @@ class Index:
                             ELSE last_value
                         END,
                         last_ts = MAX(COALESCE(last_ts, ?), ?),
-                        last_seen_ts = MAX(COALESCE(last_seen_ts, ?), ?),
+                        last_seen_ts = CASE WHEN ? THEN MAX(COALESCE(last_seen_ts, ?), ?) ELSE last_seen_ts END,
                         updated_at = ?
                     WHERE entity_id = ?
                     """,
-                    (ts, ts, value, ts, value, ts, ts, ts, ts, time.time(), entity_id),
+                    (ts, ts, value, ts, value, ts, ts, int(received), ts, ts, time.time(), entity_id),
                 )
-            else:
+            elif received:
                 # Verworfen (Filter, Auflösung, ignorierter Wert): empfangen wurde er trotzdem.
                 self._conn.execute(
                     "UPDATE entities SET last_seen_ts = MAX(COALESCE(last_seen_ts, ?), ?) WHERE entity_id = ?",

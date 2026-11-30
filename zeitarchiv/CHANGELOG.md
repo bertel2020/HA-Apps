@@ -49,6 +49,9 @@
 
 ### Fixed
 
+- **Value change filter**: the keep-alive now also works for entities that send nothing for days
+  - The last value is written again once the keep-alive has expired, so tables show the unchanged reading instead of “–”
+  - “Last received” and gap detection keep showing real reception
 - **Import**: CSV and Symcon import show the rows added with “Fill archive gaps” in the preview and the result, instead of “0 records imported”
 - **Entities**: the list keeps its sort order when you change page, rows per page, search or filters, and when you come back from an entity
 - **Data cleanup**: choosing the year or month in the calendar no longer closes the popup

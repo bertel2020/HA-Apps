@@ -733,6 +733,7 @@ _background = BackgroundService(BackgroundDependencies(
     retention_default_time=RETENTION_DEFAULT_TIME,
     retention_default_weekday=RETENTION_DEFAULT_WEEKDAY,
     count_stale_entities=lambda: _count_stale_entities(),
+    ingest=lambda event: ingestion_service.ingest(event),
 ))
 
 

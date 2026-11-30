@@ -186,6 +186,9 @@ WARTUNGSPLANER_ZEILEN: dict[str, str | None] = {
     # der Effekt (Zeitfenster zu Ø/Min/Max zusammengefasst) ist direkt als
     # normale Zeile in der Roh-Werte-Tabelle der Entität sichtbar.
     "_flush_stale_resolution_windows": None,
+    # Schreibt das Lebenszeichen stummer Entitäten nach; der Effekt ist der Messpunkt selbst in der Roh-Werte-Tabelle
+    # der Entität, ein eigener globaler Zustand entsteht nicht.
+    "_write_heartbeats_if_due": None,
     # Einmaliger Nachlauf der Einschaltungs-Anzahl nach dem Update (ROADMAP 1.74): läuft sichtbar in der Glocke
     # ("Einschaltungen nachrechnen"), sein Ergebnis steht in der Konfiguration der Schalter-Entität ("Für alle
     # archivierten Monate erfasst"); danach tut der Schritt nichts mehr und braucht keine Dauer-Zeile.

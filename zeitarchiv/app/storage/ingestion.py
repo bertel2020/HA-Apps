@@ -101,6 +101,9 @@ class IngestEvent:
     # Index ab, siehe Index.state_index(). state_label ist die HA-Übersetzung.
     state: str | None = None
     state_label: str | None = None
+    # Von der App selbst nachgeschriebenes Lebenszeichen (heartbeat_auto.py),
+    # nicht von Home Assistant empfangen: zählt nicht als „zuletzt empfangen“.
+    synthetic: bool = False
 
 
 def legacy_event_id(event: dict) -> str:
@@ -260,6 +263,7 @@ class IngestionService:
             event.ts,
             recorded=recorded,
             value=event.value if recorded else None,
+            received=not event.synthetic,
         )
         should_prune = False
         with self._completion_lock:

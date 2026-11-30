@@ -49,6 +49,9 @@
 
 ### Behoben
 
+- **Wertänderungsfilter**: Das Lebenszeichen funktioniert jetzt auch bei Entitäten, die tagelang nichts senden
+  - Nach Ablauf wird der letzte Wert erneut gespeichert, Tabellen zeigen den unveränderten Zählerstand statt „–“
+  - „Zuletzt empfangen“ und Lücken-Erkennung zeigen weiter den echten Empfang
 - **Import**: CSV- und Symcon-Import zeigen die mit „Archivlücken füllen“ ergänzten Zeilen in Vorschau und Ergebnis an, statt „0 Datensätze importiert“
 - **Entitäten**: Die Liste behält ihre Sortierung beim Wechsel von Seite, Zeilen pro Seite, Suche und Filtern sowie beim Zurückkehren von einer Entität
 - **Bereinigen**: Jahr oder Monat im Kalender zu wählen schließt das Popup nicht mehr

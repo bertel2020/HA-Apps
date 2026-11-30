@@ -47,7 +47,7 @@ from zoneinfo import ZoneInfo
 from .error_text import user_message
 from .i18n import N_, tr
 from .logging_setup import log_rate_limited
-from . import cleanup_stats, counter_auto, duplicates_auto
+from . import cleanup_stats, counter_auto, duplicates_auto, heartbeat_auto
 from . import demo_mode
 from . import ha_integration
 from . import notices as notices_mod
@@ -74,6 +74,7 @@ from .storage import rotate as rotate_mod
 from .storage import retention as retention_mod
 from .storage.coordinator import StorageCoordinator
 from .storage.index import Index, resolution_seconds
+from .storage.ingestion import IngestEvent
 
 logger = logging.getLogger(__name__)
 
@@ -133,6 +134,9 @@ class BackgroundDependencies:
     #: Zählt Entitäten mit einem abgeschlossenen Monat im Hot Buffer. Bleibt in
     #: main.py, weil es auch der Request-Pfad live aufruft (Housekeeping-Seite).
     count_stale_entities: Callable[[], int]
+    #: Schreibpfad der Aufnahme für das nachgeschriebene Lebenszeichen (heartbeat_auto.py). Als Funktion, weil der
+    #: Dienst in main.py früher gebaut wird als die Aufnahme.
+    ingest: Callable[[IngestEvent], str] | None = None
 
 
 class BackgroundService:
@@ -167,6 +171,8 @@ class BackgroundService:
         self._purge_last_run = 0.0
         self.base_dir = deps.base_dir
         self.demo_mode_active = deps.demo_mode_active
+        self._ingest = deps.ingest
+        self._heartbeat_last_run = 0.0
         self.backups_dir = deps.backups_dir
         self.symcon_import_dir = deps.symcon_import_dir
         self.csv_import_dir = deps.csv_import_dir
@@ -974,6 +980,14 @@ class BackgroundService:
             ]
         )
 
+    def _write_heartbeats_if_due(self) -> None:
+        """Schreibt das Lebenszeichen für stumme Entitäten nach, höchstens alle fünf Minuten (heartbeat_auto.py)."""
+        now = time.time()
+        if self._ingest is None or self.demo_mode_active or now - self._heartbeat_last_run < heartbeat_auto.CHECK_INTERVAL_SECONDS:
+            return
+        self._heartbeat_last_run = now
+        heartbeat_auto.write_due(self.index, self._ingest, now)
+
     def _run_duplicates_auto_if_due(self) -> None:
         """Stündlicher Lauf von „Duplikate automatisch entfernen“ (Housekeeping → Duplikate, standardmäßig aus).
         Die Entitätssperre hat ein Zeitbudget: belegte Entitäten (Backup, Import) kommen im nächsten Lauf dran."""
@@ -1299,6 +1313,8 @@ class BackgroundService:
                     self._run_demo_append_if_due(datetime.now(self.tz))
                 with self._maintenance_step("rotate_stale_months"):
                     self._rotate_stale_months_if_due(datetime.now(self.tz))
+                with self._maintenance_step("heartbeat_auto"):
+                    self._write_heartbeats_if_due()
                 with self._maintenance_step("flush_resolution_windows"):
                     self._flush_stale_resolution_windows(datetime.now(self.tz))
                 with self._maintenance_step("automatic_compaction"):
