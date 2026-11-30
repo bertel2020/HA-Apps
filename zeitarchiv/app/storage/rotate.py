@@ -14,12 +14,14 @@ _merge_with_existing_archive).
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pyarrow as pa
+import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 from . import rollup
@@ -27,6 +29,8 @@ from .atomic import write_file_atomically
 from .hotbuffer import find_stale_hot_files, iter_records
 from .index import STATE_TYPE, STATE_UNAVAILABLE_INDEX, Index
 from .paths import entity_dir
+
+logger = logging.getLogger(__name__)
 
 # Schlüssel des Parquet-Metadatums mit der Zuordnung Index → Text (Typ "state").
 STATE_MAP_METADATA_KEY = "zeitarchiv.states"
@@ -38,6 +42,54 @@ _ARCHIVE_COLUMNS = (
     ("min_value", pa.float64()),
     ("max_value", pa.float64()),
 )
+
+
+def archive_is_sorted(ts_column) -> bool:
+    """True, wenn die Zeitstempel einer Archivdatei aufsteigend (nicht absteigend) stehen."""
+    ts = pa.chunked_array(ts_column) if not isinstance(ts_column, pa.ChunkedArray) else ts_column
+    if len(ts) < 2:
+        return True
+    ts = ts.combine_chunks()
+    return bool(pc.all(pc.greater_equal(ts[1:], ts[:-1])).as_py())
+
+
+def sort_archive_table(table: pa.Table) -> pa.Table:
+    """Stabil nach `ts` sortiert; Schema-Metadaten (Zustandstexte) bleiben erhalten. Bereits sortierte Tabellen
+    werden unverändert zurückgegeben."""
+    if archive_is_sorted(table.column("ts")):
+        return table
+    metadata = table.schema.metadata
+    ordered = table.sort_by([("ts", "ascending")])
+    return ordered.replace_schema_metadata(metadata) if metadata else ordered
+
+
+def repair_unsorted_archives(data_dir: Path, index: Index, entity_ids: list[str] | None = None) -> int:
+    """Einmaliger Reparaturlauf für Archive, die vor diesem Fix unsortiert rotiert wurden: schreibt jede unsortierte
+    Monatsdatei sortiert neu. Zeilen und Werte bleiben gleich, die Rollups (aus sortierten Daten berechnet) bleiben
+    gültig. Gibt die Anzahl reparierter Dateien zurück. Aufrufer hält die Entitätssperre bzw. läuft beim Start."""
+    repaired = 0
+    ids = entity_ids if entity_ids is not None else [row["entity_id"] for row in index.list_entities()]
+    for entity_id in ids:
+        archive_dir = entity_dir(data_dir, "archive", entity_id)
+        if not archive_dir.is_dir():
+            continue
+        for path in sorted(archive_dir.glob("*.parquet")):
+            if not path.stem[:4].isdigit():
+                continue  # nur Monatsdateien (YYYY-MM), nicht z. B. Rollup-Dateien
+            try:
+                if archive_is_sorted(pq.read_table(path, columns=["ts"]).column("ts")):
+                    continue
+                table = sort_archive_table(pq.read_table(path))
+                previous_size = path.stat().st_size
+                write_file_atomically(path, lambda tmp, t=table: pq.write_table(t, tmp, compression="zstd"))
+                index.add_size_bytes(entity_id, path.stat().st_size - previous_size)
+                repaired += 1
+            except Exception:
+                logger.exception(
+                    "Archivmonat konnte nicht sortiert werden · event=archive_sort_repair_failed entity=%s file=%s",
+                    entity_id, path.name,
+                )
+    return repaired
 
 
 def _merge_with_existing_archive(existing: pa.Table, hot: pa.Table) -> tuple[pa.Table, int]:
@@ -119,6 +171,11 @@ def rotate_month_file(
             ]
         ),
     )
+
+    # Die Hot-CSV ist nicht immer chronologisch (nachgetragene Werte, Importe in den laufenden Monat, späte Events):
+    # Das Archiv wird nach Zeit sortiert geschrieben, weil die Leser (Tages-/Stundenansicht, Schalter-Dauer,
+    # Lücken-/Duplikaterkennung) diese Reihenfolge voraussetzen. Stabil, gleiche Zeitstempel behalten ihre Reihenfolge.
+    table = sort_archive_table(table)
 
     year_month = hot_csv_path.stem[len(entity_id) + 1 :]  # "<entity_id>-YYYY-MM" -> "YYYY-MM"
     year, month = (int(part) for part in year_month.split("-"))

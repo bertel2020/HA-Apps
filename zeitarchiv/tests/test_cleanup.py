@@ -1148,8 +1148,10 @@ def test_compact_raw_values_counter_keeps_last_value_per_bucket_and_marks_reset_
             "rows_before": 4, "rows_after": 2, "months_compacted": ["2024-07"], "stale_markers_removed": 0,
         }
         rows = {r["ts"]: r for r in pq.read_table(archive_path).to_pylist()}
-        assert set(rows) == {bucket_ts, t2}
-        assert rows[bucket_ts]["value"] == 8.0  # letzter Wert im Fenster
+        # Der Zähler behält den Zeitstempel seines letzten Rohwerts (nicht das Bucket-Ende), sonst verschiebt sich
+        # der Verbrauch des letzten Fensters in den Folgetag/die Folgestunde.
+        assert set(rows) == {t3, t2}
+        assert rows[t3]["value"] == 8.0  # letzter Wert im Fenster
         assert rows[t2]["value"] == 5.0  # Reset-Punkt, unangetastet
 
         marker = index.get_compacted_month(entity_id, 2024, 7)
@@ -1696,3 +1698,35 @@ def test_outlier_reason_names_the_following_value() -> None:
     # Gleicher Zeitstempel zählt nicht als Folgewert.
     doppelt = [*rows[:7], (360.0, 20.2), *rows[7:]]
     assert "Folgewert" not in cleanup.detect_outliers(doppelt, 10, decimals="auto", tz=TZ).get(360.0, "")
+
+
+def test_compact_raw_values_counter_keeps_consumption_on_the_same_day():
+    """Verbrauch von 23-24 Uhr bleibt nach dem Verdichten am selben Tag (früher: Bucket-Ende = Folgetag 00:00)."""
+    tmp = Path(tempfile.mkdtemp(prefix="zeitarchiv-compact-day-"))
+    try:
+        index = Index(tmp / "index.sqlite")
+        entity_id = "sensor.zaehler_tag"
+        index.get_or_create_entity(entity_id, "sensor", "total_increasing", "kWh")
+        archive_dir = tmp / "archive" / entity_id
+        archive_dir.mkdir(parents=True)
+        archive_path = archive_dir / "2024-07.parquet"
+        stamps = [_ts(2024, 7, 5, 22, 30), _ts(2024, 7, 5, 23, 30), _ts(2024, 7, 5, 23, 59), _ts(2024, 7, 6, 0, 30)]
+        pq.write_table(
+            pa.table({
+                "ts": stamps, "value": [100.0, 101.0, 107.0, 108.0],
+                "min_value": [None] * 4, "max_value": [None] * 4,
+            }),
+            archive_path,
+        )
+        index.add_row_count(entity_id, 4)
+        index.set_first_ts(entity_id, stamps[0])
+        cleanup.compact_raw_values(
+            tmp, index, entity_id, stamps[0], stamps[-1], "1h", TZ, now=datetime(2024, 8, 15, tzinfo=TZ)
+        )
+        rows = {r["ts"]: r["value"] for r in pq.read_table(archive_path).to_pylist()}
+        # Der letzte Wert des Fensters 23-24 Uhr (107) liegt am 5.7. und nicht um 00:00 des 6.7.
+        assert rows[stamps[2]] == 107.0
+        assert all(ts < _ts(2024, 7, 6, 0, 0) for ts in rows if rows[ts] == 107.0)
+        index.close()
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)

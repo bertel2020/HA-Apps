@@ -38,6 +38,7 @@ from . import resolution as resolution_mod
 from .hotbuffer import append as hot_append
 from .hotbuffer import hot_path, month_key, read_rows
 from .atomic import write_file_atomically
+from .rotate import archive_is_sorted
 from .index import (
     MIN_RECEIVE_GAP_SECONDS,
     gap_method,
@@ -876,13 +877,21 @@ def iter_raw_rows(
             # oben und wie filter_deleted_occurrences() es voraussetzt), sonst
             # blendet die Dateireihenfolge ein anderes Duplikat aus als alle
             # anderen Lesepfade.
-            batches = [_sorted_within_timestamp(
-                row
-                for batch in pq.ParquetFile(archive_path).iter_batches(
-                    batch_size=8192, columns=["ts", "value"]
+            if archive_is_sorted(pq.read_table(archive_path, columns=["ts"]).column("ts")):
+                batches = [_sorted_within_timestamp(
+                    row
+                    for batch in pq.ParquetFile(archive_path).iter_batches(
+                        batch_size=8192, columns=["ts", "value"]
+                    )
+                    for row in zip(batch.column("ts").to_pylist(), batch.column("value").to_pylist())
+                )]
+            else:
+                # Archiv aus der Zeit vor der sortierten Rotation (siehe rotate.sort_archive_table): komplett nach
+                # (ts, Wert) ordnen, sonst rechnen Tages-/Stundenansicht und Lückenerkennung auf falscher Nachbarschaft.
+                unsorted = pq.read_table(archive_path, columns=["ts", "value"]).sort_by(
+                    [("ts", "ascending"), ("value", "ascending")]
                 )
-                for row in zip(batch.column("ts").to_pylist(), batch.column("value").to_pylist())
-            )]
+                batches = [zip(unsorted.column("ts").to_pylist(), unsorted.column("value").to_pylist())]
         marked_values = deleted_values_of(deleted)
         for batch in batches:
             # Die Zeilen eines Zeitstempels liegen hintereinander (nach (ts, Wert) sortiert); welche davon markiert
@@ -2138,11 +2147,15 @@ def _compacted_rows_for_month(
 
     if aggregation_type == "counter":
         decreases = detect_counter_decreases([(r[0], r[1]) for r in rows])
+        # Der Zeitstempel ist der des letzten ROHWERTS im Bucket, nicht das Bucket-Ende: Die Rollups (Tag/Stunde)
+        # ordnen den Zuwachs über den Zeitstempel zu. Mit dem Bucket-Ende wanderte der Verbrauch des letzten Fensters
+        # (z. B. 23–24 Uhr) in den Folgetag bzw. die Folgestunde, und die Verteilung änderte sich dauerhaft.
         new_rows = [
-            (bucket_ts, bucket_rows[-1][1], None, None)
-            for bucket_ts, bucket_rows in buckets.items()
+            (bucket_rows[-1][0], bucket_rows[-1][1], None, None)
+            for bucket_rows in buckets.values()
         ]
-        new_rows.extend((r[0], r[1], None, None) for r in rows if r[0] in decreases)
+        kept_ts = {row[0] for row in new_rows}
+        new_rows.extend((r[0], r[1], None, None) for r in rows if r[0] in decreases and r[0] not in kept_ts)
     else:
         new_rows = []
         for bucket_ts, bucket_rows in buckets.items():

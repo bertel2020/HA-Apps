@@ -1351,6 +1351,23 @@ class BackgroundService:
                 "Rollups unterbrochener Archiv-Änderungen konnten nicht neu berechnet werden · "
                 "event=pending_rollups_repair_failed"
             )
+        # Einmalig beim Start: Archivmonate, die vor der sortierten Rotation unsortiert geschrieben wurden
+        # (Hot-CSV mit nachgetragenen/späten Zeilen), werden sortiert neu geschrieben. Ab dem zweiten Lauf kostet
+        # das je Archivdatei nur das Lesen der ts-Spalte.
+        try:
+            sorted_files = 0
+            for entity in self.index.list_entities():
+                entity_id = entity["entity_id"]
+                with self.coordinator.entity(entity_id):
+                    sorted_files += rotate_mod.repair_unsorted_archives(self.data_dir, self.index, [entity_id])
+            if sorted_files:
+                logger.warning(
+                    "Unsortierte Archivmonate neu geschrieben · event=archive_sort_repaired files=%d", sorted_files
+                )
+        except Exception:
+            logger.exception(
+                "Unsortierte Archivmonate konnten nicht repariert werden · event=archive_sort_repair_failed"
+            )
         # Einmalig beim Start: compact_raw_values() räumte deleted_points bisher
         # nicht auf (Fund vom 18.09.2026) — für jeden VOR diesem Fix bereits
         # verdichteten Monat holt das die seither verwaisten Markierungen nach.
