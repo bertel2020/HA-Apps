@@ -40,12 +40,12 @@
          und wiederholt das (ohne erneute Änderung von month/year) danach
          nicht mehr. :selected auf der Option selbst läuft dagegen erst, wenn
          die jeweilige Option schon im DOM ist, keine Wettlaufsituation. -->
-    <select class="calendar-month-select" x-show="typeof range === 'undefined' || range !== 'year'" @change="onMonthChange($event.target.value)" :disabled="loading" aria-label="{{ _('Monat') }}">
+    <select class="calendar-month-select" x-show="typeof range === 'undefined' || range !== 'year'" @change.stop="onMonthChange($event.target.value)" :disabled="loading" aria-label="{{ _('Monat') }}">
       <template x-for="(name, idx) in monthNames" :key="idx">
         <option :value="idx + 1" :selected="idx + 1 === month" x-text="name"></option>
       </template>
     </select>
-    <select class="calendar-year-select" @change="onYearChange($event.target.value)" :disabled="loading" aria-label="{{ _('Jahr') }}">
+    <select class="calendar-year-select" @change.stop="onYearChange($event.target.value)" :disabled="loading" aria-label="{{ _('Jahr') }}">
       <template x-for="y in yearOptions" :key="y">
         <option :value="y" :selected="y === year" x-text="y"></option>
       </template>
