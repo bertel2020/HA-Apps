@@ -13,6 +13,11 @@
       {{ _('<strong style="color:var(--ink);">{rows_merged}</strong> Datensätze in den laufenden Monat zusammengeführt ({merged_months}), bereits vorhandene Zeitstempel dabei übersprungen', rows_merged=(result.rows_merged | format_int), merged_months=(result.merged_months | join(', '))) }}
     </p>
     {% endif %}
+    {% if result.updated_months %}
+    <p style="margin:4px 0 0;font-size:calc(13px * var(--font-scale, 1));color:var(--ink-muted);">
+      {{ _('<strong style="color:var(--ink);">{rows_updated}</strong> neue Zeilen ({updated_months})', rows_updated=(result.rows_updated | format_int), updated_months=(result.updated_months | join(', '))) }}
+    </p>
+    {% endif %}
     {% if result.skipped_months %}
     <p style="margin:4px 0 0;font-size:calc(12.5px * var(--font-scale, 1));color:var(--ink-faint);">{{ _("Übersprungen (Archivdatei existiert bereits): {skipped_months}", skipped_months=(result.skipped_months | join(', '))) }}</p>
     {% endif %}

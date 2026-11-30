@@ -1386,6 +1386,8 @@
     "Ungenutzte Elemente": "Unused items",
     "Vorschau (nichts wurde geschrieben)": "Preview (nothing was written)",
     "Umrechnungsfaktor: × {factor}": "Conversion factor: × {factor}",
+    "<strong style=\"color:var(--ink);\">{rows_to_update}</strong> neue Zeilen ({months_to_update})": "<strong style=\"color:var(--ink);\">{rows_to_update}</strong> new rows ({months_to_update})",
+    "<strong style=\"color:var(--ink);\">{rows_updated}</strong> neue Zeilen ({updated_months})": "<strong style=\"color:var(--ink);\">{rows_updated}</strong> new rows ({updated_months})",
     "<strong style=\"color:var(--ink);\">{rows_to_import}</strong> Datensätze würden importiert": "<strong style=\"color:var(--ink);\">{rows_to_import}</strong> records would be imported",
     "<strong style=\"color:var(--ink);\">{rows_to_merge}</strong> Datensätze würden in den laufenden Monat zusammengeführt ({months_to_merge}) &mdash; bereits vorhandene Zeitstempel werden dabei übersprungen": "<strong style=\"color:var(--ink);\">{rows_to_merge}</strong> records would be merged into the current month ({months_to_merge}) &mdash; timestamps that already exist are skipped",
     "Übersprungen (Archivdatei existiert bereits): {months_to_skip}": "Skipped (archive file already exists): {months_to_skip}",

@@ -94,6 +94,9 @@ def test_include_existing_months_fills_gaps_in_an_archived_month(client) -> None
     _wait_for_result(client, "sensor.mc_gap")
     assert index.get_entity("sensor.mc_gap")["row_count"] == 1
 
+    client.post("/import/csv/dry-run", data={**data, "include_existing_months": "on"})
+    assert "neue Zeilen (2026-01)" in _wait_for_result(client, "Vorschau (nichts wurde geschrieben)")
+
     client.post("/import/csv/start", data={**data, "include_existing_months": "on"})
-    _wait_for_result(client, "sensor.mc_gap")
+    assert "neue Zeilen (2026-01)" in _wait_for_result(client, "Import abgeschlossen")
     assert index.get_entity("sensor.mc_gap")["row_count"] == 2
