@@ -1410,3 +1410,22 @@ def test_verbrauch_ist_nie_kleiner_als_die_summe_der_gemessenen_verbraucher(monk
         assert flow["quality"]["plausible"] is False
     finally:
         a.close()
+
+
+def test_costs_per_consumer_follow_the_entity_not_the_display_name(monkeypatch, tmp: Path) -> None:
+    """D-N1: Zwei Geräte mit demselben Anzeigenamen bekamen dieselbe (letzte) Serie und damit dieselben Kosten."""
+    a, config = _beispielanlage(tmp)
+    config["verbraucher"][1]["name"] = "Waschmaschine"  # der Trockner heißt jetzt auch so
+    config["kosten"] = {"preis_netzbezug_fixed": 0.30}
+    monkeypatch.setattr(ed, "datetime", _FesteUhr)
+    try:
+        flow = a.service.compute_flow(config, "day", -1)
+        kosten = {
+            item["entity_id"]: item["kosten"]
+            for item in flow["verbraucher_breakdown"]
+            if item.get("entity_id") in ("sensor.waschmaschine", "sensor.trockner")
+        }
+        assert kosten["sensor.waschmaschine"] == pytest.approx(0.30)  # 1 kWh
+        assert kosten["sensor.trockner"] == pytest.approx(0.60)  # 2 kWh
+    finally:
+        a.close()

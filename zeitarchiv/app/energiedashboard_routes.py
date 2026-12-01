@@ -1975,6 +1975,8 @@ class EnergieDashboardService:
         # Woraus sich die Serie einer Zeile zusammensetzt, damit die Kosten sie aus
         # Stundenreihen nachbauen können: ("entity", id), ("rest", id, [Kind-ids]),
         # ("group", [Namen]) oder ("grundlast",).
+        # Schlüssel: die Entität (Entitätszeilen), "rest:<Zähler>" (Rest hinter einem Zwischenzähler) oder der
+        # Name (Gruppen, Grundlast). Anzeigenamen sind nicht eindeutig (zwei „Steckdose“), die Entität schon.
         verbraucher_rezept: dict[str, tuple] = {}
         gruppen_totals: dict[str, float] = {}
         gruppen_baseline_totals: dict[str, float] = {}
@@ -2055,7 +2057,7 @@ class EnergieDashboardService:
                 gruppe = None
             anomalien_vorher = len(anomalien)
             series, val, display_val, node = build_row(verbraucher, name, gruppe, blend=gruppe is None)
-            verbraucher_rezept[name] = ("entity", entity_id)
+            verbraucher_rezept[entity_id] = ("entity", entity_id)
             kinder = kinder_je_zaehler.get(entity_id, [])
             kind_eintraege: list[dict] = []
             if kinder:
@@ -2076,7 +2078,7 @@ class EnergieDashboardService:
                     nodes.append(kind_node)
                     verbraucher_series_by_name[kind_name] = kind_series
                     verbraucher_series_by_entity[kind["entity_id"]] = kind_series
-                    verbraucher_rezept[kind_name] = ("entity", kind["entity_id"])
+                    verbraucher_rezept[kind["entity_id"]] = ("entity", kind["entity_id"])
                     kinder_summe += kind_display
                     kinder_serien.append(kind_series)
                     if kind_node.get("anomaly"):
@@ -2109,9 +2111,11 @@ class EnergieDashboardService:
                 if rest > 0:
                     kind_eintraege.append({
                         "name": rest_name, "value": round(rest, 3), "parent": name, "rest": True,
+                        "series_key": f"rest:{entity_id}",
                     })
                 verbraucher_series_by_name[rest_name] = rest_series
-                verbraucher_rezept[rest_name] = ("rest", entity_id, [kind["entity_id"] for kind in kinder])
+                verbraucher_series_by_entity[f"rest:{entity_id}"] = rest_series
+                verbraucher_rezept[f"rest:{entity_id}"] = ("rest", entity_id, [kind["entity_id"] for kind in kinder])
             nodes.append(node)
             if gruppe:
                 links.append({"source": gruppe, "target": name, "value": display_val})
@@ -2161,7 +2165,7 @@ class EnergieDashboardService:
                     verbraucher_series_by_entity.get(member_entity) if member_entity
                     else verbraucher_series_by_name.get(item["name"], {})
                 )
-                grouped_members[gruppe_name].append(item["name"])
+                grouped_members[gruppe_name].append(member_entity or item["name"])
                 item["parent"] = gruppe_name
             for gruppe_name in grouped_order:
                 verbraucher_series_by_name[gruppe_name] = self._series_merge(*grouped_series[gruppe_name])
@@ -2400,8 +2404,8 @@ class EnergieDashboardService:
                 diff = self._series_merge(*parts, factors=[1.0, 1.0, 1.0, -1.0, -1.0, -1.0])
                 return {ts: max(v, 0.0) for ts, v in diff.items()}
 
-            def hourly_consumer(name: str) -> dict[float, float] | None:
-                rezept = verbraucher_rezept.get(name)
+            def hourly_consumer(key: str) -> dict[float, float] | None:
+                rezept = verbraucher_rezept.get(key)
                 if rezept is None:
                     return None
                 if rezept[0] == "entity":
@@ -2436,15 +2440,15 @@ class EnergieDashboardService:
                     # Lückenerkennung "Aus" heißt: die Entität meldet sich nur bei
                     # Änderungen (typisch: ein Helfer mit dem Tarif). Dass sie seit
                     # Tagen nichts gesendet hat, ist dann kein Zeichen für einen Ausfall.
-                    add_stale_issue(tr(label), stale and not _gap_detection_off(factor_entity_id))
+                    add_stale_issue(label, stale and not _gap_detection_off(factor_entity_id))
                     if not factor_series:
                         # Ohne einen einzigen Wert in diesem Zeitraum gälte sonst "Kosten 0" bzw. gar keine
                         # Zeile, und nichts weist darauf hin. Bei den Preisen als Lücke melden (100 %).
                         gesamt = sum(energy_series.values())
                         if gesamt <= 0 or label.startswith("CO2"):
-                            add_factor_gap(tr(label), gesamt, gesamt)
+                            add_factor_gap(label, gesamt, gesamt)
                             return None
-                        add_factor_gap(tr(label), gesamt, gesamt)
+                        add_factor_gap(label, gesamt, gesamt)
                         return 0.0
                     factor_entity = self.deps.index.get_entity(factor_entity_id)
                     scale = _price_unit_scale(factor_entity["unit"]) if factor_entity is not None else 1.0
@@ -2629,12 +2633,16 @@ class EnergieDashboardService:
             # Serie, siehe grundlast_series_clamped oben).
             if kosten.get("preis_netzbezug") or kosten.get("preis_netzbezug_fixed") is not None:
                 for item in verbraucher_breakdown:
-                    series = verbraucher_series_by_name.get(item["name"])
+                    # Entität statt Anzeigename: zwei „Steckdose“ bekamen sonst dieselbe Serie (Code-Review D-N1).
+                    row_key = item.get("entity_id") or item.get("series_key") or item["name"]
+                    series = verbraucher_series_by_entity.get(row_key)
+                    if series is None:
+                        series = verbraucher_series_by_name.get(item["name"])
                     if series is None:
                         continue
                     item_kosten = _bucket_factor(
                         series, kosten.get("preis_netzbezug"), kosten.get("preis_netzbezug_fixed"), "Preis Netzbezug",
-                        lambda name=item["name"]: hourly_consumer(name),
+                        lambda key=row_key: hourly_consumer(key),
                     )
                     item["kosten"] = round(item_kosten, 2) if item_kosten is not None else None
         # Eigenverbrauchsvergütung fließt hier mit ein (echter Geldfluss wie
@@ -2792,7 +2800,7 @@ class EnergieDashboardService:
                 "label": tr("Sensorwerte aktuell"),
                 "ok": not stale_labels,
                 "detail": (
-                    tr("Veraltet (>2 Tage ohne neue Werte): ") + ", ".join(stale_labels)
+                    tr("Veraltet (>2 Tage ohne neue Werte): ") + ", ".join(tr(item) for item in stale_labels)
                     if stale_labels
                     else tr("Alle zugeordneten Sensoren melden aktuelle Werte.")
                 ),
@@ -2808,7 +2816,7 @@ class EnergieDashboardService:
                 "detail": (
                     tr("Ohne gültigen Wert: ")
                     + ", ".join(
-                        f"{bezeichnung} ({menge} {einheit}, {anteil} %)"
+                        f"{tr(bezeichnung)} ({menge} {einheit}, {anteil} %)"
                         for bezeichnung, menge, anteil, einheit in factor_gap_entries
                     )
                     if factor_gap_entries
@@ -2990,6 +2998,9 @@ class EnergieDashboardService:
                 "co2_ausstoss": co2_ausstoss,
                 "co2_vermieden": co2_vermieden,
             },
+            # Zeitstempel der Stunden-/Tages-Buckets von kpi_series["verbrauch"]: das Tageslastprofil ordnet
+            # die Werte danach ein, nicht nach der Listenposition (Code-Review D-N2).
+            "verbrauch_bucket_ts": sorted(verbrauch_series),
             "kpi_series": {
                 "erzeugung": self._sparkline(erzeugung_series),
                 "verbrauch": self._sparkline(verbrauch_series),
@@ -3458,15 +3469,17 @@ class EnergieDashboardService:
         for offset in range(0, -days, -1):
             flow = self.compute_flow(config, "day", offset, skip_quality=True, read_cache=read_cache)
             cumulative = flow["kpi_series"]["verbrauch"]
-            hourly: list[float | None] = []
+            # Nach lokaler Stunde einsortieren statt nach Position: Fehlt eine Stunde (HA-Ausfall 02–05 Uhr), bleibt
+            # ihre Zelle leer, statt dass alle späteren Werte nach links rutschen; an Zeitumstellungstagen
+            # (23/25 Stunden) landen die Werte ebenfalls in der richtigen Spalte (Code-Review D-N2).
+            hourly: list[float | None] = [None] * 24
             previous = 0.0
-            for value in cumulative:
+            for bucket_ts, value in zip(flow["verbrauch_bucket_ts"], cumulative, strict=True):
                 delta = round(value - previous, 3)
-                hourly.append(delta)
                 previous = value
-                max_value = max(max_value, delta)
-            while len(hourly) < 24:
-                hourly.append(None)
+                hour = datetime.fromtimestamp(bucket_ts, self.deps.tz).hour
+                hourly[hour] = round((hourly[hour] or 0.0) + delta, 3)
+                max_value = max(max_value, hourly[hour])
             day_local = datetime.fromtimestamp(flow["window_start_ts"], self.deps.tz)
             rows.append({"label": tr(_WEEKDAY_LABELS[day_local.weekday()]), "hours": hourly})
         rows.reverse()  # älteste Tag zuerst

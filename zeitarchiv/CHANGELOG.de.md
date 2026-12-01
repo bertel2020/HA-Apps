@@ -94,6 +94,9 @@
   - Das Speichern der Einstellungen gilt ganz oder gar nicht, und unveränderte Werte zählen nicht mehr als neue Konfiguration
 - **Barrierefreiheit**: Dropdown-Auswahlen melden ihren Zustand an Screenreader; das mobile Menü schließt mit Escape und erhält beim Öffnen den Fokus
 - **CSV-Export**: Bei Stunden- oder Minutenauflösung wird die doppelte Stunde bei der Zeitumstellung im Herbst nicht mehr zu einem Wert zusammengefasst
+- **Energiedashboard**
+  - Die Kosten je Verbraucher folgen dem Gerät, nicht dem Namen: zwei Geräte mit gleichem Namen zeigen nicht mehr dieselben Kosten
+  - Das Tageslastprofil ordnet jede Stunde ihrer eigenen Spalte zu; ein Ausfall verschiebt die späteren Stunden nicht mehr
 - **Übersetzungen**: Einige noch deutsche Texte bei Importfehlern, den Prüfungen des Energiedashboards, der Logquelle und der Demo sind übersetzt; Beschriftungen mit Apostroph brechen Dropdown-Auswahlen nicht mehr
 
 ## 1.58.0 - 2026-11-27

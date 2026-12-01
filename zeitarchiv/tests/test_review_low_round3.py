@@ -53,6 +53,7 @@ def test_nav_drawer_is_a_dialog_and_pickers_announce_their_state() -> None:
 
 
 def test_export_buckets_stay_one_hour_across_the_autumn_clock_change() -> None:
+
     from datetime import timezone
 
     from app import export_data
@@ -100,3 +101,22 @@ def test_texts_from_the_i18n_review_are_translated() -> None:
         assert text in catalog, text
     assert translate("Abgebrochen: {error}", "en", error="x") == "Aborted: x"
     assert translate("Nicht in kWh: {items}", "en", items="a, b") == "Not in kWh: a, b"
+
+
+def test_load_profile_places_hours_by_timestamp() -> None:
+    """D-N2: Eine fehlende Stunde lässt ihre Zelle leer, statt spätere Werte nach links zu schieben."""
+    from types import SimpleNamespace
+
+    from app.energiedashboard_routes import EnergieDashboardService  # noqa: PLC0415
+
+    service = object.__new__(EnergieDashboardService)
+    service.deps = SimpleNamespace(tz=TZ)
+    start = datetime(2026, 5, 1, 0, 0, tzinfo=TZ)
+    stamps = [datetime(2026, 5, 1, hour, tzinfo=TZ).timestamp() for hour in (0, 1, 5, 6)]  # 2–4 Uhr fehlen
+    flow = {
+        "kpi_series": {"verbrauch": [1.0, 3.0, 4.0, 8.0]}, "verbrauch_bucket_ts": stamps,
+        "window_start_ts": start.timestamp(),
+    }
+    service.compute_flow = lambda *args, **kwargs: flow
+    rows = service.compute_heatmap({}, days=1)["rows"]
+    assert rows[0]["hours"][:8] == [1.0, 2.0, None, None, None, 1.0, 4.0, None]

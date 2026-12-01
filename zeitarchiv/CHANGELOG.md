@@ -94,6 +94,9 @@
   - Saving the settings is all-or-nothing, and unchanged values no longer count as a new configuration
 - **Accessibility**: drop-down pickers announce their state to screen readers; the mobile menu closes with Escape and takes focus when opened
 - **CSV export**: with hourly or minute resolution, the repeated hour at the autumn clock change is no longer merged into one value
+- **Energy dashboard**
+  - Costs per consumer follow the device, not its name: two devices with the same name no longer show the same costs
+  - The daily load profile puts every hour in its own column; an outage no longer shifts the later hours
 - **Translations**: a few remaining German texts in import errors, the energy dashboard checks, the log source and the demo are translated; labels with an apostrophe no longer break drop-down selections
 
 ## 1.58.0 - 2026-11-27
