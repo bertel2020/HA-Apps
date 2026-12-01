@@ -872,12 +872,19 @@ def iter_raw_rows(
         else:
             archive_path = entity_dir(data_dir, "archive", entity_id) / f"{month_key}.parquet"
             if not archive_path.exists():
-                continue
+                # Ein abgeschlossener Monat, dessen Hot-Datei noch nicht rotiert ist (typisch in den ersten Tagen
+                # eines Monats), steht nur dort. Ohne diesen Fall fehlte er in Export, Vorschau und Migration —
+                # und „Quelle löschen“ vernichtete ihn (Code-Review S11). Existiert das Archiv, gilt es allein:
+                # eine unterbrochene Rotation lässt die Hot-Datei zurück, ihre Zeilen stehen schon im Archiv.
+                stale_hot = hot_path(data_dir, entity_id, datetime(year, month, 15, tzinfo=tz).timestamp(), tz)
+                if not stale_hot.exists():
+                    continue
+                batches = [sorted((hot_rows_loader or read_rows)(stale_hot))]
             # Innerhalb eines Zeitstempels nach Wert sortieren (wie der Hot Buffer
             # oben und wie filter_deleted_occurrences() es voraussetzt), sonst
             # blendet die Dateireihenfolge ein anderes Duplikat aus als alle
             # anderen Lesepfade.
-            if archive_is_sorted(pq.read_table(archive_path, columns=["ts"]).column("ts")):
+            elif archive_is_sorted(pq.read_table(archive_path, columns=["ts"]).column("ts")):
                 batches = [_sorted_within_timestamp(
                     row
                     for batch in pq.ParquetFile(archive_path).iter_batches(
