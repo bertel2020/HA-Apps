@@ -10,6 +10,11 @@ MAX_WRITE_EVENTS = 1_000
 # Feld, das als 0 durchgereicht wurde. /api/write ist der Live-Weg aus Home
 # Assistant — Historie kommt über die Import-Assistenten, die eigene Regeln
 # haben. Deshalb sind die Grenzen hier bewusst eng.
+# Wie weit ein Live-Event in der Zukunft liegen darf (Uhrenabweichung zwischen Quelle und Add-on).
+# Alles dahinter ist ein Fehler an der Quelle und wird nicht gespeichert: Ein einziger Wert im
+# Jahr 2050 würde die Hot-Datei dieses Monats anlegen, die Rotation der echten Monatsdatei
+# auslösen und den laufenden Monat für Abfragen unsichtbar machen (Code-Review S4).
+MAX_EVENT_FUTURE_SECONDS = 15 * 60
 MIN_EVENT_TS = 946_684_800.0    # 2000-01-01T00:00:00Z
 MAX_EVENT_TS = 4_102_444_800.0  # 2100-01-01T00:00:00Z
 # domain/state_class/unit/friendly_name. Eine gemeinsame, großzügige Grenze

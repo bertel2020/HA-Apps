@@ -226,3 +226,21 @@ def test_the_write_endpoint_answers_200_and_reports_the_skip(client) -> None:
     assert response.status_code == 200, response.text
     assert response.json()["written"] == 2
     assert response.json()["skipped"] == 1
+
+
+def test_future_event_is_skipped_and_does_not_hide_the_current_month(service) -> None:
+    """Code-Review S4: Ein Wert im Jahr 2050 lag im gültigen Fenster, legte eine Hot-Datei eines
+    Zukunftsmonats an und rotierte die Datei des echten Monats weg. Jetzt wird er verworfen, und
+    der laufende Monat bleibt lesbar."""
+    import time as _time
+
+    ingestion, index, data_dir = service
+    now = _time.time()
+    assert ingestion.ingest(_event(now - 60, 1.0)) == "written"
+    assert ingestion.ingest(_event(2_524_608_000.0, 99.0)) == "skipped"  # 2050-01-01
+    entity = index.get_entity("sensor.zg24_probe")
+    assert entity["last_ts"] == pytest.approx(now - 60)
+    assert len(list(data_dir.rglob("*.csv"))) == 1
+    assert not list(data_dir.rglob("*.parquet"))
+    # Eine kleine Uhrenabweichung bleibt erlaubt.
+    assert ingestion.ingest(_event(_time.time() + 60, 2.0)) == "written"

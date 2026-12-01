@@ -41,6 +41,13 @@ def _state(state: str, ts: float, entity_id: str = ENTITY) -> IngestEvent:
     )
 
 
+@pytest.fixture(autouse=True)
+def _allow_fixed_future_dates(monkeypatch):
+    """Die Testdaten tragen feste Daten im Winter 2026/27; ohne das läge ein Teil davon je nach
+    Ausführungsdatum in der Zukunft und würde vom Live-Weg verworfen (Code-Review S4)."""
+    monkeypatch.setattr("app.storage.ingestion.MAX_EVENT_FUTURE_SECONDS", 10 ** 10)
+
+
 @pytest.fixture
 def setup(tmp_path: Path):
     index = Index(tmp_path / "index.sqlite")

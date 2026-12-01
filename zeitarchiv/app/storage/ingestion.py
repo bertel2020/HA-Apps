@@ -38,7 +38,7 @@ from .index import (
     should_ignore_value,
 )
 from .units import conversion_factor, is_unit_mismatch
-from ..limits import MAX_EVENT_TS, MIN_EVENT_TS
+from ..limits import MAX_EVENT_FUTURE_SECONDS, MAX_EVENT_TS, MIN_EVENT_TS
 from ..logging_setup import log_rate_limited
 from ..progress import JobProgress
 from .paths import entity_dir, validate_entity_id
@@ -501,6 +501,23 @@ class IngestionService:
                 interval_seconds=300,
             )
             return "skipped"
+        now = time.time()
+        if event.ts > now + MAX_EVENT_FUTURE_SECONDS:
+            # Zeitstempel in der Zukunft (falsche Uhr/Rechenfehler an der Quelle), aber innerhalb des
+            # gültigen Fensters. Gespeichert würde der Wert in die Hot-Datei eines Zukunftsmonats,
+            # rotierte die Datei des echten Monats weg und machte ihn unsichtbar (Code-Review S4).
+            # Wie bei unbrauchbaren Werten: vor Entität und Ledger, damit folgenlos wiederholbar.
+            log_rate_limited(
+                logger,
+                logging.WARNING,
+                f"future_measurement:{event.entity_id}",
+                "Messwert aus der Zukunft verworfen · event=ingest_future_ts entity_id=%s ts=%r now=%r",
+                event.entity_id,
+                event.ts,
+                now,
+                interval_seconds=300,
+            )
+            return "skipped"
         if event.state is not None:
             state_value = self._resolve_state(event)
             if state_value is None:
@@ -627,8 +644,11 @@ class IngestionService:
         )
 
         try:
+            # Mit min(event.ts, jetzt): ein Wert wenige Minuten in der Zukunft (erlaubte
+            # Uhrenabweichung) am Monatswechsel darf die Datei des laufenden Monats nicht
+            # vorzeitig rotieren.
             rotate.rotate_if_needed(
-                self._data_dir, event.entity_id, event.ts, self._index, self._tz
+                self._data_dir, event.entity_id, min(event.ts, now), self._index, self._tz
             )
         except Exception as exc:
             # Eine nicht rotierbare Vormonatsdatei (z. B. beschädigtes Archiv) darf nicht den ganzen Batch
