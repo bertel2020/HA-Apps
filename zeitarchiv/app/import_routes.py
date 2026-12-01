@@ -231,6 +231,22 @@ class ImportDependencies:
     symcon_scan_cache_path: Path
 
 
+# Obergrenze, wie viele Zeilen HA-/VM-Import gleichzeitig im Speicher halten (Code-Review D2). Der Abruf läuft
+# in Stapeln von Entitäten: holen, schreiben, freigeben. Der erste Stapel ist klein, weil noch niemand weiß, wie
+# lang die Historien sind; danach richtet sich die Stapelgröße nach der längsten bisher gesehenen Entität. Kleine
+# Importe bleiben ein einziger Stapel.
+IMPORT_BATCH_ROW_BUDGET = 3_000_000
+IMPORT_FIRST_BATCH = 3
+IMPORT_MAX_BATCH = 50
+
+
+def next_import_batch_size(max_rows_per_entity: int) -> int:
+    """Wie viele Entitäten als Nächstes in einem Stapel geholt werden, gegeben die längste bisher gesehene Historie."""
+    if max_rows_per_entity <= 0:
+        return IMPORT_MAX_BATCH
+    return max(1, min(IMPORT_MAX_BATCH, IMPORT_BATCH_ROW_BUDGET // max_rows_per_entity))
+
+
 class ImportService:
     def __init__(self, deps: ImportDependencies) -> None:
         self.deps = deps
@@ -3495,8 +3511,9 @@ class ImportService:
 
             def execute_ha_import(
                 fetched: dict[str, ha_import.HistoryFetchResult], errors: list[str],
-            ) -> tuple[list[dict], dict | None]:
-                """Der Schreibteil unter der Wartungssperre.
+            ) -> tuple[list[dict], bool]:
+                """Der Schreibteil unter der Wartungssperre, für EINEN Stapel von Entitäten (Rückgabe: Einträge,
+                abgebrochen?). Der Abgleich der Statistik folgt einmal am Ende über alle Stapel.
 
                 Steht neben run_ha_import() statt darin, damit der Sperrumfang
                 dieses Blocks für sich lesbar bleibt — dieselbe Aufteilung wie
@@ -3534,12 +3551,7 @@ class ImportService:
                             ),
                         })
                     self._ha_progress.advance(len(fetched), "")
-                    # Nach einem Abbruch nur die geschriebenen Entitäten abgleichen.
-                    reconcile_ids = [item["entity_id"] for item in run_items] if cancelled else sorted(fetched.keys())
-                    reconciliation = self.deps.run_storage_reconciliation(
-                        entity_ids=reconcile_ids, repair=True
-                    ) if reconcile_ids else None
-                    return run_items, reconciliation
+                    return run_items, cancelled
 
             def write_ha_report(
                 items: list[dict], errors: list[str], reconciliation_report: dict | None,
@@ -3597,37 +3609,77 @@ class ImportService:
                     range_preset, date_from, date_to, history_source, stats_range_preset
                 )
 
-                def melde_entitaet(nummer: int, entity_id: str) -> None:
-                    self._ha_progress.advance(nummer, entity_id)
-
                 # Der Vollimport holt je Entität zwei Dinge nacheinander
                 # (Rohhistorie, danach Statistik) und zählt deshalb gegen 2n —
                 # siehe _fetch_ha_full_history().
                 schritte = 2 * len(entity_ids) if history_source == "full" else len(entity_ids)
-                self._ha_progress.set_phase(
-                    N_("Schritt 1/2 · Daten werden aus Home Assistant geholt…"), schritte, unit=N_("Abrufe"),
-                )
-                if history_source == "full":
-                    fetched, fetch_errors = self._fetch_ha_full_history(
-                        entity_ids, start, stats_start, end, include_long_term_stats,
-                        on_entity=melde_entitaet,
-                    )
-                else:
-                    fetched, fetch_errors = self._fetch_ha_history(
-                        entity_ids, start, end, history_source, period, on_entity=melde_entitaet,
-                    )
-                errors.extend(fetch_errors)
-                if self._ha_cancel.is_set():
-                    fetched = {}
-                    errors.append(tr("Import abgebrochen. Es wurde nichts geschrieben."))
-                    logger.info("Home-Assistant-Import abgebrochen (vor dem Schreiben) · event=ha_import_cancelled")
+                je_entitaet = 2 if history_source == "full" else 1
+                fetched_ids: list[str] = []
+                cancelled_while_writing = False
+                geholt = 0
+                max_rows = 0
+                stapel = IMPORT_FIRST_BATCH
+                # Stapelweise holen → schreiben → freigeben (Code-Review D2): nie die Historie ALLER gewählten
+                # Entitäten gleichzeitig im Speicher. Kleine Importe sind ein einziger Stapel.
+                while geholt < len(entity_ids):
+                    stapel_ids = entity_ids[geholt:geholt + stapel]
+                    versatz = geholt * je_entitaet
 
-                if fetched:
+                    def melde_entitaet(nummer: int, entity_id: str, versatz: int = versatz) -> None:
+                        self._ha_progress.advance(versatz + nummer, entity_id)
+
                     self._ha_progress.set_phase(
-                        N_("Schritt 2/2 · Werte werden geschrieben…"), len(fetched), unit=N_("Entitäten"),
+                        N_("Schritt 1/2 · Daten werden aus Home Assistant geholt…"), schritte, unit=N_("Abrufe"),
                     )
+                    if history_source == "full":
+                        fetched, fetch_errors = self._fetch_ha_full_history(
+                            stapel_ids, start, stats_start, end, include_long_term_stats,
+                            on_entity=melde_entitaet,
+                        )
+                    else:
+                        fetched, fetch_errors = self._fetch_ha_history(
+                            stapel_ids, start, end, history_source, period, on_entity=melde_entitaet,
+                        )
+                    errors.extend(fetch_errors)
+                    if self._ha_cancel.is_set():
+                        if items:
+                            errors.append(tr("Import abgebrochen. Bereits geschriebene Entitäten bleiben erhalten."))
+                        else:
+                            errors.append(tr("Import abgebrochen. Es wurde nichts geschrieben."))
+                        logger.info(
+                            "Home-Assistant-Import abgebrochen (vor dem Schreiben) · event=ha_import_cancelled"
+                        )
+                        break
+                    if fetched:
+                        max_rows = max(max_rows, max(len(history.rows) for history in fetched.values()))
+                        self._ha_progress.set_phase(
+                            N_("Schritt 2/2 · Werte werden geschrieben…"), len(fetched), unit=N_("Entitäten"),
+                        )
+                        try:
+                            stapel_items, cancelled_while_writing = execute_ha_import(fetched, errors)
+                        except Exception as exc:  # noqa: BLE001 — landet als Text im Ergebnis
+                            logger.exception("Home-Assistant-Import unerwartet fehlgeschlagen")
+                            errors.append(tr("Import abgebrochen: {exc}", exc=exc))
+                            break
+                        items.extend(stapel_items)
+                        fetched_ids.extend(fetched)
+                        if cancelled_while_writing:
+                            break
+                    del fetched
+                    geholt += len(stapel_ids)
+                    stapel = next_import_batch_size(max_rows)
+
+                if items or fetched_ids:
                     try:
-                        items, reconciliation_report = execute_ha_import(fetched, errors)
+                        # Nach einem Abbruch nur die geschriebenen Entitäten abgleichen.
+                        reconcile_ids = (
+                            [item["entity_id"] for item in items] if cancelled_while_writing else sorted(fetched_ids)
+                        )
+                        if reconcile_ids:
+                            with self.deps.coordinator.exclusive():
+                                reconciliation_report = self.deps.run_storage_reconciliation(
+                                    entity_ids=reconcile_ids, repair=True
+                                )
                         self._ha_dry_run_discard([item["entity_id"] for item in items])
                         results = [item["result"] for item in items]
                         rows_imported = sum(r.rows_imported for r in results)
@@ -3879,7 +3931,8 @@ class ImportService:
 
             def execute_vm_import(
                 fetched: dict[str, ha_import.HistoryFetchResult], errors: list[str],
-            ) -> tuple[list[dict], dict | None]:
+            ) -> tuple[list[dict], bool]:
+                """Schreibt EINEN Stapel (Rückgabe: Einträge, abgebrochen?); der Abgleich folgt am Ende."""
                 with self.deps.coordinator.exclusive():
                     run_items = []
                     cancelled = False
@@ -3910,12 +3963,7 @@ class ImportService:
                             "result": result,
                         })
                     self._vm_progress.advance(len(fetched), "")
-                    # Nach einem Abbruch nur die geschriebenen Entitäten abgleichen.
-                    reconcile_ids = [item["entity_id"] for item in run_items] if cancelled else sorted(fetched.keys())
-                    reconciliation = self.deps.run_storage_reconciliation(
-                        entity_ids=reconcile_ids, repair=True
-                    ) if reconcile_ids else None
-                    return run_items, reconciliation
+                    return run_items, cancelled
 
             def write_vm_report(
                 items: list[dict], errors: list[str], reconciliation_report: dict | None,
@@ -3955,24 +4003,64 @@ class ImportService:
                     "VictoriaMetrics-Import gestartet · Entitäten=%d · Zeitraum=%s", len(entity_ids), range_preset,
                 )
                 start, end = self._vm_date_range(range_preset, date_from, date_to)
-                self._vm_progress.set_phase(
-                    N_("Schritt 1/2 · Daten werden aus VictoriaMetrics geholt…"), len(entity_ids), unit=N_("Abrufe"),
-                )
-                fetched, fetch_errors = self._fetch_vm_history(
-                    entity_ids, start, end, base_url, on_entity=self._vm_progress.advance,
-                )
-                errors.extend(fetch_errors)
-                if self._vm_cancel.is_set():
-                    fetched = {}
-                    errors.append(tr("Import abgebrochen. Es wurde nichts geschrieben."))
-                    logger.info("VictoriaMetrics-Import abgebrochen (vor dem Schreiben) · event=vm_import_cancelled")
+                fetched_ids: list[str] = []
+                cancelled_while_writing = False
+                geholt = 0
+                max_rows = 0
+                stapel = IMPORT_FIRST_BATCH
+                # Stapelweise holen → schreiben → freigeben (Code-Review D2), siehe run_ha_import().
+                while geholt < len(entity_ids):
+                    stapel_ids = entity_ids[geholt:geholt + stapel]
 
-                if fetched:
+                    def melde_entitaet(nummer: int, entity_id: str, versatz: int = geholt) -> None:
+                        self._vm_progress.advance(versatz + nummer, entity_id)
+
                     self._vm_progress.set_phase(
-                        N_("Schritt 2/2 · Werte werden geschrieben…"), len(fetched), unit=N_("Entitäten"),
+                        N_("Schritt 1/2 · Daten werden aus VictoriaMetrics geholt…"), len(entity_ids),
+                        unit=N_("Abrufe"),
                     )
+                    fetched, fetch_errors = self._fetch_vm_history(
+                        stapel_ids, start, end, base_url, on_entity=melde_entitaet,
+                    )
+                    errors.extend(fetch_errors)
+                    if self._vm_cancel.is_set():
+                        if items:
+                            errors.append(tr("Import abgebrochen. Bereits geschriebene Entitäten bleiben erhalten."))
+                        else:
+                            errors.append(tr("Import abgebrochen. Es wurde nichts geschrieben."))
+                        logger.info(
+                            "VictoriaMetrics-Import abgebrochen (vor dem Schreiben) · event=vm_import_cancelled"
+                        )
+                        break
+                    if fetched:
+                        max_rows = max(max_rows, max(len(history.rows) for history in fetched.values()))
+                        self._vm_progress.set_phase(
+                            N_("Schritt 2/2 · Werte werden geschrieben…"), len(fetched), unit=N_("Entitäten"),
+                        )
+                        try:
+                            stapel_items, cancelled_while_writing = execute_vm_import(fetched, errors)
+                        except Exception as exc:  # noqa: BLE001 — landet als Text im Ergebnis
+                            logger.exception("VictoriaMetrics-Import unerwartet fehlgeschlagen")
+                            errors.append(tr("Import abgebrochen: {exc}", exc=exc))
+                            break
+                        items.extend(stapel_items)
+                        fetched_ids.extend(fetched)
+                        if cancelled_while_writing:
+                            break
+                    del fetched
+                    geholt += len(stapel_ids)
+                    stapel = next_import_batch_size(max_rows)
+
+                if items or fetched_ids:
                     try:
-                        items, reconciliation_report = execute_vm_import(fetched, errors)
+                        reconcile_ids = (
+                            [item["entity_id"] for item in items] if cancelled_while_writing else sorted(fetched_ids)
+                        )
+                        if reconcile_ids:
+                            with self.deps.coordinator.exclusive():
+                                reconciliation_report = self.deps.run_storage_reconciliation(
+                                    entity_ids=reconcile_ids, repair=True
+                                )
                         results = [item["result"] for item in items]
                         rows_imported = sum(r.rows_imported for r in results)
                         rows_merged = sum(r.rows_merged for r in results)

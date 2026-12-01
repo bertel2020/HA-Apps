@@ -190,3 +190,56 @@ def test_vm_cancel_while_writing_keeps_what_is_written(client, service, monkeypa
     text = _wait(client, "/import/vm/progress", "Bereits geschriebene Entitäten bleiben erhalten")
     assert "Bereits geschriebene Entitäten bleiben erhalten" in text
     assert _row_count(A) > 0 and _row_count(B) == 0
+
+
+def test_ha_import_fetches_writes_and_frees_in_batches(client, service, monkeypatch) -> None:
+    """Code-Review D2: Die Historie aller gewählten Entitäten lag gleichzeitig im Speicher. Jetzt wird je
+    Stapel geholt, geschrieben und freigegeben; die Stapelgröße richtet sich nach der längsten Historie."""
+    from app import import_routes, main
+    from app.storage import ha_import, symcon_import
+
+    ids = [f"sensor.batch_{i}" for i in range(6)]
+    for entity_id in ids:
+        main.index.get_or_create_entity(entity_id, "sensor", "measurement", "kW")
+    events: list[tuple[str, tuple]] = []
+
+    def fetch(self, entity_ids, start, end, history_source, period, on_entity=None):
+        events.append(("fetch", tuple(entity_ids)))
+        return {i: ha_import.HistoryFetchResult(rows=_rows()) for i in entity_ids}, []
+
+    real = symcon_import.import_rows
+
+    def spy(data_dir, index, rows, entity_id, *args, **kwargs):
+        events.append(("write", (entity_id,)))
+        return real(data_dir, index, rows, entity_id, *args, **kwargs)
+
+    monkeypatch.setattr(import_routes.ImportService, "_fetch_ha_history", fetch)
+    monkeypatch.setattr(symcon_import, "import_rows", spy)
+    monkeypatch.setattr(import_routes, "IMPORT_BATCH_ROW_BUDGET", 2)  # zwei Zeilen je Entität → Stapel von 1
+    form = {"entity_ids": ids, "history_source": "raw", "period": "hour", "range_preset": "max"}
+    client.post("/import/ha/start", data=form)
+    text = _ha_result(client)
+    assert "abgebrochen" not in text.lower()
+    for entity_id in ids:
+        assert main.index.get_entity(entity_id)["row_count"] > 0
+
+    fetches = [e[1] for e in events if e[0] == "fetch"]
+    assert fetches == [tuple(ids[:3]), (ids[3],), (ids[4],), (ids[5],)]
+    # Erst wenn ein Stapel geschrieben ist, wird der nächste geholt.
+    order = [(kind, entity) for kind, entities in events for entity in (entities if kind == "write" else ("*",))]
+    first_second_fetch = events.index(("fetch", (ids[3],)))
+    written_before = {e[1][0] for e in events[:first_second_fetch] if e[0] == "write"}
+    assert written_before == set(ids[:3]), order
+    for entity_id in ids:
+        main.index.delete_entity(entity_id)
+
+
+def test_next_import_batch_size_follows_the_longest_history() -> None:
+    from app import import_routes
+
+    size = import_routes.next_import_batch_size
+    assert size(0) == import_routes.IMPORT_MAX_BATCH
+    assert size(1_000) == import_routes.IMPORT_MAX_BATCH
+    assert size(import_routes.IMPORT_BATCH_ROW_BUDGET) == 1
+    assert size(10 * import_routes.IMPORT_BATCH_ROW_BUDGET) == 1
+    assert size(import_routes.IMPORT_BATCH_ROW_BUDGET // 4) == 4
