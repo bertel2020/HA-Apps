@@ -120,6 +120,24 @@ _reset_progress = JobProgress("reset", label=N_("Zurücksetzen"))
 _rotation_progress = JobProgress("rotation", unit=N_("Entitäten"), label=N_("Rotation"))
 
 
+def backup_failure_reason(index: Index, backups_dir: Path | None, job_id: int | None) -> str | None:
+    """None, wenn der Backup-Lauf `job_id` belegt erfolgreich war (Job „success“, Dateiname gesetzt,
+    Datei vorhanden); sonst der Grund. Das Vorab-Backup des Zurücksetzens löscht nur nach positivem
+    Beleg: ein fehlendes Fehlerfeld allein heißt nicht, dass ein Backup entstanden ist."""
+    if job_id is None:
+        return tr("Backup-Lauf nicht gefunden")
+    job = index.get_backup_job(job_id)
+    if job is None or job["status"] != "success":
+        status = job["status"] if job is not None else tr("unbekannt")
+        return (job["error"] if job is not None and job["error"] else None) or tr(
+            "Backup nicht erfolgreich (Status: {status})", status=status,
+        )
+    if backups_dir is not None:
+        if not job["filename"] or not (backups_dir / job["filename"]).is_file():
+            return tr("Backup-Datei nicht gefunden")
+    return None
+
+
 def _rotation_step(nummer: int, gesamt: int, entity_id: str) -> None:
     """Callback für rotate_all_stale(). Die Gesamtzahl kommt erst aus der
     Funktion selbst — sie zählt die Entitäten, nicht der Aufrufer."""
@@ -176,6 +194,8 @@ class HousekeepingDependencies:
     # das Objekt, an dem sich sein Ende ablesen lässt.
     run_backup: Callable[..., bool]
     backup_progress: object
+    # Ordner der Backup-ZIPs: das Vorab-Backup des Zurücksetzens prüft, dass die Datei wirklich da ist.
+    backups_dir: Path | None = None
 
 
 def demo_progress_context() -> dict:
@@ -2241,6 +2261,8 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
                 time.sleep(0.5)
             if not deps.run_backup(trigger="manual"):
                 raise RuntimeError(tr("Backup konnte nicht gestartet werden"))
+            with deps.backup_progress.lock:
+                backup_job_id = deps.backup_progress.last_job_id
             time.sleep(0.2)
             while True:
                 with deps.backup_progress.lock:
@@ -2249,9 +2271,12 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
                 if not busy:
                     break
                 time.sleep(0.5)
-            if error:
-                # Kein Backup, kein Löschen: genau dafür war die Option da.
-                raise RuntimeError(tr("Backup fehlgeschlagen, es wurde nichts gelöscht: {error}", error=error))
+            # Kein Backup, kein Löschen: genau dafür war die Option da. Positiv geprüft (Job
+            # „success“ + Datei da), nicht nur am Fehlerfeld: scheitert schon das Eintragen des
+            # Fehlschlags, bleibt das Feld sonst leer und der Reset löschte ohne Backup.
+            reason = error or backup_failure_reason(deps.index, deps.backups_dir, backup_job_id)
+            if reason:
+                raise RuntimeError(tr("Backup fehlgeschlagen, es wurde nichts gelöscht: {error}", error=reason))
         _reset_progress.set_phase(N_("Daten werden gelöscht…"))
         with deps.coordinator.exclusive():
             before = reset_storage.reset(deps.data_dir, deps.index, scope)

@@ -2725,6 +2725,12 @@ class Index:
                 "ORDER BY created_at DESC, id DESC LIMIT 1",
             ).fetchone()
 
+    def get_backup_job(self, job_id: int) -> sqlite3.Row | None:
+        with self._lock, self._conn:
+            return self._conn.execute(
+                "SELECT * FROM backup_jobs WHERE id = ?", (job_id,),
+            ).fetchone()
+
     def get_backup_job_by_filename(self, filename: str) -> sqlite3.Row | None:
         """Jüngster erfolgreicher Lauf zu einer Backup-Datei (Übertragungsstatus)."""
         with self._lock, self._conn:

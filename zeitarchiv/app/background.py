@@ -107,6 +107,9 @@ class _BackupProgress:
         self.done = 0
         self.total = 0
         self.job_id: int | None = None
+        # Bleibt nach dem Ende stehen (job_id wird zurückgesetzt): damit kann der Aufrufer
+        # eines Vorab-Backups (Zurücksetzen) das Ergebnis GENAU seines Laufs nachschlagen.
+        self.last_job_id: int | None = None
         self.error: str | None = None
 
 @dataclass(frozen=True)
@@ -659,6 +662,7 @@ class BackgroundService:
             self.backup_progress.done = 0
             self.backup_progress.total = backup.estimate_file_count(self.data_dir)
             self.backup_progress.job_id = job_id
+            self.backup_progress.last_job_id = job_id
             self.backup_progress.error = None
         logger.info(
             "Backup gestartet · event=backup_started job_id=%d trigger=%s",
@@ -755,15 +759,24 @@ class BackgroundService:
                 )
                 finished_at = time.time()
                 error = user_message(exc)
-                self.index.update_backup_job(
-                    job_id,
-                    status="failed",
-                    finished_at=finished_at,
-                    error=error,
-                )
-                self.index.set_setting("backup_last_failure", str(finished_at))
+                # Fehler ZUERST melden: wirft das Eintragen in die Datenbank (z. B. IndexBusy),
+                # darf der Wartende (Vorab-Backup beim Zurücksetzen) das nicht als Erfolg lesen.
                 with self.backup_progress.lock:
                     self.backup_progress.error = error
+                try:
+                    self.index.update_backup_job(
+                        job_id,
+                        status="failed",
+                        finished_at=finished_at,
+                        error=error,
+                    )
+                    self.index.set_setting("backup_last_failure", str(finished_at))
+                except Exception:
+                    logger.exception(
+                        "Backup-Fehlschlag konnte nicht eingetragen werden · "
+                        "event=backup_failure_record_failed job_id=%d",
+                        job_id,
+                    )
             finally:
                 shutil.rmtree(snapshot_dir, ignore_errors=True)
                 with self.backup_progress.lock:
