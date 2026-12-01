@@ -96,6 +96,7 @@
 - **CSV export**: with hourly or minute resolution, the repeated hour at the autumn clock change is no longer merged into one value
 - **Clock change in autumn**: switches and states are no longer counted too long during the repeated hour; both hours appear as separate bars
 - **Entity migration**: a previous month that has not been archived yet (in the first days of a month) is included in the migration, the export and the previews; deleting the source no longer loses it
+- **Entity migration (continued)**: the minimum and maximum values of compacted data are carried over as well
 - **Backup**: deleted points, compacted months and state texts in a backup always match the files of the same entity, even when data changes while the backup runs
 - **Retention**: an interruption while old data is removed no longer leaves orphaned rollup rows behind; the next run finishes the job
 - **WebDAV backup target**: “Test connection” only sends the password to a saved address or to an https address with certificate check; other addresses have to be saved first

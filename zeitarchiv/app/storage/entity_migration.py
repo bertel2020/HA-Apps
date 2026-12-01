@@ -45,7 +45,7 @@ from . import entity_removal, hotbuffer, rollup
 from .atomic import replace_durably
 from .cleanup import iter_raw_rows
 from .index import Index
-from .paths import entity_dir
+from .paths import entity_dir, storage_area_dir, validate_entity_id
 from .symcon_import import import_rows, plan_import_rows
 from .units import suggest_factor  # noqa: F401 - Tabelle liegt in units.py (Einheiten-Schutz teilt sie)
 from ..limits import MAX_IMPORT_ROWS_PER_ENTITY
@@ -99,16 +99,49 @@ def _require_entities(index: Index, source_entity_id: str, target_entity_id: str
     return source, target
 
 
+def _read_source_extremes(
+    data_dir: Path, source_entity_id: str
+) -> dict[float, tuple[float | None, float | None]]:
+    """Echte Min-/Max-Werte der Quellzeilen, soweit welche gespeichert sind: verdichtete Archivzeilen und Hot-Zeilen
+    der Live-Auflösung tragen neben dem Mittelwert den kleinsten und größten Rohwert ihres Fensters. Ohne sie wären
+    die Zeilen nach der Migration gewöhnliche Werte, und ein kurzer Frost von −1 °C bei einem Mittel von +0,5 °C ginge
+    verloren (Code-Review S11)."""
+    validate_entity_id(source_entity_id)
+    extremes: dict[float, tuple[float | None, float | None]] = {}
+    archive_dir = entity_dir(data_dir, "archive", source_entity_id)
+    if archive_dir.is_dir():
+        for path in sorted(archive_dir.glob("*.parquet")):
+            names = pq.read_schema(path).names
+            if "min_value" not in names or "max_value" not in names:
+                continue
+            table = pq.read_table(path, columns=["ts", "min_value", "max_value"])
+            for ts, low, high in zip(
+                table.column("ts").to_pylist(), table.column("min_value").to_pylist(),
+                table.column("max_value").to_pylist(), strict=True,
+            ):
+                if low is not None or high is not None:
+                    extremes[ts] = (low, high)
+    hot_root = storage_area_dir(data_dir, "hot")
+    if hot_root.is_dir():
+        for path in sorted(hot_root.glob(f"{source_entity_id}-*.csv")):
+            for ts, _value, _event_id, low, high in hotbuffer.read_full_rows(path):
+                if low is not None or high is not None:
+                    extremes[ts] = (low, high)
+    return extremes
+
+
 def _read_source_rows(
     data_dir: Path, index: Index, source_entity_id: str, tz: ZoneInfo
-) -> list[tuple[float, float]]:
+) -> list[tuple]:
     """Liest den gesamten Rohwert-Verlauf der Quelle ein (Hot Buffer + Archiv,
     Soft-Deletes bereits herausgefiltert). Leer, wenn die Quelle noch nie
-    einen Wert hatte."""
+    einen Wert hatte. Zeilen mit gespeichertem Min/Max sind Vierertupel
+    ``(ts, value, min, max)``, alle anderen ``(ts, value)`` — nur bei Messwerten
+    (aggregation_type "standard"), nur dort haben Min/Max eine Bedeutung."""
     entity = index.get_entity(source_entity_id)
     if entity is None or entity["first_ts"] is None or entity["last_ts"] is None:
         return []
-    return list(
+    rows: list[tuple] = list(
         iter_raw_rows(
             data_dir,
             index,
@@ -119,17 +152,36 @@ def _read_source_rows(
             max_rows=MAX_IMPORT_ROWS_PER_ENTITY,
         )
     )
+    if entity["aggregation_type"] != "standard":
+        return rows
+    extremes = _read_source_extremes(data_dir, source_entity_id)
+    if not extremes:
+        return rows
+    return [
+        (ts, value, *extremes[ts]) if ts in extremes else (ts, value)
+        for ts, value in rows
+    ]
 
 
-def _scaled(rows: list[tuple[float, float]], factor: float) -> list[tuple[float, float]]:
+def _scaled(rows: list[tuple], factor: float) -> list[tuple]:
     if factor == 1.0:
         return rows
-    return [(ts, value * factor) for ts, value in rows]
+    scaled: list[tuple] = []
+    for row in rows:
+        if len(row) > 2:
+            low = None if row[2] is None else row[2] * factor
+            high = None if row[3] is None else row[3] * factor
+            if factor < 0:  # ein negativer Faktor vertauscht den kleinsten und den größten Wert
+                low, high = high, low
+            scaled.append((row[0], row[1] * factor, low, high))
+        else:
+            scaled.append((row[0], row[1] * factor))
+    return scaled
 
 
 def _drop_counter_overlap(
-    rows: list[tuple[float, float]], target: object,
-) -> tuple[list[tuple[float, float]], int]:
+    rows: list[tuple], target: object,
+) -> tuple[list[tuple], int]:
     """Zähler: verwirft alle Quellzeilen ab dem ersten Zeitstempel des Ziels.
 
     Die Zähler-Verdichtung (rollup.compute_fine_rollup_with_key) summiert die
@@ -143,7 +195,7 @@ def _drop_counter_overlap(
     if target["aggregation_type"] != "counter" or target["first_ts"] is None:
         return rows, 0
     cutoff = target["first_ts"]
-    kept = [(ts, value) for ts, value in rows if ts < cutoff]
+    kept = [row for row in rows if row[0] < cutoff]
     return kept, len(rows) - len(kept)
 
 
@@ -230,9 +282,9 @@ def _group_by_month(
     (typischerweise wenigen) überschneidenden Zeilen gruppiert, der
     Speicher-Aufwand, den das Original vermeidet, spielt hier keine Rolle."""
     by_month: dict[tuple[int, int], list[tuple[float, float]]] = {}
-    for ts, value in rows:
-        local = datetime.fromtimestamp(ts, tz)
-        by_month.setdefault((local.year, local.month), []).append((ts, value))
+    for row in rows:
+        local = datetime.fromtimestamp(row[0], tz)
+        by_month.setdefault((local.year, local.month), []).append(row)
     return by_month
 
 
@@ -387,7 +439,7 @@ def execute_migration(
 
     overwritten_rows = 0
     if overlap_resolution == "source" and existing_target_ts:
-        overlap_rows = [(ts, value) for ts, value in rows if ts in existing_target_ts]
+        overlap_rows = [(row[0], row[1]) for row in rows if row[0] in existing_target_ts]
         if overlap_rows:
             overwritten_rows = _overwrite_existing_values(data_dir, index, target, overlap_rows, tz)
 

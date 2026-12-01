@@ -96,6 +96,7 @@
 - **CSV-Export**: Bei Stunden- oder Minutenauflösung wird die doppelte Stunde bei der Zeitumstellung im Herbst nicht mehr zu einem Wert zusammengefasst
 - **Zeitumstellung im Herbst**: Schalter und Zustände werden in der doppelten Stunde nicht mehr zu lang gezählt; beide Stunden erscheinen als getrennte Balken
 - **Entitäts-Migration**: Ein Vormonat, der noch nicht archiviert ist (in den ersten Tagen eines Monats), wird in Migration, Export und Vorschau mitgenommen; beim Löschen der Quelle geht er nicht mehr verloren
+- **Entitäts-Migration (Fortsetzung)**: Auch die kleinsten und größten Werte verdichteter Daten werden übernommen
 - **Backup**: Gelöschte Punkte, verdichtete Monate und Zustandstexte in einem Backup passen immer zu den Dateien derselben Entität, auch wenn sich Daten während des Backups ändern
 - **Aufbewahrung**: Eine Unterbrechung beim Entfernen alter Daten hinterlässt keine verwaisten Rollup-Zeilen mehr; der nächste Lauf macht die Arbeit fertig
 - **WebDAV-Backupziel**: „Verbindung testen“ sendet das Passwort nur an eine gespeicherte Adresse oder an eine https-Adresse mit Zertifikatsprüfung; andere Adressen müssen zuerst gespeichert werden

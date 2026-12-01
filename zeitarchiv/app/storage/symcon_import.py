@@ -574,6 +574,17 @@ def _unique_by_timestamp(rows: list[tuple[float, float]]) -> list[tuple[float, f
     return list(unique.values())
 
 
+def _by_ts_value(row: tuple) -> tuple[float, float]:
+    """Sortierschlüssel (Zeitstempel, Wert): Zeilen mit Min/Max (Vierertupel) enthalten ``None``, das sich nicht mit
+    Zahlen vergleichen lässt — ein Tupelvergleich würde bei gleichem Zeitstempel und Wert daran scheitern."""
+    return row[0], row[1]
+
+
+def _extreme(row: tuple, position: int) -> float | None:
+    """Min (2) oder Max (3) einer Importzeile; ``None`` für ``(ts, value)``-Zeilen ohne gespeicherte Extremwerte."""
+    return row[position] if len(row) > position else None
+
+
 def _new_rows_for_merge(
     data_dir: Path, entity_id: str, month_rows: list[tuple[float, float]], tz: ZoneInfo
 ) -> list[tuple[float, float]]:
@@ -859,7 +870,7 @@ def plan_import_rows(
         months_to_merge=[label for _, _, label, _ in to_merge],
         months_to_update=[label for _, _, label, _ in to_update],
         months_to_skip=to_skip,
-        rows_to_import=sum(len(_unique_by_timestamp(sorted(rows))) for _, _, _, rows in to_import),
+        rows_to_import=sum(len(_unique_by_timestamp(sorted(rows, key=_by_ts_value))) for _, _, _, rows in to_import),
         rows_to_merge=rows_to_merge,
         rows_to_update=rows_to_update,
         current_archives_to_repair=current_repairs,
@@ -1005,13 +1016,16 @@ def import_rows(
     if to_import or to_update:
         rollup.mark_rebuild_pending(data_dir, entity_id)
     for year, month, label, month_rows in to_import:
-        month_rows.sort()
+        month_rows.sort(key=_by_ts_value)
         unique_rows = _unique_by_timestamp(month_rows)
         result.duplicate_rows += len(month_rows) - len(unique_rows)
         month_rows = unique_rows
-        table = pa.table(
-            {"ts": [r[0] for r in month_rows], "value": [r[1] for r in month_rows]}
-        )
+        columns = {"ts": [r[0] for r in month_rows], "value": [r[1] for r in month_rows]}
+        if any(len(r) > 2 for r in month_rows):
+            # Verdichtete Quellzeilen (Migration): Min/Max wie im Archiv der Verdichtung mitschreiben.
+            columns["min_value"] = [_extreme(r, 2) for r in month_rows]
+            columns["max_value"] = [_extreme(r, 3) for r in month_rows]
+        table = pa.table(columns)
         archive_path = archive_dir / f"{label}.parquet"
         write_file_atomically(archive_path, lambda tmp, table=table: pq.write_table(table, tmp, compression="zstd"))
         index.add_size_bytes(entity_id, archive_path.stat().st_size)
@@ -1045,7 +1059,11 @@ def import_rows(
             result.repaired_current_months.append(label)
         new_rows = _new_rows_for_merge(data_dir, entity_id, month_rows, tz)
         result.duplicate_rows += len(month_rows) - len(new_rows)
-        if new_rows:
+        if any(len(r) > 2 for r in new_rows):
+            hotbuffer.append_records(
+                data_dir, entity_id, [(r[0], r[1], None, _extreme(r, 2), _extreme(r, 3)) for r in new_rows], tz,
+            )
+        elif new_rows:
             hotbuffer.append_many(data_dir, entity_id, new_rows, tz)
 
         result.merged_months.append(label)
@@ -1061,12 +1079,24 @@ def import_rows(
         if new_rows:
             old_size = archive_path.stat().st_size
             old_table = pq.read_table(archive_path)
+            if any(len(r) > 2 for r in new_rows):
+                # Ein Archiv aus der Zeit vor der Verdichtung hat keine Min/Max-Spalten; sie kommen leer dazu, damit
+                # die Extremwerte der neuen Zeilen nicht verloren gehen. Vorhandene Zeilen bleiben ohne Extremwerte.
+                for name in ("min_value", "max_value"):
+                    if name not in old_table.column_names:
+                        old_table = old_table.append_column(
+                            name, pa.array([None] * old_table.num_rows, type=pa.float64())
+                        )
             new_columns: dict[str, pa.Array] = {}
             for field in old_table.schema:
                 if field.name == "ts":
                     values = [r[0] for r in new_rows]
                 elif field.name == "value":
                     values = [r[1] for r in new_rows]
+                elif field.name == "min_value":
+                    values = [_extreme(r, 2) for r in new_rows]
+                elif field.name == "max_value":
+                    values = [_extreme(r, 3) for r in new_rows]
                 else:
                     values = [None] * len(new_rows)
                 new_columns[field.name] = pa.array(values, type=field.type)
