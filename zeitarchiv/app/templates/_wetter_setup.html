@@ -376,13 +376,13 @@
         openRow(kind, idx) {
           const row = this.listRows(kind)[idx];
           this.listKind = kind; this.listIdx = idx; this.listNew = false;
-          this.draft = {entity_id: row.entity_id, name: row.name, room: row.room || "", tile: row.tile !== false};
+          this.draft = {entity_id: row.entity_id, name: row.name, room: row.room || "", tile: row.tile !== false, mode: row.mode || ""};
           this.$nextTick(() => this.$refs.rowDlg.showModal());
         },
         addRow(kind) {
           const rows = this.listRows(kind);
           if (rows.length >= (kind === "extra" ? this.maxExtra : this.maxHeating)) return;
-          rows.push({entity_id: "", name: "", room: "", tile: true});
+          rows.push({entity_id: "", name: "", room: "", tile: true, mode: ""});
           this.openRow(kind, rows.length - 1);
           this.listNew = true;
         },
@@ -392,6 +392,7 @@
           row.entity_id = this.draft.entity_id; row.name = this.draft.name.trim();
           row.room = this.listKind === "extra" ? this.draft.room.trim() : "";
           row.tile = this.listKind === "extra" ? this.draft.tile : true;
+          row.mode = this.listKind === "heating" && this.draft.mode === "manual" ? "manual" : "";
           this.listNew = false;
           this.$refs.rowDlg.close();
         },
@@ -652,7 +653,7 @@
             <span class="wt-item-name" x-text="row.name || (row.entity_id ? nameFor(row.entity_id) : t('Heizzähler'))"></span>
           </div>
           <div class="wt-item-bottom">
-            <span class="wt-item-meta" :class="{'is-empty': !row.entity_id}" x-text="row.entity_id ? nameFor(row.entity_id) : t('Nicht zugeordnet')"></span>
+            <span class="wt-item-meta" :class="{'is-empty': !row.entity_id}" x-text="row.entity_id ? nameFor(row.entity_id) + (row.mode === 'manual' ? ' · ' + t('abgelesen') : '') : t('Nicht zugeordnet')"></span>
           </div>
         </div>
       </button>
@@ -661,7 +662,7 @@
       <span class="wt-item-add-label">{{ _("+ Heizzähler") }}</span>
     </button>
   </div>
-  <template x-for="row in heating"><span><input type="hidden" name="heating_entity_id" :value="row.entity_id"><input type="hidden" name="heating_name" :value="row.name"></span></template>
+  <template x-for="row in heating"><span><input type="hidden" name="heating_entity_id" :value="row.entity_id"><input type="hidden" name="heating_name" :value="row.name"><input type="hidden" name="heating_mode" :value="row.mode || ''"></span></template>
   <h3 class="wt-group-h">{{ _("Vorlauftemperatur") }}</h3>
   <div class="wt-item-grid wt-item-grid-list">
     <button type="button" class="wt-item-tile" :class="{'is-empty': !roleVals.heating_flow}" data-role="heating_flow" @click="openRole('heating_flow')">
@@ -705,6 +706,15 @@
           <div class="field">
             <label>{{ _("Entität") }}</label>
             {{ row_picker() }}
+          </div>
+          <div class="field" x-show="listKind === 'heating'">
+            <label id="wt-heating-mode-label">{{ _("Erfassung") }}</label>
+            <div class="wt-seg" role="group" aria-labelledby="wt-heating-mode-label">
+              <button type="button" :aria-pressed="(draft.mode !== 'manual').toString()" @click="draft.mode = ''">{{ _("Laufend") }}</button>
+              <button type="button" :aria-pressed="(draft.mode === 'manual').toString()" @click="draft.mode = 'manual'">{{ _("Manuell abgelesen") }}</button>
+            </div>
+            <p class="wt-why" x-show="draft.mode !== 'manual'">{{ _("Der Zähler meldet selbst, mindestens einmal am Tag.") }}</p>
+            <p class="wt-why" x-show="draft.mode === 'manual'" x-cloak>{{ _("Der Stand wird von Hand abgelesen, etwa einmal im Monat. Der Verbrauch zwischen zwei Ablesungen gilt für alle Tage dazwischen; die Gradtage zählen über den ganzen Zeitraum, auch an Tagen ohne Wert. Der Zähler steht im Reiter „Heizen“ für sich und geht nicht in die Summe der laufenden Zähler ein.") }}</p>
           </div>
           <div class="field" x-show="listKind === 'extra'">
             <label for="wt-room-input">{{ _("Raum") }}</label>

@@ -14,6 +14,11 @@
 
 ### Neu
 
+- **Wetterdashboard**: Heizzähler, die von Hand abgelesen werden (etwa einmal im Monat)
+  - Neue Auswahl „Erfassung“ im Dialog „Heizzähler“: „Laufend“ oder „Manuell abgelesen“
+  - Der Verbrauch zwischen zwei Ablesungen gilt für alle Tage dazwischen; die Gradtagzahl zählt alle Tage, nicht nur die Ablesetage
+  - Eine Ablesung am Monatsersten zählt zum Vormonat; die Monatstabelle zeigt die Ablesezeiträume im Tooltip
+  - Der Reiter „Heizen“ zeigt einen Punkt je Ablesezeitraum und die Zahl der Ablesungen; abgelesene Zähler stehen für sich, getrennt von den laufenden
 - **Housekeeping**: Filter und Empfehlungen bei Ausreißern und Lücken-Erkennung
   - Chips über der Tabelle filtern nach Beurteilung (zu empfindlich, nicht geeignet, könnte feiner sein, passt, ausgeschaltet, noch keine Empfehlung) und zeigen die Anzahl
   - Ausreißer: „Könnte feiner sein“ und „Könnte gröber sein“ ersetzen „Passt“, wenn die Empfehlung von der aktuellen Stufe abweicht

@@ -404,7 +404,9 @@ def _load_config(index: Index) -> dict:
     heating = data.get("heating")
     if isinstance(heating, list):
         config["heating"] = [
+            # „mode“ steht nur bei von Hand abgelesenen Zählern (Roadmap 1.82); laufende behalten ihre bisherige Form.
             {"entity_id": str(row.get("entity_id") or ""), "name": str(row.get("name") or "")}
+            | ({"mode": "manual"} if row.get("mode") == "manual" else {})
             for row in heating
             if isinstance(row, dict) and row.get("entity_id")
         ][:MAX_HEATING_COUNTERS]
@@ -1252,9 +1254,15 @@ class WetterService:
         for row, entity, unit in self._heating_rows(config):
             name = self._heating_name(row, entity)
             if unit in HEATING_UNIT_SCALE:
-                energy.append({"entity_id": row["entity_id"], "unit": unit, "name": name, "scale": HEATING_UNIT_SCALE[unit]})
+                energy.append({
+                    "entity_id": row["entity_id"], "unit": unit, "name": name, "scale": HEATING_UNIT_SCALE[unit],
+                    "manual": row.get("mode") == "manual",
+                })
             elif unit in HEATING_GAS_UNITS:
-                gas.append({"entity_id": row["entity_id"], "unit": HEATING_GAS_UNIT, "name": name, "scale": 1.0})
+                gas.append({
+                    "entity_id": row["entity_id"], "unit": HEATING_GAS_UNIT, "name": name, "scale": 1.0,
+                    "manual": row.get("mode") == "manual",
+                })
             else:
                 other.append({"entity_id": row["entity_id"], "name": name, "unit": unit})
         skipped = [{k: c[k] for k in ("entity_id", "name", "unit")} for c in (gas if energy else [])] + other
@@ -1285,10 +1293,23 @@ class WetterService:
         temperature_days = analysis.series_to_celsius(
             self._daily(temperature, now_local), self.deps.index.get_entity(temperature)["unit"],
         )
+        # Von Hand abgelesene Zähler rechnen in Ablesezeiträumen und stehen für sich (Roadmap 1.82): Tageswerte
+        # laufender Zähler und Monatssummen ließen sich nicht sinnvoll addieren.
+        running = [c for c in counters if not c["manual"]]
+        manual = [c for c in counters if c["manual"]]
         days = analysis.heating_days(
-            temperature_days, [self._daily(c["entity_id"], now_local) for c in counters],
-            [c["scale"] for c in counters], self.deps.tz, now_local.date(),
-        ) if counters else []
+            temperature_days, [self._daily(c["entity_id"], now_local) for c in running],
+            [c["scale"] for c in running], self.deps.tz, now_local.date(),
+        ) if running else []
+        readings = [
+            {
+                "entity_id": c["entity_id"], "name": c["name"],
+                "records": analysis.heating_readings(
+                    temperature_days, self._daily(c["entity_id"], now_local), c["scale"], self.deps.tz, now_local.date(),
+                ),
+            }
+            for c in manual
+        ]
         flow = config["heating_flow"]
         flow_entity = self.deps.index.get_entity(flow) if flow else None
         flow_days = analysis.heating_flow_days(
@@ -1296,8 +1317,8 @@ class WetterService:
             self.deps.tz, now_local.date(),
         ) if flow_entity is not None else []
         return {
-            "counters": [{"entity_id": c["entity_id"], "name": c["name"]} for c in counters],
-            "skipped": skipped, "unit": unit,
+            "counters": [{"entity_id": c["entity_id"], "name": c["name"]} for c in running],
+            "manual": readings, "skipped": skipped, "unit": unit,
             "days": days, "flow_days": flow_days, "room": config["heating_room"], "limit": config["heating_limit"],
             "sun": self._heating_sun(days, config, now_local),
             "today": now_local.date().isoformat(), "tz": str(self.deps.tz),
@@ -2748,6 +2769,7 @@ class WetterService:
             show_card: list[str] = Form([]),
             heating_entity_id: list[str] = Form([]),
             heating_name: list[str] = Form([]),
+            heating_mode: list[str] = Form([]),
             heating_room: str = Form(""),
             heating_limit: str = Form(""),
             rain_day_mm: str = Form(""),
@@ -2863,7 +2885,8 @@ class WetterService:
                         detail=tr("{entity_id}: Heizenergie braucht einen Zähler.", entity_id=entity_id),
                     )
                 name = heating_name[position].strip() if position < len(heating_name) else ""
-                heating.append({"entity_id": entity_id, "name": name[:60]})
+                mode = heating_mode[position].strip() if position < len(heating_mode) else ""
+                heating.append({"entity_id": entity_id, "name": name[:60]} | ({"mode": "manual"} if mode == "manual" else {}))
             config["heating"] = heating[:MAX_HEATING_COUNTERS]
             for key, raw, default, low, high in (
                 ("heating_room", heating_room, DEFAULT_HEATING_ROOM, 15.0, 25.0),

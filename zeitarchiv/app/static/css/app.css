@@ -2693,6 +2693,9 @@ button.entity-tab{background:none;border:0;cursor:pointer;font-family:inherit;}
   .wt-controls .wt-yr{display:block;max-width:100%;}
   .wt-controls .wt-yr .wt-seg{display:flex;flex-wrap:wrap;max-width:100%;overflow:visible;}
   .wt-controls .wt-yr .wt-seg button{flex:1 1 auto;padding:5px 8px;}
+  /* Zählerauswahl im Reiter Heizen (laufend / abgelesen): lange Zählernamen brechen um, statt abgeschnitten zu werden. */
+  .wt-heat-source{display:flex;flex-wrap:wrap;overflow:visible;}
+  .wt-heat-source button{flex:1 1 auto;padding:5px 8px;}
   /* Auswahl „Heizperioden“ und ähnliche Gruppen mit Beschriftung: Beschriftung über den Knöpfen, die Knöpfe brechen um. */
   .wt-scope-years{flex-wrap:wrap;max-width:100%;}
   .wt-scope-years .wt-seg{display:flex;flex-wrap:wrap;max-width:100%;overflow:visible;}

@@ -882,6 +882,12 @@
     <div class="card wt-card">
       <label class="wt-check" x-show="heatHasSun() && !heatIsFlow()" x-cloak>
         <input type="checkbox" x-model="heatBySun" @change="drawHeat()"> {{ _("Punkte nach Sonne einfärben") }} <span class="wt-badge">{{ _("experimentell") }}</span></label>
+      {# Quelle: laufende Zähler oder ein von Hand abgelesener Zähler (Roadmap 1.82); sie stehen getrennt, nicht in einer Summe #}
+      <div class="wt-seg wt-heat-source" role="group" aria-label="{{ _('Heizzähler') }}" x-show="heatSources().length > 1" x-cloak>
+        <template x-for="source in heatSources()" :key="source.key">
+          <button type="button" :aria-pressed="(heatSource === source.key).toString()" @click="setHeatSource(source.key)" x-text="source.label"></button>
+        </template>
+      </div>
       {# Zähler als Auswahl-Pillen (.filter-chip aus app.css), mit Farbpunkt wie im Streudiagramm #}
       <div class="wt-chips" role="group" aria-label="{{ _('Heizzähler') }}" x-show="heat && (heat.counters.length > 1 || heatHasFlow())" x-cloak>
         <template x-for="(counter, i) in (heat && (heat.counters.length > 1 || heatHasFlow()) ? heat.counters : [])" :key="counter.entity_id">
@@ -911,6 +917,7 @@
         {% call hint_body() %}{{ _("Die Gradtagzahl zählt je Tag die Raumtemperatur minus Tagesmittel, aber nur an Tagen unter der Heizgrenze. kWh je Gradtag ist der witterungsbereinigte Verbrauch: Er lässt kalte und milde Winter vergleichen. Die Heizperiode ist fest 1.10. bis 30.4., und nur abgeschlossene Tage mit ausreichend Temperaturwerten zählen.") }}{% endcall %}
       </div>
       <div class="wt-table-wrap"><table class="wt-table wt-table-full wt-heat-table" x-ref="heatTable"></table></div>
+      <p class="hint hint-status" x-show="heat && heat.isManual" x-cloak>{{ _("Von Hand abgelesen: Jeder Ablesezeitraum zählt zu dem Monat, in den die meisten seiner Tage fallen, und die Gradtage zählen über alle seine Tage. Die Zeiträume stehen im Tooltip der Zelle.") }}</p>
     </div>
     <div class="card wt-card" x-show="heatHasSun()" x-cloak>
       <div class="wt-controls">

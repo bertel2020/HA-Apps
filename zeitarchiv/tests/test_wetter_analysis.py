@@ -298,6 +298,54 @@ def test_heating_days_cover_only_closed_heating_season_days_with_data() -> None:
     assert days == [["2026-10-01", 9.0, [6.0, 0.0]], ["2026-11-02", 5.0, [9.0, 1.5]]]
 
 
+def test_heating_readings_turn_monthly_readings_into_periods() -> None:
+    """Issue 67: Ablesung am Monatsersten. Der Zeitraum endet am Vortag, Zeilen mit 0 sind keine Ablesung."""
+    today = date(2026, 1, 10)
+    temperature = [_point(day, value=5.0) for day in _days(date(2025, 10, 1), date(2026, 1, 9))]
+    counter = [
+        _point(date(2025, 10, 1), value=0.0),  # erste Zeile: nur der Anfang
+        _point(date(2025, 10, 20), value=0.0),  # gleicher Stand (Neustart): keine Ablesung
+        _point(date(2025, 11, 1), value=300.0),
+        _point(date(2025, 12, 1), value=342.0),
+        _point(date(2026, 1, 2), value=431.0),
+    ]
+    rows = wa.heating_readings(temperature, counter, 1.0, TZ, today)
+    assert [row[0] for row in rows] == ["2025-10-15", "2025-11-15", "2025-12-15"]
+    november = rows[1]
+    assert november[1] == 5.0 and november[2] == [342.0] and len(november[3]) == 30
+    assert november[4] == ["2025-11-01", "2025-11-30", 30]
+    assert rows[2][4] == ["2025-12-01", "2026-01-01", 32]  # ein Tag Januar: bleibt im Dezember
+
+
+def test_heating_readings_keep_only_heating_season_days_with_temperature() -> None:
+    today = date(2026, 6, 1)
+    temperature = [_point(day, value=8.0) for day in _days(date(2026, 4, 1), date(2026, 5, 31))]
+    temperature += [_point(date(2026, 3, 20), value=3.0, covered=False)]
+    counter = [_point(date(2026, 3, 20), value=0.0), _point(date(2026, 4, 21), value=320.0), _point(date(2026, 5, 21), value=300.0)]
+    rows = wa.heating_readings(temperature, counter, 1.0, TZ, today)
+    # 20.3. bis 20.4.: 32 Tage, Temperatur nur an den 20 Apriltagen -> kWh anteilig 320 * 20 / 32
+    assert rows[0][0] == "2026-04-15" and rows[0][2] == [200.0] and len(rows[0][3]) == 20
+    # 21.4. bis 20.5.: 10 von 30 Tagen in der Heizperiode -> 300 * 10 / 30
+    assert rows[1][2] == [100.0] and rows[1][4] == ["2026-04-21", "2026-05-20", 30] and len(rows) == 2
+
+
+def test_heating_readings_cut_a_period_at_the_end_of_the_season_by_days() -> None:
+    today = date(2026, 6, 1)
+    temperature = [_point(day, value=8.0) for day in _days(date(2026, 4, 1), date(2026, 5, 31))]
+    counter = [_point(date(2026, 4, 21), value=0.0), _point(date(2026, 5, 21), value=300.0)]
+    rows = wa.heating_readings(temperature, counter, 0.001, TZ, today)  # Wh
+    assert len(rows) == 1
+    record = rows[0]
+    assert record[0] == "2026-04-15" and record[4] == ["2026-04-21", "2026-05-20", 30]
+    assert len(record[3]) == 10 and record[2] == [pytest.approx(0.1)]  # 10 von 30 Tagen in der Heizperiode
+
+
+def test_heating_readings_skip_periods_outside_the_season_and_in_the_future() -> None:
+    temperature = [_point(day, value=15.0) for day in _days(date(2026, 6, 1), date(2026, 8, 31))]
+    counter = [_point(date(2026, 6, 1), value=0.0), _point(date(2026, 7, 1), value=50.0), _point(date(2026, 9, 1), value=40.0)]
+    assert wa.heating_readings(temperature, counter, 1.0, TZ, date(2026, 8, 15)) == []
+
+
 def test_heating_days_without_counters_are_empty() -> None:
     assert wa.heating_days([_point(date(2026, 1, 5))], [[]], [1.0], TZ, date(2026, 2, 1)) == []
 

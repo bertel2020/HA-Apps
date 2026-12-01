@@ -734,6 +734,55 @@ def heating_days(
     return days
 
 
+def heating_readings(
+    temperature: list[DailyPoint], counter: list[DailyPoint], scale: float, tz: ZoneInfo, today: date,
+) -> list[list]:
+    """Ablesezeiträume eines von Hand abgelesenen Heizzählers als Zeilen für den Reiter Heizen:
+    ``[Stichtag, Ø °C, [kWh], [Tages-Ø je Tag], [von, bis, Tage]]``.
+
+    Ein Zählertag mit Verbrauch über 0 ist eine Ablesung. Sie deckt die Tage vom Tag der vorigen Ablesung bis zum Tag
+    davor ab (die Ablesung vom 1.12. also den 1.11. bis 30.11.). Zeilen mit 0 (gleicher Stand, etwa nach einem Neustart)
+    sind keine Ablesung, ihr Zeitraum läuft weiter. Die erste Zeile setzt nur den Anfang.
+
+    Gezählt werden die Tage des Zeitraums in der Heizperiode mit ausreichend Temperaturwerten; der Verbrauch wird
+    anteilig nach diesen Tagen gekürzt (Zeitraum über den 30.4. hinaus, Lücken der Außentemperatur). Der Stichtag ist
+    der 15. des Monats mit den meisten dieser Tage: Darüber ordnet der Browser den Zeitraum Monat, Heizperiode und
+    „gleicher Zeitraum“ zu, ohne den Verbrauch auf Tage zu verteilen. Ein Zeitraum ohne solche Tage fällt weg."""
+    temps = {day_of(point, tz): point.value for point in temperature if point.covered and point.value is not None}
+    rows: list[list] = []
+    start: date | None = None
+    for point in sorted(counter, key=lambda p: p.day_start):
+        day = day_of(point, tz)
+        if day > today:
+            break
+        value = (point.value or 0.0) * scale
+        if start is None:
+            start = day
+            continue
+        if value <= 0:
+            continue
+        end = day - timedelta(days=1)
+        total = (end - start).days + 1
+        inside = [
+            (start + timedelta(days=i), temps[start + timedelta(days=i)])
+            for i in range(total)
+            if (start + timedelta(days=i)).month in HEATING_MONTHS and (start + timedelta(days=i)) in temps
+        ]
+        if total > 0 and inside:
+            months: dict[tuple[int, int], int] = {}
+            for d, _t in inside:
+                months[(d.year, d.month)] = months.get((d.year, d.month), 0) + 1
+            year, month = max(months, key=lambda key: (months[key], key))
+            values = [t for _d, t in inside]
+            rows.append([
+                date(year, month, 15).isoformat(), round(sum(values) / len(values), 2),
+                [round(value * len(inside) / total, 3)], [round(t, 2) for t in values],
+                [start.isoformat(), end.isoformat(), total],
+            ])
+        start = day
+    return rows
+
+
 def heating_flow_days(
     temperature: list[DailyPoint], flow: list[DailyPoint], tz: ZoneInfo, today: date,
 ) -> list[list]:

@@ -14,6 +14,11 @@
 
 ### New
 
+- **Weather dashboard**: heating meters that are read by hand (for example once a month)
+  - New “Recording” choice in the “Heating meter” dialog: “Continuous” or “Read manually”
+  - The consumption between two readings applies to all days in between; degree days count every day, not only the reading days
+  - A reading on the first of the month counts towards the previous month; the monthly table shows the reading periods in a tooltip
+  - The “Heating” tab shows one point per reading period and the number of readings; manually read meters stand on their own, separate from the continuous ones
 - **Housekeeping**: filters and recommendations for outliers and gap detection
   - Chips above the table filter by assessment (too sensitive, not suitable, could be finer, fits, switched off, no recommendation yet) and show the count
   - Outliers: “Could be finer” and “Could be coarser” replace “Fits” when the recommendation differs from the current level

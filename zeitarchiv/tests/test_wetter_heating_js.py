@@ -155,3 +155,24 @@ def test_summary_of_a_finished_period_uses_the_whole_period_and_none_without_a_p
     assert done["running"] is False and done["now"]["kwh"] == 60 and done["before"] is None
     full = _run(f'h.summary({days}, {{room: 20, limit: 15, on: [true]}}, 2025, "2026-06-10")')
     assert full["before"]["kwh"] == 60  # ganze Vorperiode, nicht gekürzt
+
+
+def test_reading_periods_count_degree_days_over_all_their_days() -> None:
+    """Issue 67: ein Ablesezeitraum ist eine Zeile mit Tagesmitteln; Gradtage zählen über alle, kWh je Tag teilt durch ihre Zahl."""
+    rows = [
+        ["2025-11-15", 4.0, [300.0], [2.0, 6.0, 16.0], ["2025-11-01", "2025-11-03", 3]],
+        ["2025-12-15", 0.0, [200.0], [0.0, 0.0], ["2025-12-01", "2025-12-02", 2]],
+    ]
+    opts = '{room: 20, limit: 15, on: [true]}'
+    november = _run(f'h.stat({json.dumps(rows)}, {opts}, "2025-11-01", "2025-11-30")')
+    assert november == {"gt": 18 + 14, "kwh": 300, "n": 1, "q": 300 / 32}  # 16 °C liegt über der Heizgrenze
+    season = _run(f'h.stat({json.dumps(rows)}, {opts}, "2025-10-01", "2026-04-30")')
+    assert season["gt"] == 72 and season["kwh"] == 500 and season["n"] == 2
+    assert _run(f'{json.dumps(rows)}.map((r) => h.perDay(r, [true]))') == [100, 100]
+    summary = _run(f'h.summary({json.dumps(rows)}, {opts}, 2025, "2026-06-01")')
+    assert summary["now"]["heatDays"] == 4  # Tage unter der Heizgrenze, nicht Zeilen
+
+
+def test_plain_days_are_unchanged_by_the_reading_period_helpers() -> None:
+    day = '["2025-11-02", 5, [8, 4]]'
+    assert _run(f"[h.rowGradtage({day}, 20, 15), h.rowDays({day}), h.perDay({day}, [true, false])]") == [15, 1, 8]

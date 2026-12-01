@@ -575,6 +575,22 @@ def test_compute_heating_shape(service) -> None:
     assert data["days"] == []  # August liegt außerhalb der Heizperiode, und ein Messwert ist kein abgedeckter Tag
 
 
+def test_manual_heating_counters_stand_apart_from_the_running_ones(service) -> None:
+    """Roadmap 1.82: ein von Hand abgelesener Zähler geht nicht in die Tagessumme, sondern liefert eigene Ablesezeiträume."""
+    _add(service, "sensor.t", "sensor", "measurement", "°C", [(_ts(19, 0), 1.0)])
+    _add(service, "sensor.wp", "sensor", "total_increasing", "kWh", [(_ts(19, 0), 10.0)])
+    _add(service, "sensor.fw", "sensor", "total_increasing", "kWh", [(_ts(19, 0), 1000.0)])
+    _configure(service, temperature="sensor.t", heating=[
+        {"entity_id": "sensor.wp", "name": "WP"}, {"entity_id": "sensor.fw", "name": "Fernwärme", "mode": "manual"},
+    ])
+    config = wetter_routes._load_config(service.deps.index)
+    assert config["heating"][0] == {"entity_id": "sensor.wp", "name": "WP"}  # laufende Zähler behalten ihre Form
+    assert config["heating"][1]["mode"] == "manual"
+    data = service.compute_heating(NOW)
+    assert data["counters"] == [{"entity_id": "sensor.wp", "name": "WP"}]
+    assert data["manual"] == [{"entity_id": "sensor.fw", "name": "Fernwärme", "records": []}]  # August: keine Heizperiode
+
+
 def test_heating_setup_and_route_through_the_app(client) -> None:
     from app.main import index
 
@@ -596,6 +612,16 @@ def test_heating_setup_and_route_through_the_app(client) -> None:
     config = wetter_routes._load_config(index)
     assert config["heating"] == [{"entity_id": "sensor.wetter_test_wp", "name": "WP"}]
     assert (config["heating_room"], config["heating_limit"]) == (21.5, 14.0)
+    manual = client.post("/wetterdashboard/setup", data={
+        **base, "heating_entity_id": "sensor.wetter_test_wp", "heating_name": "WP", "heating_mode": "manual",
+        "heating_room": "21,5", "heating_limit": "14",
+    })
+    assert manual.status_code == 200
+    assert wetter_routes._load_config(index)["heating"] == [{"entity_id": "sensor.wetter_test_wp", "name": "WP", "mode": "manual"}]
+    assert client.get("/wetterdashboard/heizen").json()["manual"][0]["entity_id"] == "sensor.wetter_test_wp"
+    client.post("/wetterdashboard/setup", data={
+        **base, "heating_entity_id": "sensor.wetter_test_wp", "heating_name": "WP", "heating_room": "21,5", "heating_limit": "14",
+    })
     answer = client.get("/wetterdashboard/heizen")
     assert answer.status_code == 200 and answer.json()["room"] == 21.5 and answer.json()["counters"][0]["name"] == "WP"
     assert "wetter-heating.js" in client.get("/wetterdashboard").text

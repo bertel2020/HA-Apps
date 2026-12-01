@@ -2,6 +2,11 @@
 // und Anteile je Zähler. Reine Funktionen über die Tageszeilen des Servers
 // (wetterdashboard/heizen): days = [[ISO-Datum, Tages-Ø °C, [kWh je Zähler]], …].
 //
+// Ein von Hand abgelesener Zähler liefert statt Tagen Ablesezeiträume in derselben Form, ergänzt um die
+// Tagesmittel des Zeitraums und seine Grenzen: [Stichtag, Ø °C, [kWh], [Tages-Ø …], [von, bis, Tage]]. Der
+// Stichtag (15. des Monats mit den meisten Tagen) ordnet den Zeitraum Monat und Heizperiode zu; Gradtage
+// zählen über alle Tagesmittel, kWh je Tag teilt durch deren Zahl.
+//
 // Im Browser statt auf dem Server, damit Heizgrenze, Raumtemperatur und die Auswahl der Zähler ohne
 // Rundlauf änderbar sind. Datumsvergleiche laufen über ISO-Strings (sortieren wie Datum), so gibt es
 // keine Zeitzonenfalle. Die Heizperiode ist fest 1. Oktober bis 30. April.
@@ -29,6 +34,27 @@
     return tm < limit ? room - tm : 0;
   }
 
+  // Gradtage einer Zeile: ein Tag, oder die Summe über alle Tage eines Ablesezeitraums.
+  function rowGradtage(day, room, limit) {
+    if (!Array.isArray(day[3])) return gradtage(day[1], room, limit);
+    return day[3].reduce((sum, tm) => sum + gradtage(tm, room, limit), 0);
+  }
+
+  // Tage einer Zeile (1, beim Ablesezeitraum die Tage mit Temperatur) und Tage davon unter der Heizgrenze.
+  function rowDays(day) {
+    return Array.isArray(day[3]) ? day[3].length : 1;
+  }
+
+  function rowHeatDays(day, limit) {
+    if (!Array.isArray(day[3])) return day[1] < limit ? 1 : 0;
+    return day[3].filter((tm) => tm < limit).length;
+  }
+
+  // kWh je Tag einer Zeile (für Streudiagramm und Gerade).
+  function perDay(day, on) {
+    return dayKwh(day, on) / rowDays(day);
+  }
+
   function dayKwh(day, on) {
     let sum = 0;
     day[2].forEach((value, index) => {
@@ -45,7 +71,7 @@
     for (const day of days) {
       if (day[0] < from || day[0] > to) continue;
       kwh += dayKwh(day, opts.on);
-      gt += gradtage(day[1], opts.room, opts.limit);
+      gt += rowGradtage(day, opts.room, opts.limit);
       n += 1;
     }
     return {gt, kwh, n, q: gt > 0 ? kwh / gt : null};
@@ -99,7 +125,7 @@
       const perCounter = [];
       for (const day of days) {
         if (day[0] < from || day[0] > to) continue;
-        if (day[1] < opts.limit) heatDays += 1;
+        heatDays += rowHeatDays(day, opts.limit);
         day[2].forEach((value, index) => { perCounter[index] = (perCounter[index] || 0) + value; });
       }
       return {...base, heatDays, perCounter};
@@ -119,7 +145,7 @@
     for (const day of days) {
       if (periodOf(day[0]) !== period || day[1] >= opts.limit || day[1] < from) continue;
       xs.push(day[1]);
-      ys.push(dayKwh(day, opts.on));
+      ys.push(perDay(day, opts.on));
     }
     const n = xs.length;
     if (n < 5) return null;
@@ -146,7 +172,7 @@
   function smooth(days, opts, period) {
     const pts = [];
     for (const day of days) {
-      if (periodOf(day[0]) === period && day[1] < opts.limit) pts.push([day[1], dayKwh(day, opts.on)]);
+      if (periodOf(day[0]) === period && day[1] < opts.limit) pts.push([day[1], perDay(day, opts.on)]);
     }
     const n = pts.length;
     if (n < MIN_SMOOTH_DAYS) return null;
@@ -256,7 +282,7 @@
     return {status: 'clear', percent};
   }
 
-  const api = {SUN_CLASSES, MIN_CLASS_DAYS, classStats, compare, MONTHS, periodOf, label, gradtage, dayKwh, stat, monthRange, periodRange, cutRange, currentPeriod, periods, fit, smooth, MIN_SMOOTH_DAYS, shares, summary};
+  const api = {SUN_CLASSES, MIN_CLASS_DAYS, classStats, compare, MONTHS, periodOf, label, gradtage, rowGradtage, rowDays, perDay, dayKwh, stat, monthRange, periodRange, cutRange, currentPeriod, periods, fit, smooth, MIN_SMOOTH_DAYS, shares, summary};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.WetterHeating = api;
 })(typeof window !== 'undefined' ? window : globalThis);

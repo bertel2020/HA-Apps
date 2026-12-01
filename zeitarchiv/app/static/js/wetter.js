@@ -352,6 +352,8 @@
       heatShown: 'auto',     // Heizperioden in Streudiagramm, Kacheln und Tabelle: 'auto' (nach Fensterbreite), '3', '5', '10' oder 'all'
       heatBySun: false,
       heatMetric: 'energy',
+      heatSource: '',        // '' = laufende Zähler, sonst entity_id eines von Hand abgelesenen Zählers (Roadmap 1.82)
+      heatRaw: null,
       heatError: '',
       matrix: null,
       tempYears: null,
@@ -3289,18 +3291,47 @@
         try {
           const data = await this.fetchJson('wetterdashboard/heizen');
           const saved = readStore().heat || {};
-          this.heatOn = data.counters.map((_c, i) => (Array.isArray(saved.on) && saved.on.length === data.counters.length ? !!saved.on[i] : true));
+          data.manual = data.manual || [];
+          this.heatRaw = data;
           this.heatRoom = String(saved.room || data.room).replace('.', ',');
           this.heatLimit = String(saved.limit || data.limit).replace('.', ',');
           this.heatBySun = !!saved.bySun;
           this.heatMetric = saved.metric === 'flow' && (data.flow_days || []).length ? 'flow' : 'energy';
-          this.heat = data;
-          const periods = this.heatPeriods();
-          this.heatSeason = String(periods[0] || '');
+          const keys = this.heatSources().map((source) => source.key);
+          this.applyHeatSource(keys.includes(saved.source) ? saved.source : (keys[0] || ''), saved.on);
           this.$nextTick(() => this.drawHeat());
         } catch (e) {
           this.heatError = t('Die Heizwerte konnten nicht geladen werden.');
         }
+      },
+
+      // Laufende Zähler (zusammen) und jeder von Hand abgelesene Zähler sind eigene Quellen: Tageswerte und Monatssummen
+      // ließen sich nicht addieren. Die gewählte Quelle steht in this.heat in derselben Form wie die laufenden Zähler.
+      heatSources() {
+        const data = this.heatRaw;
+        if (!data) return [];
+        const list = data.counters.length ? [{key: '', label: data.counters.length > 1 ? t('Laufende Zähler') : data.counters[0].name}] : [];
+        return list.concat(data.manual.map((m) => ({key: m.entity_id, label: `${m.name} · ${t('abgelesen')}`})));
+      },
+
+      applyHeatSource(key, savedOn) {
+        const data = this.heatRaw;
+        const manual = data.manual.find((m) => m.entity_id === key);
+        this.heatSource = manual ? key : '';
+        this.heat = manual
+          ? {...data, counters: [{entity_id: manual.entity_id, name: manual.name}], days: manual.records, sun: {}, isManual: true}
+          : {...data, isManual: false};
+        const count = this.heat.counters.length;
+        this.heatOn = this.heat.counters.map((_c, i) => (!manual && Array.isArray(savedOn) && savedOn.length === count ? !!savedOn[i] : true));
+        if (manual) this.heatBySun = false;
+        const periods = this.heatPeriods();
+        this.heatSeason = periods.map(String).includes(this.heatSeason) ? this.heatSeason : String(periods[0] || '');
+      },
+
+      setHeatSource(key) {
+        if (key === this.heatSource) return;
+        this.applyHeatSource(key);
+        this.drawHeat();
       },
 
       heatOpts() {
@@ -3412,6 +3443,15 @@
         };
         const active = this.heat.counters.map((c, i) => ({c, i})).filter(({i}) => this.heatOn[i]);
         const parts = active.length > 1 ? active.map(({c, i}) => `${c.name} ${num(now.perCounter[i] || 0, 0)}`).join(' · ') : '';
+        const last = this.heat.isManual
+          ? {
+            icon: 'calendar', accent: 'var(--chart-8)', label: t('Ablesungen'),
+            value: escapeHtml(String(now.n)), sub: t('{n} Tage abgedeckt', {n: num(this.heatRecordDays(period), 0)}),
+          }
+          : {
+            icon: 'calendar', accent: 'var(--chart-8)', label: t('Heiztage'),
+            value: escapeHtml(String(now.heatDays)), sub: t('unter {limit} °C Heizgrenze', {limit: num(o.limit, 0)}),
+          };
         return [
           {
             icon: 'flame', accent: 'var(--chart-2)', label: active.length > 1 ? t('Verbrauch gesamt') : t('Verbrauch'),
@@ -3425,11 +3465,29 @@
             icon: 'temp', accent: 'var(--chart-1)', label: t('Gradtagzahl'),
             value: escapeHtml(num(now.gt, 0)) + '<small>Kd</small>', sub: change(now.gt, before && before.gt),
           },
-          {
-            icon: 'calendar', accent: 'var(--chart-8)', label: t('Heiztage'),
-            value: escapeHtml(String(now.heatDays)), sub: t('unter {limit} °C Heizgrenze', {limit: num(o.limit, 0)}),
-          },
+          last,
         ];
+      },
+
+      // Tage mit Temperatur, die die Ablesezeiträume einer Heizperiode abdecken (Kachel „Ablesungen“). Die laufende Periode
+      // zählt wie die anderen Kacheln bis gestern.
+      heatRecordDays(period) {
+        let [from, to] = WetterHeating.periodRange(period);
+        if (WetterHeating.MONTHS.includes(Number(this.heat.today.slice(5, 7))) && period === WetterHeating.currentPeriod(this.heat.today)) {
+          ({from, to} = WetterHeating.cutRange(period, this.heat.today));
+        }
+        return this.heat.days.filter((day) => day[0] >= from && day[0] <= to).reduce((sum, day) => sum + WetterHeating.rowDays(day), 0);
+      },
+
+      // Ablesezeiträume einer Zelle der Monatstabelle als Tooltip („1.11.–30.11.2025 · 30 Tage“).
+      heatRecordTitle(from, to) {
+        if (!this.heat.isManual) return '';
+        const fmt = (iso, year) => new Intl.DateTimeFormat(LOCALE, {day: 'numeric', month: 'numeric', ...(year ? {year: 'numeric'} : {}), timeZone: 'UTC'})
+          .format(new Date(iso + 'T12:00:00Z'));
+        return this.heat.days
+          .filter((day) => day[0] >= from && day[0] <= to)
+          .map((day) => `${fmt(day[4][0], false)}–${fmt(day[4][1], true)} · ${t('{n} Tage', {n: day[4][2]})}`)
+          .join('\n');
       },
 
       // Eine Zeile je Heizperiode unter dem Streudiagramm: Anstieg in kWh je Kelvin, Tage, R² im Tooltip.
@@ -3480,7 +3538,10 @@
           const running = info.running && period === info.current;
           rows.push({
             period, label: WetterHeating.label(period), color: this.heatColor(index), value: flow ? `${num(line.slope, 2)} K/K` : `${num(-line.slope, 2)} ${this.heatUnit()}/K`,
-            sub: running ? `${t('{n} Tage', {n: line.n})} · ${t('bisher')}` : t('{n} Tage', {n: line.n}),
+            sub: (() => {
+              const count = this.heat.isManual && !flow ? t('{n} Ablesungen', {n: line.n}) : t('{n} Tage', {n: line.n});
+              return running ? `${count} · ${t('bisher')}` : count;
+            })(),
             title: `R² ${num(line.r2, 2)}`,
           });
         });
@@ -3490,6 +3551,8 @@
       // Die Kennzahl kWh je Kelvin gilt nur im Bereich, in dem der Verbrauch ungefähr linear fällt (ab 0 °C bis zur
       // Heizgrenze). Liegt die Heizgrenze selbst bei 5 °C oder darunter, bleibt es bei allen Tagen darunter.
       heatFitFrom(o) {
+        // Ablesezeiträume mitteln über Wochen: Ein Monat mit Ø unter 0 °C ist kein Frosttag, die Gerade nimmt alle.
+        if (this.heat && this.heat.isManual && !this.heatIsFlow()) return -Infinity;
         return o.limit > 5 ? 0 : -Infinity;
       },
 
@@ -3499,6 +3562,9 @@
         if (this.heatIsFlow()) {
           return t('Ein Punkt je Tag (Tages-Ø des Vorlaufs). Der Tages-Ø ist verwässert, wenn die Heizung zeitweise steht oder Warmwasser bereitet; die Kurve wird dann flacher und verrauscht. K/K gilt für 0 bis {limit} °C.', {limit: num(o.limit, 0)});
         }
+        if (this.heat.isManual) {
+          return this.heatU(t('Ein Punkt je Ablesezeitraum (kWh pro Tag im Zeitraum, Größe nach Zahl der Tage). Die Linien sind Ausgleichsgeraden; kWh je Kelvin gilt für Zeiträume mit Ø unter der Heizgrenze.'));
+        }
         return this.heatFitFrom(o) === 0
           ? this.heatU(t('Ein Punkt je Tag (kWh pro Tag). Die Linien zeigen den geglätteten Verlauf; kWh je Kelvin gilt für 0 bis {limit} °C, darunter verläuft der Verbrauch oft flacher.', {limit: num(o.limit, 0)}))
           : this.heatU(t('Ein Punkt je Tag (kWh pro Tag). Die Linien zeigen den geglätteten Verlauf; kWh je Kelvin gilt für Tage unter der Heizgrenze.'));
@@ -3506,7 +3572,7 @@
 
       drawHeat() {
         if (!this.heat) return;
-        writeStore({heat: {on: this.heatOn, room: this.heatRoom, limit: this.heatLimit, bySun: this.heatBySun, metric: this.heatMetric}});
+        writeStore({heat: {on: this.heatOn, room: this.heatRoom, limit: this.heatLimit, bySun: this.heatBySun, metric: this.heatMetric, source: this.heatSource}});
         this.drawHeatScatter();
         this.drawHeatSun();
         this.drawHeatTable();
@@ -3514,7 +3580,7 @@
       },
 
       heatHasSun() {
-        return !!(this.heat && this.heat.sun && Object.keys(this.heat.sun).length);
+        return !!(this.heat && !this.heat.isManual && this.heat.sun && Object.keys(this.heat.sun).length);
       },
 
       heatSunNames() {
@@ -3629,12 +3695,15 @@
           const name = WetterHeating.label(period);
           // Das Legendenzeichen in voller Deckkraft: die Punkte älterer Perioden sind blass, ihre Farbe soll lesbar bleiben.
           legend.push(legendEntry(name, color));
+          const records = this.heat.isManual && !flow;
           const points = days
             .filter((day) => WetterHeating.periodOf(day[0]) === period)
-            .map((day) => [day[1], Math.round(WetterHeating.dayKwh(day, o.on) * 100) / 100, day[0]]);
+            .map((day) => [day[1], Math.round(WetterHeating.perDay(day, o.on) * 100) / 100, day[0], records ? day[4] : null, records ? WetterHeating.dayKwh(day, o.on) : null]);
           series.push({
             // Die aktuelle Heizperiode kräftig, ältere deutlich dezenter: sonst verschwindet sie im Brei der Vorjahre.
-            name, type: 'scatter', data: points, symbolSize: index === 0 ? 7 : 4,
+            // Ablesezeiträume: ein Punkt je Zeitraum, die Größe zeigt seine Länge.
+            name, type: 'scatter', data: points,
+            symbolSize: records ? (value) => Math.max(6, Math.sqrt(value[3][2]) * (index === 0 ? 2.4 : 1.8)) : (index === 0 ? 7 : 4),
             itemStyle: {color, opacity: index === 0 ? 0.9 : 0.3},
             markLine: index === 0 ? {
               silent: true, symbol: 'none', lineStyle: {color: colors.faint, type: 'dashed'},
@@ -3680,7 +3749,11 @@
           tooltip: {
             trigger: 'item', confine: true, backgroundColor: colors.surface, borderColor: colors.grid,
             textStyle: {color: colors.ink, fontSize: scaledFont(12)},
-            formatter: (param) => (param.data && param.data[2]
+            formatter: (param) => (param.data && param.data[3]
+              ? `<b>${escapeHtml(this.heatRecordTitle(param.data[2], param.data[2]))}</b>`
+                + `<br>Ø ${escapeHtml(num(param.data[0], 1))} °C · ${escapeHtml(num(param.data[4], 0))} ${escapeHtml(this.heatChartUnit())}`
+                + `<br>${escapeHtml(num(param.data[1], 1))} ${escapeHtml(this.heatChartUnit())}/${escapeHtml(t('Tag'))}`
+              : param.data && param.data[2]
               ? `<b>${escapeHtml(new Intl.DateTimeFormat(LOCALE, {day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC'}).format(new Date(param.data[2] + 'T12:00:00Z')))}</b>`
                 + `<br>${escapeHtml(num(param.data[0], 1))} °C<br>${escapeHtml(num(param.data[1], 1))} ${escapeHtml(this.heatChartUnit())}`
               : ''),
@@ -3706,7 +3779,7 @@
         const isRun = (p) => info.running && p === info.current;
         // Eine Zelle je Periode: kWh/Gt als Hauptzahl, darunter gedämpft Gradtage und kWh.
         const cell = (st, p) => (st && st.n
-          ? `<td${isRun(p) ? ' class="wt-run"' : ''}><span class="wt-hv">${st.q == null ? '–' : escapeHtml(num(st.q, 2))}</span>`
+          ? `<td${isRun(p) ? ' class="wt-run"' : ''}${st.title ? ` title="${escapeHtml(st.title)}"` : ''}><span class="wt-hv">${st.q == null ? '–' : escapeHtml(num(st.q, 2))}</span>`
             + `<span class="wt-hs">${escapeHtml(num(st.gt, 0))} Gt · ${escapeHtml(num(st.kwh, 0))} ${escapeHtml(this.heatUnit())}</span></td>`
           : `<td class="wt-na${isRun(p) ? ' wt-run' : ''}">–</td>`);
         const cells = (list) => list.map((st, i) => cell(st, shown[i])).join('');
@@ -3731,7 +3804,10 @@
         const deltaCell = (a, b) => (delta ? change(a, b) : '');
         // Monate, in denen keine der gezeigten Heizperioden Werte hat (noch nicht erreicht), bleiben weg.
         for (const month of WetterHeating.MONTHS) {
-          const stats = shown.map((p) => WetterHeating.stat(days, o, ...WetterHeating.monthRange(p, month)));
+          const stats = shown.map((p) => {
+            const range = WetterHeating.monthRange(p, month);
+            return {...WetterHeating.stat(days, o, ...range), title: this.heatRecordTitle(...range)};
+          });
           if (!stats.some((st) => st && st.n)) continue;
           const byPeriod = (p) => stats[shown.indexOf(p)];
           const current = info.running ? stats[shown.indexOf(info.current)] : null;

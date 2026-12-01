@@ -229,6 +229,7 @@
   .wt-note{margin:0 0 12px;padding:8px 12px;border-radius:8px;background:var(--bg-accent);color:var(--text-accent);font-size:calc(13px * var(--font-scale, 1));}
   .wt-note-missing{background:var(--surface-alt);color:var(--ink-muted);}
   .wt-why{margin:0;font-size:calc(12px * var(--font-scale, 1));color:var(--ink-muted);line-height:1.5;}
+  .wt-seg ~ .wt-why{margin-top:6px;}  /* Erfassung des Heizzählers: Erklärung unter dem Umschalter */
   .wt-badge{display:inline-block;margin-right:6px;padding:0 7px;border-radius:99px;background:var(--bg-accent);color:var(--text-accent);font-size:calc(11px * var(--font-scale, 1));font-weight:600;}
   .wt-badge.is-check{background:var(--bg-warning);color:var(--text-warning);}
   /* Rollenkacheln und Auswahl-Dialog wie im Energiedashboard (.edash-item-tile / .edash-item-dialog): Farbstreifen,
