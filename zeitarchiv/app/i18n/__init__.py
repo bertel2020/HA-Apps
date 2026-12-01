@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response
 from jinja2 import pass_context
 from markupsafe import Markup
@@ -270,11 +271,21 @@ def dependencies(get_index: Callable[[], Any]) -> list:
     für synchrone Routen an den Threadpool weitergibt."""
     async def set_language(request: Request) -> None:
         index = get_index()
-        setting, language = _language_for(request, index)
+        accept_language = request.headers.get("accept-language", "")
+
+        def resolve() -> tuple[str, str, str]:
+            # Drei bis vier Einstellungsabfragen (Index-Sperre, bis 8 s bei VACUUM) und gegebenenfalls ein Netzzugriff
+            # für die Währung: im Threadpool, nicht auf dem Event-Loop, der sonst für ALLE Anfragen stünde, auch für
+            # /api/write und den Healthcheck (Code-Review B-M9).
+            setting, language = _language_for(request, index)
+            _remember_language(index, setting, accept_language)
+            return language, formats._format_for(request, index, language)[1], currency._currency_for(index)[1]  # noqa: SLF001
+
+        language, locale, code = await run_in_threadpool(resolve)
+        # Die ContextVars hier setzen, nicht im Thread: Nur so gelten sie für die Route.
         current_language.set(language)
-        _remember_language(index, setting, request.headers.get("accept-language", ""))
-        formats.set_for_request(request, index, language)
-        currency.set_for_request(index)
+        formats.current_format.set(locale)
+        currency.current_currency.set(code)
 
     return [Depends(set_language)]
 

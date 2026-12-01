@@ -20,6 +20,7 @@ für "error" — ein echter Fehler soll sich nie dauerhaft verstecken lassen."""
 from __future__ import annotations
 
 import json
+import re
 import threading
 import time
 from datetime import datetime
@@ -1163,7 +1164,21 @@ def _is_muted(notice: dict, mute_entry: dict | None, now: float) -> bool:
     if "mute_fingerprint" in notice:
         return mute_entry.get("fingerprint", notice["mute_fingerprint"]) == notice["mute_fingerprint"]
     snapshot = mute_entry.get("detail_snapshot")
-    return snapshot is None or snapshot == notice["detail"]
+    if snapshot is None or snapshot == notice["detail"]:
+        return True
+    # Der gespeicherte Text steht in der Sprache, in der stummgeschaltet wurde; /api/notices baut ihn in der Sprache
+    # der Anfrage (die Integration schickt oft keine). Ein Textvergleich ließ die Meldung dort aktiv (Code-Review B-M7).
+    # Verglichen wird deshalb, was sich zwischen Sprachen nicht ändert: Zahlen und Kennungen.
+    return _neutral_signature(snapshot) == _neutral_signature(notice["detail"])
+
+
+_NEUTRAL_TOKEN = re.compile(r"\d[\d.,]*|[A-Za-z0-9]+(?:[._][A-Za-z0-9]+)+")
+
+
+def _neutral_signature(text: str) -> list[str]:
+    """Sprachneutraler Fingerabdruck eines Meldungstextes: Zahlen (ohne Tausender-/Dezimaltrennzeichen, denn „1,5“ und
+    „1.5“ sind dieselbe Zahl) und Kennungen wie sensor.pv in Reihenfolge des Auftretens."""
+    return [re.sub(r"[.,]", "", token) if token[0].isdigit() else token for token in _NEUTRAL_TOKEN.findall(text or "")]
 
 
 # --------------------------------------------------------------------------

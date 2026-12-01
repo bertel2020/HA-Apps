@@ -21,6 +21,7 @@ import contextvars
 import json
 import logging
 import os
+import threading
 import time
 import urllib.request
 from collections.abc import Callable
@@ -84,11 +85,31 @@ def _fetch_ha_currency() -> str | None:
     return code if code in CURRENCIES else None
 
 
+_refreshing = threading.Lock()
+
+
+def _refresh_ha_currency() -> None:
+    global _ha_cache
+    try:
+        code = _fetch_ha_currency()
+        _ha_cache = (time.monotonic() + (_TTL_OK if code else _TTL_FAILED), code or DEFAULT_CURRENCY)
+    finally:
+        _refreshing.release()
+
+
 def home_assistant_currency() -> str:
-    """Währung aus der HA-Konfiguration, gecacht; EUR, wenn sie fehlt oder nicht unterstützt wird."""
+    """Währung aus der HA-Konfiguration, gecacht; EUR, wenn sie fehlt oder nicht unterstützt wird.
+
+    Ist der Eintrag abgelaufen, wird der alte Wert sofort geliefert und im Hintergrund erneuert: Der Abruf (bis zu
+    ``_HA_TIMEOUT`` Sekunden bei einem nicht erreichbaren Supervisor) hielt sonst jede Anfrage auf, die ihn auslöste
+    (Code-Review B-M9). Nur beim allerersten Aufruf gibt es nichts Älteres und er läuft synchron."""
     global _ha_cache
     now = time.monotonic()
     if _ha_cache and now < _ha_cache[0]:
+        return _ha_cache[1]
+    if _ha_cache:
+        if _refreshing.acquire(blocking=False):
+            threading.Thread(target=_refresh_ha_currency, name="zeitarchiv-currency", daemon=True).start()
         return _ha_cache[1]
     code = _fetch_ha_currency()
     _ha_cache = (now + (_TTL_OK if code else _TTL_FAILED), code or DEFAULT_CURRENCY)

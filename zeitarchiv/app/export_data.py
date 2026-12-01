@@ -275,6 +275,10 @@ def _line(cells: list[str], fmt: CsvFormat) -> str:
 _STREAM_QUEUE_CHUNKS = 8
 _STREAM_POLL_SECONDS = 0.2
 _STREAM_DONE = object()
+# Wie lange der Lese-Thread auf den Abnehmer eines Blocks wartet, bevor er aufgibt und die Entitätssperre freigibt. Ein
+# pausierter oder abgerissener Download hielt sie sonst bis zum Ende der Verbindung (bis zu einer Stunde): Ein wartendes
+# exclusive() (Backup, Aufbewahrung) hielt dann die gesamte Aufnahme an (Code-Review B-M8).
+_STREAM_CONSUMER_TIMEOUT_SECONDS = 60.0
 
 
 def _locked_stream(lock: Callable[[], object], produce: Callable[[], Iterator[str]]) -> Iterator[str]:
@@ -288,14 +292,19 @@ def _locked_stream(lock: Callable[[], object], produce: Callable[[], Iterator[st
     der erste Block kommt wie bisher sofort). Bricht der Abnehmer ab, endet der Thread beim nächsten Block."""
     chunks: queue.Queue = queue.Queue(maxsize=_STREAM_QUEUE_CHUNKS)
     stop = threading.Event()
+    abandoned = threading.Event()  # der Lese-Thread hat aufgegeben, weil der Abnehmer zu lange nichts abholte
 
     def put(item: object) -> bool:
+        waited = 0.0
         while not stop.is_set():
             try:
                 chunks.put(item, timeout=_STREAM_POLL_SECONDS)
                 return True
             except queue.Full:
-                continue
+                waited += _STREAM_POLL_SECONDS
+                if waited >= _STREAM_CONSUMER_TIMEOUT_SECONDS:
+                    abandoned.set()
+                    return False
         return False
 
     def run() -> None:
@@ -312,7 +321,12 @@ def _locked_stream(lock: Callable[[], object], produce: Callable[[], Iterator[st
     threading.Thread(target=run, name="zeitarchiv-export", daemon=True).start()
     try:
         while True:
-            item = chunks.get()
+            try:
+                item = chunks.get(timeout=_STREAM_POLL_SECONDS)
+            except queue.Empty:
+                if abandoned.is_set():
+                    raise TimeoutError(tr("CSV-Export abgebrochen: Der Download wurde zu lange nicht abgeholt")) from None
+                continue
             if item is _STREAM_DONE:
                 return
             if isinstance(item, BaseException):

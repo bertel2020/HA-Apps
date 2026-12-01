@@ -2399,6 +2399,7 @@
     "Quelldaten konnten nicht gescannt werden: {exc}": "Source data could not be scanned: {exc}",
     "ZIP konnte nicht verarbeitet werden: {exc}": "ZIP could not be processed: {exc}",
     "Upload fehlgeschlagen: {exc}": "Upload failed: {exc}",
+    "CSV-Export abgebrochen: Der Download wurde zu lange nicht abgeholt": "CSV export aborted: the download was not picked up for too long",
     "Bitte mindestens eine Entität auswählen.": "Please select at least one entity.",
     "Keine Entität ausgewählt": "No entity selected",
     "Import abgebrochen: {exc}": "Import aborted: {exc}",
