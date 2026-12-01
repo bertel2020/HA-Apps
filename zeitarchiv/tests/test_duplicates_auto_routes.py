@@ -73,7 +73,8 @@ def test_ausnahme_je_entitaet_aus_housekeeping_und_konfiguration(client, aus) ->
     assert antwort.status_code == 200 and "Ausnahme" in antwort.text and "Wieder einbeziehen" in antwort.text
     assert aus.get_entity("sensor.pytest_dupc")["duplicates_auto"] == "off"
     feld = client.post("/entities/sensor.pytest_dupc/duplicates-auto", data={"mode": "inherit"})
-    assert 'id="duplicates-auto-field"' in feld.text and "Ausnehmen" in feld.text
+    assert 'id="duplicates-auto-field"' in feld.text and "Wie global" in feld.text
+    assert 'value="inherit"' in feld.text and "Automatik für diese Entität" in feld.text
     assert aus.get_entity("sensor.pytest_dupc")["duplicates_auto"] == "inherit"
     assert client.post("/entities/sensor.pytest_dupc/duplicates-auto", data={"mode": "x"}).status_code == 400
     assert client.post("/entities/sensor.pytest_gibts_nicht/duplicates-auto", data={"mode": "off"}).status_code == 404
