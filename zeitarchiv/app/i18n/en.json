@@ -947,6 +947,7 @@
     "Nach oben": "Move up",
     "Nach unten": "Move down",
     "Aus": "Off",
+    "Das Passwort wird nur an gespeicherte Adressen oder an https-Adressen mit Zertifikatsprüfung gesendet. Bitte die Adresse zuerst speichern und danach testen.": "The password is only sent to saved addresses or to https addresses with certificate checking. Please save the address first and then test it.",
     "Nicht angefordert": "Not requested",
     "Schritt 1/2 · Berechne Vorschau…": "Step 1/2 · Calculating preview…",
     "Rohhistorie: {error}": "Raw history: {error}",

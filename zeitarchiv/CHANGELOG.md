@@ -98,6 +98,7 @@
 - **Entity migration**: a previous month that has not been archived yet (in the first days of a month) is included in the migration, the export and the previews; deleting the source no longer loses it
 - **Backup**: deleted points, compacted months and state texts in a backup always match the files of the same entity, even when data changes while the backup runs
 - **Retention**: an interruption while old data is removed no longer leaves orphaned rollup rows behind; the next run finishes the job
+- **WebDAV backup target**: “Test connection” only sends the password to a saved address or to an https address with certificate check; other addresses have to be saved first
 - **Imports**
   - A custom period covers whole calendar days in the local time zone (the first hour of the first day used to be missing)
   - The history range of the VictoriaMetrics and InfluxDB imports names its limit of 10 years

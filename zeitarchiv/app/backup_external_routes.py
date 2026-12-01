@@ -108,6 +108,22 @@ def create_backup_external_router(deps: BackupExternalDependencies) -> APIRouter
             type="webdav", webdav_url=normalized, webdav_user=user.strip(), webdav_verify_tls=insecure != "1",
         )
 
+    def refuse_unsafe_password_target(config: backup_external.ExternalConfig) -> None:
+        """Der Test sendet das WebDAV-Passwort aus den Add-on-Optionen an die Adresse aus dem Formular. Das passiert
+        nur, wenn die Adresse nichts verrät: unverändert gespeichert (so hat der Nutzer sie bewusst eingerichtet,
+        etwa ein NAS im Heimnetz über http) oder https mit Zertifikatsprüfung. Alles andere — eine neue http-Adresse
+        oder https ohne Prüfung — würde das Passwort im Klartext oder an einen beliebigen Mithörer geben
+        (Code-Review B-N5)."""
+        saved = backup_external.load_config(index)
+        is_saved = (
+            saved.webdav_url == config.webdav_url
+            and saved.webdav_user == config.webdav_user
+            and saved.webdav_verify_tls == config.webdav_verify_tls
+        )
+        if is_saved or (config.webdav_url.startswith("https://") and config.webdav_verify_tls):
+            return
+        raise ValueError(tr("Das Passwort wird nur an gespeicherte Adressen oder an https-Adressen mit Zertifikatsprüfung gesendet. Bitte die Adresse zuerst speichern und danach testen."))
+
     @router.post("/backup/external", response_class=HTMLResponse)
     def external_save(
         request: Request,
@@ -156,6 +172,7 @@ def create_backup_external_router(deps: BackupExternalDependencies) -> APIRouter
         try:
             if external_type == "webdav":
                 config = webdav_settings(external_url, external_user, external_insecure)
+                refuse_unsafe_password_target(config)
 
                 def work(beat):
                     return backup_external.webdav_client(config, deps.base_dir).check(beat)
