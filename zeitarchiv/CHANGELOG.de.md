@@ -94,6 +94,10 @@
   - Das Speichern der Einstellungen gilt ganz oder gar nicht, und unveränderte Werte zählen nicht mehr als neue Konfiguration
 - **Barrierefreiheit**: Dropdown-Auswahlen melden ihren Zustand an Screenreader; das mobile Menü schließt mit Escape und erhält beim Öffnen den Fokus
 - **CSV-Export**: Bei Stunden- oder Minutenauflösung wird die doppelte Stunde bei der Zeitumstellung im Herbst nicht mehr zu einem Wert zusammengefasst
+- **Importe**
+  - Ein eigener Zeitraum umfasst ganze Kalendertage der lokalen Zeitzone (die erste Stunde des ersten Tages fehlte bisher)
+  - Der Zeitraum „Gesamte Historie“ von VictoriaMetrics- und InfluxDB-Import nennt seine Grenze von 10 Jahren
+  - Nach einem Absturz liegengebliebene Upload-Dateien werden beim Start entfernt
 - **Energiedashboard**
   - Die Kosten je Verbraucher folgen dem Gerät, nicht dem Namen: zwei Geräte mit gleichem Namen zeigen nicht mehr dieselben Kosten
   - Das Tageslastprofil ordnet jede Stunde ihrer eigenen Spalte zu; ein Ausfall verschiebt die späteren Stunden nicht mehr

@@ -44,7 +44,7 @@ from .formatting import (
 )
 from .i18n import N_, tr
 from .progress import JobBusy, JobProgress
-from .route_support import MAX_FORM_FIELDS, redact_url
+from .route_support import MAX_FORM_FIELDS, custom_range_bounds, redact_url
 from .storage import ha_import, import_last, import_reports, influxdb_import, symcon_import
 from .storage.index import STATE_TYPE
 
@@ -54,7 +54,7 @@ logger = logging.getLogger(__name__)
 # jeden Zustandswechsel vor. "max" ist nur durch die Zahl der Abfragefenster
 # begrenzt (influxdb_import.HISTORY_CHUNK).
 INFLUX_RANGE_PRESETS = {
-    "max": N_("Gesamte Historie (max.)"),
+    "max": N_("Gesamte Historie (max. 10 Jahre)"),
     "365d": N_("Letztes Jahr"),
     "90d": N_("Letzte 90 Tage"),
     "30d": N_("Letzte 30 Tage"),
@@ -183,27 +183,15 @@ class InfluxImportService:
             retention_policy=str(form.get("retention_policy") or "").strip(),
         )
 
-    @staticmethod
-    def _date_range(range_preset: str, date_from: str, date_to: str) -> tuple[datetime, datetime]:
-        """UTC-Fenster; date_to inklusiv gemeint (deshalb +1 Tag), nie über
-        "jetzt" hinaus."""
+    def _date_range(self, range_preset: str, date_from: str, date_to: str) -> tuple[datetime, datetime]:
+        """UTC-Fenster; „Eigener Zeitraum“ in Kalendertagen der Installation (siehe
+        ``custom_range_bounds``), nie über „jetzt“ hinaus."""
         now = datetime.now(timezone.utc)
         if range_preset == "max":
             return now - timedelta(days=INFLUX_MAX_RANGE_DAYS), now
         if range_preset in INFLUX_RANGE_PRESET_DAYS:
             return now - timedelta(days=INFLUX_RANGE_PRESET_DAYS[range_preset]), now
-        try:
-            start = datetime.strptime(date_from, "%Y-%m-%d").replace(tzinfo=timezone.utc)
-        except ValueError:
-            start = now - timedelta(days=30)
-        try:
-            end = datetime.strptime(date_to, "%Y-%m-%d").replace(tzinfo=timezone.utc) + timedelta(days=1)
-        except ValueError:
-            end = now
-        end = min(end, now)
-        if end <= start:
-            end = start + timedelta(days=1)
-        return start, end
+        return custom_range_bounds(date_from, date_to, self.deps.tz, now, 30)
 
     # ------------------------------------------------------------------ Kontext
 

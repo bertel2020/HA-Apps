@@ -56,7 +56,8 @@ from .limits import (
 from .influxdb_import_routes import InfluxImportService
 from .progress import JobBusy, JobProgress, register_source
 from .route_support import (
-    MAX_FORM_FIELDS, UI_EXCLUSIVE_TIMEOUT_SECONDS, UploadLimitExceeded, copy_upload_limited, dir_size, redact_url,
+    MAX_FORM_FIELDS, UI_EXCLUSIVE_TIMEOUT_SECONDS, UploadLimitExceeded, copy_upload_limited, custom_range_bounds, dir_size,
+    redact_url,
 )
 from .storage import csv_import, ha_import, ha_statistics, hotbuffer, import_last, import_reports, symcon_import, vm_import
 from .storage.coordinator import StorageCoordinator
@@ -120,7 +121,7 @@ HA_AVAILABILITY_STALE_SECONDS = 15 * 60
 # die Zahl der Abfragefenster begrenzt (vm_import.HISTORY_CHUNK), nicht durch
 # die Quelle.
 VM_RANGE_PRESETS = {
-    "max": N_("Gesamte Historie (max.)"),
+    "max": N_("Gesamte Historie (max. 10 Jahre)"),
     "365d": N_("Letztes Jahr"),
     "90d": N_("Letzte 90 Tage"),
     "30d": N_("Letzte 30 Tage"),
@@ -247,9 +248,33 @@ def next_import_batch_size(max_rows_per_entity: int) -> int:
     return max(1, min(IMPORT_MAX_BATCH, IMPORT_BATCH_ROW_BUDGET // max_rows_per_entity))
 
 
+#: Zwischendateien der Uploads (ZIP bis 2 GiB, CSV bis 5 GiB): ein Absturz mitten im Upload ließ sie liegen.
+_UPLOAD_STAGING_NAMES = ("_symcon_upload.zip", "_csv_upload")
+
+
+def remove_stale_upload_files(data_dir: Path) -> int:
+    """Räumt beim Start liegengebliebene Upload-Zwischendateien (samt ``.part``) ab; Anzahl der entfernten.
+
+    Nur beim Start aufrufen: zu dem Zeitpunkt kann kein Upload laufen (Code-Review D-N13)."""
+    removed = 0
+    for name in _UPLOAD_STAGING_NAMES:
+        for path in (data_dir / name, data_dir / f"{name}.part"):
+            try:
+                path.unlink()
+                removed += 1
+            except FileNotFoundError:
+                continue
+            except OSError as exc:
+                logger.warning("Upload-Zwischendatei lässt sich nicht entfernen · datei=%s fehler=%s", path.name, exc)
+    if removed:
+        logger.info("Liegengebliebene Upload-Zwischendateien entfernt · anzahl=%s", removed)
+    return removed
+
+
 class ImportService:
     def __init__(self, deps: ImportDependencies) -> None:
         self.deps = deps
+        remove_stale_upload_files(deps.data_dir)
         self._scan_cache = _ScanCache()
         # ZIP-Extraktion, Scan, Löschen und Import dürfen denselben Symcon-Quellordner
         # nicht gleichzeitig lesen bzw. ersetzen. Diese Sperre ist absichtlich von den
@@ -998,27 +1023,15 @@ class ImportService:
             form.get("include_existing_months") == "on", base_url,
         )
 
-    @staticmethod
-    def _vm_date_range(range_preset: str, date_from: str, date_to: str) -> tuple[datetime, datetime]:
-        """Wie _ha_date_range(), aber mit den VM-Voreinstellungen: UTC-Fenster,
-        date_to inklusiv gemeint (deshalb +1 Tag), nie über "jetzt" hinaus."""
+    def _vm_date_range(self, range_preset: str, date_from: str, date_to: str) -> tuple[datetime, datetime]:
+        """Wie _ha_date_range(), aber mit den VM-Voreinstellungen: UTC-Fenster, „Eigener Zeitraum“ in
+        Kalendertagen der Installation, nie über „jetzt“ hinaus."""
         now = datetime.now(timezone.utc)
         if range_preset == "max":
             return now - timedelta(days=VM_MAX_RANGE_DAYS), now
         if range_preset in VM_RANGE_PRESET_DAYS:
             return now - timedelta(days=VM_RANGE_PRESET_DAYS[range_preset]), now
-        try:
-            start = datetime.strptime(date_from, "%Y-%m-%d").replace(tzinfo=timezone.utc)
-        except ValueError:
-            start = now - timedelta(days=30)
-        try:
-            end = datetime.strptime(date_to, "%Y-%m-%d").replace(tzinfo=timezone.utc) + timedelta(days=1)
-        except ValueError:
-            end = now
-        end = min(end, now)
-        if end <= start:
-            end = start + timedelta(days=1)
-        return start, end
+        return custom_range_bounds(date_from, date_to, self.deps.tz, now, 30)
 
     @staticmethod
     def _clear_stale_cancel(flag: threading.Event, progress) -> None:
@@ -1742,18 +1755,7 @@ class ImportService:
             return now - timedelta(days=max_days), now
         if range_preset in preset_days:
             return now - timedelta(days=preset_days[range_preset]), now
-        try:
-            start = datetime.strptime(date_from, "%Y-%m-%d").replace(tzinfo=timezone.utc)
-        except ValueError:
-            start = now - timedelta(days=10)
-        try:
-            end = datetime.strptime(date_to, "%Y-%m-%d").replace(tzinfo=timezone.utc) + timedelta(days=1)
-        except ValueError:
-            end = now
-        end = min(end, now)
-        if end <= start:
-            end = start + timedelta(days=1)
-        return start, end
+        return custom_range_bounds(date_from, date_to, self.deps.tz, now, 10)
 
 
     def _ha_request_ranges(

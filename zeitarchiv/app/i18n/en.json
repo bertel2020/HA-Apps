@@ -2553,6 +2553,7 @@
     "Entitäten markieren und den Dry Run starten. Die Vorschau zeigt, welche Werte gefunden wurden und welche Monate neu angelegt oder ergänzt würden.": "Mark entities and start the dry run. The preview shows which values were found and which months would be created or supplemented.",
     "Gelesen werden die von der Home-Assistant-Integration influxdb gespeicherten Zustandswechsel der Messreihe &bdquo;&lt;entity_id&gt;_value&ldquo; — also die tatsächlichen Rohwerte, keine interpolierten Zwischenwerte. Es ist ein einmaliger Import; fortlaufend synchronisiert wird nicht.": "The state changes stored by the Home Assistant influxdb integration in the series &bdquo;&lt;entity_id&gt;_value&ldquo; are read — the actual raw values, not interpolated intermediate values. This is a one-time import; nothing is synchronised continuously.",
     "Gesamte Historie (max.)": "Entire history (max.)",
+    "Gesamte Historie (max. 10 Jahre)": "Entire history (max. 10 years)",
     "Import abgeschlossen &middot; VictoriaMetrics": "Import completed &middot; VictoriaMetrics",
     "Keine Daten im gewählten Zeitraum": "No data in the selected period",
     "Keine Werte im gewählten Zeitraum gefunden": "No values found in the selected period",

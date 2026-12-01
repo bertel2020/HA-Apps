@@ -11,6 +11,7 @@ import logging
 import re
 import stat
 from collections.abc import Callable, Iterable
+from datetime import datetime, timedelta, timezone, tzinfo
 from pathlib import Path
 
 from starlette.responses import JSONResponse
@@ -201,3 +202,27 @@ def redact_url(url: str) -> str:
     """Adresse ohne Zugangsdaten (``http://nutzer:passwort@host`` → ``http://host``) für Importberichte, die im Backup landen
     (Code-Review D-N6). Eine kaputte Adresse wird trotzdem von allem vor dem @ befreit."""
     return re.sub(r"(//)[^/@]*@", r"\1", url or "")
+
+
+def custom_range_bounds(
+    date_from: str, date_to: str, tz: tzinfo, now: datetime, default_days: int,
+) -> tuple[datetime, datetime]:
+    """Fenster für „Eigener Zeitraum“ der Importe, als UTC-Zeitpunkte.
+
+    Die Tage im Formular sind Kalendertage der Zeitzone der Installation: „1.12. bis 1.12.“ ist der lokale Tag
+    von 00:00 bis 24:00, nicht der UTC-Tag (der in Europa erst um 1 Uhr beginnt und das Ende des Vortags verliert).
+    ``date_to`` ist inklusiv gemeint, das Fenster endet nie nach ``now`` (Code-Review D-N7)."""
+    now_utc = now.astimezone(timezone.utc)
+    try:
+        start = datetime.strptime(date_from, "%Y-%m-%d").replace(tzinfo=tz).astimezone(timezone.utc)
+    except ValueError:
+        start = now_utc - timedelta(days=default_days)
+    try:
+        end_day = datetime.strptime(date_to, "%Y-%m-%d") + timedelta(days=1)
+        end = end_day.replace(tzinfo=tz).astimezone(timezone.utc)
+    except ValueError:
+        end = now_utc
+    end = min(end, now_utc)
+    if end <= start:
+        end = start + timedelta(days=1)
+    return start, end

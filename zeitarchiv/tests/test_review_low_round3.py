@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from _paths import ADDON
@@ -121,3 +121,40 @@ def test_load_profile_places_hours_by_timestamp() -> None:
     service.compute_flow = lambda *args, **kwargs: flow
     rows = service.compute_heatmap({}, days=1)["rows"]
     assert rows[0]["hours"][:8] == [1.0, 2.0, None, None, None, 1.0, 4.0, None]
+
+
+def test_custom_import_range_uses_calendar_days_of_the_installation() -> None:
+    """D-N7: „1.12. bis 1.12.“ ist der lokale Tag, nicht der UTC-Tag (der in Berlin um 1 Uhr beginnt)."""
+    from datetime import timezone
+
+    from app.route_support import custom_range_bounds
+
+    now = datetime(2026, 12, 5, 12, 0, tzinfo=timezone.utc)
+    start, end = custom_range_bounds("2026-12-01", "2026-12-01", TZ, now, 30)
+    assert start == datetime(2026, 11, 30, 23, 0, tzinfo=timezone.utc)
+    assert end == datetime(2026, 12, 1, 23, 0, tzinfo=timezone.utc)
+    # Sommerzeit: der lokale Tag beginnt zwei Stunden vor UTC-Mitternacht.
+    start, _ = custom_range_bounds("2026-07-01", "2026-07-02", TZ, now, 30)
+    assert start == datetime(2026, 6, 30, 22, 0, tzinfo=timezone.utc)
+    # Ende nie nach „jetzt“, ungültige Eingaben fallen auf die Vorgabe zurück.
+    _, end = custom_range_bounds("2026-12-01", "2027-01-01", TZ, now, 30)
+    assert end == now
+    start, end = custom_range_bounds("kaputt", "", TZ, now, 30)
+    assert (end, now - start) == (now, timedelta(days=30))
+
+
+def test_stale_upload_files_are_removed_at_startup(tmp_path) -> None:
+    from app.import_routes import remove_stale_upload_files
+
+    for name in ("_symcon_upload.zip", "_symcon_upload.zip.part", "_csv_upload", "_csv_upload.part", "index.sqlite"):
+        (tmp_path / name).write_bytes(b"x")
+    assert remove_stale_upload_files(tmp_path) == 4  # D-N13
+    assert [path.name for path in tmp_path.iterdir()] == ["index.sqlite"]
+    assert remove_stale_upload_files(tmp_path) == 0
+
+
+def test_max_range_labels_name_the_ten_year_limit() -> None:
+    from app import import_routes, influxdb_import_routes
+
+    assert "10 Jahre" in str(import_routes.VM_RANGE_PRESETS["max"])
+    assert "10 Jahre" in str(influxdb_import_routes.INFLUX_RANGE_PRESETS["max"])  # D-N7
