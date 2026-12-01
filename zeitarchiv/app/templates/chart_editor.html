@@ -133,7 +133,7 @@
                  passen. -->
             <template x-for="(id, idx) in orderableEntityIds" :key="id">
               <div class="entity-name-row" draggable="true" :data-entity-id="id"
-                   :class="{'entity-name-row-hidden': hiddenEntityIds.includes(id)}">
+                   :class="{'entity-name-row-hidden': hiddenEntityIds.includes(id), 'thr-open': thresholdsOpenFor(id) && canThreshold(id)}">
                 <span class="drag-handle" title="{{ _('Ziehen zum Verschieben') }}" aria-hidden="true"></span>
                 <!-- Farbpunkt statt des Buchstabens der Zeilenkarte im Tabellen-Editor:
                      die Palette ist fest über die Position vergeben (siehe PALETTE in
@@ -201,6 +201,15 @@
                 <button type="button" class="chip entity-name-legend" :class="{active: inLegend(id)}" :aria-pressed="inLegend(id)"
                         title="{{ _('Serie in der Legende und der Statistik darunter aufführen') }}"
                         @click="setInLegend(id, !inLegend(id))">{{ _("In Legende") }}</button>
+                {# Schwellen je Serie (ROADMAP 1.80): klappt das Feld unten in dieser Zeile auf. #}
+                <button type="button" class="chip entity-name-thresh-btn" x-show="canThreshold(id)" x-cloak
+                        :class="{active: thresholdItems(id).length}" :aria-expanded="thresholdsOpenFor(id)"
+                        title="{{ _('Schwellenlinien und Farbbereiche für diese Serie') }}"
+                        @click="toggleThresholdsOpen(id)">
+                  <span>{{ _("Schwellen") }}</span>
+                  <span class="cnt" x-show="thresholdItems(id).length" x-text="thresholdCountText(id)"></span>
+                  <span class="chevron" x-text="thresholdsOpenFor(id) ? '▴' : '▾'"></span>
+                </button>
                 <span class="entity-name-right">
                   <button type="button" class="entity-name-hide" :class="{active: hiddenEntityIds.includes(id)}"
                           :title="hiddenEntityIds.includes(id) ? t('Serie einblenden') : t('Serie ausblenden')"
@@ -216,6 +225,71 @@
                   <button type="button" class="entity-name-remove" title="{{ _('Entfernen') }}" aria-label="{{ _('Entfernen') }}"
                           @click="toggleEntity(id, false)">✕</button>
                 </span>
+                <div class="thr-panel" x-show="thresholdsOpenFor(id) && canThreshold(id)" x-cloak>
+                  <div class="thr-head" x-text="t('Schwellen für {name} · Werte in {unit} · sortiert nach Wert', {name: entityNames[id] || labelFor(id), unit: unitFor(id) || '–'})"></div>
+                  <template x-for="(th, ti) in thresholdItems(id)" :key="ti">
+                    <div class="thr-row" :class="{'thr-row-hidden': th.hidden}">
+                      <span class="thr-val">
+                        <input class="thr-v" type="text" inputmode="decimal" :value="thresholdValueText(th.value)"
+                               aria-label="{{ _('Wert') }}" @change="setThresholdValue(id, ti, $event.target.value, $event.target)">
+                        <span class="thr-unit" x-text="unitFor(id)"></span>
+                      </span>
+                      <div class="menu-wrap" @click.outside="thresholdPickerFor === id + '|' + ti && (thresholdPickerFor = null)">
+                        <button type="button" class="thr-dot" :data-line="th.line || 'dashed'" :style="'--dot:' + thresholdColorCss(th.color)"
+                                title="{{ _('Farbe und Linie') }}" aria-label="{{ _('Farbe und Linie') }}"
+                                @click="thresholdPickerFor = thresholdPickerFor === id + '|' + ti ? null : id + '|' + ti"></button>
+                        <div class="menu-popover color-popover thr-popover" x-show="thresholdPickerFor === id + '|' + ti" x-cloak
+                             x-transition:enter="menu-pop-enter" x-transition:enter-start="menu-pop-enter-start" x-transition:enter-end="menu-pop-enter-end">
+                          <div class="thr-pop-sec">{{ _("Farbe") }}</div>
+                          <div class="color-swatches thr-swatches">
+                            <template x-for="n in 8" :key="n">
+                              <button type="button" class="color-swatch" :class="{on: th.color === 'palette:' + (n - 1)}"
+                                      :style="'--dot:var(--chart-' + n + ')'" :aria-label="'{{ _('Palettenfarbe') }} ' + n"
+                                      @click="setThreshold(id, ti, {color: 'palette:' + (n - 1)})"></button>
+                            </template>
+                          </div>
+                          <div class="thr-pop-sec">{{ _("Linie") }}</div>
+                          <div class="thr-lines">
+                            <template x-for="opt in thresholdLineOptions" :key="opt.value">
+                              <button type="button" class="thr-ls" :class="{on: (th.line || 'dashed') === opt.value}"
+                                      @click="setThreshold(id, ti, {line: opt.value})">
+                                <i :class="opt.value" x-show="opt.value !== 'none'"></i><span x-text="opt.label"></span>
+                              </button>
+                            </template>
+                          </div>
+                        </div>
+                      </div>
+                      <input class="thr-l" type="text" maxlength="12" :value="th.label || ''" placeholder="{{ _('Beschriftung (optional)') }}"
+                             aria-label="{{ _('Beschriftung') }}" @change="setThreshold(id, ti, {label: $event.target.value})">
+                      <button type="button" class="chip thr-band" :class="{active: th.band}" :aria-pressed="!!th.band"
+                              title="{{ _('Bereich bis zur nächst niedrigeren Schwelle färben') }}"
+                              @click="setThreshold(id, ti, {band: !th.band})">
+                        <span class="sw" :style="'--dot:' + thresholdColorCss(th.color)"></span>{{ _("Bereich darunter") }}
+                      </button>
+                      <button type="button" class="entity-name-hide thr-hide" :class="{active: th.hidden}"
+                              :title="th.hidden ? t('Schwelle einblenden') : t('Schwelle ausblenden')"
+                              @click="setThreshold(id, ti, {hidden: !th.hidden})">
+                        <span x-show="!th.hidden"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></span>
+                        <span x-show="th.hidden" x-cloak><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg></span>
+                      </button>
+                      <button type="button" class="entity-name-remove" title="{{ _('Schwelle entfernen') }}" aria-label="{{ _('Schwelle entfernen') }}"
+                              @click="removeThreshold(id, ti)">✕</button>
+                    </div>
+                  </template>
+                  <div class="thr-foot">
+                    <button type="button" class="btn thr-add" :disabled="thresholdItems(id).length >= 6" @click="addThreshold(id)">+ {{ _("Schwelle") }}</button>
+                    <button type="button" class="chip thr-band" x-show="thresholdItems(id).length" :class="{active: thresholds[id] && thresholds[id].above}"
+                            @click="toggleThresholdAbove(id)">
+                      <span class="sw" :style="'--dot:' + thresholdColorCss(thresholds[id] && thresholds[id].above)"></span>{{ _("Bereich über der höchsten") }}
+                    </button>
+                    <button type="button" class="chip thr-band" x-show="thresholdItems(id).length" :class="{active: thresholds[id] && thresholds[id].curve}"
+                            title="{{ _('Kurve je Wertebereich in der Farbe der Schwelle darüber zeichnen') }}"
+                            @click="toggleThresholdCurve(id)">
+                      <span class="sw sw-grad"></span>{{ _("Kurve einfärben") }}
+                    </button>
+                    <span class="thr-hint" x-text="t('{n} von {max}', {n: thresholdItems(id).length, max: 6})"></span>
+                  </div>
+                </div>
               </div>
             </template>
           </div>
@@ -762,6 +836,8 @@
              (ROADMAP 1.29) — die Zustände fallen heraus, und das steht hier. #}
           <p class="hint hint-status" x-show="droppedStateIds.length" x-cloak
              x-text="t('Nicht gezeigt: {names} — Zustands-Entitäten lassen sich nur zusammen mit anderen Zuständen darstellen.', {names: droppedStateIds.map(id => entityNames[id] || labelFor(id)).join(', ')})"></p>
+          {# Schwellen (ROADMAP 1.80): die Achse wird für sie nicht erweitert, deshalb der Hinweis. #}
+          <p class="hint hint-status" x-show="hasData && thresholdOutside" x-cloak x-text="thresholdOutside"></p>
         </div>
         <!-- Ersetzt ECharts' eigene Legende komplett (dort per legend.show:false
              stummgeschaltet, siehe render()) — ein Klick auf einen Chip
@@ -1115,6 +1191,8 @@
   <script src="{{ asset('js/period-navigation.js') }}"></script>
   <script src="{{ asset('js/calendar-picker.js') }}"></script>
   <script src="{{ asset('js/state-entities.js') }}"></script>
+  {# Schwellen (ROADMAP 1.80): thresholdDecor()/applyThresholds() teilt sich der Editor mit Kachel und Karte. #}
+  <script src="{{ asset('js/chart-tile-render.js') }}"></script>
   <script>
     const BASE = {{ app_root | tojson }};
     const CHART_ID = {{ chart_id | tojson }};
@@ -1136,6 +1214,7 @@
     // Mehrere Stapel {groups: [{id, name}], members: {entity_id: id}}.
     const STACK_GROUPS = {{ stack_groups | default({}) | tojson }};
     const SERIES_STYLE = {{ series_style | default({}) | tojson }};
+    const THRESHOLDS = {{ thresholds | default({}) | tojson }};
     const ENTITY_OPTIONS = {{ entity_options | tojson }};
     const RESOLUTION_PRESET = {{ resolution_preset | tojson }};
     const DYNAMIC_Y_AXIS = {{ dynamic_y_axis | tojson }};

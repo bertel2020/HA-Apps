@@ -167,6 +167,7 @@ _CHART_FIELD_LABELS = {
     "series_colors": N_("Farben"),
     "stack_groups": N_("Stapel"),
     "series_style": N_("Darstellung"),
+    "thresholds": N_("Schwellen"),
     "resolution_preset": N_("Auflösung"),
 }
 

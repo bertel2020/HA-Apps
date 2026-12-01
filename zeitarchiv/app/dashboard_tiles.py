@@ -213,6 +213,7 @@ def tiles_context(
                 "series_colors": c["series_colors"],  # eigene Serienfarbe wie auf der Chart-Seite
                 "stack_groups": c["stack_groups"],  # Stapel wie auf der Chart-Seite
                 "series_style": c["series_style"],  # Linie/Balken und Achse je Serie wie auf der Chart-Seite
+                "thresholds": c["thresholds"],  # Schwellen je Serie wie auf der Chart-Seite (ROADMAP 1.80)
             })
             groups[-1]["tiles"].append(tiles[-1])
         elif p["item_type"] == "table":

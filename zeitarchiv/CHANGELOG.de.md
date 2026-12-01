@@ -31,6 +31,13 @@
   - Fehlwerte, Spitzen und offene Rückgänge werden weiter gemeldet; „Fehlwerte automatisch markieren“ bleibt möglich
   - Housekeeping bietet die Einstellung an Zeilen mit „Vermutlich Reset“ an und führt diese Zähler in einer eigenen Liste
 
+- **Charts**: Schwellen je Serie, etwa für einen Temperaturverlauf mit Ziel- und Grenzwerten
+  - Knopf „Schwellen“ bei jeder Entität unter „Ausgewählt“: bis zu sechs Werte mit Farbe, Linienart (gestrichelt, gepunktet, durchgezogen, aus) und Beschriftung
+  - „Bereich darunter“ färbt den Bereich bis zur nächsten Schwelle, „Bereich über der höchsten“ den darüber
+  - „Kurve einfärben“ zeichnet die Kurve je Wertebereich in der Farbe der Schwelle; der Punkt in der Legende zeigt dann die Farben als Verlauf
+  - Einzelne Schwellen lassen sich ausblenden; liegt eine außerhalb des sichtbaren Bereichs, steht ein Hinweis unter dem Chart
+  - Dashboard-Kacheln und die Lovelace-Karte zeigen die Schwellen mit, ohne Beschriftung
+
 ### Geändert
 
 - **Schalter**: Dauer und Anzahl in Charts und Tabellen

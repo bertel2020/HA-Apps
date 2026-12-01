@@ -4371,7 +4371,17 @@
     "Ø im Zeitraum": "Average over the period",
     "Nur gleitend": "Rolling only",
     "{wert} {subunit}/kWh sind nur {euro} {symbol}/kWh. Gemeint war vielleicht {vorschlag} {subunit}/kWh (= {wert} {symbol}/kWh)?": "{wert} {subunit}/kWh is only {euro} {symbol}/kWh. Did you mean {vorschlag} {subunit}/kWh (= {wert} {symbol}/kWh)?",
-    "übernehmen": "apply"
+    "übernehmen": "apply",
+    "Schwellenlinien und Farbbereiche für diese Serie": "Threshold lines and colored ranges for this series",
+    "Schwellen": "Thresholds",
+    "Farbe und Linie": "Color and line",
+    "Beschriftung (optional)": "Label (optional)",
+    "Bereich bis zur nächst niedrigeren Schwelle färben": "Color the range down to the next lower threshold",
+    "Bereich darunter": "Range below",
+    "Schwelle entfernen": "Remove threshold",
+    "Bereich über der höchsten": "Range above the highest",
+    "Kurve je Wertebereich in der Farbe der Schwelle darüber zeichnen": "Draw the curve in the color of the threshold above each range",
+    "Kurve einfärben": "Color the curve"
   },
   "js": {
     "Anzahl": "Count",
@@ -5561,6 +5571,16 @@
     "Im Mittel liegt die Anlage um {low} Uhr bei {lowPct} % der Erwartung, um {high} Uhr bei {highPct} %. Je Stunde zählen nur Tage mit Werten, mindestens fünf.": "On average the system is at {lowPct} % of the expectation at {low}:00 and at {highPct} % at {high}:00. Only days with values count for each hour, at least five.",
     "Ø Ertrag {actual} kWh · Ø erwartet {expected} kWh": "Avg. yield {actual} kWh · avg. expected {expected} kWh",
     "Ertrag {actual} kWh · erwartet {expected} kWh": "Yield {actual} kWh · expected {expected} kWh",
-    "an {n} Tagen": "on {n} days"
+    "an {n} Tagen": "on {n} days",
+    "gestrichelt": "dashed",
+    "gepunktet": "dotted",
+    "durchgezogen": "solid",
+    "aus": "off",
+    "{n} · {off} aus": "{n} · {off} off",
+    "{n} von {total} Schwellen liegen außerhalb des sichtbaren Bereichs.": "{n} of {total} thresholds lie outside the visible range.",
+    "Schwellen für {name} · Werte in {unit} · sortiert nach Wert": "Thresholds for {name} · values in {unit} · sorted by value",
+    "Schwelle einblenden": "Show threshold",
+    "Schwelle ausblenden": "Hide threshold",
+    "{n} von {max}": "{n} of {max}"
   }
 }

@@ -246,3 +246,79 @@ def series_colors_clean(value: dict | None, entity_ids: list[str]) -> dict[str, 
         elif _HEX_COLOR.match(color):
             out[entity_id] = color.lower()
     return out
+
+
+#: Schwellen je Serie (ROADMAP 1.80): höchstens so viele je Serie.
+THRESHOLDS_MAX = 6
+#: Linienart einer Schwelle; "dashed" ist der Standard und wird nicht gespeichert.
+THRESHOLD_LINES = ("dashed", "dotted", "solid", "none")
+_THRESHOLD_LABEL_MAX = 12
+
+
+def _palette_color(value: object) -> str | None:
+    """"palette:N" (N = 0…7) oder None: Schwellen nehmen nur Palettenfarben, damit sie mit dem Theme mitgehen."""
+    if isinstance(value, str) and value.startswith("palette:") and value[8:].isdigit() and int(value[8:]) < _PALETTE_SIZE:
+        return value
+    return None
+
+
+def thresholds_clean(value: dict | None, entity_ids: list[str], aggregation_types: dict[str, str] | None = None) -> dict:
+    """Schwellen je Serie (saved_charts.thresholds, ROADMAP 1.80).
+
+    Form: ``{entity_id: {"items": [{"value": 20.5, "color": "palette:2", "line": "dotted", "label": "Ziel",
+    "band": True, "hidden": True}], "above": "palette:2", "curve": True}}``.
+
+    - ``value`` ist eine endliche Zahl in der Einheit der Serie; doppelte Werte fallen weg (der erste bleibt).
+    - ``color`` ist eine Palettenfarbe; fehlt sie oder passt sie nicht, gilt ``palette:7``.
+    - ``line`` fehlt bei „gestrichelt“; ``label`` ist höchstens 12 Zeichen lang (ohne ``{}``, die ECharts als
+      Platzhalter liest); ``band`` färbt den Bereich bis zur nächst niedrigeren Schwelle in ``color``;
+      ``hidden`` blendet die Schwelle aus, sie bleibt gespeichert.
+    - ``above`` färbt den Bereich über der höchsten Schwelle, ``curve`` zeichnet die Kurve je Wertebereich in
+      der Farbe der Schwelle darüber.
+
+    Höchstens sechs Schwellen je Serie, gespeichert absteigend nach Wert (so stehen sie auch im Editor).
+    Nur Zähler und Messwerte; Entitäten außerhalb des Charts, (mit ``aggregation_types``) Schalter und
+    Zustände, Unpassendes und leere Einträge fallen still weg."""
+    allowed = set(entity_ids)
+    out: dict[str, dict] = {}
+    for entity_id, cfg in (value if isinstance(value, dict) else {}).items():
+        if entity_id not in allowed or not isinstance(cfg, dict):
+            continue
+        if aggregation_types is not None and aggregation_types.get(entity_id) not in SERIES_STYLE_TYPES:
+            continue
+        items: list[dict] = []
+        seen: set[float] = set()
+        for item in cfg.get("items") or []:
+            if not isinstance(item, dict) or len(items) >= THRESHOLDS_MAX:
+                continue
+            number = item.get("value")
+            if isinstance(number, bool) or not isinstance(number, (int, float)) or number != number or number in (float("inf"), float("-inf")):
+                continue
+            number = float(number)
+            if number in seen:
+                continue
+            seen.add(number)
+            clean: dict = {"value": number, "color": _palette_color(item.get("color")) or f"palette:{_PALETTE_SIZE - 1}"}
+            if item.get("line") in THRESHOLD_LINES and item["line"] != "dashed":
+                clean["line"] = item["line"]
+            label = item.get("label")
+            if isinstance(label, str):
+                label = re.sub(r"[{}]", "", label).strip()[:_THRESHOLD_LABEL_MAX]
+                if label:
+                    clean["label"] = label
+            if item.get("band") is True:
+                clean["band"] = True
+            if item.get("hidden") is True:
+                clean["hidden"] = True
+            items.append(clean)
+        if not items:
+            continue
+        items.sort(key=lambda t: t["value"], reverse=True)
+        entry: dict = {"items": items}
+        above = _palette_color(cfg.get("above"))
+        if above:
+            entry["above"] = above
+        if cfg.get("curve") is True:
+            entry["curve"] = True
+        out[entity_id] = entry
+    return out

@@ -31,6 +31,13 @@
   - Bad values, spikes and open decreases are still reported; “Mark bad values automatically” stays available
   - Housekeeping offers the setting on rows rated “Probably a reset” and lists these counters separately
 
+- **Charts**: thresholds per series, for example for a temperature history with target and limit values
+  - “Thresholds” button for each entity under “Selected”: up to six values with color, line style (dashed, dotted, solid, off) and label
+  - “Range below” colors the range down to the next threshold, “Range above the highest” the one above
+  - “Color the curve” draws the curve in the color of the threshold for each range; the legend dot then shows the colors as a gradient
+  - Single thresholds can be hidden; if one lies outside the visible range, a note appears below the chart
+  - Dashboard tiles and the Lovelace card show the thresholds too, without labels
+
 ### Changed
 
 - **Switches**: duration and count in charts and tables

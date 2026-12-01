@@ -582,6 +582,18 @@
         stackGroups: JSON.parse(JSON.stringify(STACK_GROUPS || {})),
         // Darstellung je Serie: {entity_id: {kind: 'bar'|'line', axis: 'own'}}; ohne Eintrag gilt die Entitätsart.
         seriesStyle: JSON.parse(JSON.stringify(SERIES_STYLE || {})),
+        // Schwellen je Serie (ROADMAP 1.80): {entity_id: {items: [{value, color, line, label, band, hidden}], above, curve}},
+        // siehe thresholds_clean() in chart_types.py. Aufgeklappte Zeilen und offenes „Farbe und Linie“ nur im Editor.
+        thresholds: JSON.parse(JSON.stringify(THRESHOLDS || {})),
+        thresholdsOpen: [],
+        thresholdPickerFor: null,
+        thresholdOutside: '',
+        thresholdLineOptions: [
+          {value: 'dashed', label: t('gestrichelt')},
+          {value: 'dotted', label: t('gepunktet')},
+          {value: 'solid', label: t('durchgezogen')},
+          {value: 'none', label: t('aus')},
+        ],
         draggingEntityId: null,
         dragOrderSnapshot: null,
         stackOver: null,
@@ -1068,7 +1080,9 @@
               name: this.entityNames[s.entity_id] || s.friendly_name,
               isState: s.aggregation_type === 'state',
               stateRows: s.aggregation_type === 'state' ? this.stateRowsFor(s) : [],
-              color: this.colorFor(s.entity_id),
+              // „Kurve einfärben“ (Schwellen, ROADMAP 1.80): Verlauf der Schwellenfarben statt der Serienfarbe.
+              color: ChartTileRender.thresholdLegendColor({thresholds: this.thresholds, timeline: this.timeline, stacked: this.stacked}, s)
+                || this.colorFor(s.entity_id),
               stack: this.stackLabelFor(s.entity_id),
               stackKey: this.stackLabelFor(s.entity_id) ? `${this.stackGroups.members[s.entity_id]}|${this.isDurationSeries(s) ? ' duration' : s.unit}` : '',
               ...this.seriesStatsFor(s, s.points, this.windowEnd),
@@ -1733,6 +1747,115 @@
           if (Object.keys(style).length) next[id] = style; else delete next[id];
           this.seriesStyle = next;
         },
+        // ---- Schwellen je Serie (Knopf „Schwellen“ in „Ausgewählt“, ROADMAP 1.80) --------------------------
+        // Nur Zähler und Messwerte im Zeitverlauf; Zustände, Schalter, Kreis und Zeitstrahl haben keine Werteachse dafür.
+        canThreshold(id) {
+          const s = this.series.find(x => x.entity_id === id);
+          return !!s && !this.donut && !this.timeline && ChartTileRender.thresholdsAllowed(s, this.timeline);
+        },
+        thresholdItems(id) { return (this.thresholds[id] && this.thresholds[id].items) || []; },
+        thresholdsOpenFor(id) { return this.thresholdsOpen.includes(id); },
+        toggleThresholdsOpen(id) {
+          this.thresholdsOpen = this.thresholdsOpenFor(id) ? this.thresholdsOpen.filter(x => x !== id) : [...this.thresholdsOpen, id];
+          this.thresholdPickerFor = null;
+        },
+        thresholdCountText(id) {
+          const items = this.thresholdItems(id);
+          const off = items.filter(x => x.hidden).length;
+          return off ? t('{n} · {off} aus', {n: items.length, off}) : String(items.length);
+        },
+        thresholdColorCss(color) {
+          const m = /^palette:(\d)$/.exec(color || '');
+          return `var(--chart-${m ? +m[1] + 1 : 8})`;
+        },
+        thresholdValueText(value) {
+          return value.toLocaleString(NumberFormat.LOCALE, {maximumFractionDigits: 6, useGrouping: false});
+        },
+        // Schreibt die Schwellen einer Serie zurück: absteigend nach Wert (wie gespeichert), ohne leere Einträge.
+        writeThresholds(id, cfg) {
+          const next = {...this.thresholds};
+          if (cfg && cfg.items && cfg.items.length) {
+            next[id] = {...cfg, items: [...cfg.items].sort((a, b) => b.value - a.value)};
+          } else {
+            delete next[id];
+          }
+          this.thresholds = next;
+          this.render();
+        },
+        thresholdCopy(id) { return JSON.parse(JSON.stringify(this.thresholds[id] || {items: []})); },
+        setThreshold(id, index, patch) {
+          const cfg = this.thresholdCopy(id);
+          const item = cfg.items[index];
+          if (!item) return;
+          Object.assign(item, patch);
+          if ('label' in patch) item.label = String(patch.label || '').replace(/[{}]/g, '').trim().slice(0, 12);
+          ['band', 'hidden'].forEach(k => { if (!item[k]) delete item[k]; });
+          if (!item.label) delete item.label;
+          if (item.line === 'dashed') delete item.line;
+          if ('color' in patch || 'line' in patch) this.thresholdPickerFor = null;
+          this.writeThresholds(id, cfg);
+        },
+        // Wert aus dem Eingabefeld: ungültig oder schon vorhanden bleibt beim alten Wert.
+        setThresholdValue(id, index, text, input) {
+          const value = NumberFormat.parseStrict(text);
+          const items = this.thresholdItems(id);
+          if (!Number.isFinite(value) || items.some((x, i) => i !== index && x.value === value)) {
+            if (input) input.value = this.thresholdValueText(items[index].value);
+            return;
+          }
+          this.setThreshold(id, index, {value});
+        },
+        // Neue Schwelle: unter der niedrigsten (Abstand eine Einheit) oder beim Mittelwert der Serie, in einer
+        // Palettenfarbe, die weder die Serie noch eine andere Schwelle trägt.
+        addThreshold(id) {
+          const cfg = this.thresholdCopy(id);
+          if (cfg.items.length >= 6) return;
+          const s = this.series.find(x => x.entity_id === id);
+          const values = ((s && s.points) || []).map(p => p.value).filter(Number.isFinite);
+          const mean = values.length ? values.reduce((a, b) => a + b, 0) / values.length : 0;
+          const lowest = cfg.items.length ? Math.min(...cfg.items.map(x => x.value)) : null;
+          let value = lowest != null ? lowest - 1 : Number(mean.toPrecision(3));
+          while (cfg.items.some(x => x.value === value)) value -= 1;
+          const used = new Set(cfg.items.map(x => x.color));
+          const own = this.seriesColors[id] || `palette:${this.colorIndexFor(id) % 8}`;
+          const color = [2, 6, 4, 1, 3, 5, 7, 0].map(n => `palette:${n}`).find(c => !used.has(c) && c !== own) || 'palette:7';
+          cfg.items.push({value, color});
+          this.writeThresholds(id, cfg);
+        },
+        removeThreshold(id, index) {
+          const cfg = this.thresholdCopy(id);
+          cfg.items.splice(index, 1);
+          if (!cfg.items.length) { delete cfg.above; delete cfg.curve; }
+          this.thresholdPickerFor = null;
+          this.writeThresholds(id, cfg);
+        },
+        // „Bereich über der höchsten“: in der Farbe der höchsten Schwelle.
+        toggleThresholdAbove(id) {
+          const cfg = this.thresholdCopy(id);
+          if (cfg.above) delete cfg.above;
+          else if (cfg.items.length) cfg.above = [...cfg.items].sort((a, b) => b.value - a.value)[0].color;
+          this.writeThresholds(id, cfg);
+        },
+        toggleThresholdCurve(id) {
+          const cfg = this.thresholdCopy(id);
+          if (cfg.curve) delete cfg.curve; else cfg.curve = true;
+          this.writeThresholds(id, cfg);
+        },
+        // Hinweis unter dem Chart: Schwellen, die außerhalb der gezeichneten Achse liegen (die Achse wird für sie
+        // nicht erweitert). axes: [{axisIndex, horizontal, values}] aus render().
+        updateThresholdOutside(axes) {
+          let total = 0;
+          const outside = [];
+          (axes || []).forEach(a => {
+            const axis = chartInstance.getModel().getComponent(a.horizontal ? 'xAxis' : 'yAxis', a.axisIndex);
+            if (!axis || !axis.axis) return;
+            const [lo, hi] = axis.axis.scale.getExtent();
+            a.values.forEach(v => { total += 1; if (v < lo || v > hi) outside.push(v); });
+          });
+          this.thresholdOutside = outside.length
+            ? t('{n} von {total} Schwellen liegen außerhalb des sichtbaren Bereichs.', {n: outside.length, total})
+            : '';
+        },
         // Für die Abfrage: nur ausdrückliche Wahlen („entity:bar,entity:line“).
         kindsParam(ids) {
           return ids.filter(id => this.seriesStyle[id] && this.seriesStyle[id].kind)
@@ -2126,6 +2249,8 @@
         },
 
         render() {
+          // Gilt nur für den Zeitverlauf; render-Pfade ohne Schwellen (Kreis, Zeitstrahl, …) lassen ihn leer.
+          this.thresholdOutside = '';
           if (!chartInstance) {
             chartInstance = newChartInstance();
             AxisFit.attach(chartInstance);
@@ -2462,6 +2587,10 @@
           // Linien- und Balken-Serien, deren Tooltip-Zeile auch dann erscheint,
           // wenn die Serie am Cursor keinen eigenen Punkt hat (tooltip-hold.js).
           const holdSeries = [];
+          // Schwellen (ROADMAP 1.80): „Kurve einfärben“ je Serie ein visualMap-Eintrag; thresholdAxes merkt sich,
+          // welche Schwellen auf welcher Achse liegen, für den Hinweis „außerhalb des sichtbaren Bereichs“.
+          const visualMaps = [];
+          const thresholdAxes = [];
           // Für legend.selected unten — nur die Hauptserie ist über die
           // eigene Legende (siehe HTML-Template) umschaltbar; Vergleichs-
           // Nebenserie und gleitender Ø folgen ihr (addCompanion()).
@@ -2681,6 +2810,18 @@
                 // Durchschnitt liegt dann bei einem x-, nicht y-Wert.
                 data: [horizontalActive ? {xAxis: durchschnitt} : {yAxis: durchschnitt}],
               };
+            }
+            // Schwellen je Serie (ROADMAP 1.80, saved_charts.thresholds): Linien mit Beschriftung, Bänder, „Kurve
+            // einfärben“ — dieselbe Funktion wie Kachel und Karte (chart-tile-render.js). Nicht bei Anteilen (%).
+            if (ChartTileRender.thresholdsAllowed(s, this.timeline) && !shareStack && !axisNormalized) {
+              const decor = ChartTileRender.thresholdDecor(this.thresholds[s.entity_id], {
+                unit: s.unit, decimals: seriesDecimals, factor: s.unit_factor, horizontal: horizontalActive,
+                labels: true, stacked: isStackedBar, surface: getComputedStyle(document.body).getPropertyValue('--surface').trim(),
+              });
+              ChartTileRender.applyThresholds(main, decor, echartsSeries.length, visualMaps);
+              if (decor && decor.lines.length && !this.hiddenEntityIds.includes(s.entity_id)) {
+                thresholdAxes.push({axisIndex: unitIndex, horizontal: horizontalActive, values: decor.lines.map(l => l[horizontalActive ? 'xAxis' : 'yAxis'])});
+              }
             }
             if (!singleBucket && !horizontalActive) {
               holdSeries.push({seriesIndex: echartsSeries.length, name: displayName, color, data: mainData, bucket: chartType === 'bar'});
@@ -2968,8 +3109,10 @@
               appendToBody: true,
             },
             series: echartsSeries,
+            visualMap: visualMaps,
           }, true);
           chartInstance.resize();
+          this.updateThresholdOutside(thresholdAxes);
         },
 
         // Mehrspuriger Zeitstrahl — eine Kategorie-Zeile je Entität, sonst
@@ -3740,6 +3883,8 @@
             series_colors: this.seriesColors,
             stack_groups: this.stackGroups,
             series_style: this.seriesStyle,
+            // Nur Schwellen ausgewählter Serien; der Server bereinigt ohnehin (thresholds_clean()).
+            thresholds: Object.fromEntries(Object.entries(this.thresholds).filter(([id]) => this.selectedEntityIds.includes(id))),
             decimals: this.decimals,
             show_values: this.showValues,
             average_line: this.averageLine,

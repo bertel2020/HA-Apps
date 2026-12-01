@@ -159,6 +159,51 @@
   .entity-name-hide:hover{color:var(--ink);}
   .entity-name-hide.active{color:var(--accent-line);}
   .entity-name-row-hidden{opacity:.55;}
+  /* Schwellen je Serie (ROADMAP 1.80): Knopf in der Zeile, darunter in derselben Zeile das aufgeklappte Feld
+     (volle Breite, deshalb bricht die Zeile dann um). Farben nur aus der Palette (--chart-*). */
+  .entity-name-thresh-btn{white-space:nowrap;}
+  .entity-name-thresh-btn .cnt{font-variant-numeric:tabular-nums;opacity:.85;margin-left:4px;}
+  .entity-name-thresh-btn .chevron{margin-left:4px;}
+  .entity-name-row.thr-open{flex-wrap:wrap;row-gap:10px;}
+  .thr-panel{flex:1 1 100%;order:10;border-top:1px solid var(--border);padding:10px 0 2px 34px;display:flex;flex-direction:column;gap:8px;}
+  .thr-head{font-size:calc(12px * var(--font-scale, 1));color:var(--ink-muted);}
+  .thr-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .thr-row-hidden > :not(.thr-hide):not(.entity-name-remove){opacity:.45;}
+  .thr-val{display:flex;align-items:center;gap:4px;}
+  .thr-unit{font-size:calc(12.5px * var(--font-scale, 1));color:var(--ink-muted);min-width:22px;}
+  /* Nach .entity-name-row input (flex/min-width/max-width, mobil order:3 und volle Breite). */
+  .entity-name-row .thr-panel input{order:0;min-width:0;max-width:none;}
+  .entity-name-row .thr-panel input.thr-v{flex:none;width:80px;text-align:right;font-variant-numeric:tabular-nums;}
+  .entity-name-row .thr-panel input.thr-l{flex:1 1 140px;max-width:220px;}
+  .thr-dot{flex:none;width:24px;height:24px;border-radius:999px;border:0;padding:0;background:var(--surface-alt);position:relative;cursor:pointer;}
+  .thr-dot:hover{box-shadow:0 0 0 2px var(--border);}
+  /* Der Punkt zeigt Farbe UND Linienart. */
+  .thr-dot::after{content:'';position:absolute;left:4px;right:4px;top:11px;height:2px;border-radius:1px;}
+  .thr-dot[data-line="dashed"]::after{background:repeating-linear-gradient(90deg, var(--dot) 0 5px, transparent 5px 8px);}
+  .thr-dot[data-line="dotted"]::after{background:repeating-linear-gradient(90deg, var(--dot) 0 2px, transparent 2px 4px);}
+  .thr-dot[data-line="solid"]::after{background:var(--dot);}
+  .thr-dot[data-line="none"]::after{inset:7px;height:auto;border-radius:999px;background:none;border:1.5px dashed var(--dot);}
+  .thr-popover{width:288px;}
+  .thr-pop-sec{font-size:calc(11px * var(--font-scale, 1));color:var(--ink-faint);}
+  .thr-swatches{grid-template-columns:repeat(8, 24px);}
+  .thr-lines{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+  .thr-ls{display:flex;align-items:center;gap:6px;height:30px;padding:0 8px;border-radius:6px;border:1px solid var(--border);
+    background:var(--surface-alt);color:var(--ink-muted);font:inherit;font-size:calc(12px * var(--font-scale, 1));cursor:pointer;white-space:nowrap;}
+  .thr-ls.on{border-color:var(--accent-line);background:var(--accent-line-soft);color:var(--ink);}
+  .thr-ls i{flex:none;display:inline-block;width:22px;height:2px;}
+  .thr-ls i.dashed{background:repeating-linear-gradient(90deg, currentColor 0 5px, transparent 5px 8px);}
+  .thr-ls i.dotted{background:repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px);}
+  .thr-ls i.solid{background:currentColor;height:1.5px;}
+  .thr-band{display:inline-flex;align-items:center;gap:6px;}
+  .thr-band .sw{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--dot);opacity:.6;}
+  .thr-band .sw-grad{background:linear-gradient(90deg, var(--chart-5), var(--chart-7), var(--chart-3));opacity:1;}
+  .thr-row .thr-hide{margin-left:auto;}
+  .thr-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+  .thr-hint{font-size:calc(12px * var(--font-scale, 1));color:var(--ink-faint);}
+  @media(max-width:640px){
+    .thr-panel{padding-left:0;}
+    .entity-name-row .thr-panel input.thr-l{flex:1 1 100%;max-width:none;order:5;}
+  }
   /* Eigener Ziehgriff statt der ganzen Zeile (samt Eingabefeld) draggable zu
      machen — ein Drag-Start, der auf dem input landet, wird vom Browser als
      Textauswahl/Fokus behandelt statt als natives Drag, was sich wie "erst
