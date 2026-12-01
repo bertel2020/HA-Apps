@@ -150,3 +150,17 @@ in Antworten für ein Sprachmodell gehen. Schutzmaßnahmen:
   demselben Ursprung wie Home Assistant (`same-origin`). Ohne den Header (ältere
   Browser, Skripte) wird nicht geprüft; dort bleibt es bei der Ingress-Sitzung und dem
   nicht erratbaren Ingress-Pfad.
+- **Der Container läuft als `root`.** `uvicorn` (die App) und `nginx` laufen ohne eigenen
+  Benutzer, wie bei den meisten Home-Assistant-Add-ons. Das ist eine bewusste Entscheidung,
+  kein Versehen: Der Supervisor legt `/data`, `/media` und `/share` mit Root-Rechten an, und
+  Netzwerkspeicher unter `/media` und `/share` sind für das externe Backup-Ziel oft nur für
+  Root beschreibbar. Ein eingeschränkter Benutzer würde bei jeder bestehenden Installation
+  die Dateibesitzer in `/data` ändern und könnte das externe Backup brechen; er lässt sich
+  außerhalb eines echten Add-on-Laufs unter dem Supervisor nicht prüfen. Das Risiko liegt
+  bei einer Schwachstelle in der App (etwa beim Entpacken eines hochgeladenen ZIP): Sie
+  hätte im Container Root-Rechte, auf Daten, Backups, das Supervisor-Token und die
+  eingebundenen Netzwerkspeicher. Dagegen helfen die Import-Härtung (Größen- und
+  Kompressionslimits, Pfad-/Symlink-Schutz) und der Zugang nur über Ingress oder die API mit
+  Token. Ein Wechsel, falls er einmal nötig wird: nur `uvicorn` herabstufen und `nginx` als
+  Root belassen, die Besitzer in `/data` beim Start angleichen und das externe Backup auf
+  den Netzwerkspeichern gesondert prüfen.
