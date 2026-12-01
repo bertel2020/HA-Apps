@@ -27,7 +27,7 @@
   - „Empfehlungen übernehmen“ gilt für die Zeilen des gewählten Filters; Vorschau und „Rückgängig“ bleiben
 - **Import**
   - CSV-Import: optionaler Zeitraum (von – bis), damit nur die Werte einer Lücke importiert werden
-- **Darstellung**: Mit Breiter Darstellung nutzt auch die Datenqualität die volle Breite
+- **Darstellung**: Mit Breiter Darstellung nutzen auch die Datenqualität und die Seiten einer Entität (Verlauf, Werte bearbeiten, Konfiguration) die volle Breite
 - **InfluxDB-Import**: Retention Policy wählbar
   - Neues Feld „Retention Policy“: Standard des Servers, eine einzelne Policy oder alle; die Liste füllt „Verbindung prüfen“
   - Bisher las der Import nur die Standard-Policy; Langzeitdaten in einer weiteren Policy bleiben nicht mehr unsichtbar
@@ -43,6 +43,7 @@
   - „Kurve einfärben“ zeichnet die Kurve je Wertebereich in der Farbe der Schwelle; der Punkt in der Legende zeigt dann die Farben als Verlauf
   - Einzelne Schwellen lassen sich ausblenden; liegt eine außerhalb des sichtbaren Bereichs, steht ein Hinweis unter dem Chart
   - Dashboard-Kacheln und die Lovelace-Karte zeigen die Schwellen mit, ohne Beschriftung
+- **Tipps**: Sieben neue Tipps im Meldungs-Center, unter anderem zur Lovelace-Karte, zum Verlaufs-Popup der Kacheln, zu Linie und Balken je Serie und zu „Archivlücken füllen“
 
 ### Geändert
 

@@ -27,7 +27,7 @@
   - “Apply recommendations” acts on the rows of the selected filter; the preview and “Undo” stay
 - **Import**
   - CSV import: optional period (from – to), so that only the values of a gap are imported
-- **Appearance**: with wide layout, the data quality page uses the full width
+- **Appearance**: with wide layout, the data quality page and an entity's pages (History, Edit values, Configuration) also use the full width
 - **InfluxDB import**: choose the retention policy
   - New “Retention policy” field: server default, a single policy or all; “Check connection” fills the list
   - Until now the import read only the default policy; long-term data in another policy is no longer hidden
@@ -43,6 +43,7 @@
   - “Color the curve” draws the curve in the color of the threshold for each range; the legend dot then shows the colors as a gradient
   - Single thresholds can be hidden; if one lies outside the visible range, a note appears below the chart
   - Dashboard tiles and the Lovelace card show the thresholds too, without labels
+- **Tips**: Seven new tips in the message center, including the Lovelace card, the history popup of tiles, line and bars per series and “Fill archive gaps”
 
 ### Changed
 
