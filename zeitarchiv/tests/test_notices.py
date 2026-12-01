@@ -620,3 +620,32 @@ def test_counter_drop_labels_show_more_digits_when_rounding_hides_the_difference
     assert previous.startswith("1.780,66") and value.startswith("1.780,66")
     # Unterscheiden sich die Texte schon, bleibt die eingestellte Stellenzahl.
     assert counter_drop_labels(1780.66, 1700.1, row) == ("1.780,66 kWh", "1.700,10 kWh")
+
+
+def _retention_disabled_notice(schedule: str | None) -> bool:
+    tmp = Path(tempfile.mkdtemp(prefix="zeitarchiv-notices-test-"))
+    try:
+        db_path = tmp / "index.sqlite"
+        index = Index(db_path)
+        index.get_or_create_entity("sensor.a", "sensor", "measurement", "W")
+        index.set_config("sensor.a", retention="1y")
+        if schedule is not None:
+            index.set_setting("retention_enforcement", schedule)
+        notices = build_notices(
+            index, db_path, TZ,
+            purge_totals={}, storage_reconcile=None, stale_entity_count=0,
+            scheduler_last_tick=time.time(), reconcile_last_tick=time.time(), reconcile_in_progress=False,
+        )
+        index.close()
+        return "retention.enforcement_disabled" in [n["id"] for n in notices]
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_retention_not_active_notice_follows_the_real_schedule_setting() -> None:
+    """Code-Review B-M1: Die Meldung las `retention_enforcement_schedule`, geschrieben wird `retention_enforcement`;
+    sie stand dadurch dauerhaft, auch bei eingeschalteter Aufbewahrung."""
+    assert _retention_disabled_notice(None) is True  # nie eingeschaltet
+    assert _retention_disabled_notice("off") is True
+    assert _retention_disabled_notice("daily") is False
+    assert _retention_disabled_notice("weekly") is False

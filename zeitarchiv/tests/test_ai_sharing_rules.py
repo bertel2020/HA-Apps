@@ -101,6 +101,12 @@ NOTICES = [
     {"id": "housekeeping.counter_decreases", "severity": "warn", "title": "Zählerrückgang", "detail": "Bei „Wallbox“ …"},
     {"id": "housekeeping.inactive_entities_30", "severity": "info", "title": "Inaktiv", "detail": "sensor.alt"},
     {"id": "system.storage_reconcile_mismatches", "severity": "info", "title": "Abgleich", "detail": "3 Entitäten"},
+    # Code-Review B-M3: Meldungen, die Entitäten nennen, aber nicht den bisher gelisteten Präfixen folgten.
+    {"id": "housekeeping.counter_pattern.sensor.sauna", "severity": "warn", "title": "Muster", "detail": "Sauna"},
+    {"id": "housekeeping.counter_rule.sensor.sauna", "severity": "info", "title": "Regel", "detail": "Sauna"},
+    {"id": "housekeeping.counter_rule_halted.sensor.sauna", "severity": "warn", "title": "Angehalten", "detail": "Sauna"},
+    {"id": "housekeeping.duplicates_auto", "severity": "info", "title": "Entfernt", "detail": "bei Sauna"},
+    {"id": "housekeeping.duplicates_auto_halted.sensor.sauna", "severity": "warn", "title": "Angehalten", "detail": "Sauna"},
 ]
 
 

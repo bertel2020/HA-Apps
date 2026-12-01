@@ -612,7 +612,7 @@ def build_notices(
             "meta": tr("Aufbewahrung"),
             "link": "/housekeeping#aufbewahrung",
         })
-    elif index.get_setting("retention_enforcement_schedule", "off") == "off":
+    elif index.get_setting("retention_enforcement", "off") not in ("daily", "weekly"):
         limited_count = sum(1 for e in index.list_entities() if e["retention"] != "unlimited")
         if limited_count:
             notices.append({

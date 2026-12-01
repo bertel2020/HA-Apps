@@ -112,8 +112,11 @@ ENTITY_TOOLS = frozenset({"search_entities", "get_summary", "get_series", "compa
 
 #: Meldungen, deren Text Entitätsnamen oder -IDs nennt. Schränkt der Besitzer die Entitäten ein (scope "include" oder
 #: "exclude"), bekommt die KI sie nicht: Eine Meldung trägt keine strukturierte Entität, der Name steht nur im Text.
+#: Als Familien, nicht als Einzelnamen: "housekeeping.counter_" deckt counter_decreases, counter_pattern.<id>,
+#: counter_rule.<id> und counter_rule_halted.<id>, "housekeeping.duplicates_" deckt duplicates_found, duplicates_auto
+#: (Namen im Text) und duplicates_auto_halted.<id>. Eine neue Meldung dieser Familien ist so von Anfang an verdeckt.
 ENTITY_NOTICE_PREFIXES = (
-    "entities.", "housekeeping.counter_decreases", "housekeeping.duplicates_found", "housekeeping.historic_alive",
+    "entities.", "housekeeping.counter_", "housekeeping.duplicates_", "housekeeping.historic_alive",
     "housekeeping.inactive_entities_", "housekeeping.data_quality_new", "housekeeping.purge_available",
 )
 
