@@ -393,7 +393,9 @@
             {%- if row.best -%}
             <div class="records-cell">
               <span>{{ row.best.date_label }} · {{ row.best.value | format_value(row.decimals) }} {{ row.unit }}</span>
+              {%- if row.best.delta is not none %}
               <span class="kpi-delta up">{{ _("{v1} {delta} {v2} ggü. Ø {avg} {unit}", v1=('▲' if row.best.delta >= 0 else '▼'), delta=(row.best.delta | abs | format_value(1)), v2=('%-Pkt.' if row.is_pkt else '%'), avg=(row.avg | format_value(row.decimals)), unit=row.unit) }}</span>
+              {%- endif %}
             </div>
             {%- else -%}–{%- endif -%}
           </td>
@@ -401,7 +403,9 @@
             {%- if row.worst -%}
             <div class="records-cell">
               <span>{{ row.worst.date_label }} · {{ row.worst.value | format_value(row.decimals) }} {{ row.unit }}</span>
+              {%- if row.worst.delta is not none %}
               <span class="kpi-delta down">{{ _("{v1} {delta} {v2} ggü. Ø {avg} {unit}", v1=('▲' if row.worst.delta >= 0 else '▼'), delta=(row.worst.delta | abs | format_value(1)), v2=('%-Pkt.' if row.is_pkt else '%'), avg=(row.avg | format_value(row.decimals)), unit=row.unit) }}</span>
+              {%- endif %}
             </div>
             {%- else -%}–{%- endif -%}
           </td>

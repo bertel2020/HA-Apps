@@ -234,3 +234,20 @@ def test_the_symcon_import_does_not_hold_the_global_lock_while_it_writes(import_
                 break
         time.sleep(0.05)
     assert seen == [True]
+
+
+# ---------------------------------------------------------------- Fund der Sichtprüfung: Bericht ohne Abweichung
+
+
+def test_the_report_template_copes_with_a_row_without_delta() -> None:
+    """Am Monatsersten (ein einziger Tag, Einspeisung 0) ist der Ø 0 und die Abweichung None: Die Vorlage rechnete
+    `None >= 0` und der Bericht endete mit HTTP 500."""
+    service = ed.EnergieDashboardService.__new__(ed.EnergieDashboardService)
+    zeilen = service._strongest_weakest_row(
+        {1.0: 0.0}, {1.0: 5.0}, {1.0: 5.0}, False, ZoneInfo("Europe/Berlin"),
+    )
+    assert zeilen["best"]["delta"] is None and zeilen["worst"]["delta"] is None
+    from _paths import TEMPLATES
+
+    template = (TEMPLATES / "_energiedashboard_report.html").read_text(encoding="utf-8")
+    assert "row.best.delta is not none" in template and "row.worst.delta is not none" in template
