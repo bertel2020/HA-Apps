@@ -27,7 +27,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import (
     FileResponse,
@@ -42,7 +42,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from jinja2 import pass_context
 from pydantic import BaseModel, Field
-from starlette.datastructures import MutableHeaders
+from starlette.datastructures import FormData, MutableHeaders
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.types import Receive, Scope, Send
 
@@ -1446,13 +1446,23 @@ def settings_muted_notices(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(request, "_muted_notices_body.html", _settings_notices_context())
 
 
+async def _read_form(request: Request) -> FormData:
+    """Liest das Formular auf dem Loop. Die Route selbst ist ein normales ``def`` und läuft im Threadpool: Index,
+    Kontextprozessoren der Vorlagen und Sperren blockieren dort nicht den Event-Loop (Code-Review B-M9)."""
+    return await request.form()
+
+
+async def _read_large_form(request: Request) -> FormData:
+    """Wie ``_read_form``, mit dem hohen Feldlimit für Zeilenauswahlen (ein Feld je angekreuzter Zeile)."""
+    return await request.form(max_fields=MAX_FORM_FIELDS)
+
+
 @app.post("/settings/tips-enabled", response_class=HTMLResponse)
-async def settings_tips_enabled(request: Request) -> HTMLResponse:
+def settings_tips_enabled(request: Request, form: FormData = Depends(_read_form)) -> HTMLResponse:
     """Globaler Schalter für den rotierenden Tipp im Meldungs-Center (siehe
     notices.tips_enabled/_current_tip_notice) — ausgeschaltet erscheint gar
     kein Tipp mehr, unabhängig vom Rotationsstand oder einem einzeln
     ausgeblendeten Tipp."""
-    form = await request.form()
     enabled = form.get("tips_enabled")
     if enabled not in _ON_OFF_LABELS:
         raise HTTPException(status_code=400, detail=tr("Ungültiger Wert"))
@@ -1461,13 +1471,12 @@ async def settings_tips_enabled(request: Request) -> HTMLResponse:
 
 
 @app.post("/settings/tips/hide", response_class=HTMLResponse)
-async def settings_tips_hide(request: Request) -> HTMLResponse:
+def settings_tips_hide(request: Request, form: FormData = Depends(_read_form)) -> HTMLResponse:
     """Blendet den HEUTE fälligen Tipp für den Rest des Tages aus (siehe
     notices.hide_tip_today) — vertraut dem übergebenen slug nicht blind,
     sondern lehnt ab, falls er nicht (mehr) dem tatsächlich heute fälligen
     Tipp entspricht (z. B. ein Klick aus einem seit Mitternacht offenen,
     veralteten Dialog)."""
-    form = await request.form()
     slug = form.get("slug")
     today_tip, ordinal = notices_mod.resolve_today_tip(TZ)
     if slug != today_tip["slug"]:
@@ -1719,12 +1728,11 @@ def settings_capture_write_download() -> Response:
 
 
 @app.post("/settings/logging/trace/start", response_class=HTMLResponse)
-async def settings_trace_start(request: Request) -> HTMLResponse:
+def settings_trace_start(request: Request, form: FormData = Depends(_read_form)) -> HTMLResponse:
     """Startet ein zeitlich begrenztes Trace einer einzelnen Entität (Konzept
     "Debugging: Entity-Trace") — protokolliert deren Rohwerte über
     zeitarchiv.trace, unabhängig vom allgemeinen Loglevel, für
     _ENTITY_TRACE_DURATION_SECONDS, dann automatisch wieder aus."""
-    form = await request.form()
     entity_id = str(form.get("entity_id", "")).strip()
     if not entity_id:
         raise HTTPException(status_code=400, detail=tr("Entity-ID fehlt"))
@@ -2089,12 +2097,12 @@ async def backup_import(request: Request, file: UploadFile = File(...)) -> HTMLR
     Erst nach ZIP-, Prüfsummen- und SQLite-Prüfung erscheint er atomar in der
     Backup-Liste; ein ungültiger oder abgebrochener Upload hinterlässt nichts.
     """
+    def reply(message: str) -> HTMLResponse:
+        # Kontext und Rendern im Threadpool: Die Kontextprozessoren der Vorlage lesen den Index (Code-Review B-M9).
+        return templates.TemplateResponse(request, "_settings_backup_ready.html", _backup_context(message=message))
+
     if not file.filename or not file.filename.lower().endswith(".zip"):
-        return templates.TemplateResponse(
-            request,
-            "_settings_backup_ready.html",
-            await run_in_threadpool(_backup_context, message=tr("Import fehlgeschlagen: Bitte eine ZIP-Datei auswählen.")),
-        )
+        return await run_in_threadpool(reply, tr("Import fehlgeschlagen: Bitte eine ZIP-Datei auswählen."))
     BACKUPS_DIR.mkdir(parents=True, exist_ok=True)
     staging = BACKUPS_DIR / f".backup-upload-{secrets.token_hex(12)}.zip"
     try:
@@ -2114,18 +2122,10 @@ async def backup_import(request: Request, file: UploadFile = File(...)) -> HTMLR
         destination = await run_in_threadpool(install_locked)
     except UploadLimitExceeded as exc:
         logger.warning("Backup-Import abgelehnt · %s", exc)
-        return templates.TemplateResponse(
-            request,
-            "_settings_backup_ready.html",
-            await run_in_threadpool(_backup_context, message=tr("Import fehlgeschlagen: {exc}", exc=exc)),
-        )
+        return await run_in_threadpool(reply, tr("Import fehlgeschlagen: {exc}", exc=exc))
     except (OSError, ValueError) as exc:
         logger.warning("Backup-Import fehlgeschlagen · %s", exc)
-        return templates.TemplateResponse(
-            request,
-            "_settings_backup_ready.html",
-            await run_in_threadpool(_backup_context, message=tr("Import fehlgeschlagen: {exc}", exc=exc)),
-        )
+        return await run_in_threadpool(reply, tr("Import fehlgeschlagen: {exc}", exc=exc))
     finally:
         staging.unlink(missing_ok=True)
         await file.close()
@@ -2136,13 +2136,9 @@ async def backup_import(request: Request, file: UploadFile = File(...)) -> HTMLR
         version,
         format_size(destination.stat().st_size),
     )
-    return templates.TemplateResponse(
-        request,
-        "_settings_backup_ready.html",
-        await run_in_threadpool(
-            _backup_context,
-            message=tr("Backup importiert und erfolgreich geprüft (Formatversion {version}, {name}).", version=version, name=destination.name)
-        ),
+    return await run_in_threadpool(
+        reply,
+        tr("Backup importiert und erfolgreich geprüft (Formatversion {version}, {name}).", version=version, name=destination.name),
     )
 
 
@@ -3068,7 +3064,7 @@ def entity_config_page(request: Request, entity_id: str) -> HTMLResponse:
 
 
 @app.post("/entities/{entity_id}/config", response_class=HTMLResponse)
-async def update_entity_config(request: Request, entity_id: str) -> HTMLResponse:
+def update_entity_config(request: Request, entity_id: str, form: FormData = Depends(_read_form)) -> HTMLResponse:
     """Auflösung/Aufbewahrung/Nachkommastellen einer Entität ändern (Konzept
     Abschnitt 03) — im eigenen Konfigurationsbereich der Entität, ähnlich dem
     Bereinigungs-Werkzeug ausgelagert statt inline in der Übersichtstabelle.
@@ -3076,7 +3072,6 @@ async def update_entity_config(request: Request, entity_id: str) -> HTMLResponse
     Schreibvorgang aus (Drosselung in /api/write), die Aufbewahrung ist aktuell
     rein informativ (kein Purge-Job, siehe Konzept Abschnitt 09)."""
     entity = _require_entity(entity_id)
-    form = await request.form()
     resolution = form.get("resolution")
     retention = form.get("retention")
     decimals = form.get("decimals")
@@ -3185,7 +3180,7 @@ async def update_entity_config(request: Request, entity_id: str) -> HTMLResponse
             context["saved"] = True
             return templates.TemplateResponse(request, "_entity_config_form.html", context)
 
-    return await run_in_threadpool(update_locked)
+    return update_locked()
 
 
 def _require_entity(entity_id: str):
@@ -5409,12 +5404,11 @@ def _rows_form_common(form) -> tuple[str, str, int, int, int, str, str]:
 
 
 @app.post("/entities/{entity_id}/rows/delete", response_class=HTMLResponse)
-async def delete_rows(request: Request, entity_id: str) -> HTMLResponse:
+def delete_rows(request: Request, entity_id: str, form: FormData = Depends(_read_large_form)) -> HTMLResponse:
     _require_entity(entity_id)
-    # Starlette erlaubt standardmäßig nur 1000 Formularfelder. Jede angekreuzte
+    # Das Formular liest _read_large_form: Starlette erlaubt standardmäßig nur 1000 Felder. Jede angekreuzte
     # Zeile ist ein Feld ("ts"), bei 1000 Zeilen pro Seite plus range/filter/...
     # also zu viel: der Request scheiterte mit 400, ohne dass etwas gelöscht wurde.
-    form = await request.form(max_fields=MAX_FORM_FIELDS)
     # Jede Zeile trägt "Zeitstempel:Wert" (ältere Formulare nur den Zeitstempel): der Wert benennt bei mehreren Zeilen
     # mit demselben Zeitstempel die gemeinte.
     try:
@@ -5454,7 +5448,7 @@ async def delete_rows(request: Request, entity_id: str) -> HTMLResponse:
                 deleted_count=len(to_mark) or None,
             )
 
-    result = await run_in_threadpool(delete_locked)
+    result = delete_locked()
     if deleted_total:
         _background.invalidate_purge_preview()
     return result
@@ -5613,9 +5607,8 @@ def compact_rows(entity_id: str, body: _CompactValuesBody) -> dict:
 
 
 @app.post("/entities/{entity_id}/rows/undo", response_class=HTMLResponse)
-async def undo_rows(request: Request, entity_id: str) -> HTMLResponse:
+def undo_rows(request: Request, entity_id: str, form: FormData = Depends(_read_form)) -> HTMLResponse:
     _require_entity(entity_id)
-    form = await request.form()
     filter_, range_key, offset, page, page_size, mode, sort = _rows_form_common(form)
     # Die Vorschau gibt die Kennung der Charge mit, die sie gezeigt hat: genau
     # die wird zurückgenommen, auch wenn inzwischen eine neuere entstanden ist
@@ -5634,14 +5627,14 @@ async def undo_rows(request: Request, entity_id: str) -> HTMLResponse:
                 cleanup.undo_delete_batch(index, entity_id, batch_at)
             return _rows_fragment(request, entity_id, filter_, range_key, offset, page, page_size, mode, sort)
 
-    return await run_in_threadpool(undo_locked)
+    return undo_locked()
 
 
 _UNDO_PREVIEW_LIMIT = 50
 
 
 @app.post("/entities/{entity_id}/rows/undo-preview", response_class=HTMLResponse)
-async def undo_preview(request: Request, entity_id: str) -> HTMLResponse:
+def undo_preview(request: Request, entity_id: str, form: FormData = Depends(_read_form)) -> HTMLResponse:
     """Zeigt, was "Rückgängig" wiederherstellen würde, ohne etwas zu ändern —
     analog zu duplicates_preview() oben: der eigentliche Undo läuft weiterhin
     über /rows/undo, jetzt aber erst nach Bestätigung statt direkt beim ersten
@@ -5649,7 +5642,6 @@ async def undo_preview(request: Request, entity_id: str) -> HTMLResponse:
     deleted_at-Zeitstempel, siehe Index.get_last_deleted_batch())."""
     entity = _require_entity(entity_id)
     decimals_int = decimals_to_int(entity["decimals"])
-    form = await request.form()
     filter_, range_key, offset, page, page_size, mode, sort = _rows_form_common(form)
 
     def load_preview() -> tuple[float | None, list[float], list[tuple[float, float]]]:
@@ -5659,7 +5651,7 @@ async def undo_preview(request: Request, entity_id: str) -> HTMLResponse:
             # Die Vorschau zeigt nur die neuesten Zeilen: nicht jeden Monat der ganzen Charge lesen.
             return batch_at, batch, cleanup.get_raw_values_for_timestamps(DATA_DIR, entity_id, sorted(batch)[-_UNDO_PREVIEW_LIMIT:], TZ)
 
-    batch_at, batch_timestamps, values = await run_in_threadpool(load_preview)
+    batch_at, batch_timestamps, values = load_preview()
     preview_rows = [
         {
             "formatted_value": format_value(value, decimals_int),
@@ -5690,7 +5682,7 @@ _DUPLICATES_PREVIEW_LIMIT = 50
 
 
 @app.post("/entities/{entity_id}/rows/duplicates-preview", response_class=HTMLResponse)
-async def duplicates_preview(request: Request, entity_id: str) -> HTMLResponse:
+def duplicates_preview(request: Request, entity_id: str, form: FormData = Depends(_read_form)) -> HTMLResponse:
     """Berechnet, was "Duplikate automatisch entfernen" löschen würde, ohne
     etwas zu schreiben (Konzept Abschnitt 04) — zeigt die betroffenen Zeilen
     zur Bestätigung, bevor der eigentliche Löschvorgang (weiterhin über
@@ -5700,7 +5692,6 @@ async def duplicates_preview(request: Request, entity_id: str) -> HTMLResponse:
     Zeilen gesucht werden, nicht nur den z. B. gerade nach "Ausreißer" gefilterten."""
     entity = _require_entity(entity_id)
     decimals_int = decimals_to_int(entity["decimals"])
-    form = await request.form()
     filter_, range_key, offset, page, page_size, mode, sort = _rows_form_common(form)
     now = datetime.now(TZ)
     offset = 0 if range_key == "all" else min(offset, 0)
@@ -5713,7 +5704,7 @@ async def duplicates_preview(request: Request, entity_id: str) -> HTMLResponse:
     # duplicate_rows_to_delete() braucht rows weiterhin aufsteigend nach
     # (Zeitstempel, Wert) — erst für die Anzeige unten drehen wir auf
     # neueste-zuerst um (Konzept: Listen mit Werten generell neueste oben).
-    to_delete = await run_in_threadpool(load_to_delete)
+    to_delete = load_to_delete()
     preview_rows = [
         {
             "ts": ts,
@@ -5745,11 +5736,10 @@ _REPETITIONS_PREVIEW_LIMIT = 50
 
 
 @app.post("/entities/{entity_id}/rows/repetitions-preview", response_class=HTMLResponse)
-async def repetitions_preview(request: Request, entity_id: str) -> HTMLResponse:
+def repetitions_preview(request: Request, entity_id: str, form: FormData = Depends(_read_form)) -> HTMLResponse:
     """Zeigt gerundet gleiche Folgewerte vor dem Soft-Delete zur Bestätigung."""
     entity = _require_entity(entity_id)
     decimals_int = decimals_to_int(entity["decimals"])
-    form = await request.form()
     filter_, range_key, offset, page, page_size, mode, sort = _rows_form_common(form)
     now = datetime.now(TZ)
     offset = 0 if range_key == "all" else min(offset, 0)
@@ -5768,7 +5758,7 @@ async def repetitions_preview(request: Request, entity_id: str) -> HTMLResponse:
                 total += 1
             return total, list(reversed(newest))
 
-    total_to_delete, newest_rows = await run_in_threadpool(load_preview)
+    total_to_delete, newest_rows = load_preview()
     preview_rows = [
         {
             "formatted_value": format_value(value, decimals_int),
@@ -5795,10 +5785,9 @@ async def repetitions_preview(request: Request, entity_id: str) -> HTMLResponse:
 
 
 @app.post("/entities/{entity_id}/rows/repetitions-delete", response_class=HTMLResponse)
-async def repetitions_delete(request: Request, entity_id: str) -> HTMLResponse:
+def repetitions_delete(request: Request, entity_id: str, form: FormData = Depends(_read_form)) -> HTMLResponse:
     """Verdichtet den gewählten Zeitraum streaming-basiert und soft-delete-sicher."""
     entity = _require_entity(entity_id)
-    form = await request.form()
     filter_, range_key, offset, page, page_size, mode, sort = _rows_form_common(form)
     now = datetime.now(TZ)
     offset = 0 if range_key == "all" else min(offset, 0)
@@ -5829,16 +5818,16 @@ async def repetitions_delete(request: Request, entity_id: str) -> HTMLResponse:
                 deleted_count=deleted_total or None,
             )
 
-    result = await run_in_threadpool(delete_locked)
+    result = delete_locked()
     if deleted_total:
         _background.invalidate_purge_preview()
     return result
 
 
 @app.post("/entities/{entity_id}/rows/counter-returning-delete", response_class=HTMLResponse)
-async def counter_returning_delete(request: Request, entity_id: str) -> HTMLResponse:
+def counter_returning_delete(request: Request, entity_id: str, form: FormData = Depends(_read_form)) -> HTMLResponse:
     entity = _require_entity(entity_id)
-    args = _rows_form_common(await request.form())
+    args = _rows_form_common(form)
     _filter, range_key, offset = args[:3]
     offset = 0 if range_key == "all" else min(offset, 0)
     window_start, window_end = cleanup_stats.rows_window(range_key, offset, datetime.now(TZ), entity["first_ts"], TZ)
@@ -5849,7 +5838,7 @@ async def counter_returning_delete(request: Request, entity_id: str) -> HTMLResp
             )
             n and _background.invalidate_purge_preview()
             return _rows_fragment(request, entity_id, *args, deleted_count=n or None)
-    return await run_in_threadpool(run)
+    return run()
 
 
 # Symcon-/CSV-/Home-Assistant-Import (Upload, Scan, Dry-Run/Start, /import

@@ -99,6 +99,7 @@
 - **Entity migration (continued)**: the minimum and maximum values of compacted data are carried over as well
 - **Backup**: deleted points, compacted months and state texts in a backup always match the files of the same entity, even when data changes while the backup runs
 - **Retention**: an interruption while old data is removed no longer leaves orphaned rollup rows behind; the next run finishes the job
+- **Responsiveness**: settings and row actions (delete, undo, preview) no longer hold up recording or the health check while the database is busy
 - **WebDAV backup target**: “Test connection” only sends the password to a saved address or to an https address with certificate check; other addresses have to be saved first
 - **Weather dashboard comparisons**
   - “Currently dry” keeps counting across New Year instead of starting again on 1 January
