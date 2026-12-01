@@ -369,3 +369,56 @@ def test_monatssumme_des_laufenden_monats_ist_ein_einziger_monatswert(monkeypatc
         assert april[_dt.datetime(2024, 4, 1, tzinfo=TZ).timestamp()] == pytest.approx(13.0)
     finally:
         a.close()
+
+
+def test_heutige_stunden_werden_nicht_als_tage_gezaehlt(monkeypatch, tmp: Path) -> None:
+    """Code-Review D-M1: Die Detail-Serien sind Tages-Buckets. Stunden von heute (Verfeinerung nur
+    für Sparklines) dürfen nicht als eigene „Tage“ in Stärkster/schwächster Tag oder Ø eingehen."""
+    a = _Anlage(tmp)
+    try:
+        monkeypatch.setattr(ed, "datetime", _FesteUhr)
+        heute = _dt.datetime(2024, 4, 15, tzinfo=TZ)
+        a.zaehler(
+            "sensor.pv",
+            (_tag(14, 0), 0.0), (heute + _dt.timedelta(hours=8), 5.0),
+            (heute + _dt.timedelta(hours=10), 9.0), (NOW, 12.0),
+        )
+        config = ed._empty_config()
+        config.update({"erzeuger": [{"entity_id": "sensor.pv", "name": "PV"}]})
+        series = a.service._detail_bucket_series(  # noqa: SLF001
+            config, "month", 0, NOW, query_mod.QueryReadCache(),
+        )
+        assert series["erzeugung"]
+        for ts in series["erzeugung"]:
+            local = _dt.datetime.fromtimestamp(ts, TZ)
+            assert (local.hour, local.minute) == (0, 0), local
+    finally:
+        a.close()
+
+
+def test_detail_charts_mischen_nicht_den_vormonat_in_den_laufenden_monat(monkeypatch, tmp: Path) -> None:
+    """Code-Review D-M2: Die Balken-Gruppen sind kalendarisch beschriftet (1.–7. …). Ein
+    rollierendes 30-Tage-Fenster würde Märztage in die April-Gruppen mischen."""
+    a, config = _anlage_mit_speicher(tmp)
+    try:
+        monkeypatch.setattr(ed, "datetime", _FesteUhr)
+        # Zusätzlich Daten Ende März (liegen im rollierenden, nicht im kalendarischen Fenster).
+        a.zaehler(
+            "sensor.pv",
+            (_dt.datetime(2024, 3, 25, tzinfo=TZ), 400.0), (_dt.datetime(2024, 3, 26, tzinfo=TZ), 450.0),
+        )
+        calls: list[bool] = []
+        original = a.service._detail_bucket_series  # noqa: SLF001
+
+        def spy(cfg, range_key, offset, now, read_cache, continuous=False):
+            calls.append(continuous)
+            return original(cfg, range_key, offset, now, read_cache, continuous)
+
+        monkeypatch.setattr(a.service, "_detail_bucket_series", spy)
+        charts = a.service._report_detail_charts(  # noqa: SLF001
+            config, "month", 0, NOW, query_mod.QueryReadCache(),
+        )
+        assert charts is not None
+        assert calls == [False, False]
+    finally:
+        a.close()

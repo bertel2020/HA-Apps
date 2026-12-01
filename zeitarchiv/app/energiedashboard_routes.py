@@ -862,7 +862,13 @@ class EnergieDashboardService:
         def series(entity_id: str | None) -> dict[float, float]:
             if not entity_id:
                 return {}
-            return self._entity_series(entity_id, range_key, offset, now, read_cache, continuous=continuous)[0]
+            # refine=False: die Verfeinerung des laufenden Buckets (heute in Stunden, laufender
+            # Monat in Tagen) ist nur für Sparklines gedacht. Hier würden Stunden von heute als
+            # eigene „Tage“ in Rekord-/Durchschnittswerte eingehen (Code-Review D-M1) und der
+            # laufende Monat im Jahresdiagramm in mehrere Gruppen zerfallen.
+            return self._entity_series(
+                entity_id, range_key, offset, now, read_cache, continuous=continuous, refine=False,
+            )[0]
 
         netzbezug_series = series(config.get("netzbezug"))
         erzeuger_ids = [e.get("entity_id") for e in (config.get("erzeuger") or []) if e.get("entity_id")]
@@ -1013,13 +1019,16 @@ class EnergieDashboardService:
         noch Netzbezug konfiguriert sind — der Abschnitt entfällt dann im
         Template wie die übrigen optionalen Abschnitte.
 
-        continuous folgt exakt derselben Regel wie compute_period_comparison()
-        (True nur bei offset==0) — für BEIDE Perioden, sonst widerspräche der
-        Vorperioden-Balken hier der "vs. Vormonat/Vorjahr"-Prozentzahl in der
-        KPI-Kachel auf derselben Seite (siehe _detail_bucket_series-Docstring)."""
+        Die Perioden sind kalendarisch (continuous=False), auch bei offset==0: die
+        Gruppen sind nach Kalendertag/-monat beschriftet, ein rollierendes Fenster
+        würde zwei Monate/Jahre mischen. Der Balken-Vergleich kann deshalb von der
+        rollierenden "vs. Vormonat/Vorjahr"-Prozentzahl der KPI-Kachel abweichen."""
         if not (config.get("erzeuger") or config.get("netzbezug")):
             return None
-        continuous = offset == 0
+        # Kalendarische Perioden, nicht rollierend: ein rollierender Zeitraum (30 Tage/12 Monate bis
+        # jetzt) reicht in den Vormonat/das Vorjahr, die Wochen-/Monatsgruppen sind aber
+        # kalendarisch beschriftet und würden zwei Perioden mischen (Code-Review D-M2).
+        continuous = False
         current = self._detail_bucket_series(config, range_key, offset, now, read_cache, continuous)
         previous = self._detail_bucket_series(config, range_key, offset - 1, now, read_cache, continuous)
 
