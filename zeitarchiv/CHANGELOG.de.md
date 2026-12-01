@@ -93,6 +93,7 @@
   - Die Datenabdeckung von Zählern über einen kurzen Zeitraum wird richtig berechnet (sie lag nie über 0,2)
   - Das Speichern der Einstellungen gilt ganz oder gar nicht, und unveränderte Werte zählen nicht mehr als neue Konfiguration
 - **Barrierefreiheit**: Dropdown-Auswahlen melden ihren Zustand an Screenreader; das mobile Menü schließt mit Escape und erhält beim Öffnen den Fokus
+- **CSV-Export**: Bei Stunden- oder Minutenauflösung wird die doppelte Stunde bei der Zeitumstellung im Herbst nicht mehr zu einem Wert zusammengefasst
 
 ## 1.58.0 - 2026-11-27
 

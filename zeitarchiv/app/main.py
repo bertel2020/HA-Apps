@@ -2953,11 +2953,17 @@ def _entity_config_context(entity) -> dict:
     decimals_int = decimals_to_int(decimals)
 
     now = datetime.now(TZ)
-    window_start = (now - timedelta(days=60)).timestamp()
-    # deque statt list_raw_rows(max_rows=...): sonst ResultLimitExceeded bei dichten Entitäten (Issue #4)
+    # deque statt list_raw_rows(max_rows=...): sonst ResultLimitExceeded bei dichten Entitäten (Issue #4).
+    # Erst ein kurzes Fenster, dann breiter, bis zehn Zeilen da sind: Die Seite liest sonst für zehn Vorschauzeilen
+    # unter der Entitätssperre bis zu 60 Tage Rohwerte (Code-Review B-N14).
     last_rows: deque[tuple[float, float]] = deque(maxlen=10)
-    for ts, value in cleanup.iter_raw_rows(DATA_DIR, index, entity_id, window_start, now.timestamp(), TZ, now=now):
-        last_rows.append((ts, value))
+    for window_days in (1, 7, 60):
+        last_rows.clear()
+        window_start = (now - timedelta(days=window_days)).timestamp()
+        for ts, value in cleanup.iter_raw_rows(DATA_DIR, index, entity_id, window_start, now.timestamp(), TZ, now=now):
+            last_rows.append((ts, value))
+        if len(last_rows) >= last_rows.maxlen:
+            break
     preview_rows = [
         {
             "formatted_ts": formats.format_datetime(datetime.fromtimestamp(ts, TZ)),
@@ -3757,8 +3763,8 @@ def _hidden_for(body: _SaveChartBody) -> list[str]:
     return [eid for eid in body.hidden_entity_ids if eid in erlaubt]
 
 
-@app.post("/charts")
-def charts_create(body: _SaveChartBody) -> dict:
+def _validate_chart_body(body: _SaveChartBody) -> None:
+    """Gemeinsame Prüfung für Anlegen und Ändern (Code-Review B-N19)."""
     if not body.name.strip():
         raise HTTPException(status_code=400, detail=tr("Bitte einen Namen für das Chart angeben"))
     if not body.entity_ids:
@@ -3786,6 +3792,11 @@ def charts_create(body: _SaveChartBody) -> dict:
         raise HTTPException(status_code=400, detail=tr("Ungültige Durchschnittslinien-Darstellung"))
     if body.donut_aggregation not in _CHART_DONUT_AGGREGATIONS:
         raise HTTPException(status_code=400, detail=tr("Ungültige Donut-Aggregation"))
+
+
+@app.post("/charts")
+def charts_create(body: _SaveChartBody) -> dict:
+    _validate_chart_body(body)
     entity_names = {k: v.strip() for k, v in body.entity_names.items() if v.strip()}
     chart_id = index.create_saved_chart(
         body.name.strip(), body.entity_ids, body.range_key, body.continuous,
@@ -3821,33 +3832,7 @@ def charts_view(request: Request, chart_id: int, from_dashboard: str | None = No
 def charts_update(chart_id: int, body: _SaveChartBody) -> dict:
     if index.get_saved_chart(chart_id) is None:
         raise HTTPException(status_code=404, detail=tr("Chart nicht gefunden"))
-    if not body.name.strip():
-        raise HTTPException(status_code=400, detail=tr("Bitte einen Namen für das Chart angeben"))
-    if not body.entity_ids:
-        raise HTTPException(status_code=400, detail=tr("Bitte mindestens eine Entität auswählen"))
-    if len(body.entity_ids) > MAX_MULTI_QUERY_ENTITIES:
-        raise HTTPException(
-            status_code=400,
-            detail=tr("Maximal {MAX_MULTI_QUERY_ENTITIES} Entitäten pro Abfrage", MAX_MULTI_QUERY_ENTITIES=MAX_MULTI_QUERY_ENTITIES),
-        )
-    if body.range_key not in dict(_CHART_RANGE_OPTIONS):
-        raise HTTPException(status_code=400, detail=tr("Ungültiger Zeitraum"))
-    if body.resolution_preset not in _CHART_RESOLUTION_PRESETS:
-        raise HTTPException(status_code=400, detail=tr("Ungültige Chart-Auflösung"))
-    if not set(body.legend_metrics) <= _CHART_LEGEND_METRICS:
-        raise HTTPException(status_code=400, detail=tr("Ungültige Legenden-Kennzahl"))
-    if body.legend_style not in _CHART_LEGEND_STYLES:
-        raise HTTPException(status_code=400, detail=tr("Ungültiger Legenden-Stil"))
-    if body.legend_size not in _CHART_LEGEND_SIZES:
-        raise HTTPException(status_code=400, detail=tr("Ungültige Legendengröße"))
-    if body.chart_type not in CHART_EDITOR_CHART_TYPES:
-        raise HTTPException(status_code=400, detail=tr("Ungültiger Diagrammtyp"))
-    if body.decimals not in _ENTITY_CHART_DECIMALS:
-        raise HTTPException(status_code=400, detail=tr("Ungültige Nachkommastellen"))
-    if body.average_style not in _CHART_AVERAGE_STYLES:
-        raise HTTPException(status_code=400, detail=tr("Ungültige Durchschnittslinien-Darstellung"))
-    if body.donut_aggregation not in _CHART_DONUT_AGGREGATIONS:
-        raise HTTPException(status_code=400, detail=tr("Ungültige Donut-Aggregation"))
+    _validate_chart_body(body)
     entity_names = {k: v.strip() for k, v in body.entity_names.items() if v.strip()}
     index.update_saved_chart(
         chart_id, body.name.strip(), body.entity_ids, body.range_key,

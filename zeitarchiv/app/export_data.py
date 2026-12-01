@@ -155,16 +155,16 @@ def estimate_rows(
 
 def _bucket_bounds(ts: float, resolution: str, tz: ZoneInfo) -> tuple[float, float]:
     moment = datetime.fromtimestamp(ts, tz)
+    # Minute und Stunde: Das Ende in absoluter Zeit (+60 s / +3600 s). Mit Wanduhr-Arithmetik reichte der
+    # Bucket der ersten 02:00-Stunde nach der Herbst-Zeitumstellung über beide Stunden (Code-Review B-N13).
     if resolution == "minute":
         start = moment.replace(second=0, microsecond=0)
-        end = start + timedelta(minutes=1)
-    elif resolution == "hour":
+        return start.timestamp(), start.timestamp() + 60
+    if resolution == "hour":
         start = moment.replace(minute=0, second=0, microsecond=0)
-        end = start + timedelta(hours=1)
-    else:
-        start = moment.replace(hour=0, minute=0, second=0, microsecond=0)
-        end = start + timedelta(days=1)
-    return start.timestamp(), end.timestamp()
+        return start.timestamp(), start.timestamp() + 3600
+    start = moment.replace(hour=0, minute=0, second=0, microsecond=0)
+    return start.timestamp(), (start + timedelta(days=1)).timestamp()
 
 
 def aggregate_rows(

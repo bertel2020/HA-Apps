@@ -50,3 +50,26 @@ def test_nav_drawer_is_a_dialog_and_pickers_announce_their_state() -> None:
     assert 'role="dialog"' in nav and "@keydown.escape.window" in nav and ":inert" in nav  # F-N11
     script = (APP / "static" / "js" / "dd-picker.js").read_text(encoding="utf-8")
     assert "aria-expanded" in script and "aria-haspopup" in script and "'listbox'" in script
+
+
+def test_export_buckets_stay_one_hour_across_the_autumn_clock_change() -> None:
+    from datetime import timezone
+
+    from app import export_data
+
+    # 25.10.2026: 02:00–03:00 gibt es zweimal (MESZ, dann MEZ).
+    first = datetime(2026, 10, 25, 0, 30, tzinfo=timezone.utc).timestamp()   # 02:30 MESZ
+    second = datetime(2026, 10, 25, 1, 30, tzinfo=timezone.utc).timestamp()  # 02:30 MEZ
+    for ts in (first, second):
+        start, end = export_data._bucket_bounds(ts, "hour", TZ)
+        assert end - start == 3600 and start <= ts < end  # B-N13
+    start, end = export_data._bucket_bounds(first, "minute", TZ)
+    assert end - start == 60
+    day_start, day_end = export_data._bucket_bounds(first, "day", TZ)
+    assert day_end - day_start == 25 * 3600
+
+
+def test_chart_create_and_update_share_one_validation() -> None:
+    source = (ADDON / "app" / "main.py").read_text(encoding="utf-8")
+    assert source.count("_validate_chart_body(body)") == 2  # B-N19
+    assert source.count("Ungültige Donut-Aggregation") == 1
