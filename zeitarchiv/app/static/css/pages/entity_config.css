@@ -76,3 +76,10 @@
     .entity-data-action .btn{width:100%;}
   }
 
+
+/* Breite Darstellung: Kopf, Kennzahlen und Reiter laufen wie auf Verlauf und Werte bearbeiten über die
+   volle Breite (sonst springen sie beim Reiterwechsel), das Formular behält seine Breite und steht mittig —
+   auseinandergezogen stünden Beschriftung und Eingabefeld zu weit auseinander. */
+@media (min-width:1200px){
+  :root[data-page-layout="wide"] .config-card{max-width:var(--page-narrow);margin-left:auto;margin-right:auto;}
+}

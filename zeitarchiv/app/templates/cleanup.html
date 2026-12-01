@@ -15,7 +15,7 @@
   {% from "_icons.html" import custom_name_icon %}
   
   {% set display_name = custom_name or friendly_name or entity_id %}
-  <div class="page" x-data="{ range: '{{ initial_range }}', windowStart: null, windowEnd: null, isCurrent: true, rangeAnchorMs: null, tab: 'cleanup' }">
+  <div class="page page-wide" x-data="{ range: '{{ initial_range }}', windowStart: null, windowEnd: null, isCurrent: true, rangeAnchorMs: null, tab: 'cleanup' }">
     <div class="h1-row">
       <h1{% if not friendly_name and not custom_name %} class="raw"{% endif %}>{{ display_name }}{% if custom_name %}{{ custom_name_icon(_('App-eigener Anzeigename — HA: ') ~ (friendly_name or entity_id)) }}{% endif %}</h1>
       <button type="button" class="fav-star {{ 'active' if is_favorite else '' }}" aria-pressed="{{ 'true' if is_favorite else 'false' }}"
