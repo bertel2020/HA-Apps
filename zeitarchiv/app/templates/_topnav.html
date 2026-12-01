@@ -293,16 +293,16 @@
       }
     </script>
 
-    <button type="button" class="topnav-burger" @click="drawerOpen = true" aria-label="{{ _('Menü öffnen') }}">
+    <button type="button" class="topnav-burger" x-ref="drawerBurger" @click="drawerOpen = true" aria-label="{{ _('Menü öffnen') }}">
       {{ nav_icon('menu') }}
     </button>
   </div>
 
   <div class="topnav-drawer-backdrop" :class="{ 'is-open': drawerOpen }" @click="drawerOpen = false" x-cloak></div>
-  {# role="dialog": Escape schließt, der Fokus geht beim Öffnen auf „Schließen“, im geschlossenen Zustand ist das Menü inert (Code-Review F-N11). #}
+  {# role="dialog": Escape schließt, der Fokus geht beim Öffnen auf „Schließen“, im geschlossenen Zustand ist das Menü inert, und der Fokus kehrt zum Burger zurück (Code-Review F-N11). #}
   <div class="topnav-drawer" :class="{ 'is-open': drawerOpen }" role="dialog" aria-modal="true" aria-label="{{ _('Menü') }}"
        :inert="!drawerOpen" @keydown.escape.window="drawerOpen = false"
-       x-effect="if (drawerOpen) $nextTick(() => $refs.drawerClose && $refs.drawerClose.focus())" x-cloak>
+       x-effect="if (drawerOpen) { $el._wasOpen = true; $nextTick(() => $refs.drawerClose && $refs.drawerClose.focus()) } else if ($el._wasOpen) { $el._wasOpen = false; $nextTick(() => $refs.drawerBurger && $refs.drawerBurger.focus()) }" x-cloak>
     <div class="topnav-drawer-head">
       <span>{{ _("Zeitarchiv") }}</span>
       <button type="button" class="topnav-drawer-close" x-ref="drawerClose" @click="drawerOpen = false" aria-label="{{ _('Menü schließen') }}">{{ nav_icon('x') }}</button>

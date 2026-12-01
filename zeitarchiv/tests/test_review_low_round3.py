@@ -48,6 +48,7 @@ def test_ai_route_only_locks_known_entities() -> None:
 def test_nav_drawer_is_a_dialog_and_pickers_announce_their_state() -> None:
     nav = (APP / "templates" / "_topnav.html").read_text(encoding="utf-8")
     assert 'role="dialog"' in nav and "@keydown.escape.window" in nav and ":inert" in nav  # F-N11
+    assert 'x-ref="drawerBurger"' in nav and "$refs.drawerBurger.focus()" in nav  # Fokus kehrt zum Burger zurück
     script = (APP / "static" / "js" / "dd-picker.js").read_text(encoding="utf-8")
     assert "aria-expanded" in script and "aria-haspopup" in script and "'listbox'" in script
 
