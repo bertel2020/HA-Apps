@@ -8,6 +8,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import pytest
+
 
 try:
     import pyarrow as pa
@@ -919,3 +921,17 @@ def test_compare_cut_is_only_for_a_running_non_rolling_period() -> None:
         index.close()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+@pytest.mark.parametrize("range_key", ["year", "decade"])
+@pytest.mark.parametrize("offset", [0, -1, 1])
+def test_rolling_year_and_decade_survive_the_29th_of_february(range_key: str, offset: int) -> None:
+    """Code-Review B-M4: replace(year=…) auf den 29.2. warf einen ValueError (HTTP 500), sobald das
+    Zieljahr kein Schaltjahr ist. Der 29.2. weicht wie im Vorjahresvergleich auf den 28.2. aus."""
+    now_local = datetime(2028, 2, 29, 12, 0, 0, tzinfo=TZ)
+    start, end, natural_end = query._window(range_key, now_local, offset=offset, continuous=True)
+    assert start < end == natural_end
+    years = 1 if range_key == "year" else 10
+    assert end.year - start.year == years
+    if offset == 0:
+        assert end == now_local

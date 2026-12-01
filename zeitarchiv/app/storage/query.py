@@ -245,8 +245,10 @@ def _window(
 
     if range_key == "year":
         if continuous:
-            anchor = now_local.replace(year=now_local.year + offset)
-            return anchor.replace(year=anchor.year - 1), anchor, anchor
+            # _shift_year statt replace(year=…): am 29. Februar (oder dem Anker eines Schaltjahrs)
+            # wirft replace einen ValueError und die Abfrage endete als HTTP 500 (Code-Review B-M4).
+            anchor = _shift_year(now_local, offset)
+            return _shift_year(anchor, -1), anchor, anchor
         year = now_local.year + offset
         start = midnight.replace(year=year, month=1, day=1)
         natural_end = start.replace(year=year + 1)
@@ -254,8 +256,8 @@ def _window(
 
     if range_key == "decade":
         if continuous:
-            anchor = now_local.replace(year=now_local.year + 10 * offset)
-            return anchor.replace(year=anchor.year - 10), anchor, anchor
+            anchor = _shift_year(now_local, 10 * offset)
+            return _shift_year(anchor, -10), anchor, anchor
         decade_start_year = (now_local.year // 10) * 10 + 10 * offset
         start = midnight.replace(year=decade_start_year, month=1, day=1)
         natural_end = start.replace(year=decade_start_year + 10)
