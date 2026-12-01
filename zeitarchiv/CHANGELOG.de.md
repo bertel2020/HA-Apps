@@ -109,6 +109,7 @@
   - Ein eigener Zeitraum umfasst ganze Kalendertage der lokalen Zeitzone (die erste Stunde des ersten Tages fehlte bisher)
   - Der Zeitraum „Gesamte Historie“ von VictoriaMetrics- und InfluxDB-Import nennt seine Grenze von 10 Jahren
   - Nach einem Absturz liegengebliebene Upload-Dateien werden beim Start entfernt
+  - Während ein Import oder eine Vorschau läuft, wird die Aufzeichnung anderer Entitäten nicht mehr aufgehalten; gesperrt ist jeweils nur die Entität, die gerade geprüft wird
 - **Energiedashboard**
   - Die Kosten je Verbraucher folgen dem Gerät, nicht dem Namen: zwei Geräte mit gleichem Namen zeigen nicht mehr dieselben Kosten
   - Das Tageslastprofil ordnet jede Stunde ihrer eigenen Spalte zu; ein Ausfall verschiebt die späteren Stunden nicht mehr

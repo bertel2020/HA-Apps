@@ -1217,10 +1217,11 @@ class ImportService:
             try:
                 with self._import_source_lock:
                     worker()
-                    with self.deps.coordinator.exclusive():
-                        reconciliation_report = self.deps.run_storage_reconciliation(
-                            entity_ids=sorted({target for _, target, _ in mapped}), repair=True
-                        )
+                    # Je Entität gesperrt statt global (Code-Review D-M11): ``/api/write`` steht nur für die gerade
+                    # geprüfte Entität, nicht für die Dauer des ganzen Abgleichs.
+                    reconciliation_report = self.deps.run_storage_reconciliation(
+                        entity_ids=sorted({target for _, target, _ in mapped}), repair=True, per_entity=True
+                    )
             except Exception as exc:
                 logger.exception("Symcon-Import unerwartet fehlgeschlagen")
                 with self._import_progress.lock:
@@ -1388,12 +1389,15 @@ class ImportService:
         stünde dort die ID der bereits fertigen Variable."""
         self._dry_run_progress.set_phase(N_("Vorschau wird berechnet…"), len(mapped))
         with self._import_source_lock:
-            with self.deps.coordinator.entities([target for _, target, _ in mapped]):
-                plans = []
-                errors = []
-                for nummer, (variable, target_entity_id, factor) in enumerate(mapped):
-                    self._dry_run_progress.advance(nummer, variable.variable_id)
-                    try:
+            plans = []
+            errors = []
+            for nummer, (variable, target_entity_id, factor) in enumerate(mapped):
+                self._dry_run_progress.advance(nummer, variable.variable_id)
+                try:
+                    # Eine Entität nach der anderen (Code-Review D-M11): Eine Vorschau braucht keine Konsistenz
+                    # über Entitäten hinweg, und alle gewählten gleichzeitig zu sperren hielt ``/api/write`` für
+                    # jede davon so lange an, wie die ganze Vorschau rechnet.
+                    with self.deps.coordinator.entity(target_entity_id):
                         plan = symcon_import.plan_import(
                             self.deps.data_dir,
                             self.deps.index,
@@ -1404,14 +1408,14 @@ class ImportService:
                             associations=self._symcon_associations(variable.variable_id),
                             include_existing_months=include_existing_months,
                         )
-                        # Einheiten-Hinweis (ROADMAP 1.3): Profil-Einheit der Variable gegen die Ziel-Einheit.
-                        symcon_unit = self._load_symcon_names().get(variable.variable_id, {}).get("unit")
-                        plan.unit_differences = unit_differences([symcon_unit] if symcon_unit else [], plan.target_unit)
-                        plans.append(plan)
-                    except ValueError as exc:
-                        errors.append(f"{variable.variable_id} → {target_entity_id}: {exc}")
-                self._dry_run_progress.advance(len(mapped), "")
-                return {"plans": plans, "errors": errors}
+                    # Einheiten-Hinweis (ROADMAP 1.3): Profil-Einheit der Variable gegen die Ziel-Einheit.
+                    symcon_unit = self._load_symcon_names().get(variable.variable_id, {}).get("unit")
+                    plan.unit_differences = unit_differences([symcon_unit] if symcon_unit else [], plan.target_unit)
+                    plans.append(plan)
+                except ValueError as exc:
+                    errors.append(f"{variable.variable_id} → {target_entity_id}: {exc}")
+            self._dry_run_progress.advance(len(mapped), "")
+            return {"plans": plans, "errors": errors}
 
 
 
@@ -3343,34 +3347,35 @@ class ImportService:
                     self._ha_progress.set_phase(
                         N_("Schritt 2/2 · Vorschau wird berechnet…"), len(fetched), unit=N_("Entitäten"),
                     )
-                    with self.deps.coordinator.entities(list(fetched.keys())):
-                        for nummer, (entity_id, history) in enumerate(fetched.items()):
-                            self._ha_progress.advance(nummer, entity_id)
-                            entity = self.deps.index.get_entity(entity_id)
-                            try:
+                    for nummer, (entity_id, history) in enumerate(fetched.items()):
+                        self._ha_progress.advance(nummer, entity_id)
+                        entity = self.deps.index.get_entity(entity_id)
+                        try:
+                            # Eine Entität nach der anderen (Code-Review D-M11), nicht alle gewählten zugleich.
+                            with self.deps.coordinator.entity(entity_id):
                                 plan = symcon_import.plan_import_rows(
                                     self.deps.data_dir, self.deps.index, history.rows, entity_id, self.deps.tz,
                                     source_label=entity_id, skipped_rows=history.skipped,
                                     include_existing_months=include_existing_months, accepts_state=True,
                                     source_units=history.source_units,
                                 )
-                            except ValueError as exc:
-                                errors.append(f"{entity_id}: {exc}")
-                                continue
-                            items.append({
-                                "entity_id": entity_id,
-                                "friendly_name": entity_display_name(
-                                    entity_id,
-                                    entity["friendly_name"] if entity else None,
-                                    entity["custom_name"] if entity else None,
-                                ),
-                                "available_label": self._ha_available_label(history, history_source),
-                                "source_rows": len(history.rows),
-                                "plan": plan,
-                                "full_summary": (
-                                    self._ha_full_summary(history) if history_source == "full" else None
-                                ),
-                            })
+                        except ValueError as exc:
+                            errors.append(f"{entity_id}: {exc}")
+                            continue
+                        items.append({
+                            "entity_id": entity_id,
+                            "friendly_name": entity_display_name(
+                                entity_id,
+                                entity["friendly_name"] if entity else None,
+                                entity["custom_name"] if entity else None,
+                            ),
+                            "available_label": self._ha_available_label(history, history_source),
+                            "source_rows": len(history.rows),
+                            "plan": plan,
+                            "full_summary": (
+                                self._ha_full_summary(history) if history_source == "full" else None
+                            ),
+                        })
                     self._ha_progress.advance(len(fetched), "")
                 # DEBUG statt INFO: Vorschauen ändern nichts (dieselbe Zurückhaltung
                 # wie beim Symcon-/CSV-Dry-Run, die ebenfalls nicht loggen) — aber
@@ -3451,20 +3456,21 @@ class ImportService:
                 errors.append(tr("Keine Entität ausgewählt"))
 
             def build_payload() -> dict:
-                with self.deps.coordinator.entities(sorted(fetched)):
-                    entities = []
-                    for entity_id, history in fetched.items():
-                        try:
+                entities = []
+                for entity_id, history in fetched.items():
+                    try:
+                        # Eine Entität nach der anderen (Code-Review D-M11), nicht alle gewählten zugleich.
+                        with self.deps.coordinator.entity(entity_id):
                             entities.append(
                                 self._ha_debug_entity(
                                     entity_id, history, include_existing_months
                                 )
                             )
-                        except Exception as exc:
-                            entities.append({
-                                "entity_id": entity_id,
-                                "error": f"{type(exc).__name__}: {exc}",
-                            })
+                    except Exception as exc:
+                        entities.append({
+                            "entity_id": entity_id,
+                            "error": f"{type(exc).__name__}: {exc}",
+                        })
                 return {
                     "format": "zeitarchiv-ha-import-debug",
                     "format_version": 2,
@@ -3722,10 +3728,9 @@ class ImportService:
                             [item["entity_id"] for item in items] if cancelled_while_writing else sorted(fetched_ids)
                         )
                         if reconcile_ids:
-                            with self.deps.coordinator.exclusive():
-                                reconciliation_report = self.deps.run_storage_reconciliation(
-                                    entity_ids=reconcile_ids, repair=True
-                                )
+                            reconciliation_report = self.deps.run_storage_reconciliation(
+                                entity_ids=reconcile_ids, repair=True, per_entity=True
+                            )
                         self._ha_dry_run_discard([item["entity_id"] for item in items])
                         results = [item["result"] for item in items]
                         rows_imported = sum(r.rows_imported for r in results)
@@ -3918,31 +3923,32 @@ class ImportService:
             errors.extend(fetch_errors)
 
             def plan_locked() -> list[dict]:
-                with self.deps.coordinator.entities(list(fetched.keys())):
-                    result = []
-                    for entity_id, history in fetched.items():
-                        entity = self.deps.index.get_entity(entity_id)
-                        try:
+                result = []
+                for entity_id, history in fetched.items():
+                    entity = self.deps.index.get_entity(entity_id)
+                    try:
+                        # Eine Entität nach der anderen (Code-Review D-M11), nicht alle gewählten zugleich.
+                        with self.deps.coordinator.entity(entity_id):
                             plan = symcon_import.plan_import_rows(
                                 self.deps.data_dir, self.deps.index, history.rows, entity_id, self.deps.tz,
                                 source_label=entity_id, skipped_rows=history.skipped,
                                 include_existing_months=include_existing_months,
                                 source_units=history.source_units,
                             )
-                        except ValueError as exc:
-                            errors.append(f"{entity_id}: {exc}")
-                            continue
-                        result.append({
-                            "entity_id": entity_id,
-                            "friendly_name": entity_display_name(
-                                entity_id,
-                                entity["friendly_name"] if entity else None,
-                                entity["custom_name"] if entity else None,
-                            ),
-                            "available_label": self._vm_available_label(history),
-                            "plan": plan,
-                        })
-                    return result
+                    except ValueError as exc:
+                        errors.append(f"{entity_id}: {exc}")
+                        continue
+                    result.append({
+                        "entity_id": entity_id,
+                        "friendly_name": entity_display_name(
+                            entity_id,
+                            entity["friendly_name"] if entity else None,
+                            entity["custom_name"] if entity else None,
+                        ),
+                        "available_label": self._vm_available_label(history),
+                        "plan": plan,
+                    })
+                return result
 
             if fetched:
                 items = await run_in_threadpool(plan_locked)
@@ -4110,10 +4116,9 @@ class ImportService:
                             [item["entity_id"] for item in items] if cancelled_while_writing else sorted(fetched_ids)
                         )
                         if reconcile_ids:
-                            with self.deps.coordinator.exclusive():
-                                reconciliation_report = self.deps.run_storage_reconciliation(
-                                    entity_ids=reconcile_ids, repair=True
-                                )
+                            reconciliation_report = self.deps.run_storage_reconciliation(
+                                entity_ids=reconcile_ids, repair=True, per_entity=True
+                            )
                         results = [item["result"] for item in items]
                         rows_imported = sum(r.rows_imported for r in results)
                         rows_merged = sum(r.rows_merged for r in results)

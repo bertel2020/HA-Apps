@@ -297,12 +297,33 @@ class BackgroundService:
         self._external_retry_lock = threading.Lock()
 
     def run_storage_reconciliation(self,
-        *, entity_ids: list[str] | None = None, repair: bool
+        *, entity_ids: list[str] | None = None, repair: bool, per_entity: bool = False,
     ) -> dict:
-        """Gemeinsamer, bereits durch den Aufrufer koordinierter Indexabgleich."""
-        report = reconcile.audit_storage_metadata(
-            self.data_dir, self.index, self.tz, entity_ids=entity_ids, repair=repair
-        )
+        """Indexabgleich. Ohne ``per_entity`` bereits durch den Aufrufer koordiniert (Housekeeping, Start).
+
+        Mit ``per_entity=True`` sperrt die Funktion selbst eine Entität nach der anderen und liefert einen
+        zusammengefassten Bericht; der Aufrufer darf dann KEINE Sperre halten. So bleibt nach einem Import nur
+        die gerade geprüfte Entität kurz für ``/api/write`` gesperrt, statt dass ein globales ``exclusive()`` den
+        ganzen Abgleich lang alles anhält (Code-Review D-M11); dasselbe Muster wie beim Hintergrundabgleich."""
+        if per_entity and entity_ids is not None:
+            reports = []
+            for entity_id in sorted(set(entity_ids)):
+                with self.coordinator.entity(entity_id):
+                    reports.append(reconcile.audit_storage_metadata(
+                        self.data_dir, self.index, self.tz, entity_ids=[entity_id], repair=repair
+                    ))
+            report = {
+                "checked_at": time.time(),
+                "entities_checked": sum(item["entities_checked"] for item in reports),
+                "mismatches": [row for item in reports for row in item["mismatches"]],
+                "errors": [row for item in reports for row in item["errors"]],
+                "corrupted": [row for item in reports for row in item["corrupted"]],
+                "repaired": any(item["repaired"] for item in reports),
+            }
+        else:
+            report = reconcile.audit_storage_metadata(
+                self.data_dir, self.index, self.tz, entity_ids=entity_ids, repair=repair
+            )
         self.storage_reconcile_last = report
         if report["mismatches"]:
             logger.warning(

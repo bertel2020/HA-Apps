@@ -513,7 +513,7 @@ class InfluxImportService:
                             errors.append(f"{prefix}: {exc}")
                             continue
                         span.add(history)
-                        with deps.coordinator.entities([entity_id]):
+                        with deps.coordinator.entity(entity_id):
                             try:
                                 plans.append(symcon_import.plan_import_rows(
                                     deps.data_dir, deps.index, history.rows, entity_id, deps.tz,
@@ -654,10 +654,10 @@ class InfluxImportService:
                         errors.append(tr("Import abgebrochen. Bereits geschriebene Monate bleiben erhalten."))
                     self._progress.advance(len(entity_ids), "")
                     if written:
-                        with deps.coordinator.exclusive():
-                            reconciliation_report = deps.run_storage_reconciliation(
-                                entity_ids=sorted(written), repair=True
-                            )
+                        # Je Entität gesperrt statt global (Code-Review D-M11).
+                        reconciliation_report = deps.run_storage_reconciliation(
+                            entity_ids=sorted(written), repair=True, per_entity=True
+                        )
                     results = [item["result"] for item in items]
                     logger.info(
                         "InfluxDB-Import abgeschlossen · Entitäten=%d · Zeilen importiert=%d · "
