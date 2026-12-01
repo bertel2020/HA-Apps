@@ -98,6 +98,7 @@
 - **Entitäts-Migration**: Ein Vormonat, der noch nicht archiviert ist (in den ersten Tagen eines Monats), wird in Migration, Export und Vorschau mitgenommen; beim Löschen der Quelle geht er nicht mehr verloren
 - **Entitäts-Migration (Fortsetzung)**: Auch die kleinsten und größten Werte verdichteter Daten werden übernommen
 - **Backup**: Gelöschte Punkte, verdichtete Monate und Zustandstexte in einem Backup passen immer zu den Dateien derselben Entität, auch wenn sich Daten während des Backups ändern
+- **Backup-Prüfung**: Das Prüfen eines Backups hinterlässt keine kleinen temporären Dateien mehr im Backup-Ordner
 - **Aufbewahrung**: Eine Unterbrechung beim Entfernen alter Daten hinterlässt keine verwaisten Rollup-Zeilen mehr; der nächste Lauf macht die Arbeit fertig
 - **Reaktionsfähigkeit**: Einstellungen und Zeilenaktionen (Löschen, Rückgängig, Vorschau) halten die Aufzeichnung und die Gesundheitsprüfung nicht mehr auf, solange die Datenbank beschäftigt ist
 - **WebDAV-Backupziel**: „Verbindung testen“ sendet das Passwort nur an eine gespeicherte Adresse oder an eine https-Adresse mit Zertifikatsprüfung; andere Adressen müssen zuerst gespeichert werden

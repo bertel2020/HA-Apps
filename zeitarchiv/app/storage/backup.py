@@ -460,7 +460,9 @@ def validate_backup(path: Path, *, check_sqlite: bool = True, verify_checksums: 
                     sqlite_path.unlink(missing_ok=True)
                     raise
         try:
-            connection = sqlite3.connect(f"file:{sqlite_path}?mode=ro", uri=True)
+            # immutable=1: Die Datei ist eine Kopie nur für diese Prüfung. Der Snapshot trägt den WAL-Modus der Quelle;
+            # ein bloßes mode=ro legte dafür -shm/-wal an, die beim Schließen bleiben (Code-Review-Nachtrag, Sichtprüfung).
+            connection = sqlite3.connect(f"file:{sqlite_path}?mode=ro&immutable=1", uri=True)
             try:
                 result = connection.execute("PRAGMA integrity_check").fetchone()
                 if result is None or result[0] != "ok":
@@ -470,7 +472,9 @@ def validate_backup(path: Path, *, check_sqlite: bool = True, verify_checksums: 
         except sqlite3.DatabaseError as exc:
             raise ValueError(tr("index.sqlite ist keine gültige SQLite-Datenbank")) from exc
         finally:
-            sqlite_path.unlink(missing_ok=True)
+            # Auch die Nebendateien: Sie gehören zu dieser einen Prüfkopie und blieben sonst für immer liegen.
+            for suffix in ("", "-wal", "-shm", "-journal"):
+                Path(f"{sqlite_path}{suffix}").unlink(missing_ok=True)
         return manifest
     except zipfile.BadZipFile as exc:
         raise ValueError(tr("Datei ist kein gültiges ZIP-Backup")) from exc
