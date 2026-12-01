@@ -103,6 +103,31 @@ def _copy_sqlite_database(source_path: Path, destination_path: Path) -> None:
         source.close()
 
 
+#: Index-Tabellen, die je Entität festhalten, was mit deren Dateien geschehen ist. Anders als first_ts/last_ts/Größe
+#: sind sie nicht ableitbar: ohne ``deleted_points`` kämen gelöschte Zeilen zurück, ohne ``compacted_months``
+#: würde ein verdichteter Monat noch einmal verdichtet, ohne ``entity_states`` fehlten die Zustandstexte.
+ENTITY_STATE_TABLES = (
+    "deleted_points", "compacted_months", "entity_states", "counter_mark_ignored", "duplicate_auto_ignored",
+)
+
+
+def _refresh_entity_state(live: sqlite3.Connection, snapshot: sqlite3.Connection, entity_id: str) -> None:
+    """Ersetzt im Snapshot-Index den Zustand einer Entität durch den aktuellen aus dem laufenden Index.
+
+    Aufrufen, solange die Sperre der Entität gehalten wird, also zum selben Zeitpunkt, an dem ihre Dateien kopiert
+    werden: Dann gehören Dateien und Zustand im Backup zusammen (Code-Review S17)."""
+    for table in ENTITY_STATE_TABLES:
+        cursor = live.execute(f"SELECT * FROM {table} WHERE entity_id = ?", (entity_id,))  # noqa: S608 - feste Namen
+        columns = [column[0] for column in cursor.description]
+        rows = cursor.fetchall()
+        snapshot.execute(f"DELETE FROM {table} WHERE entity_id = ?", (entity_id,))  # noqa: S608
+        if rows:
+            snapshot.executemany(
+                f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({', '.join('?' * len(columns))})",  # noqa: S608
+                rows,
+            )
+
+
 def _copy_tree(source: Path, destination: Path) -> None:
     if source.is_dir():
         shutil.copytree(source, destination, copy_function=shutil.copy2)
@@ -123,8 +148,12 @@ def create_source_snapshot(
     untereinander konsistent, während Writes anderer Entitäten weiterlaufen.
 
     Der SQLite-Index kann gegenüber später kopierten Entitäten einen etwas
-    älteren Stand enthalten. Er ist ein abgeleiteter Cache und wird nach einem
-    Restore beim Start ohnehin gegen die kopierten Dateien reconciliert.
+    älteren Stand enthalten. Die abgeleiteten Werte (Zeitspannen, Größen, Zähler)
+    werden nach einem Restore beim Start gegen die kopierten Dateien reconciliert.
+    Was der Index über die Dateien einer Entität festhält (gelöschte Zeilen,
+    verdichtete Monate, Zustandstexte), ist dagegen maßgeblich: Es wird je
+    Entität unter deren Sperre aus dem laufenden Index in den Snapshot
+    übernommen, zusammen mit ihren Dateien (siehe _refresh_entity_state()).
 
     on_entity_done(done, total) wird nach jeder kopierten Entität aufgerufen —
     analog zu on_progress in create_backup(), hier als Lebenszeichen für den
@@ -152,8 +181,37 @@ def create_source_snapshot(
             shutil.copy2(names_path, snapshot_dir / names_path.name)
 
     hot_root = storage_area_dir(data_dir, "hot")
+    live_index: sqlite3.Connection | None = None
+    snapshot_index: sqlite3.Connection | None = None
+    if (snapshot_dir / "index.sqlite").is_file():
+        live_index = sqlite3.connect(f"file:{(data_dir / 'index.sqlite').resolve()}?mode=ro", uri=True, timeout=30)
+        snapshot_index = sqlite3.connect(snapshot_dir / "index.sqlite")
+        snapshot_index.execute("PRAGMA synchronous = OFF")  # nur ein Zwischenstand; bei einem Abbruch entsteht kein Backup
+    try:
+        _copy_entities(data_dir, snapshot_dir, ids, coordinator, hot_root, live_index, snapshot_index, on_entity_done)
+        if snapshot_index is not None:
+            snapshot_index.commit()
+    finally:
+        if snapshot_index is not None:
+            snapshot_index.close()
+        if live_index is not None:
+            live_index.close()
+
+
+def _copy_entities(
+    data_dir: Path,
+    snapshot_dir: Path,
+    ids: list[str],
+    coordinator: StorageCoordinator,
+    hot_root: Path,
+    live_index: sqlite3.Connection | None,
+    snapshot_index: sqlite3.Connection | None,
+    on_entity_done: Callable[[int, int], None] | None,
+) -> None:
     for done, entity_id in enumerate(ids, start=1):
         with coordinator.entity(entity_id):
+            if live_index is not None and snapshot_index is not None:
+                _refresh_entity_state(live_index, snapshot_index, entity_id)
             _copy_tree(
                 entity_dir(data_dir, "archive", entity_id),
                 snapshot_dir / "archive" / entity_id,
