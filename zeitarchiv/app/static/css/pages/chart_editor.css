@@ -197,7 +197,7 @@
   .thr-band{display:inline-flex;align-items:center;gap:6px;}
   .thr-band .sw{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--dot);opacity:.6;}
   .thr-band .sw-grad{background:linear-gradient(90deg, var(--chart-5), var(--chart-7), var(--chart-3));opacity:1;}
-  .thr-row .thr-hide{margin-left:auto;}
+  .thr-row .thr-hide{margin-left:4px;}  /* direkt hinter „Bereich darunter“, nicht am Zeilenende: sonst weit weg vom Wert */
   .thr-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
   .thr-hint{font-size:calc(12px * var(--font-scale, 1));color:var(--ink-faint);}
   @media(max-width:640px){
