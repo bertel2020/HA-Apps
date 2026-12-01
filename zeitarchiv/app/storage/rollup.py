@@ -28,7 +28,7 @@ import logging
 import shutil
 import tempfile
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -138,6 +138,13 @@ def last_value_before_month(data_dir: Path, entity_id: str, year: int, month: in
     return None
 
 
+def _absolute(ts: float) -> datetime:
+    """Bucket-Anfang als UTC-Zeitpunkt. Für Stunden und Sub-Tages-Buckets: In Ortszeit wären die beiden
+    02:00-Stunden nach der Herbst-Zeitumstellung als Schlüssel gleich (Python ignoriert ``fold``), und
+    „+ 1 Stunde“ ergäbe dort zwei echte Stunden (Code-Review S8). ``.timestamp()`` bleibt unverändert."""
+    return datetime.fromtimestamp(ts, timezone.utc)
+
+
 def _bucket_key(ts: float, tz: ZoneInfo, level: str) -> datetime:
     """"tag"/"stunde" sind die persistierten Rollup-Stufen; "monat"/"jahr" werden
     zusätzlich von query.py genutzt, um die noch laufende Periode live aus dem
@@ -146,7 +153,7 @@ def _bucket_key(ts: float, tz: ZoneInfo, level: str) -> datetime:
     if level == "tag":
         return local.replace(hour=0, minute=0, second=0, microsecond=0)
     if level == "stunde":
-        return local.replace(minute=0, second=0, microsecond=0)
+        return _absolute(local.replace(minute=0, second=0, microsecond=0).timestamp())
     if level == "monat":
         return local.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     if level == "jahr":
@@ -155,8 +162,9 @@ def _bucket_key(ts: float, tz: ZoneInfo, level: str) -> datetime:
 
 
 def _named_bucket_next(level: str):
-    """Start des jeweils nächsten Buckets, als Datumsarithmetik (nicht Sekunden) —
-    damit Monate mit 28-31 Tagen und DST-Umstellungen bei Tag/Stunde korrekt bleiben."""
+    """Start des jeweils nächsten Buckets. Tag, Monat und Jahr als Datumsarithmetik in Ortszeit (Monate mit
+    28-31 Tagen, Tage mit 23/25 Stunden); die Stunde auf dem absoluten Schlüssel aus ``_bucket_key``, also
+    wirklich +3600 s, auch in der doppelten Stunde der Herbst-Zeitumstellung."""
     if level == "tag":
         return lambda start: start + timedelta(days=1)
     if level == "stunde":
@@ -189,11 +197,12 @@ def seconds_bucket_key(tz: ZoneInfo, bucket_seconds: int):
     sonst würde z. B. ein 5-Minuten-Bucket um Mitternacht Europe/Berlin verrutschen."""
 
     def key_fn(ts: float) -> datetime:
+        # Abstand zur lokalen Mitternacht in echten Sekunden: Die Differenz zweier Ortszeiten derselben Zone
+        # rechnet in Wanduhrzeit und ließe die beiden 02:00-Stunden am Herbst-Umstellungstag verschmelzen.
         local = datetime.fromtimestamp(ts, tz)
-        day_start = local.replace(hour=0, minute=0, second=0, microsecond=0)
-        seconds_since_midnight = (local - day_start).total_seconds()
-        bucket_index = int(seconds_since_midnight // bucket_seconds)
-        return day_start + timedelta(seconds=bucket_index * bucket_seconds)
+        day_start = local.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+        bucket_index = int((ts - day_start) // bucket_seconds)
+        return _absolute(day_start + bucket_index * bucket_seconds)
 
     return key_fn
 
