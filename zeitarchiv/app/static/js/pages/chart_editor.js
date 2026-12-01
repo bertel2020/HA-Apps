@@ -756,6 +756,7 @@
         decimals: DECIMALS,
         legendHiddenIds: [],
         optionsMenuOpen: false,
+        legendMenuOpen: false,
         compareMenuOpen: false,
         // Ein bereits gespeichertes Chart öffnet sich im reinen Anzeige-Modus
         // (nur Chart + Zeitraum/Vergleich) — der "Anpassen"-Button schaltet

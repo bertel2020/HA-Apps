@@ -362,7 +362,7 @@
                  Periode. -->
             <button type="button" class="chip now-chip" x-show="offset !== 0" x-cloak @click="goToNow()">{{ _("Zurück zu jetzt") }}</button>
           </span>
-          <!-- Beide Menüs rechtsbündig ans Ende der Leiste, wie im
+          <!-- Die Menüs rechtsbündig ans Ende der Leiste, wie im
                Entitäts-Chart (.toolbar-right in app.css). -->
           <div class="toolbar-right">
             <div class="menu-wrap" @click.outside="compareMenuOpen = false">
@@ -377,6 +377,48 @@
                 <!-- Mehrjahresvergleich: nur bei Zeitraum "Jahr", kalendarisch und
                      genau einer Entität (longtermAvailable in chart_editor.js). -->
                 <button type="button" class="menu-row" :class="{active: compare && compareMode === 'longterm'}" @click="setLongterm()" x-show="longtermAvailable">{{ _("Langzeit") }}</button>
+              </div>
+            </div>
+            {# Legende als eigenes Menü (ROADMAP 1.81): dieselben Zeilen wie vorher unten in „Optionen“, das damit
+               ein Viertel kürzer wird. Fest beschriftet, nicht mit dem aktuellen Stil. #}
+            <div class="menu-wrap" @click.outside="legendMenuOpen = false">
+              <button type="button" class="chip menu-btn" :class="{active: legendMenuOpen}" @click="legendMenuOpen = !legendMenuOpen">
+                {{ _("Legende") }} <span class="chevron">▾</span>
+              </button>
+              <div class="menu-popover menu-popover-wide" x-show="legendMenuOpen" x-cloak
+                   x-transition:enter="menu-pop-enter" x-transition:enter-start="menu-pop-enter-start" x-transition:enter-end="menu-pop-enter-end">
+                <label class="menu-row" x-show="!hasState && legendStyle !== 'off'">
+                  <span class="menu-row-label">{{ _("Statistik in Legende") }}</span>
+                  <span class="menu-toggle">
+                    <input type="checkbox" :checked="chartStats" @change="chartStats = !chartStats; render()">
+                    <span class="track"><span class="thumb"></span></span>
+                  </span>
+                </label>
+                <div class="menu-row legend-metrics-row" x-show="chartStats && !hasState && legendStyle !== 'off'">
+                  <template x-for="metric in legendMetricOptions" :key="metric.value">
+                    {# Siehe entity_detail.html: .filter-chip ist der app-weite
+                       Standard für Chip-Mehrfachauswahl. #}
+                    <label class="filter-chip">
+                      <input type="checkbox" :value="metric.value" x-model="legendMetrics" :disabled="metricUnavailable(metric.value)" @change="render()">
+                      <span x-text="metric.label"></span>
+                    </label>
+                  </template>
+                </div>
+                <div class="menu-row">
+                  <span class="menu-row-label">{{ _("Legenden-Stil") }}</span>
+                  <div class="seg">
+                    <button :class="{active: legendStyle === 'chips'}" @click="setLegendStyle('chips')">{{ _("Chips") }}</button>
+                    <button :class="{active: legendStyle === 'table'}" @click="setLegendStyle('table')">{{ _("Tabelle") }}</button>
+                    <button :class="{active: legendStyle === 'off'}" @click="setLegendStyle('off')">{{ _("Aus") }}</button>
+                  </div>
+                </div>
+                <div class="menu-row" x-show="legendStyle !== 'off'">
+                  <span class="menu-row-label">{{ _("Legendengröße") }}</span>
+                  <div class="seg">
+                    <button :class="{active: legendSizeShown === 'normal'}" @click="legendSize = 'normal'">{{ _("Normal") }}</button>
+                    <button :class="{active: legendSizeShown === 'small'}" @click="legendSize = 'small'">{{ _("Klein") }}</button>
+                  </div>
+                </div>
               </div>
             </div>
             <div class="menu-wrap" @click.outside="optionsMenuOpen = false">
@@ -689,38 +731,6 @@
                     <button :class="{active: averageStyle === 'flat'}" @click="averageStyle = 'flat'; render()">{{ _("Flach") }}</button>
                     <button :class="{active: averageStyle === 'rolling'}" @click="averageStyle = 'rolling'; render()">{{ _("Gleitend") }}</button>
                     <button :class="{active: averageStyle === 'rolling_only'}" @click="averageStyle = 'rolling_only'; render()">{{ _("Nur gleitend") }}</button>
-                  </div>
-                </div>
-                <label class="menu-row" x-show="!hasState && legendStyle !== 'off'">
-                  <span class="menu-row-label">{{ _("Statistik in Legende") }}</span>
-                  <span class="menu-toggle">
-                    <input type="checkbox" :checked="chartStats" @change="chartStats = !chartStats; render()">
-                    <span class="track"><span class="thumb"></span></span>
-                  </span>
-                </label>
-                <div class="menu-row legend-metrics-row" x-show="chartStats && !hasState && legendStyle !== 'off'">
-                  <template x-for="metric in legendMetricOptions" :key="metric.value">
-                    {# Siehe entity_detail.html: .filter-chip ist der app-weite
-                       Standard für Chip-Mehrfachauswahl. #}
-                    <label class="filter-chip">
-                      <input type="checkbox" :value="metric.value" x-model="legendMetrics" :disabled="metricUnavailable(metric.value)" @change="render()">
-                      <span x-text="metric.label"></span>
-                    </label>
-                  </template>
-                </div>
-                <div class="menu-row">
-                  <span class="menu-row-label">{{ _("Legenden-Stil") }}</span>
-                  <div class="seg">
-                    <button :class="{active: legendStyle === 'chips'}" @click="setLegendStyle('chips')">{{ _("Chips") }}</button>
-                    <button :class="{active: legendStyle === 'table'}" @click="setLegendStyle('table')">{{ _("Tabelle") }}</button>
-                    <button :class="{active: legendStyle === 'off'}" @click="setLegendStyle('off')">{{ _("Aus") }}</button>
-                  </div>
-                </div>
-                <div class="menu-row" x-show="legendStyle !== 'off'">
-                  <span class="menu-row-label">{{ _("Legendengröße") }}</span>
-                  <div class="seg">
-                    <button :class="{active: legendSizeShown === 'normal'}" @click="legendSize = 'normal'">{{ _("Normal") }}</button>
-                    <button :class="{active: legendSizeShown === 'small'}" @click="legendSize = 'small'">{{ _("Klein") }}</button>
                   </div>
                 </div>
               </div>

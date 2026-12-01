@@ -4381,7 +4381,8 @@
     "Schwelle entfernen": "Remove threshold",
     "Bereich über der höchsten": "Range above the highest",
     "Kurve je Wertebereich in der Farbe der Schwelle darüber zeichnen": "Draw the curve in the color of the threshold above each range",
-    "Kurve einfärben": "Color the curve"
+    "Kurve einfärben": "Color the curve",
+    "Legende": "Legend"
   },
   "js": {
     "Anzahl": "Count",

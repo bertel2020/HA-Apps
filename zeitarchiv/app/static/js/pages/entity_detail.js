@@ -442,6 +442,7 @@ function selectBrush() {
         compare: false,
         compareMode: 'previous',
         optionsMenuOpen: false,
+        legendMenuOpen: false,
         compareMenuOpen: false,
         raw: CHART_OPTIONS.raw,
         offset: INITIAL_OFFSET,

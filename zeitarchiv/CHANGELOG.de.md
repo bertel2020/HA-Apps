@@ -53,6 +53,9 @@
   - Ist ein Sensor „Regen (ein/aus)“ zugeordnet, ist eine Stunde, in der er länger als 30 Minuten an war, keine Sonnenstunde, auch wenn es hell war
   - Betrifft Sonnenstunden, die Sonnenklasse des Tages (sonnig, wechselhaft, trüb), Kenntage und Rekorde; frühere Werte ändern sich rückwirkend
   - Ohne diesen Sensor ändert sich nichts
+- **Charts**: Die Einstellungen der Legende stehen in einem eigenen Menü „Legende“ neben „Vergleichen“
+  - „Statistik in Legende“, die Kennzahlen, „Legenden-Stil“ und „Legendengröße“ sind aus „Optionen“ dorthin umgezogen
+  - Gilt im Chart-Editor und im Verlauf einer Entität
 
 ### Behoben
 

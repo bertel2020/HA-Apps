@@ -53,6 +53,9 @@
   - With a “Rain (on/off)” sensor assigned, an hour in which it was on for more than 30 minutes is no sun hour, however bright it was
   - Affects sun hours, the sun class of the day (sunny, mixed, overcast), characteristic days and records; earlier values change retroactively
   - Without that sensor nothing changes
+- **Charts**: the legend settings have their own “Legend” menu next to “Compare”
+  - “Statistics in legend”, the figures, “Legend style” and “Legend size” moved there from “Options”
+  - Applies to the chart editor and to an entity's history
 
 ### Fixed
 
