@@ -56,6 +56,39 @@
 - **Entities**: the list keeps its sort order when you change page, rows per page, search or filters, and when you come back from an entity
 - **Data cleanup**: choosing the year or month in the calendar no longer closes the popup
 - **Confirmation dialogs**: long entity IDs wrap instead of being cut off
+- **Archive**: months are stored in time order
+  - Day and hour views, switch durations and gap detection could be wrong for months that were archived out of order; a check at start repairs existing archives
+  - Compacting keeps a counter's real timestamps, so the consumption of the last window no longer moves to the next day or hour (months compacted earlier stay as they are), and keeps the reading before every reset
+- **Data safety**
+  - “Reset with backup first” deletes only after the backup is confirmed to exist
+  - An interrupted partial restore is rolled back at the next start; leftover temporary folders are removed
+  - Readings with a timestamp more than 15 minutes in the future are discarded; a single one could hide the whole current month
+  - A damaged entity no longer stops rotation, closing of resolution windows or automatic compaction for the others
+  - A half-written last line in a data file no longer fuses with the next reading
+- **Energy dashboard**: current month and year
+  - Yearly report and trend popups show the whole month instead of the last day
+  - “Strongest and weakest day” no longer counts hours of today as days; the detail bars no longer mix in the previous month
+  - Cost gaps of the self-used PV power no longer show up as a missing grid price; the average charge level is weighted by time
+  - Invalid numbers (“nan”, “inf”) in the setup are rejected
+- **Imports**
+  - Forms with more than 1000 fields work (many entities or Symcon variables)
+  - Home Assistant and VictoriaMetrics import fetch and write in batches, so long histories of many entities no longer exhaust memory
+  - An unexpected error on one entity or variable no longer takes the others with it; a cancel no longer leaves the preview empty; InfluxDB shows a message after a cancel between two entities
+  - Symcon upload shows errors such as a full disk; imports no longer block live recording for their whole duration
+  - Passwords in an InfluxDB or VictoriaMetrics address no longer end up in the import report
+- **Notices**
+  - Muted notices stay muted in Home Assistant, whatever language the request uses
+  - “Retention configured but not active” no longer shows while the schedule is on; “Backup not responding” can be muted
+  - With restricted AI access, notices that name entities are no longer passed on; the owner's notes are not sent while access is off
+- **Performance**: the notice list is cached briefly, the backup progress no longer scans the data folder twice a second, and a paused CSV download no longer holds up recording
+- **Weather dashboard**: precipitation per month counts dry sections as 0 with a rain sensor; the heating tab works with sensors in °F or K; inch counters keep their unit; the data check respects a custom period
+- **Charts and tables**
+  - The entity page shows a load error with retry instead of an empty chart when the server answers with an error
+  - Rolling year or decade no longer fails on 29 February; absurdly large period offsets answer with an error message
+  - Table formulas stay valid after switching the number format (comma or point); from the 27th row on, rows get no letter instead of starting again at A
+  - Numbers from 1000 on are no longer rounded in front of the decimal point (123 456 stayed “123 500”); applies to the Lovelace card as well
+  - Charts without data lose their old legend; saving a new chart, table or dashboard cannot create it twice
+- **Demo**: “Add” keeps the weather and appliance cycles of an existing day instead of rolling them again
 
 ## 1.58.0 - 2026-11-27
 

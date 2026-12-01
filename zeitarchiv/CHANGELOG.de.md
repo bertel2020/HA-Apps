@@ -56,6 +56,39 @@
 - **Entitäten**: Die Liste behält ihre Sortierung beim Wechsel von Seite, Zeilen pro Seite, Suche und Filtern sowie beim Zurückkehren von einer Entität
 - **Bereinigen**: Jahr oder Monat im Kalender zu wählen schließt das Popup nicht mehr
 - **Bestätigungsdialoge**: Lange Entity-IDs werden umgebrochen statt abgeschnitten
+- **Archiv**: Monate werden in zeitlicher Reihenfolge gespeichert
+  - Tages- und Stundenansichten, Schalterdauer und Lücken-Erkennung konnten bei nicht der Reihe nach archivierten Monaten falsch sein; eine Prüfung beim Start repariert bestehende Archive
+  - Verdichten behält die echten Zeitstempel von Zählern, sodass der Verbrauch des letzten Fensters nicht mehr in den Folgetag oder die Folgestunde wandert (früher verdichtete Monate bleiben unverändert), und behält den Stand vor jedem Reset
+- **Datensicherheit**
+  - „Zurücksetzen mit Backup vorab“ löscht erst, wenn das Backup nachweislich vorhanden ist
+  - Ein abgebrochener teilweiser Restore wird beim nächsten Start zurückgerollt; übrig gebliebene temporäre Ordner werden entfernt
+  - Messwerte mit einem Zeitstempel mehr als 15 Minuten in der Zukunft werden verworfen; ein einziger konnte den ganzen laufenden Monat verdecken
+  - Eine beschädigte Entität hält Rotation, Abschluss der Auflösungsfenster und automatisches Verdichten der übrigen nicht mehr auf
+  - Eine halb geschriebene letzte Zeile in einer Datendatei verschmilzt nicht mehr mit dem nächsten Wert
+- **Energiedashboard**: laufender Monat und Jahr
+  - Jahresbericht und Trend-Popups zeigen den ganzen Monat statt nur den letzten Tag
+  - „Stärkster und schwächster Tag“ zählt Stunden von heute nicht mehr als Tage; die Detail-Balken mischen den Vormonat nicht mehr ein
+  - Preislücken beim selbst genutzten PV-Strom erscheinen nicht mehr als fehlender Netzbezug-Preis; der Ø-Ladezustand ist zeitgewichtet
+  - Ungültige Zahlen („nan“, „inf“) in der Einrichtung werden abgelehnt
+- **Importe**
+  - Formulare mit mehr als 1000 Feldern funktionieren (viele Entitäten oder Symcon-Variablen)
+  - Home-Assistant- und VictoriaMetrics-Import holen und schreiben in Stapeln; lange Historien vieler Entitäten füllen den Arbeitsspeicher nicht mehr
+  - Ein unerwarteter Fehler bei einer Entität oder Variablen reißt die übrigen nicht mehr mit; ein Abbruch leert die Vorschau nicht mehr; InfluxDB meldet einen Abbruch zwischen zwei Entitäten
+  - Der Symcon-Upload zeigt Fehler wie eine volle Platte; Importe halten die Live-Aufnahme nicht mehr für ihre ganze Dauer an
+  - Passwörter in einer InfluxDB- oder VictoriaMetrics-Adresse landen nicht mehr im Importbericht
+- **Meldungen**
+  - Stummgeschaltete Meldungen bleiben in Home Assistant stumm, egal in welcher Sprache angefragt wird
+  - „Aufbewahrung konfiguriert, aber nicht aktiv“ erscheint nicht mehr bei eingeschaltetem Zeitplan; „Backup reagiert nicht“ lässt sich stummschalten
+  - Bei eingeschränktem KI-Zugriff werden Meldungen mit Entitätsnamen nicht weitergegeben; die Notizen des Besitzers gehen bei ausgeschaltetem Zugriff nicht hinaus
+- **Leistung**: Die Meldungsliste wird kurz zwischengespeichert, der Backup-Fortschritt durchsucht den Datenordner nicht mehr zweimal pro Sekunde, und ein pausierter CSV-Download hält die Aufnahme nicht mehr auf
+- **Wetterdashboard**: Niederschlag je Monat zählt trockene Abschnitte bei Regensensor als 0; der Reiter Heizen funktioniert mit Sensoren in °F oder K; Zoll-Zähler behalten ihre Einheit; die Datenprüfung beachtet einen eigenen Zeitraum
+- **Charts und Tabellen**
+  - Die Entitätsseite zeigt bei einer Fehlerantwort des Servers einen Ladefehler mit Wiederholen statt eines leeren Charts
+  - Rollierendes Jahr oder Dekade scheitert am 29. Februar nicht mehr; absurd große Zeitraum-Verschiebungen werden mit einer Fehlermeldung beantwortet
+  - Tabellenformeln bleiben nach einem Wechsel des Zahlenformats gültig (Komma oder Punkt); ab der 27. Zeile bekommen Zeilen keinen Buchstaben mehr statt wieder bei A zu beginnen
+  - Zahlen ab 1000 werden vor dem Komma nicht mehr gerundet (123 456 blieb „123 500“); gilt auch für die Lovelace-Karte
+  - Charts ohne Daten verlieren ihre alte Legende; beim Speichern eines neuen Charts, einer Tabelle oder eines Dashboards kann nichts doppelt angelegt werden
+- **Demo**: „Ergänzen“ behält Wetter und Gerätezyklen eines vorhandenen Tages, statt sie neu zu würfeln
 
 ## 1.58.0 - 2026-11-27
 
