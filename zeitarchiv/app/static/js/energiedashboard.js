@@ -1211,7 +1211,11 @@
         try {
           const params = new URLSearchParams({range: this.range, offset: String(this.offset)});
           const res = await fetch(`energiedashboard/heatmap?${params}`);
-          if (!res.ok) return;
+          if (!res.ok) {
+            // Die Heatmap des vorigen Zeitraums stehen zu lassen, hieße, sie dem neuen zuzuschreiben (Code-Review F-N5).
+            if (seq === this._heatmapSeq) this.heatmap = {rows: [], max_value: 0};
+            return;
+          }
           const heatmap = await res.json();
           if (seq !== this._heatmapSeq) return;
           this.heatmap = heatmap;

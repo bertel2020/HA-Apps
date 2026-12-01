@@ -8,6 +8,7 @@ from .logging_setup import log_rate_limited
 import functools
 import inspect
 import logging
+import re
 import stat
 from collections.abc import Callable, Iterable
 from pathlib import Path
@@ -194,3 +195,9 @@ def storage_locked(
         return wrapped
 
     return decorate
+
+
+def redact_url(url: str) -> str:
+    """Adresse ohne Zugangsdaten (``http://nutzer:passwort@host`` → ``http://host``) für Importberichte, die im Backup landen
+    (Code-Review D-N6). Eine kaputte Adresse wird trotzdem von allem vor dem @ befreit."""
+    return re.sub(r"(//)[^/@]*@", r"\1", url or "")

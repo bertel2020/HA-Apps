@@ -20,6 +20,7 @@ from .i18n import N_, tr
 
 import bisect
 import json
+import math
 import re
 import threading
 from collections import OrderedDict
@@ -281,6 +282,7 @@ MAX_ORDER_NAMES = 200
 ROOM_COLORS = tuple(str(number) for number in range(1, 9))  # Nummer der Diagrammfarbe (--chart-1 bis --chart-8)
 DEFAULT_RAIN_DAY_MM = 1.0  # DWD: Niederschlagstag ab 1 mm
 DEFAULT_RAIN_DAY_MINUTES = 10
+RAIN_DAY_MAX = 1000.0  # obere Grenze der Regentag-Schwelle (mm bzw. Minuten); gespeichert wird nichts darüber
 
 
 def valid_year_span(from_year: int, to_year: int) -> bool:
@@ -445,7 +447,7 @@ def _load_config(index: Index) -> dict:
             config[key] = float(value)
     for key in ("rain_day_mm", "rain_day_minutes"):
         value = data.get(key)
-        if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
+        if isinstance(value, (int, float)) and not isinstance(value, bool) and 0 < value <= RAIN_DAY_MAX:
             config[key] = value
     value = data.get("sun_threshold_lx")
     if isinstance(value, (int, float)) and not isinstance(value, bool) and SUN_THRESHOLD_RANGE_LX[0] <= value <= SUN_THRESHOLD_RANGE_LX[1]:
@@ -1036,6 +1038,8 @@ class WetterService:
         """(Entität, Art) der Niederschlagsrolle; ``mm`` = Zähler, ``dur`` = Regensensor. Fehlt die
         gewünschte Art, gilt die andere; ohne beide None."""
         roles = {"mm": "precip_mm", "dur": "precip_dur"}
+        if mode not in roles:
+            return None  # ungültiger Modus aus der Adresse: wie „nicht zugeordnet“, nicht ein KeyError/HTTP 500 (Code-Review D-N9)
         for kind in (mode, "dur" if mode == "mm" else "mm"):
             entity_id = config.get(roles[kind])
             entity = self.deps.index.get_entity(entity_id) if entity_id else None
@@ -2873,7 +2877,8 @@ class WetterService:
                     value = float(raw.replace(",", ".")) if raw.strip() else default
                 except ValueError:
                     raise HTTPException(status_code=400, detail=tr("Ungültige Zahl: {value}", value=raw)) from None
-                config[key] = value if value > 0 else default
+                # Endlich und begrenzt: „inf“ oder 1e9 machte jeden Tag trocken bzw. die Auswertung unbrauchbar (Code-Review D-N9).
+                config[key] = value if 0 < value <= RAIN_DAY_MAX and math.isfinite(value) else default
             try:
                 threshold = float(sun_threshold_lx.replace(",", ".").replace(" ", "")) if sun_threshold_lx.strip() else DEFAULT_SUN_THRESHOLD_LX
             except ValueError:

@@ -63,6 +63,19 @@ def format_record(record: HotRecord) -> str:
     return _format_row(*record)
 
 
+def _open_for_append(path: Path):
+    """Öffnet die Hot-Datei zum Anhängen und beendet eine angeschnittene letzte Zeile (Absturz mitten im Schreiben).
+
+    Ohne das hängt die nächste Zeile an die angeschnittene und verschmilzt mit ihr zu einem Fantasiewert, der auch
+    noch parsbar sein kann (Code-Review S12). Die angeschnittene Zeile bleibt als eigene, kaputte Zeile stehen."""
+    handle = path.open("ab+")
+    if handle.tell() > 0:
+        handle.seek(-1, 2)
+        if handle.read(1) != b"\n":
+            handle.write(b"\n")
+    return handle
+
+
 def append(
     data_dir: Path,
     entity_id: str,
@@ -75,8 +88,8 @@ def append(
 ) -> None:
     path = hot_path(data_dir, entity_id, ts, tz)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as handle:
-        handle.write(_format_row(ts, value, event_id, min_value, max_value) + "\n")
+    with _open_for_append(path) as handle:
+        handle.write((_format_row(ts, value, event_id, min_value, max_value) + "\n").encode("utf-8"))
 
 
 def append_many(data_dir: Path, entity_id: str, rows: list[tuple[float, float]], tz: ZoneInfo) -> None:
@@ -89,9 +102,9 @@ def append_many(data_dir: Path, entity_id: str, rows: list[tuple[float, float]],
         return
     path = hot_path(data_dir, entity_id, rows[0][0], tz)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as handle:
+    with _open_for_append(path) as handle:
         for ts, value in rows:
-            handle.write(f"{ts},{value}\n")
+            handle.write(f"{ts},{value}\n".encode("utf-8"))
 
 
 def append_records(
@@ -108,9 +121,9 @@ def append_records(
         return
     path = hot_path(data_dir, entity_id, records[0][0], tz)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as handle:
+    with _open_for_append(path) as handle:
         for ts, value, event_id, min_value, max_value in records:
-            handle.write(_format_row(ts, value, event_id, min_value, max_value) + "\n")
+            handle.write((_format_row(ts, value, event_id, min_value, max_value) + "\n").encode("utf-8"))
 
 
 def read_rows(path: Path) -> list[tuple[float, float]]:

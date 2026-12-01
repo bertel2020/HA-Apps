@@ -1353,11 +1353,15 @@ def collect_notices(
     coordinator_busy_events: int = 0,
     duplicate_ratio_events: int = 0,
     purge_rows: list[dict] | None = None,
+    include_muted: bool = False,
 ) -> list[dict]:
     """Für die Anzeige in der Topnav — build_notices() abzüglich aktuell
     gültiger Stummschaltungen (beim Tipp bereits durch _current_tip_notice
-    vorgefiltert, dieser Schritt betrifft ihn also nie doppelt)."""
-    mutes = _load_mutes(index)
+    vorgefiltert, dieser Schritt betrifft ihn also nie doppelt).
+
+    include_muted=True liefert auch die stummgeschalteten: Die Route zum Stummschalten schlägt die Meldung darin nach
+    (eine schon stumme lässt sich so neu terminieren)."""
+    mutes = {} if include_muted else _load_mutes(index)
     now = time.time()
     return [
         notice for notice in build_notices(

@@ -320,6 +320,7 @@
         _lastRefresh: Date.now(),
         flashed: {},  // "col.uid:row.uid" -> true, kurz nach einem Nachladen für geänderte Zellen
         saving: false,
+        _navigating: false,
         savedMessage: '',
         _loadSeq: 0,
         bordersPickerOpen: false,
@@ -1039,7 +1040,10 @@
               return;
             }
             const data = await res.json();
+            // Nach dem Anlegen bleibt der Speichern-Knopf bis zum Seitenwechsel gesperrt: Sonst wurde er im finally wieder
+            // frei, und ein zweiter Klick legte das Objekt doppelt an (Code-Review F-N6).
             if (!TABLE_ID) {
+              this._navigating = true;
               window.location.href = `${BASE}/tables/${data.id}`;
               return;
             }
@@ -1050,7 +1054,7 @@
             // Netzwerkfehler: fetch() wirft nur dann; sonst bliebe nur der wieder freigegebene Knopf als Hinweis.
             appAlert(t('Speichern fehlgeschlagen.'));
           } finally {
-            this.saving = false;
+            if (!this._navigating) this.saving = false;
           }
         },
 

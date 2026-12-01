@@ -56,7 +56,7 @@ from .limits import (
 from .influxdb_import_routes import InfluxImportService
 from .progress import JobBusy, JobProgress, register_source
 from .route_support import (
-    MAX_FORM_FIELDS, UI_EXCLUSIVE_TIMEOUT_SECONDS, UploadLimitExceeded, copy_upload_limited, dir_size,
+    MAX_FORM_FIELDS, UI_EXCLUSIVE_TIMEOUT_SECONDS, UploadLimitExceeded, copy_upload_limited, dir_size, redact_url,
 )
 from .storage import csv_import, ha_import, ha_statistics, hotbuffer, import_last, import_reports, symcon_import, vm_import
 from .storage.coordinator import StorageCoordinator
@@ -4024,7 +4024,7 @@ class ImportService:
                         source={"filename": "VictoriaMetrics", "size_bytes": 0},
                         configuration={
                             "entity_ids": raw_entity_ids,
-                            "base_url": base_url,
+                            "base_url": redact_url(base_url),
                             "range_preset": range_preset,
                             "date_from": date_from,
                             "date_to": date_to,

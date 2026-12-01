@@ -1858,13 +1858,18 @@
       // Rekorde und Kenntage je Jahr: einmal je Seitenaufruf, sie hängen nicht am Zeitraum der Tabelle.
       async loadRecords() {
         this.recordsError = '';
+        // Laufnummer: Eine ältere Antwort darf eine neuere (andere Jahresauswahl) nicht überschreiben (Code-Review F-N2).
+        const seq = this._recordsSeq = (this._recordsSeq || 0) + 1;
         try {
           // Die Rekorde zählen nur die gewählten Jahre (0 = alle); die Kenntage liefert der Server immer vollständig.
           const res = await fetch(`energiedashboard/langzeit/records?${YearRange.query(this.shownYearSel())}`);
           if (!res.ok) throw new Error(String(res.status));
-          this.records = await res.json();
+          const records = await res.json();
+          if (seq !== this._recordsSeq) return;
+          this.records = records;
           this.$nextTick(() => this.drawKenntage());
         } catch (e) {
+          if (seq !== this._recordsSeq) return;
           this.recordsError = t('Rekorde und Kenntage konnten nicht geladen werden.');
         }
       },

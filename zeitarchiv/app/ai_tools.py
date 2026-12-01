@@ -434,7 +434,7 @@ def _decrease_counts(ctx: AiToolContext) -> dict[str, int]:
     return {item["entity_id"]: item["count"] for item in rows}
 
 
-def _quality(ctx: AiToolContext, row, window: _Window, level: str, decreases: dict[str, int]) -> dict:
+def _quality(ctx: AiToolContext, row, window: _Window, level: str, decreases: dict[str, int] | None) -> dict:
     """Datenqualität jeder Kennzahl (ROADMAP 1.31 Punkt 4)."""
     expected = _expected_buckets(level, window.start, window.end)
     quality = {
@@ -446,7 +446,8 @@ def _quality(ctx: AiToolContext, row, window: _Window, level: str, decreases: di
     if row["aggregation_type"] == "counter":
         # Nur gemeldet, wenn der Zeitraum in das Prüffenster des Housekeepings fällt.
         recent = window.end >= datetime.now(ctx.tz) - timedelta(days=COUNTER_DECREASE_DAYS)
-        quality["counter_decreases"] = decreases.get(row["entity_id"], 0) if recent else None
+        # decreases=None: nicht geprüft (compare_periods). „0“ würde behaupten, es gäbe keine (Code-Review B-N2).
+        quality["counter_decreases"] = decreases.get(row["entity_id"], 0) if recent and decreases is not None else None
     return quality
 
 
@@ -640,8 +641,8 @@ def compare_periods(
         value_b = _measures(kind, b, decimals, ctx.tz).get(measure)
         entry = _entity_ref(row)
         entry["measure"] = measure
-        entry["a"] = {"value": value_a, **_quality(ctx, row, a, level, {})}
-        entry["b"] = {"value": value_b, **_quality(ctx, row, b, level, {})}
+        entry["a"] = {"value": value_a, **_quality(ctx, row, a, level, None)}
+        entry["b"] = {"value": value_b, **_quality(ctx, row, b, level, None)}
         if value_a is not None and value_b is not None:
             entry["delta"] = _round(value_a - value_b, 2 if kind == "switch" else decimals)
             entry["delta_pct"], pct_note = _delta_pct(value_a, value_b, row["unit"])

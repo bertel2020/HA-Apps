@@ -403,7 +403,7 @@ def _app_root_context(request: Request) -> dict:
     return {"app_root": app_root}
 
 
-def _collect_all_notices() -> list[dict]:
+def _collect_all_notices(include_muted: bool = False) -> list[dict]:
     """Ein Aufhänger für drei gleichlautende collect_notices()-Aufrufstellen
     statt derselben elf Argumente je einmal (_background existiert erst
     später im Modul — unproblematisch, gebunden wird erst beim Aufruf)."""
@@ -415,7 +415,7 @@ def _collect_all_notices() -> list[dict]:
         _background.last_backup_worker_tick, _background.backup_progress.running, _background.demo_dir_info_cached,
         coordinator_busy_events=storage_coordinator.recent_busy_events(),
         duplicate_ratio_events=ingestion_service.recent_duplicate_ratio_events(),
-        purge_rows=purge_preview["rows"],
+        purge_rows=purge_preview["rows"], include_muted=include_muted,
     )
 
 
@@ -855,6 +855,11 @@ async def _invalid_name_handler(
 async def _invalid_entity_id_handler(_request: Request, exc: InvalidEntityIdError) -> JSONResponse:
     """Eine ungültige Entitäts-ID aus Pfad oder Formular ist ein Eingabefehler (400), kein Serverfehler."""
     return JSONResponse(status_code=400, content={"detail": str(exc)})
+
+
+@app.exception_handler(query_mod.InvalidPeriodError)
+async def _invalid_period_handler(_request: Request, exc: query_mod.InvalidPeriodError) -> JSONResponse:
+    return JSONResponse(status_code=400, content={"detail": str(exc)})  # absurder offset (Code-Review B-N8/D-N3)
 
 
 @app.exception_handler(IndexBusy)
@@ -1381,22 +1386,9 @@ async def mute_notice_route(request: Request, notice_id: str) -> dict:
     form = await request.form()
 
     def apply():
-        purge_preview = _background.load_purge_preview()
-        notice = next(
-            (
-                n for n in notices_mod.build_notices(
-                    index, DATA_DIR / "index.sqlite", TZ, purge_preview["totals"],
-                    _background.storage_reconcile_last, _background.stale_entity_count_cached, _background.last_scheduler_tick,
-                    _background.last_reconcile_tick, _background.reconcile_in_progress(), _background.host_disk_usage_cached,
-                    demo_dir_info=_background.demo_dir_info_cached,
-                    coordinator_busy_events=storage_coordinator.recent_busy_events(),
-                    duplicate_ratio_events=ingestion_service.recent_duplicate_ratio_events(),
-                    purge_rows=purge_preview["rows"],
-                )
-                if n["id"] == notice_id
-            ),
-            None,
-        )
+        # Dieselbe Quelle wie die Anzeige, mit allen Argumenten der Hintergrundarbeit: Ein eigener Aufruf ohne sie kannte
+        # z. B. „Backup reagiert nicht“ nicht, und das Stummschalten endete mit 404 (Code-Review B-N1).
+        notice = next((n for n in _collect_all_notices(include_muted=True) if n["id"] == notice_id), None)
         if notice is None:
             raise HTTPException(status_code=404, detail=tr("Meldung nicht gefunden oder nicht mehr aktiv"))
         if not notice["mutable"]:

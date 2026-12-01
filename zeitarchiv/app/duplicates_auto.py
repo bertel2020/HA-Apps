@@ -294,15 +294,21 @@ def resume_entity(
     if entity is None:
         return 0
     state = settings(index)
-    index.set_duplicates_auto_halted(entity_id, None)
-    entity = index.get_entity(entity_id)
-    status, mode = entity_status(entity, state["mode"])
-    if status != "on":
-        return 0
     started = time.time()
     run_at = now.timestamp()
+    # Das Anhalten wird erst unter der Entitätssperre aufgehoben (Code-Review B-N11): Vorher blieb die Entität bei einem
+    # Fehler beim Aufräumen oder einer belegten Sperre ungeschützt, obwohl nichts aufgeräumt war.
     with entity_lock(entity_id):
-        result = process_entity(data_dir, index, tz, entity, mode, now, run_at, cap=None, budget=MAX_PER_RUN)
+        index.set_duplicates_auto_halted(entity_id, None)
+        entity = index.get_entity(entity_id)
+        status, mode = entity_status(entity, state["mode"])
+        if status != "on":
+            return 0
+        try:
+            result = process_entity(data_dir, index, tz, entity, mode, now, run_at, cap=None, budget=MAX_PER_RUN)
+        except Exception:
+            index.set_duplicates_auto_halted(entity_id, time.time())
+            raise
     if result["marked"]:
         index.log_entity_action(
             None, RUN_ACTION, "manual", started, time.time(), "success", rows_affected=result["marked"],

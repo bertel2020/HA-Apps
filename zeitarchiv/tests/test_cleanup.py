@@ -1145,14 +1145,16 @@ def test_compact_raw_values_counter_keeps_last_value_per_bucket_and_marks_reset_
         )
 
         assert result == {
-            "rows_before": 4, "rows_after": 2, "months_compacted": ["2024-07"], "stale_markers_removed": 0,
+            "rows_before": 4, "rows_after": 3, "months_compacted": ["2024-07"], "stale_markers_removed": 0,
         }
         rows = {r["ts"]: r for r in pq.read_table(archive_path).to_pylist()}
         # Der Zähler behält den Zeitstempel seines letzten Rohwerts (nicht das Bucket-Ende), sonst verschiebt sich
         # der Verbrauch des letzten Fensters in den Folgetag/die Folgestunde.
-        assert set(rows) == {t3, t2}
+        # Die Zeile VOR dem Rücksprung (t1 = 20) bleibt ebenfalls: Sie trägt den Zuwachs bis zum Reset (Code-Review S7).
+        assert set(rows) == {t3, t2, t1}
         assert rows[t3]["value"] == 8.0  # letzter Wert im Fenster
         assert rows[t2]["value"] == 5.0  # Reset-Punkt, unangetastet
+        assert rows[t1]["value"] == 20.0  # Stand unmittelbar vor dem Reset
 
         marker = index.get_compacted_month(entity_id, 2024, 7)
         assert marker["target_resolution"] == "5min"

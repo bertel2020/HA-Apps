@@ -44,7 +44,7 @@ from .formatting import (
 )
 from .i18n import N_, tr
 from .progress import JobBusy, JobProgress
-from .route_support import MAX_FORM_FIELDS
+from .route_support import MAX_FORM_FIELDS, redact_url
 from .storage import ha_import, import_last, import_reports, influxdb_import, symcon_import
 from .storage.index import STATE_TYPE
 
@@ -135,7 +135,7 @@ class _Config:
     def public(self) -> dict:
         return {
             "entity_ids": self.entity_ids,
-            "base_url": self.base_url,
+            "base_url": redact_url(self.base_url),
             "database": self.database,
             "username": self.username,
             "verify_tls": self.verify_tls,

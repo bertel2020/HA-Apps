@@ -358,9 +358,11 @@ class BackgroundService:
 
     def finish_retention_job(self, job_id: int, *, now: datetime | None = None) -> dict:
         started_at = time.time()
-        self.index.update_retention_job(job_id, status="running", started_at=started_at)
-        logger.info("Retention gestartet · event=retention_started job_id=%d", job_id)
         try:
+            # Im try: Wirft schon dieser erste Indexzugriff (IndexBusy bei VACUUM), muss das finally den Merker
+            # „läuft“ zurücksetzen; sonst blieb jeder weitere Lauf bis zum Neustart „übersprungen“ (Code-Review S6).
+            self.index.update_retention_job(job_id, status="running", started_at=started_at)
+            logger.info("Retention gestartet · event=retention_started job_id=%d", job_id)
             with self.coordinator.exclusive():
                 totals = retention_mod.enforce_retention_all(self.data_dir, self.index, self.tz, now=now)
             finished_at = time.time()
@@ -692,9 +694,10 @@ class BackgroundService:
         def worker() -> None:
             started_at = time.time()
             self.last_backup_worker_tick = started_at
-            self.index.update_backup_job(job_id, status="running", started_at=started_at)
             snapshot_dir = self.backups_dir / f".backup-source-{job_id}-{secrets.token_hex(6)}"
             try:
+                # Im try (Code-Review S6): ein scheiternder erster Indexzugriff darf den Merker „läuft“ nicht stehen lassen.
+                self.index.update_backup_job(job_id, status="running", started_at=started_at)
                 self.backups_dir.mkdir(parents=True, exist_ok=True)
                 backup.cleanup_stale_source_snapshots(self.backups_dir)
                 entity_ids = [row["entity_id"] for row in self.index.list_entities()]
@@ -1105,6 +1108,10 @@ class BackgroundService:
             except Exception as exc:  # noqa: BLE001 — eine beschädigte Entität darf die übrigen nicht blockieren
                 self._log_entity_step_failure("rotate_stale", entity_id, exc)
 
+    # Karenz nach dem Fensterende, bevor das Sicherheitsnetz ein Auflösungsfenster schließt: Ein Sensor, dessen Event
+    # knapp nach dem Fensterende eintrifft, soll es noch selbst abschließen (Code-Review S9).
+    _RESOLUTION_FLUSH_GRACE_SECONDS = 90.0
+
     def _flush_stale_resolution_windows(self, now: datetime) -> None:
         """Sicherheitsnetz für die Standard-Live-Auflösung (resolution.py):
         schließt Zeitfenster ab, die nie durch das nächste Live-Event
@@ -1128,7 +1135,7 @@ class BackgroundService:
                 with self.coordinator.entity(entity_id):
                     path = hotbuffer.hot_path(self.data_dir, entity_id, now_ts, self.tz)
                     pending_end = resolution_mod.pending_bucket_end(path, interval)
-                    if pending_end is not None and now_ts >= pending_end:
+                    if pending_end is not None and now_ts >= pending_end + self._RESOLUTION_FLUSH_GRACE_SECONDS:
                         removed = resolution_mod.collapse_pending_window(path, interval)
                         if removed:
                             self.index.add_row_count(entity_id, -removed)

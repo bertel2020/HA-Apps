@@ -162,6 +162,13 @@ def _shift_year(dt: datetime, years: int) -> datetime:
         return dt.replace(year=dt.year + years, day=28)
 
 
+class InvalidPeriodError(ValueError):
+    """Ein Zeitraum, der nicht berechenbar ist (zu weit zurück): ein Eingabefehler, kein Serverfehler."""
+
+
+_MAX_OFFSET = {"hour": 200_000, "day": 100_000, "week": 15_000, "month": 6_000, "year": 500, "decade": 50}
+
+
 def _window(
     range_key: str, now_local: datetime, offset: int = 0, continuous: bool = False,
     elapsed: timedelta | None = None,
@@ -197,6 +204,10 @@ def _window(
     ganz"), damit ein Vergleich mit der noch laufenden aktuellen Periode fair
     bleibt. None = bisheriges Verhalten (Deckel bei "jetzt")."""
     offset = min(offset, 0)
+    # Weit zurück liegende Perioden gibt es nicht: ein absurder offset lief in OverflowError/ValueError (HTTP 500, Code-
+    # Review B-N8/D-N3). Die Grenzen reichen je Zeitraum gut hundert Jahre und mehr zurück.
+    if offset < -_MAX_OFFSET.get(range_key, 1_000_000):
+        raise InvalidPeriodError(tr("Zeitraum außerhalb des gültigen Bereichs"))
     midnight = now_local.replace(hour=0, minute=0, second=0, microsecond=0)
 
     def _cap(start: datetime, natural_end: datetime) -> datetime:

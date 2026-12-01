@@ -2033,11 +2033,14 @@
       // Jahresverlauf der Tageslänge: eine Linie je Jahr über denselben Kalendertagen, stundengenau.
       async loadDaylength(force = false) {
         if (this.daylength && !force) { this.$nextTick(() => this.drawDaylength()); return; }
+        const seq = this._daylengthSeq = (this._daylengthSeq || 0) + 1;  // Laufnummer (Code-Review F-N2)
         try {
-          this.daylength = await this.fetchJson(`wetterdashboard/tageslaenge?past_years=${this.daylengthPast === 'all' ? 0 : Number(this.daylengthPast)}`);
+          const daylength = await this.fetchJson(`wetterdashboard/tageslaenge?past_years=${this.daylengthPast === 'all' ? 0 : Number(this.daylengthPast)}`);
+          if (seq !== this._daylengthSeq) return;
+          this.daylength = daylength;
           this.$nextTick(() => this.drawDaylength());
         } catch (e) {
-          this.daylength = null;
+          if (seq === this._daylengthSeq) this.daylength = null;
         }
       },
 
@@ -2889,11 +2892,14 @@
       // Langzeit
       async loadLongterm() {
         this.longError = '';
+        const seq = this._longtermSeq = (this._longtermSeq || 0) + 1;  // Laufnummer (Code-Review F-N2)
         try {
-          this.longterm = await this.fetchJson(`wetterdashboard/langzeit?${YearRange.query(this.shownYearSel())}`);
+          const longterm = await this.fetchJson(`wetterdashboard/langzeit?${YearRange.query(this.shownYearSel())}`);
+          if (seq !== this._longtermSeq) return;
+          this.longterm = longterm;
           this.$nextTick(() => this.drawKenntage());
         } catch (e) {
-          this.longError = t('Die Langzeitwerte konnten nicht geladen werden.');
+          if (seq === this._longtermSeq) this.longError = t('Die Langzeitwerte konnten nicht geladen werden.');
         }
       },
 

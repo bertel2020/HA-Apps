@@ -144,6 +144,13 @@
     scheduleAlignLegends();
   }
 
+  // Bei „Keine Daten“ oder einem Ladefehler gehört keine Legende mehr zur Kachel: Die des letzten erfolgreichen Zeichnens
+  // stand sonst neben der Meldung (und käme beim Einblenden aus dem Zwischenspeicher zurück; Code-Review F-N1).
+  function clearStaleLegend(el) {
+    renderLegend(el, null, false);
+    legendCache.delete(el.closest('.dtile')?.dataset.itemId);
+  }
+
   // Dashboard-Einstellung „Legenden angleichen“ (.dashboard-grid.is-aligned): Kacheln, die in derselben Rasterzeile beginnen,
   // bekommen als Mindesthöhe der Legende die der höchsten Legende. Die Charts enden dann gleich weit und die Legenden
   // beginnen auf derselben Höhe; kürzere Legenden lassen unten Platz. Kacheln ohne sichtbare Legende zählen nicht mit.
@@ -280,12 +287,14 @@
     } catch (e) {
       if (el.dataset.renderSeq !== seq) return;
       chartEl.innerHTML = '<div class="dtile-loading">' + t('Fehler beim Laden') + '</div>';
+      clearStaleLegend(el);
       return;
     }
     if (el.dataset.renderSeq !== seq) return;
     const series = prepareSeries(data);
     if (!hasData(series)) {
       chartEl.innerHTML = '<div class="dtile-loading">' + t('Keine Daten') + '</div>';
+      clearStaleLegend(el);
       return;
     }
     const viewType = viewTypeFor(spec, series);
@@ -653,7 +662,18 @@
       .join('')}</div>`;
   }
 
+  // Die Donut-Diagramme der Zustands-Kacheln: Beim Tausch des Rasters (htmx) oder beim Neuzeichnen einer Kachel werden sie
+  // verworfen, sonst blieben Instanz und ihr Tooltip im document.body liegen (ECharts-Leck, Code-Review F-N8).
+  const donutCharts = new Set();
+  function disposeDonuts() {
+    donutCharts.forEach((chart) => { try { disposeChart(chart); } catch (e) { /* schon entfernt */ } });
+    donutCharts.clear();
+  }
+
   function renderStateDonut(container, st) {
+    const oldChartEl = container.querySelector('.dtile-state-donut-chart');
+    const oldChart = oldChartEl && window.echarts ? echarts.getInstanceByDom(oldChartEl) : null;
+    if (oldChart) { donutCharts.delete(oldChart); disposeChart(oldChart); }
     container.innerHTML = '<div class="dtile-state-donut"><div class="dtile-state-donut-chart"></div>'
       + `<div class="dtile-state-donut-center"><b>${escapeHtml(StateEntities.label(st.states, st.idx))}</b>`
       + `<span>${t('jetzt')}</span></div></div>${stateLegendHtml(st)}`;
@@ -661,6 +681,7 @@
     const style = getComputedStyle(document.body);
     const pattern = StateEntities.unavailablePattern();
     const chart = echarts.init(chartEl);
+    donutCharts.add(chart);
     observeChart(chart, chartEl);
     chart.setOption({
       animation: false,
@@ -1659,6 +1680,7 @@
     if (e.target && e.target.id === 'dashboard-grid') {
       instances.forEach(disposeChart);
       instances.clear();
+      disposeDonuts();
       setup();
       applySectionCollapseState(document);
       // Die entfernte Kachel (falls die ausgelöste Aktion selbst ein

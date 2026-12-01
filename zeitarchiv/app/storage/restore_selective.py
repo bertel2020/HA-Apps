@@ -206,7 +206,11 @@ class BackupSource:
                 }
             if "index.sqlite" not in self.names:
                 raise ValueError(tr("index.sqlite fehlt im Backup"))
-            with tempfile.NamedTemporaryFile(suffix=".sqlite", delete=False) as tmp:
+            # Neben dem Backup statt in /tmp (wie validate_backup): Das ist die Platte mit den Daten, /tmp im Container oft
+            # klein (Code-Review S16).
+            with tempfile.NamedTemporaryFile(
+                suffix=".sqlite", prefix=".selective-", dir=self.path.parent, delete=False
+            ) as tmp:
                 self._db_path = Path(tmp.name)
                 with self._zip.open("index.sqlite") as source:
                     shutil.copyfileobj(source, tmp)
@@ -509,7 +513,7 @@ def _snapshot_entity_db(conn: sqlite3.Connection, entity_id: str) -> dict:
     return {
         "existed": conn.execute("SELECT 1 FROM entities WHERE entity_id = ?", (entity_id,)).fetchone() is not None,
         "deleted_points": [list(r) for r in conn.execute(
-            "SELECT ts, deleted_at FROM deleted_points WHERE entity_id = ?", (entity_id,))],
+            "SELECT ts, deleted_at, value FROM deleted_points WHERE entity_id = ?", (entity_id,))],
         "counter_mark_ignored": [r[0] for r in conn.execute(
             "SELECT ts FROM counter_mark_ignored WHERE entity_id = ?", (entity_id,))],
         "compacted_months": [list(r) for r in conn.execute(
@@ -701,9 +705,11 @@ def _restore_db_snapshots(
         for entity_id in ids:
             snap = db[entity_id]
             _clear_entity_db(conn, entity_id)
-            for ts, deleted_at in snap["deleted_points"]:
-                conn.execute("INSERT INTO deleted_points (entity_id, ts, deleted_at) VALUES (?, ?, ?)",
-                             (entity_id, ts, deleted_at))
+            # Mit dem Wert der markierten Zeile (Code-Review S10): ohne ihn trifft die Markierung nach dem Zurücksetzen
+            # bei mehreren Zeilen je Zeitstempel „die erste“. Rollback-Infos von vorher haben nur zwei Felder je Eintrag.
+            for ts, deleted_at, *rest in snap["deleted_points"]:
+                conn.execute("INSERT INTO deleted_points (entity_id, ts, deleted_at, value) VALUES (?, ?, ?, ?)",
+                             (entity_id, ts, deleted_at, rest[0] if rest else None))
             for ts in snap["counter_mark_ignored"]:
                 conn.execute("INSERT OR IGNORE INTO counter_mark_ignored (entity_id, ts) VALUES (?, ?)",
                              (entity_id, ts))

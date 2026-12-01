@@ -227,7 +227,8 @@ def create_ai_router(deps: AiDependencies) -> APIRouter:
             "enabled": access.enabled,
             "config_rev": ai_settings.config_rev(deps.index),
             "energy_configured": ai_tools._energy_configured(ctx),  # noqa: SLF001
-            "api_prompt": ai_tools.api_prompt(ctx),
+            # Bei ausgeschaltetem Zugriff nur der feste Text, ohne die Notizen des Besitzers (Code-Review B-N4).
+            "api_prompt": ai_tools.api_prompt(ctx) if access.enabled else ai_tools.API_PROMPT,
             "tools": ai_tools.tool_config(ctx) if access.enabled else [],
         }
 

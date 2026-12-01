@@ -96,10 +96,16 @@ def valid_pattern(value: Any) -> bool:
     return isinstance(value, str) and len(value) <= MAX_PATTERN_LENGTH and bool(PATTERN_RE.fullmatch(value))
 
 
+def _member(value: Any, container) -> bool:
+    """`value in container` für Werte aus JSON: Eine Liste oder ein Objekt ist nicht hashbar und warf einen TypeError
+    (HTTP 500) statt als ungültig zu gelten (Code-Review B-N6)."""
+    return isinstance(value, (str, int, float, bool, type(None))) and value in container
+
+
 def clean_result(value: Any) -> str | None:
     """Ergebniswert je ID: bekannte bleiben, unbekannte Texte gelten als ``error``
     (eine neuere Integration darf neue Werte schicken), alles andere fällt weg."""
-    if value in RESULTS:
+    if _member(value, RESULTS):
         return value
     return "error" if isinstance(value, str) and value else None
 
@@ -116,7 +122,7 @@ def _clean_via(raw: Any) -> list[dict[str, Any]]:
         kind = item.get("type")
         if kind == "entity":
             way: dict[str, Any] = {"type": "entity"}
-        elif kind in _VALUE_WAYS:
+        elif _member(kind, _VALUE_WAYS):
             value = _text(item.get("value"), 200)
             if value is None:
                 continue
@@ -124,11 +130,11 @@ def _clean_via(raw: Any) -> list[dict[str, Any]]:
             if kind == "pattern" and item.get("assistant") is True:
                 way["assistant"] = True
             if kind == "label":
-                way["level"] = item.get("level") if item.get("level") in _LABEL_LEVELS else "entity"
+                way["level"] = item.get("level") if _member(item.get("level"), _LABEL_LEVELS) else "entity"
         elif kind == "assistant":
             way = {
                 "type": "assistant", "topic": _text(item.get("topic"), 40),
-                "mode": item.get("mode") if item.get("mode") in _MODES else None,
+                "mode": item.get("mode") if _member(item.get("mode"), _MODES) else None,
             }
         else:
             continue
@@ -173,7 +179,7 @@ def clean_entities(raw: list[dict[str, Any]]) -> list[dict[str, Any]]:
             row[field] = bool(item.get(field))
         row["via"] = _clean_via(item.get("via"))
         row["excluded_by"] = _clean_excluded_by(item.get("excluded_by"))
-        row["origin"] = item.get("origin") if item.get("origin") in _ORIGINS else None
+        row["origin"] = item.get("origin") if _member(item.get("origin"), _ORIGINS) else None
         row["topic"] = _text(item.get("topic"), 40)
         row["added_ts"] = _number(item.get("added_ts"))
         rows.append(row)
@@ -189,7 +195,7 @@ def _clean_results(raw: Any, allowed: set[str]) -> dict[str, dict[str, Any]]:
         result = clean_result(item.get("result")) if isinstance(item, dict) else None
         if key not in allowed or result is None:
             continue
-        results[key] = {"result": result, "mode": item.get("mode") if item.get("mode") in _MODES else None}
+        results[key] = {"result": result, "mode": item.get("mode") if _member(item.get("mode"), _MODES) else None}
     return results
 
 
@@ -220,7 +226,7 @@ def clean_log(raw: Any) -> list[dict[str, Any]]:
         entry_id, ts = _log_id(item.get("id")), _number(item.get("ts"))
         if entry_id is None or entry_id in seen or ts is None:
             continue
-        if item.get("source") not in LOG_SOURCES or item.get("action") not in LOG_ACTIONS:
+        if not _member(item.get("source"), LOG_SOURCES) or not _member(item.get("action"), LOG_ACTIONS):
             continue
         seen.add(entry_id)
         ids = [eid for eid in item.get("entity_ids") or [] if valid_entity_id(eid)][:MAX_LOG_IDS] \
@@ -231,12 +237,12 @@ def clean_log(raw: Any) -> list[dict[str, Any]]:
         ))[:MAX_LOG_PATTERNS] if isinstance(item.get("patterns"), list) else []
         entries.append({
             "id": entry_id, "ts": ts, "source": item["source"], "action": item["action"],
-            "mode": item.get("mode") if item.get("mode") in _MODES else None,
+            "mode": item.get("mode") if _member(item.get("mode"), _MODES) else None,
             "topic": _text(item.get("topic"), 40),
             "entity_ids": ids,
             "patterns": patterns,
             "count": max(_count(item.get("count")), len(ids), len(patterns)),
-            "status": item.get("status") if item.get("status") in LOG_STATUSES else "applied",
+            "status": item.get("status") if _member(item.get("status"), LOG_STATUSES) else "applied",
             "results": _clean_results(item.get("results"), set(ids) | set(patterns)),
             "undo_of": _log_id(item.get("undo_of")),
             "undone_by": _log_id(item.get("undone_by")),

@@ -2155,7 +2155,13 @@ def _compacted_rows_for_month(
             for bucket_rows in buckets.values()
         ]
         kept_ts = {row[0] for row in new_rows}
-        new_rows.extend((r[0], r[1], None, None) for r in rows if r[0] in decreases and r[0] not in kept_ts)
+        # Zu jedem Rückgang bleibt auch die Zeile DAVOR: Sie trägt den Zuwachs bis zum Reset. Fiele sie in dasselbe Fenster
+        # wie der Rücksprung, ginge er verloren (25 → 0 → 5 ergab 5 statt 25 + 5; Code-Review S7).
+        keep_before = {rows[i - 1][0] for i in range(1, len(rows)) if rows[i][0] in decreases}
+        new_rows.extend(
+            (r[0], r[1], None, None) for r in rows
+            if (r[0] in decreases or r[0] in keep_before) and r[0] not in kept_ts
+        )
     else:
         new_rows = []
         for bucket_ts, bucket_rows in buckets.items():

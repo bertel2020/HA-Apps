@@ -10,6 +10,7 @@
         legendAlign: DASHBOARD.legendAlign,
         periodNav: DASHBOARD.periodNav,
         saving: false,
+        _navigating: false,
         savedMessage: '',
 
         async save() {
@@ -59,19 +60,27 @@
               });
               if (!periodNavRes.ok) { appAlert(t('Speichern der Zeitraum-Navigation fehlgeschlagen.')); return; }
             }
+            this._navigating = true;  // der Knopf bleibt bis zum Seitenwechsel gesperrt (Code-Review F-N6)
             window.location.href = this.dashboardId ? `${BASE}/dashboards/${this.dashboardId}` : `${BASE}/dashboards/${data.id}`;
           } catch (error) {
             // Netzwerkfehler: fetch() wirft nur dann; sonst bliebe nur der wieder freigegebene Knopf als Hinweis.
             appAlert(t('Speichern fehlgeschlagen.'));
           } finally {
-            this.saving = false;
+            if (!this._navigating) this.saving = false;
           }
         },
 
 
         async deleteDashboard() {
           if (!await appConfirm(t('Dieses Dashboard wirklich löschen? Die Kachel-Anordnung geht verloren — die zugrunde liegenden Charts und Tabellen bleiben erhalten und lassen sich jederzeit auf einem anderen Dashboard neu anheften.'), {danger: true})) return;
-          const res = await fetch(`${BASE}/dashboards/${this.dashboardId}/delete`, {method: 'POST'});
+          let res;
+          try {
+            res = await fetch(`${BASE}/dashboards/${this.dashboardId}/delete`, {method: 'POST'});
+          } catch (error) {
+            // Netzwerkfehler: fetch() wirft dann; sonst bliebe die Meldung aus (Code-Review F-N7).
+            appAlert(t('Löschen fehlgeschlagen.'));
+            return;
+          }
           if (res.ok) {
             window.location.href = `${BASE}/dashboards`;
           } else {

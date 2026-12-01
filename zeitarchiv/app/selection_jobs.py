@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any
 
 from .i18n import tr
-from .selection_catalog import clean_result, valid_entity_id, valid_pattern
+from .selection_catalog import _member, clean_result, valid_entity_id, valid_pattern
 
 FILENAME = "selection_jobs.json"
 
@@ -268,7 +268,7 @@ def ack(
         for key, item in (results.items() if isinstance(results, dict) else ()):
             result = clean_result(item.get("result")) if isinstance(item, dict) else None
             if key in allowed and result is not None:
-                mode = item.get("mode") if item.get("mode") in ADD_MODES else None
+                mode = item.get("mode") if _member(item.get("mode"), ADD_MODES) else None
                 cleaned[key] = {"result": result, "mode": mode}
         job.update({
             "status": status, "results": cleaned, "finished_ts": now,
