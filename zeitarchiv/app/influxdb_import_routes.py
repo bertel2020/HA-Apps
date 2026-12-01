@@ -44,6 +44,7 @@ from .formatting import (
 )
 from .i18n import N_, tr
 from .progress import JobBusy, JobProgress
+from .route_support import MAX_FORM_FIELDS
 from .storage import ha_import, import_last, import_reports, influxdb_import, symcon_import
 from .storage.index import STATE_TYPE
 
@@ -409,7 +410,7 @@ class InfluxImportService:
             """Verbindungstest: Adresse, Zugangsdaten und Datenbank, ohne etwas
             zu lesen oder zu schreiben. Liefert nur die Ergebniszeile, die
             Sektion wird nicht neu gezeichnet (Markierungen und Passwort bleiben)."""
-            config = self._config(await request.form())
+            config = self._config(await request.form(max_fields=MAX_FORM_FIELDS))
             try:
                 version, domains = await run_in_threadpool(
                     influxdb_import.check_connection, config.base_url, config.database, config.auth, config.verify_tls
@@ -451,7 +452,7 @@ class InfluxImportService:
             Klick, jede Prüfung ist eine Netzwerkabfrage. Rendert die ganze
             Sektion neu und reicht die angehakten Entitäten durch, damit die
             Auswahl erhalten bleibt."""
-            form = await request.form()
+            form = await request.form(max_fields=MAX_FORM_FIELDS)
             config = self._config(form)
             # Ohne Markierung prüft der Knopf alle angezeigten Entitäten (check_ids),
             # genau wie beim Home-Assistant-Import — und markiert dabei nichts.
@@ -488,7 +489,7 @@ class InfluxImportService:
             """Vorschau ohne Schreibvorgang: holt dieselben Rohdaten wie der
             Import und plant sie gegen das vorhandene Archiv — je Entität und
             ohne die Zeilen aller Entitäten gleichzeitig zu halten."""
-            config = self._config(await request.form())
+            config = self._config(await request.form(max_fields=MAX_FORM_FIELDS))
             entity_ids, unknown_ids = self.owner._known_ha_entity_ids(config.entity_ids)
             items: list[dict] = []
             errors: list[str] = [
@@ -557,7 +558,7 @@ class InfluxImportService:
             langsame Teil) liegt vor jeder Sperre, exclusive() hält nur das
             Schreiben einer einzelnen Entität."""
             started_at = datetime.now(timezone.utc)
-            config = self._config(await request.form())
+            config = self._config(await request.form(max_fields=MAX_FORM_FIELDS))
             entity_ids, unknown_ids = self.owner._known_ha_entity_ids(config.entity_ids)
             vorab_fehler = [
                 tr("{entity_id}: nicht in Zeitarchiv bekannt", entity_id=entity_id) for entity_id in unknown_ids

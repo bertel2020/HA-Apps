@@ -489,3 +489,13 @@ def test_the_policy_is_part_of_the_availability_key_and_reaches_the_queries(serv
     assert with_policy.connection_key() != without.connection_key()
     assert service._influx.context(config=without)["influx_availability_checked"] is False
     assert service._influx.context(config=with_policy)["influx_availability_checked"] is True
+
+
+def test_a_form_with_more_than_a_thousand_fields_is_accepted(service, monkeypatch) -> None:
+    """Code-Review D1: Starlette lehnt Formulare ab 1000 Feldern mit „400 Too many fields“ ab. Bei
+    „Alle markieren“ über viele Entitäten schickt der Import je Entität ein Feld."""
+    seen = _fake_influx(monkeypatch, _history)
+    endpoint = _endpoint(service, "/import/influxdb/availability", "POST")
+    fields = FORM + [("entity_ids", f"sensor.demo_{i}") for i in range(1500)]
+    _, context = asyncio.run(endpoint(_request("/import/influxdb/availability", fields)))
+    assert context is not None and seen is not None

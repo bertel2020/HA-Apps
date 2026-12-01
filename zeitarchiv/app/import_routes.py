@@ -55,7 +55,9 @@ from .limits import (
 )
 from .influxdb_import_routes import InfluxImportService
 from .progress import JobBusy, JobProgress, register_source
-from .route_support import UI_EXCLUSIVE_TIMEOUT_SECONDS, UploadLimitExceeded, copy_upload_limited, dir_size
+from .route_support import (
+    MAX_FORM_FIELDS, UI_EXCLUSIVE_TIMEOUT_SECONDS, UploadLimitExceeded, copy_upload_limited, dir_size,
+)
 from .storage import csv_import, ha_import, ha_statistics, hotbuffer, import_last, import_reports, symcon_import, vm_import
 from .storage.coordinator import StorageCoordinator
 from .storage.index import Index
@@ -2617,7 +2619,7 @@ class ImportService:
             (233 Variablen, 124,6 Mio. Rohzeilen) summiert sich das auf rund
             1,7 Minuten. Die Anzeige zählt gegen dieselbe Zahl wie die
             Planungsphase des Imports, damit beide Schritte gleich aussehen."""
-            form = await request.form()
+            form = await request.form(max_fields=MAX_FORM_FIELDS)
             include_existing_months = self._csv_include_existing(form)
 
             def einreihen() -> None:
@@ -2675,7 +2677,7 @@ class ImportService:
             Archivmonate werden übersprungen; nur der tatsächliche laufende Monat
             wird duplikatsicher im Hot Buffer ergänzt. Dieselbe Klassifizierung wie
             /import/dry-run hält Vorschau und Ergebnis deckungsgleich."""
-            form = await request.form()
+            form = await request.form(max_fields=MAX_FORM_FIELDS)
             include_existing_months = self._csv_include_existing(form)
 
             def admit_import() -> None:
@@ -2788,7 +2790,7 @@ class ImportService:
             Kopfzeile/Format geändert werden — vor dem eigentlichen Dry Run/Import,
             damit die Spaltenzuordnung sichtbar richtig sitzt, bevor irgendetwas
             gelesen/geschrieben wird."""
-            form = await request.form()
+            form = await request.form(max_fields=MAX_FORM_FIELDS)
             delimiter, has_header, ts_col, value_col, ts_format, custom_pattern, entity_id = self._csv_form_params(form)
             cumulate = self._csv_cumulate(form)
             include_existing_months = self._csv_include_existing(form)
@@ -2833,7 +2835,7 @@ class ImportService:
             liegt bei 256 MiB je Datei (MAX_CSV_UPLOAD_BYTES) — die Vorschau
             ist damit kein Sonderfall des Schnellen, sondern derselbe Fall wie
             der Import darunter."""
-            form = await request.form()
+            form = await request.form(max_fields=MAX_FORM_FIELDS)
             delimiter, has_header, ts_col, value_col, ts_format, custom_pattern, entity_id = self._csv_form_params(form)
             cumulate = self._csv_cumulate(form)
             include_existing_months = self._csv_include_existing(form)
@@ -2934,7 +2936,7 @@ class ImportService:
             (MAX_IMPORT_ROWS_PER_ENTITY) — für 104 MB wurden allein fürs
             Einlesen 6,0 Sekunden gemessen, das Schreiben kommt obendrauf."""
             started_at = datetime.now(timezone.utc)
-            form = await request.form()
+            form = await request.form(max_fields=MAX_FORM_FIELDS)
             delimiter, has_header, ts_col, value_col, ts_format, custom_pattern, entity_id = self._csv_form_params(form)
             cumulate = self._csv_cumulate(form)
             include_existing_months = self._csv_include_existing(form)
@@ -3123,7 +3125,7 @@ class ImportService:
             Steuerungsänderungen) und reicht die aktuell angehakten
             entity_ids als ha_selected_ids durch, damit die Auswahl beim
             Neuzeichnen erhalten bleibt."""
-            form = await request.form()
+            form = await request.form(max_fields=MAX_FORM_FIELDS)
             (
                 selected_ids, range_preset, date_from, date_to,
                 include_existing_months, stats_range_preset, include_long_term_stats,
@@ -3199,7 +3201,7 @@ class ImportService:
             sowie die Zeitraum-Auswahl erhalten (range_preset wird dabei ggf.
             auf "max" zurückgesetzt, falls er für die neue Quelle nicht
             existiert, siehe _ha_import_context())."""
-            form = await request.form()
+            form = await request.form(max_fields=MAX_FORM_FIELDS)
             (
                 selected_ids, range_preset, date_from, date_to,
                 include_existing_months, stats_range_preset, include_long_term_stats,
@@ -3234,7 +3236,7 @@ class ImportService:
             dreistelligen Auswahl sind das Minuten. Sie teilt sich den Auftrag
             mit dem Import (``kind="dry-run"``), die beiden dürfen ohnehin nie
             gleichzeitig laufen."""
-            form = await request.form()
+            form = await request.form(max_fields=MAX_FORM_FIELDS)
             (
                 raw_entity_ids, range_preset, date_from, date_to,
                 include_existing_months, stats_range_preset, include_long_term_stats,
@@ -3365,7 +3367,7 @@ class ImportService:
             nicht in den Payload.
             """
             generated_at = datetime.now(timezone.utc)
-            form = await request.form()
+            form = await request.form(max_fields=MAX_FORM_FIELDS)
             (
                 raw_entity_ids, range_preset, date_from, date_to,
                 include_existing_months, stats_range_preset, include_long_term_stats,
@@ -3465,7 +3467,7 @@ class ImportService:
             Auswahl über einen langen Zeitraum sind das Minuten, in denen die
             Antwort offen stand und der Button aussah wie ein ruhender."""
             started_at = datetime.now(timezone.utc)
-            form = await request.form()
+            form = await request.form(max_fields=MAX_FORM_FIELDS)
             (
                 raw_entity_ids, range_preset, date_from, date_to,
                 include_existing_months, stats_range_preset, include_long_term_stats,
@@ -3731,7 +3733,7 @@ class ImportService:
         async def import_vm_connection(request: Request) -> HTMLResponse:
             """Verbindungstest ohne Import. Liefert nur die Ergebniszeile, die
             Sektion wird nicht neu gezeichnet (Markierungen bleiben)."""
-            form = await request.form()
+            form = await request.form(max_fields=MAX_FORM_FIELDS)
             base_url = str(form.get("base_url") or "").strip() or vm_import.DEFAULT_BASE_URL
             try:
                 count = await run_in_threadpool(vm_import.check_connection, base_url)
@@ -3752,7 +3754,7 @@ class ImportService:
             Klick wie beim HA-Import, jede Prüfung ist eine Netzwerkabfrage an
             VictoriaMetrics. Rendert die ganze Sektion neu und reicht die
             angehakten Entitäten durch, damit die Auswahl erhalten bleibt."""
-            form = await request.form()
+            form = await request.form(max_fields=MAX_FORM_FIELDS)
             (
                 selected_ids, range_preset, date_from, date_to, include_existing_months, base_url,
             ) = self._vm_form_params(form)
@@ -3796,7 +3798,7 @@ class ImportService:
         async def import_vm_dry_run(request: Request) -> HTMLResponse:
             """Vorschau ohne Schreibvorgang: holt dieselben Rohdaten wie der
             Import und plant sie gegen das vorhandene Archiv."""
-            form = await request.form()
+            form = await request.form(max_fields=MAX_FORM_FIELDS)
             (
                 raw_entity_ids, range_preset, date_from, date_to, include_existing_months, base_url,
             ) = self._vm_form_params(form)
@@ -3862,7 +3864,7 @@ class ImportService:
             Entität: der Netzwerkabruf (der langsame Teil) liegt vor jeder
             Sperre, exclusive() hält nur den Schreib- und Indexabgleich."""
             started_at = datetime.now(timezone.utc)
-            form = await request.form()
+            form = await request.form(max_fields=MAX_FORM_FIELDS)
             (
                 raw_entity_ids, range_preset, date_from, date_to, include_existing_months, base_url,
             ) = self._vm_form_params(form)
