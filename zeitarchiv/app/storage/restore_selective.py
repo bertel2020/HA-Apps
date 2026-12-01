@@ -306,6 +306,18 @@ def _reserve_rollback_dir(data_dir: Path) -> Path:
     raise ValueError(tr("Kein freier Rollback-Verzeichnisname verfügbar"))
 
 
+IN_PROGRESS = "in_progress"
+STAGING_GLOB = ".zeitarchiv-selective-staging-*"
+TRASH_GLOB = ".zeitarchiv-selective-trash-*"
+
+
+def _write_info(rollback: Path, info: dict) -> None:
+    """Schreibt selective-info.json atomar: ein Abbruch hinterlässt entweder die alte oder die neue Fassung."""
+    write_file_atomically(
+        rollback / INFO_NAME, lambda tmp: tmp.write_text(json.dumps(info), encoding="utf-8"),
+    )
+
+
 def _table_cols(conn: sqlite3.Connection, table: str) -> list[str]:
     return [row[1] for row in conn.execute(f"PRAGMA table_info({table})")]
 
@@ -569,12 +581,25 @@ def _swap_entities(
     db_committed = False
     rollback.mkdir(parents=True)
     try:
+        # Vor der ersten Verschiebung auf die Platte: bricht der Prozess danach ab (Absturz, Kill),
+        # holt recover_interrupted() beim nächsten Start Dateien und Datenbankzeilen zurück. Ohne
+        # diese Datei übersähe list_rollbacks() das Verzeichnis, und die Originale lägen
+        # unauffindbar darin (Code-Review S3). Die Schnappschüsse sind hier schon vollständig:
+        # unter exclusive() ändert niemand die Datenbank zwischen Aufnahme und Austausch.
+        with index._lock:
+            pre_snapshots = {e: _snapshot_entity_db(index._conn, e) for e in ids}
+        in_progress = {
+            "kind": "entities", "state": IN_PROGRESS, "phase": "moving", "created_at": time.time(),
+            "source": source_label, "entities": ids, "db": pre_snapshots, "created_categories": [],
+        }
+        _write_info(rollback, in_progress)
         for entity_id in ids:
             for rel in _current_rels(data_dir, entity_id):
                 target = rollback / rel
                 target.parent.mkdir(parents=True, exist_ok=True)
                 (data_dir / rel).replace(target)
                 moved.append((target, data_dir / rel))
+        _write_info(rollback, {**in_progress, "phase": "placing"})
         for entity_id in ids:
             staged_rels = [Path("archive") / entity_id, Path("rollup") / entity_id]
             hot_pattern = re.compile(_HOT_NAME_RE.format(id=re.escape(entity_id)))
@@ -629,7 +654,7 @@ def _swap_entities(
             "db": snapshots,
             "created_categories": created_categories,
         }
-        (rollback / INFO_NAME).write_text(json.dumps(info), encoding="utf-8")
+        _write_info(rollback, info)  # ersetzt die „in Arbeit“-Fassung atomar
     except Exception:
         for path in placed:
             if path.is_dir():
@@ -1279,6 +1304,8 @@ def _read_info(data_dir: Path, name: str) -> tuple[Path, dict]:
 def undo(data_dir: Path, index: Index, coordinator: StorageCoordinator, name: str, tz: ZoneInfo) -> dict:
     """Macht einen selektiven Restore rückgängig und löscht danach dessen Rollback."""
     rollback, info = _read_info(data_dir, name)
+    if info.get("state") == IN_PROGRESS:
+        raise ValueError(tr("Rollback nicht gefunden"))  # unfertiger Austausch: erst recover_interrupted()
     if info["kind"] == "entities":
         return _undo_entities(data_dir, index, coordinator, rollback, info, tz)
     return _undo_settings(data_dir, index, rollback, info)
@@ -1293,12 +1320,93 @@ def list_rollbacks(data_dir: Path) -> list[dict]:
             info = json.loads((path / INFO_NAME).read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             continue
+        if info.get("state") == IN_PROGRESS:
+            continue  # unfertiger Austausch, kein Rückgängig-Punkt (siehe recover_interrupted)
         out.append({
             "name": path.name, "kind": info.get("kind"), "created_at": info.get("created_at"),
             "source": info.get("source", ""), "size_bytes": _tree_size(path),
             "entities": info.get("entities", []),
         })
     return out
+
+
+def recover_interrupted(
+    data_dir: Path, index: Index, coordinator: StorageCoordinator, tz: ZoneInfo,
+) -> int:
+    """Räumt nach einem Abbruch mitten im selektiven Restore auf (Start der App).
+
+    - Austausch „in Arbeit“: Dateien aus dem Rollback-Verzeichnis zurücklegen (in Phase „placing“ vorher
+      die schon platzierten Dateien des Backups entfernen), Datenbankzeilen aus den vorab
+      gesicherten Schnappschüssen wiederherstellen, Verzeichnis löschen. Gibt die Zahl der
+      zurückgerollten Austausche zurück.
+    - Verwaiste Staging- und Trash-Verzeichnisse (Entpackstand, verworfener Stand eines
+      abgebrochenen Rückgängigmachens) werden gelöscht; im Staging liegt nur eine Kopie aus dem
+      Backup, im Trash nur der Stand, den das Rückgängigmachen ohnehin verwirft.
+    - Ein Rollback-Verzeichnis ohne lesbare Info wird nicht angefasst, nur gemeldet."""
+    recovered = 0
+    with coordinator.exclusive():
+        for path in sorted(data_dir.glob(f"{ROLLBACK_PREFIX}*")):
+            if not path.is_dir() or not ROLLBACK_RE.fullmatch(path.name):
+                continue
+            try:
+                info = json.loads((path / INFO_NAME).read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                if any(p.name != INFO_NAME for p in path.iterdir()):
+                    logger.warning(
+                        "Rollback-Verzeichnis ohne lesbare Info, nicht angefasst · "
+                        "event=selective_rollback_unreadable dir=%s", path.name,
+                    )
+                else:
+                    shutil.rmtree(path, ignore_errors=True)
+                continue
+            if info.get("state") != IN_PROGRESS:
+                continue
+            try:
+                _roll_back_interrupted(data_dir, index, path, info, tz)
+                recovered += 1
+                logger.warning(
+                    "Abgebrochener selektiver Restore zurückgerollt · event=selective_restore_recovered "
+                    "dir=%s entities=%d", path.name, len(info.get("entities", [])),
+                )
+            except Exception:
+                logger.exception(
+                    "Abgebrochener selektiver Restore nicht zurückgerollt · "
+                    "event=selective_restore_recovery_failed dir=%s", path.name,
+                )
+        for pattern in (STAGING_GLOB, TRASH_GLOB):
+            for orphan in data_dir.glob(pattern):
+                if orphan.is_dir():
+                    shutil.rmtree(orphan, ignore_errors=True)
+    return recovered
+
+
+def _roll_back_interrupted(data_dir: Path, index: Index, rollback: Path, info: dict, tz: ZoneInfo) -> None:
+    ids: list[str] = info["entities"]
+    if info.get("phase") == "placing":
+        # Alle Originale liegen im Rollback; was jetzt im Datenverzeichnis liegt, ist (teilweise)
+        # platzierter Stand aus dem Backup.
+        for entity_id in ids:
+            for rel in _current_rels(data_dir, entity_id):
+                target = data_dir / rel
+                if target.is_dir():
+                    shutil.rmtree(target, ignore_errors=True)
+                else:
+                    target.unlink(missing_ok=True)
+    for entity_id in ids:
+        candidates = [Path("archive") / entity_id, Path("rollup") / entity_id]
+        hot_pattern = re.compile(_HOT_NAME_RE.format(id=re.escape(entity_id)))
+        if (rollback / "hot").is_dir():
+            candidates += [Path("hot") / p.name for p in sorted((rollback / "hot").iterdir())
+                           if hot_pattern.fullmatch(p.name)]
+        for rel in candidates:
+            if (rollback / rel).exists():
+                (data_dir / rel).parent.mkdir(parents=True, exist_ok=True)
+                (rollback / rel).replace(data_dir / rel)
+    _restore_db_snapshots(index, ids, info["db"], info.get("created_categories", []))
+    existing = [e for e in ids if info["db"][e]["existed"]]
+    if existing:
+        reconcile.audit_storage_metadata(data_dir, index, tz, entity_ids=existing, repair=True)
+    shutil.rmtree(rollback, ignore_errors=True)
 
 
 def delete_rollback(data_dir: Path, name: str) -> bool:

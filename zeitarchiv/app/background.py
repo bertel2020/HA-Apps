@@ -70,6 +70,7 @@ from .switch_count_routes import process_pending_backfill as process_pending_swi
 from .route_support import STORAGE_LOCKED_TIMEOUT_SECONDS, dir_size
 from .storage import backup, backup_external, cleanup, hotbuffer, reconcile, rollup
 from .storage import resolution as resolution_mod
+from .storage import restore_selective
 from .storage import rotate as rotate_mod
 from .storage import retention as retention_mod
 from .storage.coordinator import StorageCoordinator
@@ -1367,6 +1368,15 @@ class BackgroundService:
         # Einmalig beim Start: Archivmonate, die vor der sortierten Rotation unsortiert geschrieben wurden
         # (Hot-CSV mit nachgetragenen/späten Zeilen), werden sortiert neu geschrieben. Ab dem zweiten Lauf kostet
         # das je Archivdatei nur das Lesen der ts-Spalte.
+        # Abgebrochener selektiver Restore (Absturz zwischen Verschieben und Abschluss): Originale
+        # zurücklegen und verwaiste Staging-/Trash-Verzeichnisse löschen (Code-Review S3).
+        try:
+            restore_selective.recover_interrupted(self.data_dir, self.index, self.coordinator, self.tz)
+        except Exception:
+            logger.exception(
+                "Abgebrochene selektive Restores konnten nicht geprüft werden · "
+                "event=selective_restore_recovery_failed"
+            )
         try:
             sorted_files = 0
             for entity in self.index.list_entities():

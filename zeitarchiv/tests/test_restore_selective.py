@@ -672,3 +672,76 @@ def test_unchanged_weather_configuration_is_listed_but_not_selectable(live) -> N
     with rs.BackupSource(zip_path) as source:
         overview = rs.load_settings_overview(source, index, data_dir)
     assert [(x["key"], x["st"]) for x in overview["extra"]] == [("x:wetter", "same")]
+
+
+# --------------------------------------------------------------------------- Abbruch mitten im Austausch (Code-Review S3)
+
+
+def _interrupted_restore(live, monkeypatch, crash_in: str):
+    """Spielt einen Prozessabbruch nach: eine BaseException läuft an `except Exception` vorbei,
+    es gibt also kein Zurückrollen im selben Prozess — genau wie bei einem Kill."""
+    data_dir, index, coordinator = live
+    path = _entity(index, data_dir, "sensor.a", [1.0, 2.0, 3.0])
+    zip_path = _backup(data_dir, data_dir)
+    pq.write_table(pa.table({"ts": [TS], "value": [9.0]}), path)  # Stand vor dem Restore
+    index.mark_deleted("sensor.a", [TS])
+    reconcile.audit_storage_metadata(data_dir, index, TZ, entity_ids=["sensor.a"], repair=True)
+    before = path.read_bytes()
+
+    if crash_in == "after_move":
+        # Nach dem Verschieben der Originale, vor dem Platzieren: zweiter Info-Schreibvorgang.
+        original = rs._write_info
+        calls = []
+
+        def crashing(rollback, info):
+            calls.append(info.get("phase"))
+            if info.get("phase") == "placing":
+                raise KeyboardInterrupt
+            return original(rollback, info)
+
+        monkeypatch.setattr(rs, "_write_info", crashing)
+    else:
+        # Nach Platzieren und Datenbank, vor der abschließenden Info (Phase „placing“).
+        def crashing(*args, **kwargs):
+            raise KeyboardInterrupt
+
+        monkeypatch.setattr(rs.reconcile, "audit_storage_metadata", crashing)
+
+    with rs.BackupSource(zip_path) as source, pytest.raises(KeyboardInterrupt):
+        rs.restore_entities(data_dir, index, coordinator, source, ["sensor.a"], TZ, source_label="backup.zip")
+    monkeypatch.undo()
+    return data_dir, index, coordinator, path, before
+
+
+@pytest.mark.parametrize("crash_in", ["after_move", "after_db"])
+def test_an_interrupted_swap_is_rolled_back_on_the_next_start(live, monkeypatch, crash_in) -> None:
+    data_dir, index, coordinator, path, before = _interrupted_restore(live, monkeypatch, crash_in)
+    leftovers = list(data_dir.glob(f"{rs.ROLLBACK_PREFIX}*"))
+    assert len(leftovers) == 1
+    assert rs.list_rollbacks(data_dir) == []  # nie als Rückgängig-Punkt angeboten
+    with pytest.raises(ValueError):
+        rs.undo(data_dir, index, coordinator, leftovers[0].name, TZ)
+
+    assert rs.recover_interrupted(data_dir, index, coordinator, TZ) == 1
+
+    assert path.read_bytes() == before
+    assert not list(data_dir.glob(f"{rs.ROLLBACK_PREFIX}*"))
+    entity = index.get_entity("sensor.a")
+    assert entity["row_count"] == 1 and entity["deleted_count"] == 1
+    assert rs.recover_interrupted(data_dir, index, coordinator, TZ) == 0  # idempotent
+
+
+def test_orphan_staging_and_trash_are_removed_and_finished_rollbacks_kept(live) -> None:
+    data_dir, index, coordinator = live
+    _entity(index, data_dir, "sensor.a", [1.0, 2.0])
+    zip_path = _backup(data_dir, data_dir)
+    with rs.BackupSource(zip_path) as source:
+        result = rs.restore_entities(data_dir, index, coordinator, source, ["sensor.a"], TZ, source_label="b.zip")
+    (data_dir / ".zeitarchiv-selective-staging-abcd1234" / "archive").mkdir(parents=True)
+    (data_dir / ".zeitarchiv-selective-trash-abcd1234" / "archive").mkdir(parents=True)
+
+    rs.recover_interrupted(data_dir, index, coordinator, TZ)
+
+    assert not list(data_dir.glob(".zeitarchiv-selective-staging-*"))
+    assert not list(data_dir.glob(".zeitarchiv-selective-trash-*"))
+    assert [r["name"] for r in rs.list_rollbacks(data_dir)] == [result["rollback"]]
