@@ -1773,10 +1773,13 @@
           return value.toLocaleString(NumberFormat.LOCALE, {maximumFractionDigits: 6, useGrouping: false});
         },
         // Schreibt die Schwellen einer Serie zurück: absteigend nach Wert (wie gespeichert), ohne leere Einträge.
+        // „Bereich über der höchsten“ folgt immer der Farbe der höchsten Schwelle: Sonst blieb nach einer Farbänderung,
+        // einer neuen höheren oder dem Entfernen der höchsten Schwelle die alte Farbe stehen.
         writeThresholds(id, cfg) {
           const next = {...this.thresholds};
           if (cfg && cfg.items && cfg.items.length) {
-            next[id] = {...cfg, items: [...cfg.items].sort((a, b) => b.value - a.value)};
+            const items = [...cfg.items].sort((a, b) => b.value - a.value);
+            next[id] = {...cfg, items, ...(cfg.above ? {above: items[0].color} : {})};
           } else {
             delete next[id];
           }
@@ -1834,7 +1837,7 @@
         toggleThresholdAbove(id) {
           const cfg = this.thresholdCopy(id);
           if (cfg.above) delete cfg.above;
-          else if (cfg.items.length) cfg.above = [...cfg.items].sort((a, b) => b.value - a.value)[0].color;
+          else if (cfg.items.length) cfg.above = true;  // die Farbe setzt writeThresholds()
           this.writeThresholds(id, cfg);
         },
         toggleThresholdCurve(id) {
