@@ -1429,3 +1429,43 @@ def test_costs_per_consumer_follow_the_entity_not_the_display_name(monkeypatch, 
         assert kosten["sensor.trockner"] == pytest.approx(0.60)  # 2 kWh
     finally:
         a.close()
+
+
+def test_price_gaps_are_still_found_and_shown_in_english(monkeypatch, tmp: Path) -> None:
+    """Die Preis-Labels sind deutsche Schlüssel, gegen die Lücken und Kostenzuordnung verglichen werden. Wurden
+    sie schon beim Anlegen übersetzt, verschwand in Englisch die Lücke aus `kosten_luecke` — und die Prüfung
+    zeigte sie unter einem Namen, den der Rest nicht kannte."""
+    from app.i18n import current_language
+
+    a, config = _preis_anlage_mit_ende(tmp, letzte_stunde=3)
+    monkeypatch.setattr(ed, "datetime", _FesteUhr)
+    token = current_language.set("en")
+    try:
+        flow = a.service.compute_flow(config, "day", -1)
+        assert [eintrag["key"] for eintrag in flow["kpi"]["kosten_luecke"]] == ["netzbezug"]
+        assert flow["kpi"]["kosten_luecke"][0]["label"] == "Grid import price"
+        pruefung = next(p for p in flow["quality"]["checks"] if p["label"] == "Prices and factors complete")
+        assert pruefung["ok"] is False
+        assert "Grid import price (" in pruefung["detail"]
+    finally:
+        current_language.reset(token)
+        a.close()
+
+
+def test_price_sensor_without_any_value_is_a_gap_in_english_too(monkeypatch, tmp: Path) -> None:
+    """Der Zweig „kein einziger Wert im Zeitraum“ legt den Eintrag mit demselben Schlüssel an wie der
+    Fortschreibe-Zweig; auch er muss in Englisch unter „Grid import price“ erscheinen."""
+    from app.i18n import current_language
+
+    a, config = _beispielanlage(tmp)
+    a.index.get_or_create_entity("sensor.preis", "sensor", "measurement", "EUR/kWh")
+    config["kosten"] = {"preis_netzbezug": "sensor.preis"}
+    monkeypatch.setattr(ed, "datetime", _FesteUhr)
+    token = current_language.set("en")
+    try:
+        flow = a.service.compute_flow(config, "day", -1)
+        assert [eintrag["key"] for eintrag in flow["kpi"]["kosten_luecke"]] == ["netzbezug"]
+        assert flow["kpi"]["kosten_luecke"][0]["anteil"] == 100
+    finally:
+        current_language.reset(token)
+        a.close()
