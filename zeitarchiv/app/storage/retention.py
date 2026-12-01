@@ -84,7 +84,13 @@ def _prune_year_rollup(data_dir: Path, entity_id: str, tz: ZoneInfo, deleted_mon
         return
     affected_years = {year for year, _ in deleted_months}
     archive_dir = entity_dir(data_dir, "archive", entity_id)
-    remaining_years = {int(p.stem.split("-")[0]) for p in archive_dir.glob("*.parquet")} if archive_dir.exists() else set()
+    # Die Archivdateien der abgelaufenen Monate stehen beim Aufruf noch da (sie werden erst nach den Rollups
+    # gelöscht, siehe enforce_retention_for_entity), zählen hier aber nicht mehr mit.
+    remaining_years = {
+        int(year_str)
+        for year_str, month_str in (p.stem.split("-") for p in archive_dir.glob("*.parquet"))
+        if (int(year_str), int(month_str)) not in deleted_months
+    } if archive_dir.exists() else set()
     fully_gone_years = affected_years - remaining_years
     if not fully_gone_years:
         return
@@ -143,6 +149,11 @@ def enforce_retention_for_entity(
     stale_markers_removed = 0
     deleted_months: set[tuple[int, int]] = set()
 
+    # Reihenfolge ist die Absicherung gegen einen Absturz: erst die Rollups beschneiden, dann die Löschmarkierungen,
+    # die Archivdatei ZULETZT. Sie ist der Merker „dieser Monat ist abgelaufen und noch aufzuräumen“: Bricht der Lauf
+    # irgendwo davor ab, findet der nächste dieselben Monate wieder und macht weiter. Umgekehrt (Datei zuerst) blieben
+    # Rollup-Zeilen ohne Archiv für immer stehen, weil nichts mehr auf den Monat hinwiese (Code-Review S15).
+    expired: list[tuple[Path, int, int]] = []
     archive_dir = entity_dir(data_dir, "archive", entity_id)
     if archive_dir.exists():
         for path in parquet_files(archive_dir):
@@ -152,12 +163,8 @@ def enforce_retention_for_entity(
             month_end = datetime(year, month, days_in_month, 23, 59, 59, tzinfo=tz).timestamp()
             if month_end >= cutoff_ts:
                 continue  # Monat reicht (auch nur teilweise) noch in die Aufbewahrungsfrist hinein
-            table = pq.read_table(path, columns=["ts"])
-            rows_deleted += table.num_rows
-            bytes_freed += path.stat().st_size
-            path.unlink()
+            expired.append((path, year, month))
             deleted_months.add((year, month))
-            stale_markers_removed += remove_deleted_points_for_month(index, entity_id, year, month, tz)
 
     entity = index.get_entity(entity_id)
     aggregation_type = entity["aggregation_type"] if entity else "standard"
@@ -171,6 +178,13 @@ def enforce_retention_for_entity(
         _prune_rollup_file_by_month(rollup_path(data_dir, entity_id, "stunde"), tz, deleted_months)
     _prune_rollup_file_by_month(rollup_path(data_dir, entity_id, "monat"), tz, deleted_months)
     _prune_year_rollup(data_dir, entity_id, tz, deleted_months)
+
+    for path, year, month in expired:
+        table = pq.read_table(path, columns=["ts"])
+        rows_deleted += table.num_rows
+        bytes_freed += path.stat().st_size
+        stale_markers_removed += remove_deleted_points_for_month(index, entity_id, year, month, tz)
+        path.unlink()
     months_deleted = len(deleted_months)
 
     hot_file = hot_path(data_dir, entity_id, now.timestamp(), tz)
