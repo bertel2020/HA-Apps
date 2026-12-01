@@ -13,7 +13,7 @@
                  hx-target="#logging-form" hx-swap="outerHTML">
           <div class="dd-picker-popover" id="log-level-popover">
             {% for key, label in log_level_options %}
-            <div class="dd-picker-row" onclick="selectDDOption('log-level', '{{ key }}', '{{ label }}')">{{ label }}</div>
+            <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('log-level', '{{ key }}', this.dataset.label)">{{ label }}</div>
             {% endfor %}
           </div>
         </span>
@@ -30,7 +30,7 @@
                  hx-target="#logging-form" hx-swap="outerHTML">
           <div class="dd-picker-popover" id="access-log-mode-popover">
             {% for key, label in access_log_options %}
-            <div class="dd-picker-row" onclick="selectDDOption('access-log-mode', '{{ key }}', '{{ label }}')">{{ label }}</div>
+            <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('access-log-mode', '{{ key }}', this.dataset.label)">{{ label }}</div>
             {% endfor %}
           </div>
         </span>

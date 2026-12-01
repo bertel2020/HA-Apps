@@ -1287,7 +1287,7 @@ class ImportService:
             done = self._import_progress.planned_variables if planung else self._import_progress.done_months
             total = self._import_progress.total_variables if planung else self._import_progress.total_months
             return {
-                "phase": "Schritt 1/2 · Berechne Vorschau…" if planung else tr("Schritt 2/2 · Import läuft…"),
+                "phase": tr("Schritt 1/2 · Berechne Vorschau…") if planung else tr("Schritt 2/2 · Import läuft…"),
                 "done": min(done, total) if total else done,
                 "total": total,
                 "unit": tr("Variablen") if planung else tr("Monate"),
@@ -1831,7 +1831,7 @@ class ImportService:
         if stats_enabled and stats_supported is False:
             stats_label = tr("Für diese Entität nicht unterstützt")
         elif not stats_enabled:
-            stats_label = "Nicht angefordert"
+            stats_label = tr("Nicht angefordert")
         return {
             "stats_label": stats_label,
             "raw_label": range_label(raw, tr("Rohwerte")),
@@ -2169,7 +2169,7 @@ class ImportService:
             try:
                 statistic_meta = ha_statistics.fetch_statistic_meta(entity_ids)
             except ha_import.HaApiError as exc:
-                errors.append(f"Langzeitstatistik-Metadaten: {exc}")
+                errors.append(tr("Langzeitstatistik-Metadaten: {error}", error=exc))
                 logger.warning("HA-Vollimport: Statistik-Metadaten nicht abrufbar · %s", exc)
 
         for nummer, entity_id in enumerate(entity_ids):
@@ -2237,7 +2237,7 @@ class ImportService:
             )
         except ha_import.HaApiError as exc:
             raw = {entity_id: ha_import.EntityAvailability(entity_id) for entity_id in entity_ids}
-            errors.append(f"Rohhistorie: {exc}")
+            errors.append(tr("Rohhistorie: {error}", error=exc))
         if include_long_term_stats:
             try:
                 stats = ha_statistics.fetch_statistics_availability(
@@ -2245,7 +2245,7 @@ class ImportService:
                 )
             except ha_import.HaApiError as exc:
                 stats = {entity_id: ha_import.EntityAvailability(entity_id) for entity_id in entity_ids}
-                errors.append(f"Langzeitstatistik: {exc}")
+                errors.append(tr("Langzeitstatistik: {error}", error=exc))
         else:
             stats = {entity_id: ha_import.EntityAvailability(entity_id, supported=False) for entity_id in entity_ids}
 
@@ -2710,7 +2710,7 @@ class ImportService:
             if stand["error"]:
                 ergebnis = {
                     "plans": [],
-                    "errors": [*ergebnis.get("errors", []), f"Vorschau abgebrochen: {stand['error']}"],
+                    "errors": [*ergebnis.get("errors", []), tr("Vorschau abgebrochen: {error}", error=stand["error"])],
                 }
             return self.deps.templates.TemplateResponse(
                 request, "_import_dry_run.html", ergebnis
@@ -2961,7 +2961,7 @@ class ImportService:
             ergebnis = dict(stand["result"] or {})
             if stand["error"]:
                 ergebnis.setdefault("errors", [])
-                ergebnis["errors"] = [*ergebnis["errors"], f"Abgebrochen: {stand['error']}"]
+                ergebnis["errors"] = [*ergebnis["errors"], tr("Abgebrochen: {error}", error=stand["error"])]
             if stand["kind"] == "start":
                 ergebnis.setdefault("results", [])
                 return self.deps.templates.TemplateResponse(request, "_import_result.html", ergebnis)
@@ -3805,7 +3805,7 @@ class ImportService:
                 vorschau = stand["result"] or {}
                 fehler = list(vorschau.get("errors", []))
                 if stand["error"]:
-                    fehler.append(f"Abgebrochen: {stand['error']}")
+                    fehler.append(tr("Abgebrochen: {error}", error=stand["error"]))
                 return self._ha_dry_run_section(
                     request, self._ha_dry_run_request, vorschau.get("items", []), fehler, retarget=True,
                 )
@@ -3820,7 +3820,7 @@ class ImportService:
                 return response
             ergebnis = dict(stand["result"] or {"history_source": "raw", "period": "", "items": [], "errors": []})
             if stand["error"]:
-                ergebnis["errors"] = [*ergebnis.get("errors", []), f"Abgebrochen: {stand['error']}"]
+                ergebnis["errors"] = [*ergebnis.get("errors", []), tr("Abgebrochen: {error}", error=stand["error"])]
             return self.deps.templates.TemplateResponse(
                 request, "_ha_import_result.html", ergebnis
             )
@@ -4170,7 +4170,7 @@ class ImportService:
                 )
             ergebnis = dict(stand["result"] or {"items": [], "errors": []})
             if stand["error"]:
-                ergebnis["errors"] = [*ergebnis.get("errors", []), f"Abgebrochen: {stand['error']}"]
+                ergebnis["errors"] = [*ergebnis.get("errors", []), tr("Abgebrochen: {error}", error=stand["error"])]
             return self.deps.templates.TemplateResponse(request, "_vm_import_result.html", ergebnis)
 
         self._influx.register(router)

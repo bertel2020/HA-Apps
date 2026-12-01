@@ -631,7 +631,7 @@ def build_notices(
     import_reports_list = import_reports.list_all(index_path.parent)
     if import_reports_list and import_reports_list[0]["status"] in ("failed", "partial"):
         last_report = import_reports_list[0]
-        source_label = SOURCE_LABELS.get(last_report.get("source_type"), "Unbekannt")
+        source_label = SOURCE_LABELS.get(last_report.get("source_type"), N_("Unbekannt"))
         if last_report["status"] == "failed":
             notices.append({
                 "id": "import.job_failed",

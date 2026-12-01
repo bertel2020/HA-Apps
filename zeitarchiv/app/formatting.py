@@ -201,7 +201,7 @@ COMPACT_TARGET_LABELS = {
 # (Wartungsplaner-)Verdichtung, standardmäßig AUS — anders als die manuelle
 # Aktion (immer verfügbar) greift die Automatik erst nach bewusster Aktivierung
 # in fremde, bereits archivierte Daten ein.
-COMPACT_AUTO_LABELS = {"off": N_("Aus"), "on": "An"}
+COMPACT_AUTO_LABELS = {"off": N_("Aus"), "on": N_("An")}
 DEFAULT_COMPACT_AUTO_ENABLED = "off"
 # Wie lange ein archivierter Monat unangetastet bleibt, bevor die Automatik
 # ihn verdichtet — siehe compact_raw_values()/background.py.

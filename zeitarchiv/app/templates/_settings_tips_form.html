@@ -16,7 +16,7 @@
                hx-post="settings/tips-enabled" hx-trigger="change" hx-target="#tips-settings-form" hx-swap="innerHTML">
         <div class="dd-picker-popover" id="tips-enabled-popover">
           {% for key, label in tips_on_off_options %}
-          <div class="dd-picker-row" onclick="selectDDOption('tips-enabled', '{{ key }}', '{{ label }}')">{{ label }}</div>
+          <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('tips-enabled', '{{ key }}', this.dataset.label)">{{ label }}</div>
           {% endfor %}
         </div>
       </span>

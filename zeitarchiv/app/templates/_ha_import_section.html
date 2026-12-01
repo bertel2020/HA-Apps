@@ -70,7 +70,7 @@
           <input type="hidden" name="range_preset" id="ha-range-input" value="{{ ha_range_preset }}">
           <span class="dd-picker-popover" id="ha-range-popover">
             {% for value, label in ha_range_options %}
-            <span class="dd-picker-row" onclick="selectDDOption('ha-range', '{{ value }}', '{{ label }}'); toggleHaCustomRange('{{ value }}');">{{ label }}</span>
+            <span class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('ha-range', '{{ value }}', this.dataset.label); toggleHaCustomRange('{{ value }}');">{{ label }}</span>
             {% endfor %}
           </span>
         </span>

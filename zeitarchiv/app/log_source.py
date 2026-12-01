@@ -99,20 +99,20 @@ def load_log_lines(
     """Lädt lokale Live-Meldungen oder die umfassendere Supervisor-Historie."""
     if source == "local":
         return {
-            "source": "Lokaler Prozesspuffer",
+            "source": tr("Lokaler Prozesspuffer"),
             "lines": local_log_lines(level=level, search=search, limit=limit, area=area),
             "fallback": False,
         }
     try:
         text = fetch_supervisor_log_text(max(limit * 4, 2_000))
         return {
-            "source": "Home Assistant Supervisor",
+            "source": tr("Home Assistant Supervisor"),
             "lines": filter_external_log_text(text, level=level, search=search, limit=limit, area=area),
             "fallback": False,
         }
     except RuntimeError as exc:
         return {
-            "source": "Lokaler Prozesspuffer",
+            "source": tr("Lokaler Prozesspuffer"),
             "lines": local_log_lines(level=level, search=search, limit=limit, area=area),
             "fallback": True,
             "notice": str(exc),

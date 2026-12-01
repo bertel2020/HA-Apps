@@ -82,7 +82,7 @@
            hx-post="{{ app_root }}/entities/{{ entity_id }}/config" hx-trigger="change" hx-target="#config-form" hx-swap="innerHTML">
     <div class="dd-picker-popover" id="resolution-popover">
       {% for key, label in resolution_options %}
-      <div class="dd-picker-row" onclick="selectDDOption('resolution', '{{ key }}', '{{ label }}')">{{ label }}</div>
+      <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('resolution', '{{ key }}', this.dataset.label)">{{ label }}</div>
       {% endfor %}
     </div>
   </span>
@@ -102,7 +102,7 @@
            hx-post="{{ app_root }}/entities/{{ entity_id }}/config" hx-trigger="change" hx-target="#config-form" hx-swap="innerHTML">
     <div class="dd-picker-popover" id="value-filter-popover">
       {% for key, label in value_filter_options %}
-      <div class="dd-picker-row" onclick="selectDDOption('value-filter', '{{ key }}', '{{ label }}')">{{ label }}</div>
+      <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('value-filter', '{{ key }}', this.dataset.label)">{{ label }}</div>
       {% endfor %}
     </div>
   </span>
@@ -118,7 +118,7 @@
            hx-post="{{ app_root }}/entities/{{ entity_id }}/config" hx-trigger="change" hx-target="#config-form" hx-swap="innerHTML">
     <div class="dd-picker-popover" id="value-filter-heartbeat-popover">
       {% for key, label in value_filter_heartbeat_options %}
-      <div class="dd-picker-row" onclick="selectDDOption('value-filter-heartbeat', '{{ key }}', '{{ label }}')">{{ label }}</div>
+      <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('value-filter-heartbeat', '{{ key }}', this.dataset.label)">{{ label }}</div>
       {% endfor %}
     </div>
   </span>
@@ -140,7 +140,7 @@
            hx-post="{{ app_root }}/entities/{{ entity_id }}/config" hx-trigger="change" hx-target="#config-form" hx-swap="innerHTML">
     <div class="dd-picker-popover" id="ignore-values-mode-popover">
       {% for key, label in ignore_values_options %}
-      <div class="dd-picker-row" onclick="selectDDOption('ignore-values-mode', '{{ key }}', '{{ label }}')">{{ label }}</div>
+      <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('ignore-values-mode', '{{ key }}', this.dataset.label)">{{ label }}</div>
       {% endfor %}
     </div>
   </span>
@@ -167,7 +167,7 @@
            hx-post="{{ app_root }}/entities/{{ entity_id }}/config" hx-trigger="change" hx-target="#config-form" hx-swap="innerHTML">
     <div class="dd-picker-popover" id="retention-popover">
       {% for key, label in retention_options %}
-      <div class="dd-picker-row" onclick="selectDDOption('retention', '{{ key }}', '{{ label }}')">{{ label }}</div>
+      <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('retention', '{{ key }}', this.dataset.label)">{{ label }}</div>
       {% endfor %}
     </div>
   </span>
@@ -188,7 +188,7 @@
            hx-post="{{ app_root }}/entities/{{ entity_id }}/config" hx-trigger="change" hx-target="#config-form" hx-swap="innerHTML">
     <div class="dd-picker-popover" id="compact-target-popover">
       {% for key, label in compact_target_options %}
-      <div class="dd-picker-row" onclick="selectDDOption('compact-target', '{{ key }}', '{{ label }}')">{{ label }}</div>
+      <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('compact-target', '{{ key }}', this.dataset.label)">{{ label }}</div>
       {% endfor %}
     </div>
   </span>
@@ -210,7 +210,7 @@
            hx-post="{{ app_root }}/entities/{{ entity_id }}/config" hx-trigger="change" hx-target="#config-form" hx-swap="innerHTML">
     <div class="dd-picker-popover" id="decimals-popover">
       {% for key, label in decimals_options %}
-      <div class="dd-picker-row" onclick="selectDDOption('decimals', '{{ key }}', '{{ label }}')">{{ label }}</div>
+      <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('decimals', '{{ key }}', this.dataset.label)">{{ label }}</div>
       {% endfor %}
     </div>
   </span>
@@ -227,7 +227,7 @@
            hx-post="{{ app_root }}/entities/{{ entity_id }}/config" hx-trigger="change" hx-target="#config-form" hx-swap="innerHTML">
     <div class="dd-picker-popover" id="display-mode-popover">
       {% for key, label in display_mode_options %}
-      <div class="dd-picker-row" onclick="selectDDOption('display-mode', '{{ key }}', '{{ label }}')">{{ label }}</div>
+      <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('display-mode', '{{ key }}', this.dataset.label)">{{ label }}</div>
       {% endfor %}
     </div>
   </span>
@@ -262,7 +262,7 @@
            hx-post="{{ app_root }}/entities/{{ entity_id }}/config" hx-trigger="change" hx-target="#config-form" hx-swap="innerHTML">
     <div class="dd-picker-popover" id="gap-threshold-popover">
       {% for key, label in gap_threshold_options %}
-      <div class="dd-picker-row" onclick="selectDDOption('gap-threshold', '{{ key }}', '{{ label }}')">{{ label }}</div>
+      <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('gap-threshold', '{{ key }}', this.dataset.label)">{{ label }}</div>
       {% endfor %}
     </div>
   </span>
@@ -300,7 +300,7 @@
            hx-post="{{ app_root }}/entities/{{ entity_id }}/config" hx-trigger="change" hx-target="#config-form" hx-swap="innerHTML">
     <div class="dd-picker-popover" id="outlier-threshold-popover">
       {% for key, label in outlier_threshold_options %}
-      <div class="dd-picker-row" onclick="selectDDOption('outlier-threshold', '{{ key }}', '{{ label }}')">{{ label }}</div>
+      <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('outlier-threshold', '{{ key }}', this.dataset.label)">{{ label }}</div>
       {% endfor %}
     </div>
   </span>

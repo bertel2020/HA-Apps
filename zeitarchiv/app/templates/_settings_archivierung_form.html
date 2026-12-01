@@ -9,7 +9,7 @@
              hx-post="settings/archivierung" hx-trigger="change" hx-target="#archivierung-form" hx-swap="innerHTML">
       <div class="dd-picker-popover" id="default-resolution-popover">
         {% for key, label in resolution_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('default-resolution', '{{ key }}', '{{ label }}')">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('default-resolution', '{{ key }}', this.dataset.label)">{{ label }}</div>
         {% endfor %}
       </div>
     </span>
@@ -24,7 +24,7 @@
              hx-post="settings/archivierung" hx-trigger="change" hx-target="#archivierung-form" hx-swap="innerHTML">
       <div class="dd-picker-popover" id="default-retention-popover">
         {% for key, label in retention_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('default-retention', '{{ key }}', '{{ label }}')">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('default-retention', '{{ key }}', this.dataset.label)">{{ label }}</div>
         {% endfor %}
       </div>
     </span>
@@ -39,7 +39,7 @@
              hx-post="settings/archivierung" hx-trigger="change" hx-target="#archivierung-form" hx-swap="innerHTML">
       <div class="dd-picker-popover" id="default-compact-target-popover">
         {% for key, label in compact_target_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('default-compact-target', '{{ key }}', '{{ label }}')">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('default-compact-target', '{{ key }}', this.dataset.label)">{{ label }}</div>
         {% endfor %}
       </div>
     </span>
@@ -54,7 +54,7 @@
              hx-post="settings/archivierung" hx-trigger="change" hx-target="#archivierung-form" hx-swap="innerHTML">
       <div class="dd-picker-popover" id="default-decimals-popover">
         {% for key, label in decimals_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('default-decimals', '{{ key }}', '{{ label }}')">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('default-decimals', '{{ key }}', this.dataset.label)">{{ label }}</div>
         {% endfor %}
       </div>
     </span>
@@ -69,7 +69,7 @@
              hx-post="settings/archivierung" hx-trigger="change" hx-target="#archivierung-form" hx-swap="innerHTML">
       <div class="dd-picker-popover" id="default-value-filter-popover">
         {% for key, label in value_filter_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('default-value-filter', '{{ key }}', '{{ label }}')">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('default-value-filter', '{{ key }}', this.dataset.label)">{{ label }}</div>
         {% endfor %}
       </div>
     </span>
@@ -87,7 +87,7 @@
              hx-post="settings/archivierung" hx-trigger="change" hx-target="#archivierung-form" hx-swap="innerHTML">
       <div class="dd-picker-popover" id="default-value-filter-heartbeat-popover">
         {% for key, label in value_filter_heartbeat_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('default-value-filter-heartbeat', '{{ key }}', '{{ label }}')">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('default-value-filter-heartbeat', '{{ key }}', this.dataset.label)">{{ label }}</div>
         {% endfor %}
       </div>
     </span>
@@ -103,7 +103,7 @@
              hx-post="settings/archivierung" hx-trigger="change" hx-target="#archivierung-form" hx-swap="innerHTML">
       <div class="dd-picker-popover" id="default-gap-threshold-popover">
         {% for key, label in gap_threshold_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('default-gap-threshold', '{{ key }}', '{{ label }}')">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('default-gap-threshold', '{{ key }}', this.dataset.label)">{{ label }}</div>
         {% endfor %}
       </div>
     </span>
@@ -118,7 +118,7 @@
              hx-post="settings/archivierung" hx-trigger="change" hx-target="#archivierung-form" hx-swap="innerHTML">
       <div class="dd-picker-popover" id="default-outlier-threshold-popover">
         {% for key, label in outlier_threshold_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('default-outlier-threshold', '{{ key }}', '{{ label }}')">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('default-outlier-threshold', '{{ key }}', this.dataset.label)">{{ label }}</div>
         {% endfor %}
       </div>
     </span>

@@ -100,7 +100,7 @@
           <input type="hidden" name="external_keep" id="backup-external-keep-input" value="{{ ext.keep }}">
           <div class="dd-picker-popover" id="backup-external-keep-popover">
             {% for value, label in keep_options %}
-            <div class="dd-picker-row{% if value == ext.keep %} active{% endif %}" onclick="selectDDOption('backup-external-keep', '{{ value }}', '{{ label }}')">{{ label }}</div>
+            <div class="dd-picker-row{% if value == ext.keep %} active{% endif %}" data-label="{{ label }}" onclick="selectDDOption('backup-external-keep', '{{ value }}', this.dataset.label)">{{ label }}</div>
             {% endfor %}
           </div>
         </span>

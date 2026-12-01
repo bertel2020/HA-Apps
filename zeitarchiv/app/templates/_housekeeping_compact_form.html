@@ -10,7 +10,7 @@
              hx-post="settings/compact" hx-trigger="change" hx-target="#compact-form" hx-swap="innerHTML">
       <div class="dd-picker-popover" id="compact-auto-enabled-popover">
         {% for key, label in compact_auto_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('compact-auto-enabled', '{{ key }}', '{{ label }}')">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('compact-auto-enabled', '{{ key }}', this.dataset.label)">{{ label }}</div>
         {% endfor %}
       </div>
     </span>
@@ -29,7 +29,7 @@
              hx-post="settings/compact" hx-trigger="change" hx-target="#compact-form" hx-swap="innerHTML">
       <div class="dd-picker-popover" id="compact-min-age-months-popover">
         {% for key, label in compact_min_age_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('compact-min-age-months', '{{ key }}', '{{ label }}')">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('compact-min-age-months', '{{ key }}', this.dataset.label)">{{ label }}</div>
         {% endfor %}
       </div>
     </span>

@@ -12,7 +12,7 @@
              hx-post="settings/language" hx-trigger="change" hx-swap="none">
       <div class="dd-picker-popover" id="language-popover">
         {% for key, label in language_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('language', '{{ key }}', '{{ label }}')">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('language', '{{ key }}', this.dataset.label)">{{ label }}</div>
         {% endfor %}
       </div>
     </span>
@@ -29,7 +29,7 @@
              hx-post="settings/regional-format" hx-trigger="change" hx-swap="none">
       <div class="dd-picker-popover" id="regional-format-popover">
         {% for key, label in format_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('regional-format', '{{ key }}', '{{ label }}')">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('regional-format', '{{ key }}', this.dataset.label)">{{ label }}</div>
         {% endfor %}
       </div>
     </span>
@@ -46,7 +46,7 @@
              hx-post="settings/currency" hx-trigger="change" hx-swap="none">
       <div class="dd-picker-popover" id="currency-popover">
         {% for key, label in currency_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('currency', '{{ key }}', '{{ label }}')">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('currency', '{{ key }}', this.dataset.label)">{{ label }}</div>
         {% endfor %}
       </div>
     </span>
@@ -62,7 +62,7 @@
              hx-post="settings/darstellung" hx-trigger="change" hx-target="#darstellung-form" hx-swap="innerHTML">
       <div class="dd-picker-popover" id="startseite-popover">
         {% for key, label in startseite_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('startseite', '{{ key }}', '{{ label }}')">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('startseite', '{{ key }}', this.dataset.label)">{{ label }}</div>
         {% endfor %}
       </div>
     </span>
@@ -78,7 +78,7 @@
              hx-post="settings/darstellung" hx-trigger="change" hx-target="#darstellung-form" hx-swap="innerHTML">
       <div class="dd-picker-popover" id="color-scheme-popover">
         {% for key, label in color_scheme_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('color-scheme', '{{ key }}', '{{ label }}'); document.documentElement.dataset.colorScheme = '{{ key }}';">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('color-scheme', '{{ key }}', this.dataset.label); document.documentElement.dataset.colorScheme = '{{ key }}';">{{ label }}</div>
         {% endfor %}
       </div>
     </span>
@@ -94,7 +94,7 @@
              hx-post="settings/darstellung" hx-trigger="change" hx-target="#darstellung-form" hx-swap="innerHTML">
       <div class="dd-picker-popover" id="color-mode-popover">
         {% for key, label in color_mode_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('color-mode', '{{ key }}', '{{ label }}'); document.documentElement.dataset.colorMode = '{{ key }}';">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('color-mode', '{{ key }}', this.dataset.label); document.documentElement.dataset.colorMode = '{{ key }}';">{{ label }}</div>
         {% endfor %}
       </div>
     </span>
@@ -110,7 +110,7 @@
              hx-post="settings/darstellung" hx-trigger="change" hx-target="#darstellung-form" hx-swap="innerHTML">
       <div class="dd-picker-popover" id="font-scale-popover">
         {% for key, label in font_scale_options %}
-        <div class="dd-picker-row" style="font-size:calc(14px * {{ font_scale_values[key] }});" onclick="selectDDOption('font-scale', '{{ key }}', '{{ label }}'); document.documentElement.style.setProperty('--font-scale', '{{ font_scale_values[key] }}');">{{ label }}</div>
+        <div class="dd-picker-row" style="font-size:calc(14px * {{ font_scale_values[key] }});" data-label="{{ label }}" onclick="selectDDOption('font-scale', '{{ key }}', this.dataset.label); document.documentElement.style.setProperty('--font-scale', '{{ font_scale_values[key] }}');">{{ label }}</div>
         {% endfor %}
       </div>
     </span>
@@ -126,7 +126,7 @@
              hx-post="settings/darstellung" hx-trigger="change" hx-target="#darstellung-form" hx-swap="innerHTML">
       <div class="dd-picker-popover" id="legend-size-popover">
         {% for key, label in legend_size_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('legend-size', '{{ key }}', '{{ label }}'); document.documentElement.dataset.legendSize = '{{ key }}';">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('legend-size', '{{ key }}', this.dataset.label); document.documentElement.dataset.legendSize = '{{ key }}';">{{ label }}</div>
         {% endfor %}
       </div>
     </span>
@@ -142,7 +142,7 @@
              hx-post="settings/darstellung" hx-trigger="change" hx-target="#darstellung-form" hx-swap="innerHTML">
       <div class="dd-picker-popover" id="dashboard-animation-popover">
         {% for key, label in dashboard_animation_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('dashboard-animation', '{{ key }}', '{{ label }}')">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('dashboard-animation', '{{ key }}', this.dataset.label)">{{ label }}</div>
         {% endfor %}
       </div>
     </span>
@@ -158,7 +158,7 @@
              hx-post="settings/darstellung" hx-trigger="change" hx-target="#darstellung-form" hx-swap="innerHTML">
       <div class="dd-picker-popover" id="page-layout-popover">
         {% for key, label in page_layout_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('page-layout', '{{ key }}', '{{ label }}'); {% if key == 'wide' %}document.documentElement.dataset.pageLayout = 'wide';{% else %}delete document.documentElement.dataset.pageLayout;{% endif %}">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('page-layout', '{{ key }}', this.dataset.label); {% if key == 'wide' %}document.documentElement.dataset.pageLayout = 'wide';{% else %}delete document.documentElement.dataset.pageLayout;{% endif %}">{{ label }}</div>
         {% endfor %}
       </div>
     </span>
@@ -174,7 +174,7 @@
              hx-post="settings/darstellung" hx-trigger="change" hx-target="#darstellung-form" hx-swap="innerHTML">
       <div class="dd-picker-popover" id="page-refresh-popover">
         {% for key, label in page_refresh_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('page-refresh', '{{ key }}', '{{ label }}'); {% if key == 'off' %}document.documentElement.dataset.pageRefresh = 'off';{% else %}delete document.documentElement.dataset.pageRefresh;{% endif %}">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('page-refresh', '{{ key }}', this.dataset.label); {% if key == 'off' %}document.documentElement.dataset.pageRefresh = 'off';{% else %}delete document.documentElement.dataset.pageRefresh;{% endif %}">{{ label }}</div>
         {% endfor %}
       </div>
     </span>
@@ -201,7 +201,7 @@
                hx-post="settings/darstellung" hx-trigger="change" hx-target="#darstellung-form" hx-swap="innerHTML">
         <div class="dd-picker-popover" id="entity-continuous-popover">
           {% for key, label in on_off_options %}
-          <div class="dd-picker-row" onclick="selectDDOption('entity-continuous', '{{ key }}', '{{ label }}')">{{ label }}</div>
+          <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('entity-continuous', '{{ key }}', this.dataset.label)">{{ label }}</div>
           {% endfor %}
         </div>
       </span>
@@ -217,7 +217,7 @@
                hx-post="settings/darstellung" hx-trigger="change" hx-target="#darstellung-form" hx-swap="innerHTML">
         <div class="dd-picker-popover" id="entity-raw-popover">
           {% for key, label in on_off_options %}
-          <div class="dd-picker-row" onclick="selectDDOption('entity-raw', '{{ key }}', '{{ label }}')">{{ label }}</div>
+          <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('entity-raw', '{{ key }}', this.dataset.label)">{{ label }}</div>
           {% endfor %}
         </div>
       </span>
@@ -233,7 +233,7 @@
                hx-post="settings/darstellung" hx-trigger="change" hx-target="#darstellung-form" hx-swap="innerHTML">
         <div class="dd-picker-popover" id="entity-show-points-popover">
           {% for key, label in on_off_options %}
-          <div class="dd-picker-row" onclick="selectDDOption('entity-show-points', '{{ key }}', '{{ label }}')">{{ label }}</div>
+          <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('entity-show-points', '{{ key }}', this.dataset.label)">{{ label }}</div>
           {% endfor %}
         </div>
       </span>
@@ -249,7 +249,7 @@
                hx-post="settings/darstellung" hx-trigger="change" hx-target="#darstellung-form" hx-swap="innerHTML">
         <div class="dd-picker-popover" id="entity-show-values-popover">
           {% for key, label in on_off_options %}
-          <div class="dd-picker-row" onclick="selectDDOption('entity-show-values', '{{ key }}', '{{ label }}')">{{ label }}</div>
+          <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('entity-show-values', '{{ key }}', this.dataset.label)">{{ label }}</div>
           {% endfor %}
         </div>
       </span>
@@ -265,7 +265,7 @@
                hx-post="settings/darstellung" hx-trigger="change" hx-target="#darstellung-form" hx-swap="innerHTML">
         <div class="dd-picker-popover" id="entity-dynamic-y-axis-popover">
           {% for key, label in on_off_options %}
-          <div class="dd-picker-row" onclick="selectDDOption('entity-dynamic-y-axis', '{{ key }}', '{{ label }}')">{{ label }}</div>
+          <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('entity-dynamic-y-axis', '{{ key }}', this.dataset.label)">{{ label }}</div>
           {% endfor %}
         </div>
       </span>
@@ -281,7 +281,7 @@
                hx-post="settings/darstellung" hx-trigger="change" hx-target="#darstellung-form" hx-swap="innerHTML">
         <div class="dd-picker-popover" id="entity-chart-stats-popover">
           {% for key, label in on_off_options %}
-          <div class="dd-picker-row" onclick="selectDDOption('entity-chart-stats', '{{ key }}', '{{ label }}')">{{ label }}</div>
+          <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('entity-chart-stats', '{{ key }}', this.dataset.label)">{{ label }}</div>
           {% endfor %}
         </div>
       </span>
@@ -315,7 +315,7 @@
                hx-post="settings/darstellung" hx-trigger="change" hx-target="#darstellung-form" hx-swap="innerHTML">
         <div class="dd-picker-popover" id="entity-legend-style-popover">
           {% for key, label in entity_legend_style_options %}
-          <div class="dd-picker-row" onclick="selectDDOption('entity-legend-style', '{{ key }}', '{{ label }}')">{{ label }}</div>
+          <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('entity-legend-style', '{{ key }}', this.dataset.label)">{{ label }}</div>
           {% endfor %}
         </div>
       </span>

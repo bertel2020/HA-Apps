@@ -24,7 +24,7 @@
               <div class="dd-picker-popover" id="charts-sort-popover">
                 {% for value, label in sort_options %}
                 <div class="dd-picker-row" data-value="{{ value }}"
-                     onclick="selectDDOption('charts-sort', '{{ value }}', '{{ label }}')">{{ label }}</div>
+                     data-label="{{ label }}" onclick="selectDDOption('charts-sort', '{{ value }}', this.dataset.label)">{{ label }}</div>
                 {% endfor %}
               </div>
             </span>

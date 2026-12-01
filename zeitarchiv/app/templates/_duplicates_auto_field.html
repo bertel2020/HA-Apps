@@ -12,8 +12,8 @@
     <input type="hidden" name="mode" id="duplicates-auto-input" value="{{ 'off' if dup_state.exempt else 'inherit' }}"
            hx-post="{{ app_root }}/entities/{{ entity_id }}/duplicates-auto" hx-trigger="change" hx-target="#duplicates-auto-field" hx-swap="outerHTML">
     <div class="dd-picker-popover" id="duplicates-auto-popover">
-      <div class="dd-picker-row" onclick="selectDDOption('duplicates-auto', 'inherit', '{{ _("Wie global") }}')">{{ _("Wie global") }}</div>
-      <div class="dd-picker-row" onclick="selectDDOption('duplicates-auto', 'off', '{{ _("Ausnahme: nie automatisch") }}')">{{ _("Ausnahme: nie automatisch") }}</div>
+      <div class="dd-picker-row" data-label="{{ _("Wie global") }}" onclick="selectDDOption('duplicates-auto', 'inherit', this.dataset.label)">{{ _("Wie global") }}</div>
+      <div class="dd-picker-row" data-label="{{ _("Ausnahme: nie automatisch") }}" onclick="selectDDOption('duplicates-auto', 'off', this.dataset.label)">{{ _("Ausnahme: nie automatisch") }}</div>
     </div>
   </span>
   <p class="hint hint-status">{{ _("Automatik für diese Entität: {state}", state=(_("Ein") if dup_state.global_on and not dup_state.exempt else _("Aus"))) }}</p>

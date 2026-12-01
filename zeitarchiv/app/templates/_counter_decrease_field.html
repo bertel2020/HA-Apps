@@ -14,9 +14,9 @@
     <input type="hidden" name="counter_decreases" id="counter-decreases-input" value="{{ counter_mode }}"
            hx-post="{{ app_root }}/entities/{{ entity_id }}/counter-decreases" hx-trigger="change" hx-target="#counter-decrease-field" hx-swap="outerHTML">
     <div class="dd-picker-popover" id="counter-decreases-popover">
-      <div class="dd-picker-row" onclick="selectDDOption('counter-decreases', 'report', '{{ _("Melden") }}')">{{ _("Melden") }}</div>
-      <div class="dd-picker-row" onclick="selectDDOption('counter-decreases', 'resets', '{{ _("Nur Fehlwerte melden") }}')">{{ _("Nur Fehlwerte melden") }}</div>
-      <div class="dd-picker-row" onclick="selectDDOption('counter-decreases', 'allow', '{{ _("Erlauben") }}')">{{ _("Erlauben") }}</div>
+      <div class="dd-picker-row" data-label="{{ _("Melden") }}" onclick="selectDDOption('counter-decreases', 'report', this.dataset.label)">{{ _("Melden") }}</div>
+      <div class="dd-picker-row" data-label="{{ _("Nur Fehlwerte melden") }}" onclick="selectDDOption('counter-decreases', 'resets', this.dataset.label)">{{ _("Nur Fehlwerte melden") }}</div>
+      <div class="dd-picker-row" data-label="{{ _("Erlauben") }}" onclick="selectDDOption('counter-decreases', 'allow', this.dataset.label)">{{ _("Erlauben") }}</div>
     </div>
   </span>
   {% call hint_body() %}{{ _("Melden (Standard): ein Rückgang des Zählerstands wird auf der Bereinigungs-Seite markiert, gemeldet und in Housekeeping gelistet. Nur Fehlwerte melden: für Zähler, die sich zu beliebigen Zeiten zurücksetzen. Resets gelten als normal, Fehlwerte, Spitzen und offene Rückgänge werden weiter gemeldet. Erlauben: für Zähler, bei denen auch Fehlwerte keine Rolle spielen. Rückgänge gelten dann als normal, bereits gespeicherte Werte bleiben unverändert.") }}{% endcall %}
@@ -36,7 +36,7 @@
            hx-post="{{ app_root }}/entities/{{ entity_id }}/counter-decreases" hx-trigger="change" hx-target="#counter-decrease-field" hx-swap="outerHTML">
     <div class="dd-picker-popover" id="counter-auto-popover">
       <div class="dd-picker-row" onclick="selectDDRequest('counter-auto', 'off')">{{ _("Aus") }}</div>
-      <div class="dd-picker-row" onclick="selectDDRequest('counter-auto', 'on', '{{ _("Fehlwerte ab jetzt automatisch markieren? Rückgänge, die sofort zurückkehren, werden künftig vom stündlichen Lauf zur Löschung markiert. Vorhandene Rückgänge bleiben unberührt, und nichts wird endgültig entfernt: die Werte stehen im Reiter „Markiert“ und lassen sich zurücknehmen.") | e }}')">{{ _("Ein") }}</div>
+      <div class="dd-picker-row" data-label="{{ _("Fehlwerte ab jetzt automatisch markieren? Rückgänge, die sofort zurückkehren, werden künftig vom stündlichen Lauf zur Löschung markiert. Vorhandene Rückgänge bleiben unberührt, und nichts wird endgültig entfernt: die Werte stehen im Reiter „Markiert“ und lassen sich zurücknehmen.") | e }}" onclick="selectDDRequest('counter-auto', 'on', this.dataset.label)">{{ _("Ein") }}</div>
     </div>
   </span>
   {% call hint_body() %}{{ _("Ein Rückgang, der sofort zurückkehrt (der Stand erreicht den Vorwert innerhalb von 30 Minuten wieder, bei selteneren Werten schon mit dem nächsten Wert), wird vom stündlichen Lauf zur Löschung markiert, samt aller niedrigen Werte dazwischen. Zurückgenommene Werte werden nicht erneut markiert.") }}{% endcall %}

@@ -11,7 +11,7 @@
              hx-post="settings/purge-auto" hx-trigger="change" hx-target="#purge-auto-form" hx-swap="innerHTML">
       <div class="dd-picker-popover" id="purge-auto-enabled-popover">
         {% for key, label in purge_auto_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('purge-auto-enabled', '{{ key }}', '{{ label }}')">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('purge-auto-enabled', '{{ key }}', this.dataset.label)">{{ label }}</div>
         {% endfor %}
       </div>
     </span>
@@ -30,7 +30,7 @@
              hx-post="settings/purge-auto" hx-trigger="change" hx-target="#purge-auto-form" hx-swap="innerHTML">
       <div class="dd-picker-popover" id="purge-min-age-days-popover">
         {% for key, label in purge_min_age_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('purge-min-age-days', '{{ key }}', '{{ label }}')">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('purge-min-age-days', '{{ key }}', this.dataset.label)">{{ label }}</div>
         {% endfor %}
       </div>
     </span>

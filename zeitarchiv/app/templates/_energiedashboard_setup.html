@@ -460,7 +460,7 @@
             <input type="hidden" name="anomalie_schwelle" id="anomalie-schwelle-input" value="{{ config.anomalie_schwelle }}">
             <div class="dd-picker-popover" id="anomalie-schwelle-popover">
               {% for key, label in anomalie_schwelle_options %}
-              <div class="dd-picker-row" onclick="selectDDOption('anomalie-schwelle', '{{ key }}', '{{ label }}')">{{ label }}</div>
+              <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('anomalie-schwelle', '{{ key }}', this.dataset.label)">{{ label }}</div>
               {% endfor %}
             </div>
           </span>

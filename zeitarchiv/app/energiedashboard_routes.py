@@ -2436,15 +2436,15 @@ class EnergieDashboardService:
                     # Lückenerkennung "Aus" heißt: die Entität meldet sich nur bei
                     # Änderungen (typisch: ein Helfer mit dem Tarif). Dass sie seit
                     # Tagen nichts gesendet hat, ist dann kein Zeichen für einen Ausfall.
-                    add_stale_issue(label, stale and not _gap_detection_off(factor_entity_id))
+                    add_stale_issue(tr(label), stale and not _gap_detection_off(factor_entity_id))
                     if not factor_series:
                         # Ohne einen einzigen Wert in diesem Zeitraum gälte sonst "Kosten 0" bzw. gar keine
                         # Zeile, und nichts weist darauf hin. Bei den Preisen als Lücke melden (100 %).
                         gesamt = sum(energy_series.values())
                         if gesamt <= 0 or label.startswith("CO2"):
-                            add_factor_gap(label, gesamt, gesamt)
+                            add_factor_gap(tr(label), gesamt, gesamt)
                             return None
-                        add_factor_gap(label, gesamt, gesamt)
+                        add_factor_gap(tr(label), gesamt, gesamt)
                         return 0.0
                     factor_entity = self.deps.index.get_entity(factor_entity_id)
                     scale = _price_unit_scale(factor_entity["unit"]) if factor_entity is not None else 1.0
@@ -2828,7 +2828,7 @@ class EnergieDashboardService:
                 "label": tr("Einheit korrekt (kWh)"),
                 "ok": not metadata["unit_issues"],
                 "detail": (
-                    "Nicht in kWh: " + ", ".join(metadata["unit_issues"])
+                    tr("Nicht in kWh: {items}", items=", ".join(metadata["unit_issues"]))
                     if metadata["unit_issues"]
                     else tr("Alle zugeordneten Rollen sind in kWh.")
                 ),
@@ -2846,7 +2846,7 @@ class EnergieDashboardService:
                 "label": tr("Keine doppelt zugeordneten Entitäten"),
                 "ok": not metadata["duplicate_labels"],
                 "detail": (
-                    "Mehrfach zugeordnet: " + "; ".join(metadata["duplicate_labels"])
+                    tr("Mehrfach zugeordnet: {items}", items="; ".join(metadata["duplicate_labels"]))
                     if metadata["duplicate_labels"]
                     else tr("Jede Entität ist nur einer Rolle zugeordnet.")
                 ),

@@ -89,7 +89,7 @@
                hx-post="import/csv/preview" hx-include="#csv-form" hx-target="#csv-section" hx-swap="outerHTML">
         <div class="dd-picker-popover" id="delimiter-popover">
           {% for value, label in delimiter_options %}
-          <div class="dd-picker-row" onclick="selectDDOption('delimiter', '{{ value }}', '{{ label }}')">{{ label }}</div>
+          <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('delimiter', '{{ value }}', this.dataset.label)">{{ label }}</div>
           {% endfor %}
         </div>
       </span>
@@ -142,7 +142,7 @@
                hx-post="import/csv/preview" hx-include="#csv-form" hx-target="#csv-section" hx-swap="outerHTML">
         <div class="dd-picker-popover" id="ts-format-popover">
           {% for value, label in ts_format_options %}
-          <div class="dd-picker-row" onclick="selectDDOption('ts-format', '{{ value }}', '{{ label }}'); toggleCustomTsPattern('{{ value }}');">{{ label }}</div>
+          <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('ts-format', '{{ value }}', this.dataset.label); toggleCustomTsPattern('{{ value }}');">{{ label }}</div>
           {% endfor %}
         </div>
       </span>

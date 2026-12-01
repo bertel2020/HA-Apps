@@ -15,7 +15,7 @@
              hx-post="{{ app_root }}/dashboards/overview-settings" hx-trigger="change" hx-target="#overview-options" hx-swap="outerHTML">
       <div class="dd-picker-popover" id="overview-stats-popover">
         {% for key, label in overview_stats_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('overview-stats', '{{ key }}', '{{ label }}')">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('overview-stats', '{{ key }}', this.dataset.label)">{{ label }}</div>
         {% endfor %}
       </div>
     </span>

@@ -73,3 +73,30 @@ def test_chart_create_and_update_share_one_validation() -> None:
     source = (ADDON / "app" / "main.py").read_text(encoding="utf-8")
     assert source.count("_validate_chart_body(body)") == 2  # B-N19
     assert source.count("Ungültige Donut-Aggregation") == 1
+
+
+def test_no_template_puts_a_translated_label_into_a_js_string() -> None:
+    """F-N12: Ein Apostroph in der Übersetzung (fr: „Aujourd'hui“) beendet sonst den JS-String im onclick."""
+    import re
+
+    offenders = []
+    for path in sorted((ADDON / "app" / "templates").glob("*.html")):
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if re.search(r"selectDD(?:Option|Request)\('[^']*', *'[^']*(?:\{\{[^}]*\}\})?[^']*', *'\{\{", line):
+                offenders.append(f"{path.name}:{number}")
+    assert offenders == []
+
+
+def test_texts_from_the_i18n_review_are_translated() -> None:
+    import json
+
+    from app.i18n import translate
+
+    catalog = json.loads((ADDON / "app" / "i18n" / "en.json").read_text(encoding="utf-8"))["app"]
+    for text in (
+        "Unbekannt", "Lokaler Prozesspuffer", "Nicht angefordert", "Preis Netzbezug", "Preis Einspeisung",
+        "CO2-Faktor Netzbezug", "Demo-Daten sind bereits aktuell — nichts zu ergänzen.",
+    ):
+        assert text in catalog, text
+    assert translate("Abgebrochen: {error}", "en", error="x") == "Aborted: x"
+    assert translate("Nicht in kWh: {items}", "en", items="a, b") == "Not in kWh: a, b"

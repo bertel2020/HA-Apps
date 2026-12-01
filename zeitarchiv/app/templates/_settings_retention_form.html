@@ -70,7 +70,7 @@
         <input type="hidden" name="retention_enforcement" id="retention-enforcement-input" value="{{ retention_enforcement_schedule }}">
         <div class="dd-picker-popover" id="retention-enforcement-popover">
           {% for value, label in retention_enforcement_options %}
-          <div class="dd-picker-row" onclick="selectDDOption('retention-enforcement', '{{ value }}', '{{ label }}')">{{ label }}</div>
+          <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('retention-enforcement', '{{ value }}', this.dataset.label)">{{ label }}</div>
           {% endfor %}
         </div>
       </span>
@@ -86,7 +86,7 @@
         <input type="hidden" name="retention_enforcement_weekday" id="retention-weekday-input" value="{{ retention_enforcement_weekday }}">
         <div class="dd-picker-popover" id="retention-weekday-popover">
           {% for value, label in retention_weekday_options %}
-          <div class="dd-picker-row" onclick="selectDDOption('retention-weekday', '{{ value }}', '{{ label }}')">{{ label }}</div>
+          <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('retention-weekday', '{{ value }}', this.dataset.label)">{{ label }}</div>
           {% endfor %}
         </div>
       </span>

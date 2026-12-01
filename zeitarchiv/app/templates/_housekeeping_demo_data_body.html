@@ -57,7 +57,7 @@
       <div class="dd-picker-popover" id="demo-interval-popover">
         {% for value, label in demo_append_interval_options %}
         <div class="dd-picker-row{{ ' active' if value == demo_append_interval else '' }}"
-             onclick="selectDDOption('demo-interval', '{{ value }}', '{{ label }}')">{{ label }}</div>
+             data-label="{{ label }}" onclick="selectDDOption('demo-interval', '{{ value }}', this.dataset.label)">{{ label }}</div>
         {% endfor %}
       </div>
     </span>

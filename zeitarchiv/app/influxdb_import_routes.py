@@ -726,7 +726,7 @@ class InfluxImportService:
                 return deps.templates.TemplateResponse(request, "_job_progress.html", self._progress_context())
             ergebnis = dict(stand["result"] or {"items": [], "errors": []})
             if stand["error"]:
-                ergebnis["errors"] = [*ergebnis.get("errors", []), f"Abgebrochen: {stand['error']}"]
+                ergebnis["errors"] = [*ergebnis.get("errors", []), tr("Abgebrochen: {error}", error=stand["error"])]
             return deps.templates.TemplateResponse(request, "_influxdb_import_result.html", ergebnis)
 
 

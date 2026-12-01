@@ -36,7 +36,7 @@
               <input type="hidden" id="log-filter-input" value="{{ log_filter_options[0][0] }}">
               <div class="dd-picker-popover" id="log-filter-popover">
                 {% for key, label in log_filter_options %}
-                <div class="dd-picker-row" onclick="selectDDOption('log-filter', '{{ key }}', '{{ label }}')">{{ label }}</div>
+                <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('log-filter', '{{ key }}', this.dataset.label)">{{ label }}</div>
                 {% endfor %}
               </div>
             </span>
@@ -45,7 +45,7 @@
               <input type="hidden" id="log-area-input" value="{{ log_area_options[0][0] }}">
               <div class="dd-picker-popover" id="log-area-popover">
                 {% for key, label in log_area_options %}
-                <div class="dd-picker-row" onclick="selectDDOption('log-area', '{{ key }}', '{{ label }}')">{{ label }}</div>
+                <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('log-area', '{{ key }}', this.dataset.label)">{{ label }}</div>
                 {% endfor %}
               </div>
             </span>

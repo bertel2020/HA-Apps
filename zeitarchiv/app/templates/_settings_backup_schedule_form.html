@@ -27,7 +27,7 @@
       <input type="hidden" name="backup_schedule" id="backup-schedule-input" value="{{ backup_schedule }}">
       <div class="dd-picker-popover" id="backup-schedule-popover">
         {% for value, label in backup_schedule_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('backup-schedule', '{{ value }}', '{{ label }}')">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('backup-schedule', '{{ value }}', this.dataset.label)">{{ label }}</div>
         {% endfor %}
       </div>
     </span>
@@ -72,7 +72,7 @@
       <input type="hidden" name="backup_schedule_weekday" id="backup-schedule-weekday-input" value="{{ backup_schedule_weekday }}">
       <div class="dd-picker-popover" id="backup-schedule-weekday-popover">
         {% for value, label in backup_weekday_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('backup-schedule-weekday', '{{ value }}', '{{ label }}')">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('backup-schedule-weekday', '{{ value }}', this.dataset.label)">{{ label }}</div>
         {% endfor %}
       </div>
     </span>
@@ -87,7 +87,7 @@
       <input type="hidden" name="backup_keep_count" id="backup-keep-count-input" value="{{ backup_keep_count }}">
       <div class="dd-picker-popover" id="backup-keep-count-popover">
         {% for value, label in backup_keep_count_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('backup-keep-count', '{{ value }}', '{{ label }}')">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('backup-keep-count', '{{ value }}', this.dataset.label)">{{ label }}</div>
         {% endfor %}
       </div>
     </span>
@@ -99,7 +99,7 @@
       <input type="hidden" name="backup_keep_days" id="backup-keep-days-input" value="{{ backup_keep_days }}">
       <div class="dd-picker-popover" id="backup-keep-days-popover">
         {% for value, label in backup_keep_days_options %}
-        <div class="dd-picker-row" onclick="selectDDOption('backup-keep-days', '{{ value }}', '{{ label }}')">{{ label }}</div>
+        <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('backup-keep-days', '{{ value }}', this.dataset.label)">{{ label }}</div>
         {% endfor %}
       </div>
     </span>

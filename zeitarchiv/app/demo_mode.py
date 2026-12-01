@@ -182,7 +182,7 @@ def build_demo_worker(
         # nur, falls es sie noch nie gab (eigene Änderungen in der Demo bleiben sonst stehen).
         demo_seed.seed(index, language, reset=(mode != "append"))
         if result.skipped:
-            return result.skip_reason
+            return tr(result.skip_reason)
         return tr("{rows_written} Werte über {entity_count} Entitäten geschrieben.", rows_written=result.rows_written, entity_count=result.entity_count)
 
     return worker

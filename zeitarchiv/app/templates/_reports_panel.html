@@ -80,7 +80,7 @@
         <div class="dd-picker-popover" id="report-status-popover">
           <div class="dd-picker-row" onclick="selectDDOption('report-status', 'all', t('Alle Status')); resetReportsPage();">{{ _("Alle Status") }}</div>
           {% for value, label in status_options.items() %}
-          <div class="dd-picker-row" onclick="selectDDOption('report-status', '{{ value }}', '{{ label }}'); resetReportsPage();">{{ label }}</div>
+          <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('report-status', '{{ value }}', this.dataset.label); resetReportsPage();">{{ label }}</div>
           {% endfor %}
         </div>
       </span>

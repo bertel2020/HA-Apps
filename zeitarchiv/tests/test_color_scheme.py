@@ -33,17 +33,17 @@ def test_display_settings_offer_both_color_schemes() -> None:
     )
     assert 'type="hidden" name="color_scheme"' in html
     assert 'id="color-scheme-input" value="home_assistant"' in html
-    assert "selectDDOption('color-scheme', 'zeitarchiv', 'Zeitarchiv')" in html
-    assert "selectDDOption('color-scheme', 'home_assistant', 'Home Assistant')" in html
+    assert 'data-label="Zeitarchiv" onclick="selectDDOption(\'color-scheme\', \'zeitarchiv\', this.dataset.label)' in html
+    assert 'data-label="Home Assistant" onclick="selectDDOption(\'color-scheme\', \'home_assistant\', this.dataset.label)' in html
     assert 'id="color-mode-input" value="dark"' in html
-    assert "selectDDOption('color-mode', 'dark', 'Dunkel')" in html
+    assert 'data-label="Dunkel" onclick="selectDDOption(\'color-mode\', \'dark\', this.dataset.label)' in html
     assert 'id="font-scale-input" value="2"' in html
     for key, scale, label in (
         ("1", "1", "Klein"),
         ("2", "1.125", "Normal"),
         ("3", "1.25", "Groß"),
     ):
-        assert f"selectDDOption('font-scale', '{key}', '{label}')" in html
+        assert f"data-label=\"{label}\"" in html and f"selectDDOption('font-scale', '{key}', this.dataset.label)" in html
         assert f"setProperty('--font-scale', '{scale}')" in html
     for label in ("Klein", "Normal", "Groß"):
         assert f">{label}</div>" in html

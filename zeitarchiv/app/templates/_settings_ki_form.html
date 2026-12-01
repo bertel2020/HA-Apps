@@ -19,8 +19,8 @@
         <button type="button" class="btn btn-sm" id="ki-enabled-btn" onclick="toggleDDPicker('ki-enabled')">{{ _("An") if ai_access.enabled else _("Aus") }} ▾</button>
         <input type="hidden" name="enabled" id="ki-enabled-input" value="{{ '1' if ai_access.enabled else '0' }}">
         <div class="dd-picker-popover" id="ki-enabled-popover">
-          <div class="dd-picker-row" onclick="selectDDOption('ki-enabled', '1', '{{ _('An') }}')">{{ _("An") }}</div>
-          <div class="dd-picker-row" onclick="selectDDOption('ki-enabled', '0', '{{ _('Aus') }}')">{{ _("Aus") }}</div>
+          <div class="dd-picker-row" data-label="{{ _('An') }}" onclick="selectDDOption('ki-enabled', '1', this.dataset.label)">{{ _("An") }}</div>
+          <div class="dd-picker-row" data-label="{{ _('Aus') }}" onclick="selectDDOption('ki-enabled', '0', this.dataset.label)">{{ _("Aus") }}</div>
         </div>
       </span>
     </div>
@@ -40,7 +40,7 @@
           <input type="hidden" name="scope" id="ki-scope-input" value="{{ ai_access.scope }}">
           <div class="dd-picker-popover" id="ki-scope-popover">
             {% for key, label in ai_scope_options %}
-            <div class="dd-picker-row" onclick="selectDDOption('ki-scope', '{{ key }}', '{{ label }}')">{{ label }}</div>
+            <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('ki-scope', '{{ key }}', this.dataset.label)">{{ label }}</div>
             {% endfor %}
           </div>
         </span>
@@ -54,8 +54,8 @@
           <button type="button" class="btn btn-sm" id="ki-presence-btn" onclick="toggleDDPicker('ki-presence')">{{ _("An") if ai_access.exclude_presence else _("Aus") }} ▾</button>
           <input type="hidden" name="exclude_presence" id="ki-presence-input" value="{{ '1' if ai_access.exclude_presence else '0' }}">
           <div class="dd-picker-popover" id="ki-presence-popover">
-            <div class="dd-picker-row" onclick="selectDDOption('ki-presence', '1', '{{ _('An') }}')">{{ _("An") }}</div>
-            <div class="dd-picker-row" onclick="selectDDOption('ki-presence', '0', '{{ _('Aus') }}')">{{ _("Aus") }}</div>
+            <div class="dd-picker-row" data-label="{{ _('An') }}" onclick="selectDDOption('ki-presence', '1', this.dataset.label)">{{ _("An") }}</div>
+            <div class="dd-picker-row" data-label="{{ _('Aus') }}" onclick="selectDDOption('ki-presence', '0', this.dataset.label)">{{ _("Aus") }}</div>
           </div>
         </span>
       </div>
