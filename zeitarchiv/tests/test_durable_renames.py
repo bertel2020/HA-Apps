@@ -28,7 +28,8 @@ REVIEWED = {
     "storage/import_reports.py": 1,
     # Backup-Anforderungen (winzig, nur beim Start gelesen), Upload, Verzeichnis-Rollback beim Restore.
     "storage/backup.py": 6,
-    "storage/restore_selective.py": 7,
+    # (8: Zurücklegen der Originale beim Rollback eines abgebrochenen Austauschs, schon geschriebene Dateien.)
+    "storage/restore_selective.py": 8,
     # Verzeichniswechsel (Segment-Migration, Neuaufbau, Staging); Dateien darin schreibt atomic.
     "storage/rollup.py": 6,
     "storage/symcon_import.py": 1,
