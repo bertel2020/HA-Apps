@@ -677,7 +677,7 @@ class EnergieDashboardService:
 
     def _entity_series(
         self, entity_id: str, range_key: str, offset: int, now: datetime,
-        read_cache: query_mod.QueryReadCache, continuous: bool = False,
+        read_cache: query_mod.QueryReadCache, continuous: bool = False, refine: bool = True,
     ) -> tuple[dict[float, float], bool]:
         """(Bucket-Zeitstempel -> Perioden-Delta-Wert, veraltet?) für eine
         Rolle. Fehlende/nie archivierte Entitäten liefern ({}, True) statt
@@ -707,7 +707,7 @@ class EnergieDashboardService:
         # die Dauer des Requests unveränderlich (dieselbe Begründung wie beim
         # Hot-Row-Cache), und keine Aufrufstelle verändert die zurückgegebene
         # Serie — sonst wäre eine geteilte Referenz nicht zulässig.
-        memo_key = ("edash_entity_series", entity_id, range_key, offset, continuous)
+        memo_key = ("edash_entity_series", entity_id, range_key, offset, continuous, refine)
         cached = read_cache.memo.get(memo_key)
         if cached is not None:
             return cached
@@ -720,7 +720,7 @@ class EnergieDashboardService:
         )
         series = {p["ts"]: (p["value"] or 0.0) * scale for p in result["points"]}
         finer_range = _FINER_RANGE.get(range_key)
-        if not continuous and offset == 0 and finer_range and series:
+        if refine and not continuous and offset == 0 and finer_range and series:
             # Letzten (noch laufenden) Bucket durch die feinere Aufschlüsselung
             # desselben Zeitraums ersetzen (siehe _FINER_RANGE oben).
             finer_result = query_mod.query_series(
@@ -799,7 +799,13 @@ class EnergieDashboardService:
             for entity_id in entity_ids:
                 if not entity_id:
                     continue
-                series, _ = self._entity_series(entity_id, "year", year_offset, now, read_cache)
+                # refine=False: die Monatsverfeinerung (Tages-Buckets im laufenden Monat) ist
+                # nur für Sparklines gedacht. Hier würden die Tages-Zeitstempel den
+                # Monats-Slot des laufenden Monats überschreiben (letzter Tag gewinnt)
+                # und bei Mittelwerten (SOC) falsch aufsummiert.
+                series, _ = self._entity_series(
+                    entity_id, "year", year_offset, now, read_cache, refine=False,
+                )
                 for ts, value in series.items():
                     merged[ts] = merged.get(ts, 0.0) + value
         return merged

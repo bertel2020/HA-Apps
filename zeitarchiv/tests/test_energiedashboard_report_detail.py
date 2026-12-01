@@ -351,3 +351,21 @@ def test_bar_chart_geometry_stapelt_comp_b_auf_comp_a() -> None:
     # Und die Summe beider Segmente ergibt exakt den Hintergrundbalken (die
     # tatsächlich gemessene Gesamtsumme comp_a+comp_b).
     assert bar["b_y"] == pytest.approx(bar["backing_y"])
+
+
+def test_monatssumme_des_laufenden_monats_ist_ein_einziger_monatswert(monkeypatch, tmp: Path) -> None:
+    """Jahresbericht/Trend-Popups (Code-Review D3): _monthly_sum_by_year() muss für den laufenden
+    Monat EINEN Monats-Bucket mit der Summe seit dem 1. liefern. Die Feinaufschlüsselung in
+    Tages-Buckets (nur für Sparklines) hatte den Monats-Slot sonst auf den letzten Tag
+    reduziert."""
+    a, _config = _anlage_mit_speicher(tmp)
+    try:
+        monkeypatch.setattr(ed, "datetime", _FesteUhr)
+        monthly = a.service._monthly_sum_by_year(  # noqa: SLF001
+            ["sensor.netz"], NOW, query_mod.QueryReadCache(),
+        )
+        april = {ts: v for ts, v in monthly.items() if _dt.datetime.fromtimestamp(ts, TZ).year == 2024}
+        assert list(april) == [_dt.datetime(2024, 4, 1, tzinfo=TZ).timestamp()]
+        assert april[_dt.datetime(2024, 4, 1, tzinfo=TZ).timestamp()] == pytest.approx(13.0)
+    finally:
+        a.close()
