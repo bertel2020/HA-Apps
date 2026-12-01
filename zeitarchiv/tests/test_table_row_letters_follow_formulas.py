@@ -31,4 +31,6 @@ def test_a_formula_pointing_at_a_vanished_row_is_marked_instead_of_repointed() -
 def test_the_letters_stay_positional() -> None:
     """Keine festen, gespeicherten Buchstaben: sie ergeben sich aus der Reihenfolge (alphabetisch)."""
     editor = page_text("table_editor.html")
-    assert "String.fromCharCode(65 + ((dataIndex++) % 26))" in editor
+    # Ab der 27. Datenzeile kein Buchstabe mehr statt „von vorn“ (Code-Review F-M2).
+    assert "index >= 0 && index < 26 ? String.fromCharCode(65 + index) : null" in editor
+    assert "% 26" not in editor

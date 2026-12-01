@@ -338,7 +338,9 @@
           const m = {};
           let dataIndex = 0;
           this.rows.forEach(r => {
-            m[r.uid] = r.row_type === 'separator' ? null : String.fromCharCode(65 + ((dataIndex++) % 26));
+            // Ab der 27. Datenzeile kein Buchstabe mehr (siehe rowLetters in table-compute.js, Code-Review F-M2).
+            const index = r.row_type === 'separator' ? -1 : dataIndex++;
+            m[r.uid] = index >= 0 && index < 26 ? String.fromCharCode(65 + index) : null;
           });
           return m;
         },

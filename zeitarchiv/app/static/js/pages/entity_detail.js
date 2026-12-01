@@ -1244,11 +1244,21 @@ function selectBrush() {
               wantHeatmap ? fetch(`${BASE}/api/query?${heatmapParams}`) : Promise.resolve(null),
               wantColumns ? fetch(`${BASE}/api/query?${columnsParams}`) : Promise.resolve(null),
             ]);
-            // Die Rohabfrage bricht bei zu vielen Wechseln mit einem Fehler ab: dann ohne Punkte weiter.
-            data = res.ok ? await res.json() : {};
             shareData = shareRes && shareRes.ok ? await shareRes.json() : null;
             heatmapData = heatmapRes && heatmapRes.ok ? await heatmapRes.json() : null;
             columnsData = columnsRes && columnsRes.ok ? await columnsRes.json() : null;
+            // Die Rohabfrage bricht bei zu vielen Wechseln mit einem Fehler ab: dann ohne Punkte weiter, sofern Anteile
+            // oder Spalten die Anzeige tragen. Sonst ist es ein Fehler (z. B. ein einzelnes 503 bei belegtem Index), kein
+            // leerer Zeitraum: Weiterverarbeiten setzte Fenster und „aktuell“ auf undefined, das Chart leer und das
+            // Nachladen dauerhaft auf „vergangen“ (Code-Review F-M1). Der Chart-Editor macht es genauso.
+            if (!res.ok && !shareData && !columnsData) {
+              if (requestId === this._requestId && !silent) {
+                this.loading = false;
+                this.loadError = true;
+              }
+              return;
+            }
+            data = res.ok ? await res.json() : {};
           } catch (error) {
             // Netzwerkfehler oder ein 502 vom Proxy mit HTML statt JSON: sonst bliebe "Lädt …" für immer stehen.
             if (requestId === this._requestId && !silent) {
