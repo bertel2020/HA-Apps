@@ -1986,3 +1986,19 @@ def test_setup_suggestions_offer_the_weather_state_from_the_archived_texts(clien
     assert "weather.wetter_test_lage7" in offered
     assert "sensor.wetter_test_text7" not in offered  # „Bedeckt“ ist kein Schlüssel der Standardliste
 
+
+
+def test_daily_course_summary_leaves_out_the_unfinished_day_when_comparing(service) -> None:
+    """D-N11: Der angefangene heutige Tag stünde sonst als Teilsumme neben einem ganzen Vergleichstag."""
+    _configure(service, temperature="sensor.t", precip_mm="sensor.regen")
+    values = {"2026-08-19": 2.0, "2026-08-20": 1.5, "2026-08-17": 1.0, "2026-08-18": 4.0}
+
+    def fake_values(metric, config, dates, now_local, precip_mode):
+        return [values.get(day.isoformat()) for day in dates], "mm", "sensor.regen"
+
+    service._course_day_values = fake_values  # noqa: SLF001
+    compared = service.compute_daily_course("precip", start=date(2026, 8, 19), end=date(2026, 8, 20), compare="previous", now_local=NOW)
+    assert compared["values"] == [2.0, 1.5]  # die Anzeige bleibt vollständig
+    assert compared["summary"] == {"kind": "sum", "days": 1, "value": 2.0, "compare": 1.0}
+    plain = service.compute_daily_course("precip", start=date(2026, 8, 19), end=date(2026, 8, 20), compare="", now_local=NOW)
+    assert plain["summary"]["value"] == pytest.approx(3.5)  # ohne Vergleich zählt der heutige Tag mit

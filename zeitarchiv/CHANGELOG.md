@@ -100,6 +100,11 @@
 - **Backup**: deleted points, compacted months and state texts in a backup always match the files of the same entity, even when data changes while the backup runs
 - **Retention**: an interruption while old data is removed no longer leaves orphaned rollup rows behind; the next run finishes the job
 - **WebDAV backup target**: “Test connection” only sends the password to a saved address or to an https address with certificate check; other addresses have to be saved first
+- **Weather dashboard comparisons**
+  - “Currently dry” keeps counting across New Year instead of starting again on 1 January
+  - The previous-year column “up to now” no longer counts one day more in the evening
+  - The day column compares exactly one day with one day around 29 February
+  - The daily-course summary leaves out the unfinished current day when comparing
 - **Imports**
   - A custom period covers whole calendar days in the local time zone (the first hour of the first day used to be missing)
   - The history range of the VictoriaMetrics and InfluxDB imports names its limit of 10 years

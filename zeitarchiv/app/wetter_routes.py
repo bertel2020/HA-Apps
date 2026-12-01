@@ -1024,7 +1024,8 @@ class WetterService:
                     self.deps.data_dir, self.deps.index, spec["entity_id"], start, end, tz, now_local, read_cache,
                 )
                 cell[side] = analysis.count_kenntage(
-                    points, tz, start.timestamp(), end.timestamp(), today, unit=spec["unit"],
+                    points, tz, start.timestamp(), end.timestamp(),
+                    period_columns.vj_today(win, today) if side == "vj" else today, unit=spec["unit"],
                 )
             cells[win["key"]] = cell
         return {
@@ -1529,9 +1530,12 @@ class WetterService:
                 "kind": compare, "dates": [day.isoformat() for day in c_dates], "values": c_values,
                 "from": compare_dates[0].isoformat(), "to": compare_dates[-1].isoformat(),
             }
+        # Mit Vergleich zählt der angefangene heutige Tag nicht: Seine Summe oder sein Mittel liegt neben einem ganzen
+        # Vergleichstag (Code-Review D-N11). Ohne Vergleich bleibt er in der Zusammenfassung.
         pairs = [
             (value, compare_values[position] if compare_values is not None else None)
-            for position, value in enumerate(values) if value is not None and (compare_values is None or compare_values[position] is not None)
+            for position, value in enumerate(values)
+            if value is not None and (compare_values is None or (compare_values[position] is not None and dates[position] < today))
         ]
         summary = None
         if pairs:

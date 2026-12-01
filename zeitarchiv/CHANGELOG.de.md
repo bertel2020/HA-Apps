@@ -100,6 +100,11 @@
 - **Backup**: Gelöschte Punkte, verdichtete Monate und Zustandstexte in einem Backup passen immer zu den Dateien derselben Entität, auch wenn sich Daten während des Backups ändern
 - **Aufbewahrung**: Eine Unterbrechung beim Entfernen alter Daten hinterlässt keine verwaisten Rollup-Zeilen mehr; der nächste Lauf macht die Arbeit fertig
 - **WebDAV-Backupziel**: „Verbindung testen“ sendet das Passwort nur an eine gespeicherte Adresse oder an eine https-Adresse mit Zertifikatsprüfung; andere Adressen müssen zuerst gespeichert werden
+- **Vergleiche im Wetterdashboard**
+  - „Aktuell trocken“ zählt über den Jahreswechsel weiter, statt am 1. Januar neu zu beginnen
+  - Die Vorjahresspalte „bis jetzt“ zählt abends nicht mehr einen Tag mehr
+  - Die Tagesspalte vergleicht rund um den 29. Februar genau einen Tag mit einem Tag
+  - Die Zusammenfassung im Tagesverlauf lässt beim Vergleich den angefangenen heutigen Tag weg
 - **Importe**
   - Ein eigener Zeitraum umfasst ganze Kalendertage der lokalen Zeitzone (die erste Stunde des ersten Tages fehlte bisher)
   - Der Zeitraum „Gesamte Historie“ von VictoriaMetrics- und InfluxDB-Import nennt seine Grenze von 10 Jahren

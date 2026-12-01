@@ -59,8 +59,25 @@ def column_windows(
     vj_end = query_mod._shift_year(  # noqa: SLF001
         capped_end if (partial and mode == "bis_jetzt") else natural_end, -1
     )
+    if range_key == "day" and not (partial and mode == "bis_jetzt"):
+        # Eine Tagesspalte vergleicht einen Tag mit einem Tag. Beide Enden einzeln um ein Jahr zu verschieben ergibt
+        # um den 29.2. 48 Stunden (28.2.2029: 28.2.–1.3.2028) oder 0 (28.2.2028: der 29.2. fällt auf den 28.2.).
+        vj_end = vj_start + timedelta(days=1)
     return {
         "key": key, "range": range_key, "partial": partial,
         "start": start, "end": capped_end, "natural_end": natural_end,
         "vj_start": vj_start, "vj_end": vj_end,
     }
+
+
+def vj_today(window: dict, today: date) -> date:
+    """„Heute“ für die Vorjahresseite eines Fensters.
+
+    Bei „bis jetzt“ endet das Vorjahresfenster zur selben Uhrzeit wie das laufende; der laufende Tag zählt bei
+    Kenntagen nie, sein Gegenstück im Vorjahr aber schon, sobald es genug Stunden hat (abends einen Tag mehr, Code-
+    Review D-N11). Für die Vorjahresseite gilt deshalb der Tag, an dem das Vorjahresfenster endet. Ist das Fenster
+    komplett (abgeschlossen oder „Komplett“), bleibt alles, wie es war."""
+    shifted_end = query_mod._shift_year(window["natural_end"], -1)  # noqa: SLF001
+    if window["partial"] and window["vj_end"] < shifted_end:
+        return window["vj_end"].date()
+    return today

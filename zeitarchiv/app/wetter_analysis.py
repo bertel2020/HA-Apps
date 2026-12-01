@@ -117,6 +117,31 @@ def _cumulative(values: dict[int, float], last_slot: int, hold_to_end: bool = Fa
     return result
 
 
+def _current_dry_run(
+    daily: dict[date, float], today: date, wet_threshold: float, hold_to_end: bool, archive_start: date | None,
+) -> int:
+    """Wie viele Tage bis heute (oder gestern) in Folge trocken waren — über den Jahreswechsel hinweg.
+
+    Eine Trockenphase ist ein Stück Wetter, kein Kalenderjahr: Die Kennzahl „Aktuell trocken“ begann am 1.1. neu und
+    zählte eine Phase seit Mitte Dezember nur ab Neujahr (Code-Review D-N11). Die Kennzahlen „längste Phase“ und
+    „Regentage“ bleiben beim laufenden Jahr. Sie gilt nur, wenn der letzte Tag mit Wert heute oder gestern ist. Bei
+    einem Regensensor ein/aus (``hold_to_end``) sind Tage ohne Zeile trocken, ab Archivbeginn."""
+    days = dict(daily)
+    if hold_to_end and archive_start is not None:
+        for offset in range((today - archive_start).days + 1):
+            days.setdefault(archive_start + timedelta(days=offset), 0.0)
+    if not days:
+        return 0
+    last = max(days)
+    if (today - last).days > 1:
+        return 0
+    run, day = 0, last
+    while day in days and days[day] < wet_threshold:
+        run += 1
+        day -= timedelta(days=1)
+    return run
+
+
 def precipitation(
     daily: dict[date, float], today: date, wet_threshold: float, hold_to_end: bool = False,
     archive_start: date | None = None, past_years: int = SHOWN_PAST_YEARS,
@@ -179,8 +204,7 @@ def precipitation(
         if running_run > longest_run:
             longest_run, longest_end = running_run, day
         previous_day = day
-    # Die laufende Trockenphase endet am letzten Tag mit Wert; sie gilt nur, wenn der heute oder gestern ist.
-    current_run = running_run if previous_day is not None and (today - previous_day).days <= 1 else 0
+    current_run = _current_dry_run(daily, today, wet_threshold, hold_to_end, archive_start)
 
     return {
         "year": current_year,
