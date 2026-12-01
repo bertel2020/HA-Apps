@@ -3486,8 +3486,21 @@
           .format(new Date(iso + 'T12:00:00Z'));
         return this.heat.days
           .filter((day) => day[0] >= from && day[0] <= to)
-          .map((day) => `${fmt(day[4][0], false)}–${fmt(day[4][1], true)} · ${t('{n} Tage', {n: day[4][2]})}`)
+          .map((day) => `${fmt(day[4][0], false)}–${fmt(day[4][1], true)} · ${t('{n} Tage', {n: day[4][2]})}`
+            + (day[4][2] > WetterHeating.LONG_GAP_DAYS ? ` · ${t('lange Lücke')}` : ''))
           .join('\n');
+      },
+
+      // Hinweis unter der Monatstabelle: Ablesezeiträume über zwei Monate (höchstens drei genannt, die neuesten zuerst).
+      heatLongGapText() {
+        if (!this.heat || !this.heat.isManual) return '';
+        const gaps = WetterHeating.longGaps(this.heat.days).reverse();
+        if (!gaps.length) return '';
+        const fmt = (iso) => new Intl.DateTimeFormat(LOCALE, {day: 'numeric', month: 'numeric', year: 'numeric', timeZone: 'UTC'})
+          .format(new Date(iso + 'T12:00:00Z'));
+        const list = gaps.slice(0, 3).map((day) => `${fmt(day[4][0])}–${fmt(day[4][1])} (${t('{n} Tage', {n: day[4][2]})})`).join(', ')
+          + (gaps.length > 3 ? ` ${t('und {n} weitere', {n: gaps.length - 3})}` : '');
+        return t('Lange Lücke zwischen zwei Ablesungen: {list}. Der Verbrauch gilt dort für den ganzen Zeitraum und zählt zu einem einzigen Monat, die Monatswerte sind entsprechend grob.', {list});
       },
 
       // Eine Zeile je Heizperiode unter dem Streudiagramm: Anstieg in kWh je Kelvin, Tage, R² im Tooltip.

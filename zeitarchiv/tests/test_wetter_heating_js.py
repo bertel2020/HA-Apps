@@ -176,3 +176,14 @@ def test_reading_periods_count_degree_days_over_all_their_days() -> None:
 def test_plain_days_are_unchanged_by_the_reading_period_helpers() -> None:
     day = '["2025-11-02", 5, [8, 4]]'
     assert _run(f"[h.rowGradtage({day}, 20, 15), h.rowDays({day}), h.perDay({day}, [true, false])]") == [15, 1, 8]
+
+
+def test_long_gaps_are_reading_periods_over_two_months() -> None:
+    rows = [
+        ["2025-11-15", 4.0, [300.0], [4.0], ["2025-11-01", "2025-11-30", 30]],
+        ["2026-02-15", 1.0, [900.0], [1.0], ["2025-12-01", "2026-03-03", 93]],
+        ["2026-03-15", 5.0, [10.0], [5.0], ["2026-03-04", "2026-05-04", 62]],  # genau zwei Monate: noch keine Lücke
+        ["2025-12-02", 2.0, [9.0]],  # ein Tag eines laufenden Zählers
+    ]
+    assert _run(f"h.longGaps({json.dumps(rows)}).map((r) => r[0])") == ["2026-02-15"]
+    assert _run("h.LONG_GAP_DAYS") == 62

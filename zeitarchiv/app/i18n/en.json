@@ -5592,6 +5592,9 @@
     "Ablesungen": "Readings",
     "{n} Tage abgedeckt": "{n} days covered",
     "{n} Ablesungen": "{n} readings",
+    "lange Lücke": "long gap",
+    "und {n} weitere": "and {n} more",
+    "Lange Lücke zwischen zwei Ablesungen: {list}. Der Verbrauch gilt dort für den ganzen Zeitraum und zählt zu einem einzigen Monat, die Monatswerte sind entsprechend grob.": "Long gap between two readings: {list}. The consumption applies to the whole period there and counts towards a single month, so the monthly values are rough.",
     "Ein Punkt je Ablesezeitraum (kWh pro Tag im Zeitraum, Größe nach Zahl der Tage). Die Linien sind Ausgleichsgeraden; kWh je Kelvin gilt für Zeiträume mit Ø unter der Heizgrenze.": "One point per reading period (kWh per day in the period, size by number of days). The lines are regression lines; kWh per kelvin applies to periods with an average below the heating limit."
   }
 }

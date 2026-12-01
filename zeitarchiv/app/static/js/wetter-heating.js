@@ -50,6 +50,14 @@
     return day[3].filter((tm) => tm < limit).length;
   }
 
+  // Ablesezeiträume, die länger als zwei Monate sind: Dort gilt der Verbrauch für eine lange Zeit, die Monatswerte
+  // sind entsprechend grob. Gezählt werden alle Tage des Zeitraums, auch die ohne Außentemperatur.
+  const LONG_GAP_DAYS = 62;
+
+  function longGaps(days) {
+    return days.filter((day) => Array.isArray(day[4]) && day[4][2] > LONG_GAP_DAYS);
+  }
+
   // kWh je Tag einer Zeile (für Streudiagramm und Gerade).
   function perDay(day, on) {
     return dayKwh(day, on) / rowDays(day);
@@ -282,7 +290,7 @@
     return {status: 'clear', percent};
   }
 
-  const api = {SUN_CLASSES, MIN_CLASS_DAYS, classStats, compare, MONTHS, periodOf, label, gradtage, rowGradtage, rowDays, perDay, dayKwh, stat, monthRange, periodRange, cutRange, currentPeriod, periods, fit, smooth, MIN_SMOOTH_DAYS, shares, summary};
+  const api = {SUN_CLASSES, MIN_CLASS_DAYS, classStats, compare, MONTHS, periodOf, label, gradtage, rowGradtage, rowDays, perDay, LONG_GAP_DAYS, longGaps, dayKwh, stat, monthRange, periodRange, cutRange, currentPeriod, periods, fit, smooth, MIN_SMOOTH_DAYS, shares, summary};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.WetterHeating = api;
 })(typeof window !== 'undefined' ? window : globalThis);

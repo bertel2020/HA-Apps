@@ -918,6 +918,7 @@
       </div>
       <div class="wt-table-wrap"><table class="wt-table wt-table-full wt-heat-table" x-ref="heatTable"></table></div>
       <p class="hint hint-status" x-show="heat && heat.isManual" x-cloak>{{ _("Von Hand abgelesen: Jeder Ablesezeitraum zählt zu dem Monat, in den die meisten seiner Tage fallen, und die Gradtage zählen über alle seine Tage. Die Zeiträume stehen im Tooltip der Zelle.") }}</p>
+      <p class="hint hint-warn" x-show="heatLongGapText()" x-cloak x-text="heatLongGapText()"></p>
     </div>
     <div class="card wt-card" x-show="heatHasSun()" x-cloak>
       <div class="wt-controls">
