@@ -1,3 +1,6 @@
+# Testumgebung: dieselben Versionen wie das Image (requirements.txt), dazu die Werkzeuge. Beim Auflösen immer
+# "-c requirements.txt" angeben (Kopfzeile von requirements-dev.txt), sonst laufen die Tests gegen andere Versionen
+# als die ausgelieferten (Code-Review F-N9, tests/test_requirements_lock.py).
 -r requirements.in
 pytest
 httpx2
