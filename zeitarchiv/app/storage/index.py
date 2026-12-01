@@ -2680,6 +2680,15 @@ class Index:
                 (key, value),
             )
 
+    def set_settings(self, values: dict[str, str]) -> None:
+        """Mehrere Einstellungen in einer Transaktion: entweder alle oder keine."""
+        with self._lock, self._conn:
+            self._conn.executemany(
+                "INSERT INTO settings (key, value) VALUES (?, ?) "
+                "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                list(values.items()),
+            )
+
     def create_backup_job(self, trigger: str, scheduled_for: float | None = None) -> int:
         now = time.time()
         with self._lock, self._conn:

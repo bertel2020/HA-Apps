@@ -1,0 +1,52 @@
+"""Code-Review 2026-11-30, dritte Runde Niedrig-Befunde (B-N3, B-N7, B-N12, F-N11)."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+from _paths import ADDON
+from app import ai_settings, ai_tools
+from app.storage.index import Index
+
+TZ = ZoneInfo("Europe/Berlin")
+APP = ADDON / "app"
+
+
+def test_counter_coverage_in_the_hour_period_counts_five_minute_buckets() -> None:
+    start = datetime(2026, 5, 1, 10, 0, tzinfo=TZ)
+    end = datetime(2026, 5, 1, 11, 0, tzinfo=TZ)
+    assert ai_tools._expected_buckets("minute", start, end) == 60
+    assert ai_tools._expected_buckets("minute", start, end, step=300) == 12  # B-N3
+
+
+def test_ai_settings_revision_only_counts_real_changes(tmp_path) -> None:
+    index = Index(tmp_path / "index.sqlite")
+    kwargs = {"enabled": True, "scope": "all", "entities": ["sensor.a"], "exclude_presence": False}
+    first = ai_settings.save(index, **kwargs)
+    rev = ai_settings.config_rev(index)
+    again = ai_settings.save(index, **kwargs)  # Autosave mit denselben Werten
+    assert ai_settings.config_rev(index) == rev
+    assert again.enabled == first.enabled
+    ai_settings.save(index, **{**kwargs, "enabled": False})
+    assert ai_settings.config_rev(index) == rev + 1
+    index.close()
+
+
+def test_set_settings_writes_all_or_nothing(tmp_path) -> None:
+    index = Index(tmp_path / "index.sqlite")
+    index.set_settings({"a": "1", "b": "2"})
+    assert (index.get_setting("a"), index.get_setting("b")) == ("1", "2")
+    index.close()
+
+
+def test_ai_route_only_locks_known_entities() -> None:
+    source = (APP / "ai_routes.py").read_text(encoding="utf-8")
+    assert "deps.index.get_entity(item) is not None" in source  # B-N7
+
+
+def test_nav_drawer_is_a_dialog_and_pickers_announce_their_state() -> None:
+    nav = (APP / "templates" / "_topnav.html").read_text(encoding="utf-8")
+    assert 'role="dialog"' in nav and "@keydown.escape.window" in nav and ":inert" in nav  # F-N11
+    script = (APP / "static" / "js" / "dd-picker.js").read_text(encoding="utf-8")
+    assert "aria-expanded" in script and "aria-haspopup" in script and "'listbox'" in script

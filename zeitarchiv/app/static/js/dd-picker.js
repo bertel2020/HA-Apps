@@ -206,3 +206,26 @@ document.addEventListener('keydown', (e) => {
     e.target.closest('.dd-picker-row').click();
   }
 });
+
+// ARIA zentral statt an ~90 Auslösern einzeln (Code-Review F-N11): Auslöser melden aria-haspopup/aria-expanded,
+// Popover und Zeilen die Rollen listbox/option. Der Zustand folgt dem Sichtbarkeitstest der Tastaturbedienung, gilt
+// also auch für die Alpine-gesteuerten Varianten (x-show statt .open).
+function _ddSyncAria(root) {
+  (root || document).querySelectorAll('.dd-picker-wrap').forEach((wrap) => {
+    const popover = wrap.querySelector('.dd-picker-popover');
+    const trigger = wrap.querySelector('button');
+    if (!popover || !trigger) return;
+    trigger.setAttribute('aria-haspopup', 'listbox');
+    trigger.setAttribute('aria-expanded', _ddIsOpen(popover) ? 'true' : 'false');
+    if (!popover.hasAttribute('role')) popover.setAttribute('role', 'listbox');
+    popover.querySelectorAll('.dd-picker-row').forEach((row) => {
+      if (!row.hasAttribute('role')) row.setAttribute('role', 'option');
+      row.setAttribute('aria-selected', row.classList.contains('active') ? 'true' : 'false');
+    });
+  });
+}
+document.addEventListener('DOMContentLoaded', () => _ddSyncAria());
+document.addEventListener('htmx:afterSwap', (e) => _ddSyncAria(e.target));
+// Nach jedem Klick/jeder Taste einmal nachziehen (Alpine rendert x-show asynchron).
+document.addEventListener('click', () => setTimeout(() => _ddSyncAria(), 0));
+document.addEventListener('keyup', (e) => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') setTimeout(() => _ddSyncAria(), 0); });

@@ -192,8 +192,11 @@ def create_ai_router(deps: AiDependencies) -> APIRouter:
             )
         started = time.monotonic()
         try:
-            if entity_ids:
-                with deps.coordinator.entities(list(entity_ids), timeout=STORAGE_LOCKED_TIMEOUT_SECONDS):
+            # Nur existierende Entitäten sperren: Eine frei gewählte ID würde sonst für immer einen Eintrag in
+            # coordinator._entity_locks anlegen (Code-Review B-N7); unbekannte IDs liefern ohnehin „nicht vorhanden“.
+            lock_ids = [item for item in entity_ids if deps.index.get_entity(item) is not None]
+            if lock_ids:
+                with deps.coordinator.entities(lock_ids, timeout=STORAGE_LOCKED_TIMEOUT_SECONDS):
                     status, body = 200, call(context(access))
             else:
                 status, body = 200, call(context(access))

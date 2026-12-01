@@ -113,17 +113,23 @@ def save(
     if scope not in SCOPES:
         raise ValueError("scope")
     unique = list(dict.fromkeys(item for item in entities if item))[:MAX_LIST_ENTITIES]
-    index.set_setting(SETTING_ENABLED, "1" if enabled else "0")
-    index.set_setting(SETTING_SCOPE, scope)
-    index.set_setting(SETTING_ENTITY_LIST, json.dumps(unique))
-    index.set_setting(SETTING_EXCLUDE_PRESENCE, "1" if exclude_presence else "0")
+    values = {
+        SETTING_ENABLED: "1" if enabled else "0",
+        SETTING_SCOPE: scope,
+        SETTING_ENTITY_LIST: json.dumps(unique),
+        SETTING_EXCLUDE_PRESENCE: "1" if exclude_presence else "0",
+    }
     # None heißt "unverändert": Aufrufer, die nur den Schalter oder die Auswahl
     # setzen, überschreiben die V1.1-Einstellungen nicht.
     if tools_disabled is not None:
-        index.set_setting(SETTING_TOOLS_DISABLED, json.dumps(sorted(set(tools_disabled))))
+        values[SETTING_TOOLS_DISABLED] = json.dumps(sorted(set(tools_disabled)))
     if instructions is not None:
-        index.set_setting(SETTING_INSTRUCTIONS, clean_instructions(instructions))
-    index.set_setting(SETTING_CONFIG_REV, str(config_rev(index) + 1))
+        values[SETTING_INSTRUCTIONS] = clean_instructions(instructions)
+    # Die Revision zählt nur, wenn sich wirklich etwas ändert (Autosave schreibt oft dieselben Werte), und alles
+    # wird in einer Transaktion geschrieben, damit ein Abbruch keine halbe Konfiguration hinterlässt (B-N12).
+    if any(index.get_setting(key) != value for key, value in values.items()):
+        values[SETTING_CONFIG_REV] = str(config_rev(index) + 1)
+        index.set_settings(values)
     return load(index)
 
 

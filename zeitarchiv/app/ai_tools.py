@@ -341,10 +341,14 @@ def _period_label(period: str, start: datetime, end: datetime, rolling: bool, ct
     return f"{start.year}–{start.year + 9}"
 
 
-def _expected_buckets(level: str, start: datetime, end: datetime) -> int:
-    """Wie viele Buckets bis `end` zu erwarten sind (lokale Kalenderstufen)."""
+def _expected_buckets(level: str, start: datetime, end: datetime, step: int | None = None) -> int:
+    """Wie viele Buckets bis `end` zu erwarten sind (lokale Kalenderstufen).
+
+    `step` überschreibt die Bucket-Länge der Stufe „minute“: Zähler werden im
+    Zeitraum „hour“ in 5-Minuten-Buckets abgefragt (Code-Review B-N3).
+    """
     if level in ("minute", "stunde"):
-        step = 60 if level == "minute" else 3600
+        step = step or (60 if level == "minute" else 3600)
         span = end.timestamp() - start.timestamp()
         return max(0, int(span // step) + (1 if span % step else 0))
     count = 0
@@ -436,7 +440,8 @@ def _decrease_counts(ctx: AiToolContext) -> dict[str, int]:
 
 def _quality(ctx: AiToolContext, row, window: _Window, level: str, decreases: dict[str, int] | None) -> dict:
     """Datenqualität jeder Kennzahl (ROADMAP 1.31 Punkt 4)."""
-    expected = _expected_buckets(level, window.start, window.end)
+    live_step = query_mod.LIVE_BUCKET_SECONDS["counter"]["hour"] if level == "minute" and row["aggregation_type"] == "counter" else None
+    expected = _expected_buckets(level, window.start, window.end, live_step)
     quality = {
         "coverage": round(min(1.0, len(window.points) / expected), 2) if expected else None,
         "marked": query_mod.marked_ranges_in_window(
