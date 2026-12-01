@@ -32,6 +32,8 @@ from fastapi.responses import HTMLResponse
 from fastapi.concurrency import run_in_threadpool
 from fastapi.templating import Jinja2Templates
 
+from .route_support import STORAGE_LOCKED_TIMEOUT_SECONDS
+
 from . import entity_history, purge_auto
 from .formatting import decimals_to_int, format_time, format_timestamp, format_value
 from .housekeeping_routes import purge_progress
@@ -207,7 +209,7 @@ def create_marked_values_router(deps: MarkedValuesDependencies) -> APIRouter:
 
         def undo() -> HTMLResponse:
             started_at = time.time()
-            with deps.coordinator.entity(entity_id):
+            with deps.coordinator.entity(entity_id, timeout=STORAGE_LOCKED_TIMEOUT_SECONDS):
                 if mode == "selection":
                     count = deps.index.undo_deleted_ids(entity_id, ids)
                 elif mode == "batch":
@@ -273,7 +275,7 @@ def create_marked_values_router(deps: MarkedValuesDependencies) -> APIRouter:
         entity_or_404(entity_id)
 
         def build() -> dict:
-            with deps.coordinator.entity(entity_id):
+            with deps.coordinator.entity(entity_id, timeout=STORAGE_LOCKED_TIMEOUT_SECONDS):
                 preview = cleanup.preview_purge(deps.data_dir, deps.index, deps.tz, entity_ids=[entity_id])
             return preview["totals"]
 
@@ -285,7 +287,7 @@ def create_marked_values_router(deps: MarkedValuesDependencies) -> APIRouter:
     def purge_worker(entity_id: str) -> str:
         """Der Lauf im Hintergrund-Thread. Rückgabewert ist der Ergebnistext."""
         started_at = time.time()
-        with deps.coordinator.entity(entity_id):
+        with deps.coordinator.entity(entity_id, timeout=STORAGE_LOCKED_TIMEOUT_SECONDS):
             preview = cleanup.preview_purge(deps.data_dir, deps.index, deps.tz, entity_ids=[entity_id])
             purge_progress.set_phase(
                 N_("Bereinigung läuft…"), int(preview["totals"].get("archive_months", 0) or 0)

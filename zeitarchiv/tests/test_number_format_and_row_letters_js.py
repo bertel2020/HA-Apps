@@ -52,3 +52,25 @@ def test_row_letters_do_not_start_over_after_z() -> None:
     assert data_letters[:26] == [chr(65 + i) for i in range(26)]
     assert data_letters[26:] == []  # 27 Datenzeilen: keine mehr mit Buchstabe
     assert len(set(data_letters)) == len(data_letters)
+
+
+def test_formulas_accept_comma_and_point_in_every_number_format() -> None:
+    """F-N3: Eine gespeicherte Formel „A * 3,5“ zeigte „Fehler“, sobald die Oberfläche auf ein Format mit Punkt wechselte."""
+    for locale in ("en-US", "de-DE"):
+        runner = _RUNNER.replace("'en-US'", f"'{locale}'")
+        result = subprocess.run(
+            ["node", "-e", runner, str(APP_JS),
+             "[window.TableCompute.evalFormula('A * 3,5', {A: 2}), window.TableCompute.evalFormula('A * 3.5', {A: 2}),"
+             " window.TableCompute.evalFormula('(A + 0,5) * 2', {A: 1})]"],
+            check=True, capture_output=True, text=True,
+        )
+        assert json.loads(result.stdout) == [7.0, 7.0, 3.0], locale
+
+
+def test_a_malformed_number_in_a_formula_is_still_an_error() -> None:
+    result = subprocess.run(
+        ["node", "-e", _RUNNER, str(APP_JS),
+         "(() => { try { window.TableCompute.evalFormula('A * 1,2,3', {A: 2}); return 'kein Fehler'; } catch (e) { return 'Fehler'; } })()"],
+        check=True, capture_output=True, text=True,
+    )
+    assert json.loads(result.stdout) == "Fehler"

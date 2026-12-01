@@ -2108,7 +2108,7 @@ async def backup_import(request: Request, file: UploadFile = File(...)) -> HTMLR
             # Event-Loop ausgeführt hielte allein dieses Warten den gesamten
             # Server an — auch /api/health —, solange z. B. ein Import oder
             # ein Retention-Lauf den exklusiven Zugriff hält.
-            with storage_coordinator.exclusive():
+            with storage_coordinator.exclusive(timeout=UI_EXCLUSIVE_TIMEOUT_SECONDS):  # B-N10: 503 statt Stau
                 return backup.install_validated_backup(staging, BACKUPS_DIR, datetime.now(TZ))
 
         destination = await run_in_threadpool(install_locked)
@@ -3045,7 +3045,10 @@ def entity_outlier_rate(request: Request, entity_id: str) -> HTMLResponse:
     Entität ist teuer (siehe alltime_counts()), und gebraucht wird die Zahl
     genau dann, wenn jemand die Schwelle gerade einstellt."""
     entity = _require_entity(entity_id)
-    cleanup_stats.alltime_counts(DATA_DIR, index, TZ, entity, datetime.now(TZ), force=True)
+    # Unter der Entitätssperre (Code-Review B-N9): Der Vollscan liest Archiv und Hot Buffer, die eine Rotation oder ein
+    # Import gleichzeitig umschreiben könnten.
+    with storage_coordinator.entity(entity_id, timeout=STORAGE_LOCKED_TIMEOUT_SECONDS):
+        cleanup_stats.alltime_counts(DATA_DIR, index, TZ, entity, datetime.now(TZ), force=True)
     return templates.TemplateResponse(
         request, "_entity_config_form.html", _entity_config_context(_require_entity(entity_id))
     )
@@ -3153,7 +3156,7 @@ async def update_entity_config(request: Request, entity_id: str) -> HTMLResponse
     if ignore_values_enabled and not effective_list:
         ignore_values_normalized = "0"
     def update_locked() -> HTMLResponse:
-        with storage_coordinator.entity(entity_id):
+        with storage_coordinator.entity(entity_id, timeout=STORAGE_LOCKED_TIMEOUT_SECONDS):  # B-N10: 503 statt Stau
             index.set_config(
                 entity_id,
                 resolution=str(resolution) if resolution is not None else None,
@@ -5563,7 +5566,8 @@ class _CompactValuesBody(BaseModel):
 def _validate_compact_body(entity_id: str, body: _CompactValuesBody) -> None:
     if body.target_resolution not in COMPACT_TARGET_LABELS or body.target_resolution == "off":
         raise HTTPException(status_code=400, detail=tr("Ungültiges Verdichtungsziel"))
-    if body.end_ts <= body.start_ts:
+    # nan/inf: Pydantic nimmt sie an, ein Ablehnen dort erzeugte HTTP 500 (die Fehlerantwort kann NaN nicht ausgeben).
+    if not (math.isfinite(body.start_ts) and math.isfinite(body.end_ts)) or body.end_ts <= body.start_ts:
         raise HTTPException(status_code=400, detail=tr("Ungültiger Zeitraum"))
 
 

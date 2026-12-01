@@ -38,7 +38,7 @@ from .formatting import (
     decimals_to_int,
     format_int,
     format_size,
-    format_timestamp,
+    format_day_month_timestamp,
     format_value,
 )
 from .index_optimization import get_index_optimization_state
@@ -1295,7 +1295,7 @@ def counter_decrease_notice(rows: list[dict], tz: ZoneInfo) -> dict | None:
     row = rows[0]
     name = row.get("friendly_name") or row["entity_id"]
     last = row["last"]
-    when = format_timestamp(last["ts"], tz)[:6]
+    when = format_day_month_timestamp(last["ts"], tz)
     if row["count"] > 1:
         detail = tr(
             "Bei „{name}“ gab es {count} Zählerrückgänge in den letzten 30 Tagen, zuletzt am {when}.",

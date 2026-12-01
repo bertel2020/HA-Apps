@@ -298,6 +298,12 @@ class ImportService:
 
 
     @staticmethod
+    def _range_token(range_preset: str, date_from: str, date_to: str) -> str:
+        """Zeitraum für die Cache-Schlüssel der HA-Verfügbarkeit und -Vorschau: Bei „Eigener Zeitraum“ gehört das Datum dazu.
+        Ohne es galt eine Prüfung für JEDEN eigenen Zeitraum und zeigte für einen anderen veraltete Werte (Code-Review D-N8)."""
+        return f"custom:{date_from}:{date_to}" if range_preset == "custom" else range_preset
+
+    @staticmethod
     def _ha_cache_key(
         history_source: str,
         period: str,
@@ -783,7 +789,7 @@ class ImportService:
         if history_source == "full":
             period = HA_FULL_IMPORT_PERIOD
         cache_entry = self._ha_cache_lookup(
-            history_source, period, range_preset,
+            history_source, period, self._range_token(range_preset, date_from, date_to),
             stats_range_preset, include_long_term_stats,
         )
         availability: dict[str, ha_import.EntityAvailability] = cache_entry["availability"] if cache_entry else {}
@@ -800,7 +806,8 @@ class ImportService:
         last_imports = import_last.load(self.deps.data_dir)
         with self._ha_dry_run_lock:
             dry_status = dict(self._ha_dry_run_status.get(self._ha_cache_key(
-                history_source, period, range_preset, stats_range_preset, include_long_term_stats,
+                history_source, period, self._range_token(range_preset, date_from, date_to),
+                stats_range_preset, include_long_term_stats,
             ), {}))
         dry_latest = max((entry["at"] for entry in dry_status.values()), default=None)
         for row in entity_rows:
@@ -3209,7 +3216,7 @@ class ImportService:
                 # zuletzt aufgetretenen Fehler weiter anzuzeigen.
                 self._ha_cache_store(
                     history_source, period, availability, availability_error,
-                    range_preset, stats_range_preset, include_long_term_stats,
+                    self._range_token(range_preset, date_from, date_to), stats_range_preset, include_long_term_stats,
                 )
                 if availability_error is None:
                     with_data = sum(1 for a in availability.values() if a.has_data)
@@ -3381,7 +3388,8 @@ class ImportService:
                 )
                 self._ha_dry_run_store(
                     self._ha_cache_key(
-                        history_source, period, range_preset, stats_range_preset, include_long_term_stats,
+                        history_source, period, self._range_token(range_preset, date_from, date_to),
+                        stats_range_preset, include_long_term_stats,
                     ),
                     self._ha_dry_run_statuses(entity_ids, items, errors),
                 )

@@ -60,6 +60,14 @@ def format_time(ts: float | None, tz: ZoneInfo) -> str:
     return formats.format_clock(datetime.fromtimestamp(ts, tz), seconds=True)
 
 
+def format_time_short(ts: float | None, tz: ZoneInfo) -> str:
+    """Uhrzeit ohne Sekunden im Format der Oberfläche (``08:41`` / ``8:41 AM``). Statt ``format_time(...)[:5]``: Das schnitt
+    im englischen Format ``8:41 AM`` auf ``8:41 `` ab (Code-Review B-N16)."""
+    if ts is None:
+        return ""
+    return formats.format_clock(datetime.fromtimestamp(ts, tz), seconds=False)
+
+
 def format_uptime(seconds: float) -> str:
     """Kompakte Laufzeit-Anzeige ("3 Tage 4 Std.", "45 Min.", "12 Sek.") für
     die Prozess-Laufzeit in "Über Zeitarchiv" — höchstens zwei Einheiten,

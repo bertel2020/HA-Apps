@@ -12,7 +12,7 @@ import time
 from zoneinfo import ZoneInfo
 
 from . import duplicates_auto, purge_auto
-from .formatting import format_int, format_timestamp
+from .formatting import format_day_month_timestamp, format_int
 from .i18n import tr
 from .storage.index import entity_last_seen
 
@@ -33,7 +33,7 @@ def items(index, tz: ZoneInfo) -> list[dict]:
     if marked and state["enabled"]:
         oldest = index.oldest_deleted_at()
         if oldest is not None:
-            marked_sub = tr("nächster Lauf ab {date}", date=format_timestamp(oldest + state["min_age_days"] * 86400, tz)[:6])
+            marked_sub = tr("nächster Lauf ab {date}", date=format_day_month_timestamp(oldest + state["min_age_days"] * 86400, tz))
     return [
         {
             "label": tr("Zählerrückgänge"), "count": decreases, "warn": bool(decreases),

@@ -53,6 +53,7 @@ from .formatting import (
     COMPACT_TARGET_LABELS,
     DECIMALS_LABELS,
     decimals_to_int,
+    format_time_short,
     DEFAULT_COMPACT_AUTO_ENABLED,
     DEFAULT_COMPACT_MIN_AGE_MONTHS,
     DEFAULT_PURGE_AUTO_ENABLED,
@@ -352,7 +353,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
                 "count": row["count"],
                 "count_label": format_int(row["count"]),
                 "last_ts": last["ts"],
-                "last_label": f"{format_day_month_timestamp(last['ts'], deps.tz)} {format_time(last['ts'], deps.tz)[:5]}",
+                "last_label": f"{format_day_month_timestamp(last['ts'], deps.tz)} {format_time_short(last['ts'], deps.tz)}",
                 "change": tr(
                     "{previous} → {value}",
                     previous=_keep_together(notices_mod.counter_drop_labels(last["previous"], last["value"], row)[0]),
@@ -362,7 +363,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
                 "note": note,
                 "returning_detail": [
                     {
-                        "when": f"{format_day_month_timestamp(item['ts'], deps.tz)} {format_time(item['ts'], deps.tz)[:5]}",
+                        "when": f"{format_day_month_timestamp(item['ts'], deps.tz)} {format_time_short(item['ts'], deps.tz)}",
                         "value": _keep_together(notices_mod.counter_drop_labels(item["previous"], item["value"], row)[1]),
                         "previous": _keep_together(notices_mod.counter_drop_labels(item["previous"], item["value"], row)[0]),
                     }
@@ -947,7 +948,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
     def _duplicates_auto_view(state: dict) -> dict:
         """Anzeigewerte der Automatik für _duplicates_auto.html (Schalter, Modus, Takt, Läufe der letzten 7 Tage)."""
         def when(ts: float) -> str:
-            return f"{format_timestamp(ts, deps.tz)} {format_time(ts, deps.tz)[:5]}"
+            return f"{format_timestamp(ts, deps.tz)} {format_time_short(ts, deps.tz)}"
 
         runs = []
         for run in duplicates_auto.runs(deps.index):
@@ -968,9 +969,9 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
             "enabled": state["enabled"], "mode": state["mode"],
             "mode_label": tr(DUPLICATES_AUTO_MODES[state["mode"]]),
             "since_label": format_timestamp(state["since"], deps.tz) if state["since"] else "—",
-            "last_label": format_time(state["last_run"], deps.tz)[:5] if state["last_run"] else "—",
+            "last_label": format_time_short(state["last_run"], deps.tz) if state["last_run"] else "—",
             "next_label": (
-                tr("gegen {time}", time=format_time(state["last_run"] + duplicates_auto.RUN_INTERVAL_SECONDS, deps.tz)[:5])
+                tr("gegen {time}", time=format_time_short(state["last_run"] + duplicates_auto.RUN_INTERVAL_SECONDS, deps.tz))
                 if state["last_run"] else tr("beim nächsten Takt")
             ),
             "runs": runs,

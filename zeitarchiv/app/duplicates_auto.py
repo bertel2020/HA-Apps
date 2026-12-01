@@ -27,7 +27,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from . import data_quality
-from .formatting import DEFAULT_DUPLICATES_AUTO_ENABLED, DEFAULT_DUPLICATES_AUTO_MODE, DUPLICATES_AUTO_MODES, format_int
+from .formatting import DEFAULT_DUPLICATES_AUTO_ENABLED, DEFAULT_DUPLICATES_AUTO_MODE, DUPLICATES_AUTO_MODES, format_int, format_time_short
 from .i18n import tr
 from .storage import cleanup
 from .storage.coordinator import CoordinatorBusy
@@ -402,7 +402,7 @@ def notices(index: Index, tz: ZoneInfo, now: float | None = None) -> list[dict]:
         names = ", ".join(f"{e['name']} {format_int(e['count'])}" for e in parts)
         if len(latest["entities"]) > len(parts):
             names += ", …"
-        when = datetime.fromtimestamp(latest["created_at"], tz).strftime("%H:%M")
+        when = format_time_short(latest["created_at"], tz)
         detail = tr(
             "Letzter Lauf {time}: {total} Werte bei {entities} ({names}). Zurücknehmen geht in Housekeeping unter Duplikate.",
             time=when, total=format_int(latest["total"]), entities=entities_label(len(latest["entities"])), names=names,

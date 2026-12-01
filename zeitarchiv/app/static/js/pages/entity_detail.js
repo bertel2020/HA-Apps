@@ -1252,7 +1252,7 @@ function selectBrush() {
             // leerer Zeitraum: Weiterverarbeiten setzte Fenster und „aktuell“ auf undefined, das Chart leer und das
             // Nachladen dauerhaft auf „vergangen“ (Code-Review F-M1). Der Chart-Editor macht es genauso.
             if (!res.ok && !shareData && !columnsData) {
-              if (requestId === this._requestId && !silent) {
+              if (requestId === this._requestId && (!silent || this.loading)) {
                 this.loading = false;
                 this.loadError = true;
               }
@@ -1261,7 +1261,7 @@ function selectBrush() {
             data = res.ok ? await res.json() : {};
           } catch (error) {
             // Netzwerkfehler oder ein 502 vom Proxy mit HTML statt JSON: sonst bliebe "Lädt …" für immer stehen.
-            if (requestId === this._requestId && !silent) {
+            if (requestId === this._requestId && (!silent || this.loading)) {
               this.loading = false;
               this.loadError = true;
             }

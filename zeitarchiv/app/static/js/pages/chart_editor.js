@@ -2002,7 +2002,7 @@
             // Spaltenantwort (Fenster, Zustandsliste und Spalten je Zustands-Entität).
             if (!res.ok && !columnsData) {
               // Weder Rohabfrage noch Spalten-Rückfall: ein Fehler, kein leerer Bestand (sonst „Keine Daten“ ohne Wiederholen).
-              if (requestId === this._requestId && !silent) {
+              if (requestId === this._requestId && (!silent || this.loading)) {
                 this.loading = false;
                 this.loadError = true;
               }
@@ -2012,7 +2012,7 @@
             heatmapData = heatmapRes && heatmapRes.ok ? await heatmapRes.json() : null;
           } catch (error) {
             // Netzwerkfehler oder ein 502 vom Proxy mit HTML statt JSON: sonst bliebe "Lädt …" für immer stehen.
-            if (requestId === this._requestId && !silent) {
+            if (requestId === this._requestId && (!silent || this.loading)) {
               this.loading = false;
               this.loadError = true;
             }

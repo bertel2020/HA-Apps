@@ -183,3 +183,93 @@ def test_loaders_ignore_answers_of_older_requests() -> None:
 
 def test_the_energy_heatmap_is_emptied_on_an_http_error() -> None:
     assert "this.heatmap = {rows: [], max_value: 0};" in _js("energiedashboard.js")
+
+
+# ---------------------------------------------------------------- Zweite Runde: B-N8, B-N9, B-N10, B-N16, D-N8, D-N10, D-N12, F-N4
+
+
+
+def test_non_finite_numbers_in_the_compact_body_are_a_400_not_a_500(client) -> None:
+    from app.main import index
+
+    index.get_or_create_entity("sensor.pytest_compact_nan", "sensor", "measurement", "W")
+    kopf = {"Content-Type": "application/json"}
+    for body in (
+        '{"start_ts": NaN, "end_ts": 10, "target_resolution": "1h"}',
+        '{"start_ts": 0, "end_ts": Infinity, "target_resolution": "1h"}',
+    ):
+        response = client.post("/entities/sensor.pytest_compact_nan/rows/compact/preview", content=body, headers=kopf)
+        assert response.status_code == 400, body
+
+
+def test_the_outlier_rate_recalculation_runs_under_the_entity_lock() -> None:
+    from pathlib import Path
+
+    source = (Path(ai_tools.__file__).parent / "main.py").read_text(encoding="utf-8")
+    body = source[source.index("def entity_outlier_rate"):][:900]
+    assert "storage_coordinator.entity(entity_id, timeout=STORAGE_LOCKED_TIMEOUT_SECONDS)" in body
+
+
+def test_marked_value_routes_wait_only_a_limited_time_for_the_entity_lock() -> None:
+    from pathlib import Path
+
+    source = (Path(ai_tools.__file__).parent / "marked_values_routes.py").read_text(encoding="utf-8")
+    assert "coordinator.entity(entity_id):" not in source
+    assert source.count("coordinator.entity(entity_id, timeout=STORAGE_LOCKED_TIMEOUT_SECONDS)") == 3
+
+
+def test_times_are_shortened_without_cutting_the_am_pm_suffix() -> None:
+    from app import formats, formatting
+
+    moment = datetime(2026, 12, 2, 15, 41, 7, tzinfo=TZ).timestamp()
+    token = formats.current_format.set("en-US")
+    try:
+        assert formatting.format_time_short(moment, TZ) == "3:41 PM"
+        assert formatting.format_day_month_timestamp(moment, TZ) == "12/02"
+    finally:
+        formats.current_format.reset(token)
+    token = formats.current_format.set("de-DE")
+    try:
+        assert formatting.format_time_short(moment, TZ) == "15:41"
+    finally:
+        formats.current_format.reset(token)
+
+
+def test_the_ha_cache_key_contains_the_custom_dates() -> None:
+    from app.import_routes import ImportService
+
+    token = ImportService._range_token
+    assert token("max", "2026-01-01", "2026-02-01") == "max"
+    assert token("custom", "2026-01-01", "2026-02-01") != token("custom", "2026-03-01", "2026-04-01")
+    key = ImportService._ha_cache_key
+    assert key("raw", "hour", token("custom", "a", "b")) != key("raw", "hour", token("custom", "a", "c"))
+
+
+def test_an_inch_counter_is_not_labelled_mm() -> None:
+    from app import wetter_routes
+
+    class FakeIndex:
+        def get_entity(self, entity_id):
+            return {"sensor.zoll": {"unit": "in"}, "sensor.ohne": {"unit": None}}.get(entity_id)
+
+    class FakeDeps:
+        index = FakeIndex()
+
+    service = wetter_routes.WetterService.__new__(wetter_routes.WetterService)
+    service.deps = FakeDeps()
+    assert service._amount_unit("sensor.zoll") == "in"
+    assert service._amount_unit("sensor.ohne") == "mm"
+    assert service._amount_unit("sensor.unbekannt") == "mm"
+
+
+def test_a_missing_temperature_is_not_reported_as_missing_precipitation() -> None:
+    from pathlib import Path
+
+    source = (Path(ai_tools.__file__).parent / "wetter_routes.py").read_text(encoding="utf-8")
+    assert source.count('tr("Kein Niederschlag zugeordnet.") if metric == "precip" else tr("Noch nicht eingerichtet")') >= 3
+
+
+def test_a_failed_silent_reload_clears_a_stuck_loading_state() -> None:
+    for page in ("entity_detail.js", "chart_editor.js"):
+        source = _js("pages", page)
+        assert source.count("requestId === this._requestId && (!silent || this.loading)") == 2

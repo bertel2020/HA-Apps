@@ -1068,6 +1068,12 @@ class WetterService:
             query_mod.QueryReadCache(),
         )
 
+    def _amount_unit(self, entity_id: str) -> str:
+        """Beschriftung der Niederschlagsmenge: die Einheit der Entität (mm oder in), „mm“ ohne Angabe. Ein Zoll-Zähler stand
+        sonst mit der Beschriftung „mm“ da (Code-Review D-N10)."""
+        entity = self.deps.index.get_entity(entity_id) if entity_id else None
+        return (entity["unit"] if entity is not None else None) or "mm"
+
     def available_precip(self) -> list[str]:
         """Zugeordnete Niederschlagsarten in fester Reihenfolge (Menge zuerst)."""
         config = _load_config(self.deps.index)
@@ -1195,7 +1201,7 @@ class WetterService:
             if role is None:
                 return None
             entity_id, mode_kind = role
-            kind, unit = "sum", ("min" if mode_kind == "dur" else "mm")
+            kind, unit = "sum", ("min" if mode_kind == "dur" else self._amount_unit(entity_id))
         entity = self.deps.index.get_entity(entity_id) if entity_id else None
         if entity is None:
             return None
@@ -1591,7 +1597,7 @@ class WetterService:
                     top = max(days, key=lambda p: ((p.value or 0.0), -p.day_start))
                     entries.append({
                         "key": "wettest_day" if precip[1] == "mm" else "rainiest_day", "entity_id": precip[0],
-                        "unit": "mm" if precip[1] == "mm" else "min",
+                        "unit": self._amount_unit(precip[0]) if precip[1] == "mm" else "min",
                         "value": round((top.value or 0.0) * factor, 2), "date": analysis.day_of(top, self.deps.tz).isoformat(),
                     })
             for entry in entries:
@@ -1660,7 +1666,7 @@ class WetterService:
         precip_info = None
         if precip_role is not None:
             # Menge in mm, Dauer des Regensensors in Stunden: derselbe Tageswert wie bei den Rekorden, nur in anderer Einheit.
-            factor, unit = (1.0, "mm") if precip_role[1] == "mm" else (1.0 / 3600.0, "h")
+            factor, unit = (1.0, self._amount_unit(precip_role[0])) if precip_role[1] == "mm" else (1.0 / 3600.0, "h")
             precip = {
                 analysis.day_of(point, self.deps.tz): (point.value or 0.0) * factor
                 for point in self._daily(precip_role[0], now_local) if analysis.day_of(point, self.deps.tz) < today
@@ -2961,7 +2967,10 @@ class WetterService:
                 raise HTTPException(status_code=400, detail=tr("Ungültige Kennzahl."))
             result = self.compute_monthly(metric, mode)
             if result is None:
-                raise HTTPException(status_code=404, detail=tr("Kein Niederschlag zugeordnet."))
+                # Der Text nannte immer den Niederschlag, auch bei Temperatur und Sonne (Code-Review D-N12).
+                raise HTTPException(
+                    status_code=404, detail=tr("Kein Niederschlag zugeordnet.") if metric == "precip" else tr("Noch nicht eingerichtet"),
+                )
             return result
 
         @router.get("/wetterdashboard/heizen")
@@ -2979,7 +2988,9 @@ class WetterService:
                 raise HTTPException(status_code=400, detail=tr("Ungültige Kennzahl."))
             result = self.compute_matrix(metric, mode)
             if result is None:
-                raise HTTPException(status_code=404, detail=tr("Kein Niederschlag zugeordnet."))
+                raise HTTPException(
+                    status_code=404, detail=tr("Kein Niederschlag zugeordnet.") if metric == "precip" else tr("Noch nicht eingerichtet"),
+                )
             return result
 
         @router.get("/wetterdashboard/temperaturen")

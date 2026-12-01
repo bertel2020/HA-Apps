@@ -13,7 +13,10 @@ import json
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from .formatting import format_compact_target, format_int, format_time, format_timestamp, format_value
+from .formatting import (
+    format_compact_target, format_day_month_timestamp, format_int, format_time_short, format_timestamp,
+    format_value,
+)
 from .i18n import N_, tr
 
 # Filter-Chips → Aktionen in entity_actions. "marked" fasst Markieren und
@@ -80,7 +83,7 @@ def _detail(row) -> dict:
 
 
 def _when(ts: float, tz: ZoneInfo) -> str:
-    return f"{format_timestamp(ts, tz)[:6]} {format_time(ts, tz)[:5]}"
+    return f"{format_day_month_timestamp(ts, tz)} {format_time_short(ts, tz)}"
 
 
 def _value_label(value, decimals: int | None, unit: str | None) -> str:
@@ -95,7 +98,7 @@ def _event(row, tz: ZoneInfo, decimals: int | None, unit: str | None) -> dict:
     count = int(row["rows_affected"] or 0)
     css, label = _TAGS.get(action, ("misc", action))
     event = {
-        "time": format_time(row["created_at"], tz)[:5],
+        "time": format_time_short(row["created_at"], tz),
         "css": css,
         "label": tr(label) if action in _TAGS else label,
         "title": "",
