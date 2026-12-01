@@ -17,6 +17,13 @@ def _counter(tmp_path, entity_id="sensor.z", values=(100.0, 101.0, 0.0, 101.5, 1
     index = Index(tmp_path / "index.sqlite")
     index.get_or_create_entity(entity_id, "sensor", "total_increasing", "kWh")
     now = datetime.now(TZ)
+    # Die Testdaten müssen im selben Monat liegen: Der Hot Buffer des Vormonats wird erst beim ersten
+    # Schreiben des neuen Monats rotiert und von iter_raw_rows nicht mehr gelesen. In den ersten Stunden
+    # eines Monats lägen sonst Teile der Daten im Vormonat (rot nur zwischen 00:00 und ca. 12:00 am 1.).
+    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    needed = timedelta(minutes=minutes_ago + 5 * len(values) + 10)
+    if now - needed < month_start:
+        now = month_start + needed
     base = now.timestamp() - minutes_ago * 60
     for i, value in enumerate(values):
         hotbuffer.append(tmp_path, entity_id, base + i * 300, value, TZ)
