@@ -659,8 +659,11 @@ class InfluxImportService:
                                 "sections": len(sections),
                             })
                         if cancelled:
-                            errors.append(tr("Import abgebrochen. Bereits geschriebene Monate bleiben erhalten."))
                             break
+                    # Nach der äußeren Schleife: ein Abbruch ZWISCHEN zwei Entitäten (Kopf der Schleife) hinterließ
+                    # sonst keine Meldung, und 160 von 200 fehlenden Entitäten sahen wie ein Erfolg aus (D-M13).
+                    if cancelled:
+                        errors.append(tr("Import abgebrochen. Bereits geschriebene Monate bleiben erhalten."))
                     self._progress.advance(len(entity_ids), "")
                     if written:
                         with deps.coordinator.exclusive():

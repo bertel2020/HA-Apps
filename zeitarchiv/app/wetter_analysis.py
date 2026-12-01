@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import calendar
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -53,6 +54,32 @@ def celsius_to_unit(value: float, unit: str | None) -> float:
     if unit == "K":
         return value + 273.15
     return value
+
+
+def unit_to_celsius(value: float, unit: str | None) -> float:
+    """Gegenstück zu celsius_to_unit(): ein Messwert in °F oder K nach °C, alles andere bleibt."""
+    unit = (unit or "").strip()
+    if unit in _FAHRENHEIT:
+        return (value - 32) * 5 / 9
+    if unit == "K":
+        return value - 273.15
+    return value
+
+
+def series_to_celsius(points: list, unit: str | None) -> list:
+    """Tagesreihe einer Temperatur-Entität in °C. Der Reiter „Heizen“ rechnet mit Grenzen in °C (Heizgrenze,
+    Raumtemperatur); ein °F-Sensor ergab sonst eine Gradtagzahl von 0 statt 15 K (Code-Review D-M6)."""
+    if (unit or "").strip() not in _FAHRENHEIT | {"K"}:
+        return points
+    return [
+        replace(
+            point,
+            value=None if point.value is None else unit_to_celsius(point.value, unit),
+            min_value=None if point.min_value is None else unit_to_celsius(point.min_value, unit),
+            max_value=None if point.max_value is None else unit_to_celsius(point.max_value, unit),
+        )
+        for point in points
+    ]
 
 
 def mm_to_unit(value: float, unit: str | None) -> float:
@@ -158,7 +185,10 @@ def precipitation(
     return {
         "year": current_year,
         "today_slot": today_slot,
-        "months": _precipitation_months(daily, today, wet_threshold, complete, current_days, past_years),
+        "months": _precipitation_months(
+            daily, today, wet_threshold, complete, current_days, past_years,
+            hold_to_end=hold_to_end, archive_start=archive_start,
+        ),
         # Frühere Jahre im Archiv (Vorjahre bis zum ersten Jahr mit Werten): Grundlage der Auswahl „Vergleichsjahre“.
         "past_available": max(0, current_year - min(by_year)) if by_year else 0,
         "daily": [round(current_values[slot], 3) if slot in current_values else None for slot in range(SLOTS)],
@@ -186,7 +216,7 @@ def precipitation(
 
 def _precipitation_months(
     daily: dict[date, float], today: date, wet_threshold: float, complete: list[int], current_days: dict[date, float],
-    past_years: int = SHOWN_PAST_YEARS,
+    past_years: int = SHOWN_PAST_YEARS, hold_to_end: bool = False, archive_start: date | None = None,
 ) -> list[dict]:
     """Tabelle „Niederschlag je Monat“: laufendes Jahr, die Vorjahre (``past``, höchstens SHOWN_PAST_YEARS) und Ø der kompletten
     Vorjahre samt Regentagen.
@@ -197,6 +227,10 @@ def _precipitation_months(
     def month_sum(year: int, month: int, last_day: int) -> float | None:
         last_day = min(last_day, calendar.monthrange(year, month)[1])
         values = [daily[day] for d in range(1, last_day + 1) if (day := date(year, month, d)) in daily]
+        if not values and hold_to_end and archive_start is not None and date(year, month, last_day) >= archive_start:
+            # Regensensor ein/aus: Ein Abschnitt ohne Wechsel hat keine Zeile und war trocken (0), nicht unbekannt
+            # (Code-Review D-M5). Davor, vor Beginn des Archivs, bleibt es unbekannt.
+            return 0.0
         return sum(values) if values else None
 
     first_year = min(daily, default=today).year

@@ -2398,6 +2398,7 @@
     "Enthält Messwerte und Entitätsmetadaten, aber keine Tokens, Authentifizierungsheader oder HA-Attribute.": "Contains measurements and entity metadata, but no tokens, authentication headers or HA attributes.",
     "Quelldaten konnten nicht gescannt werden: {exc}": "Source data could not be scanned: {exc}",
     "ZIP konnte nicht verarbeitet werden: {exc}": "ZIP could not be processed: {exc}",
+    "Upload fehlgeschlagen: {exc}": "Upload failed: {exc}",
     "Bitte mindestens eine Entität auswählen.": "Please select at least one entity.",
     "Keine Entität ausgewählt": "No entity selected",
     "Import abgebrochen: {exc}": "Import aborted: {exc}",

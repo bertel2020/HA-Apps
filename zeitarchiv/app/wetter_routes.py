@@ -1269,14 +1269,21 @@ class WetterService:
         temperature = config["temperature"]
         if not (counters or skipped) or not temperature or self.deps.index.get_entity(temperature) is None:
             return None
+        # Grenzen und Raumtemperatur stehen in °C; die Tagesmittel kommen in der Einheit des Sensors (°F, K) und
+        # werden hier umgerechnet (Code-Review D-M6).
+        temperature_days = analysis.series_to_celsius(
+            self._daily(temperature, now_local), self.deps.index.get_entity(temperature)["unit"],
+        )
         days = analysis.heating_days(
-            self._daily(temperature, now_local), [self._daily(c["entity_id"], now_local) for c in counters],
+            temperature_days, [self._daily(c["entity_id"], now_local) for c in counters],
             [c["scale"] for c in counters], self.deps.tz, now_local.date(),
         ) if counters else []
         flow = config["heating_flow"]
+        flow_entity = self.deps.index.get_entity(flow) if flow else None
         flow_days = analysis.heating_flow_days(
-            self._daily(temperature, now_local), self._daily(flow, now_local), self.deps.tz, now_local.date(),
-        ) if flow and self.deps.index.get_entity(flow) is not None else []
+            temperature_days, analysis.series_to_celsius(self._daily(flow, now_local), flow_entity["unit"]),
+            self.deps.tz, now_local.date(),
+        ) if flow_entity is not None else []
         return {
             "counters": [{"entity_id": c["entity_id"], "name": c["name"]} for c in counters],
             "skipped": skipped, "unit": unit,

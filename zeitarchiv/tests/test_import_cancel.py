@@ -243,3 +243,41 @@ def test_next_import_batch_size_follows_the_longest_history() -> None:
     assert size(import_routes.IMPORT_BATCH_ROW_BUDGET) == 1
     assert size(10 * import_routes.IMPORT_BATCH_ROW_BUDGET) == 1
     assert size(import_routes.IMPORT_BATCH_ROW_BUDGET // 4) == 4
+
+
+def test_a_stale_cancel_flag_does_not_empty_the_vm_preview(client, service, monkeypatch) -> None:
+    """Code-Review D-M8: Ein nach dem Ende eines Imports gesetztes Abbruch-Flag blieb stehen, und die Abruffunktionen lasen
+    es auch für die Vorschau (leer). Jetzt wird es vor der Vorschau gelöscht, solange kein Import läuft."""
+    from app import import_routes
+
+    seen: list[bool] = []
+
+    def fetch(self, entity_ids, start, end, base_url, on_entity=None):
+        seen.append(self._vm_cancel.is_set())
+        return {}, []
+
+    monkeypatch.setattr(import_routes.ImportService, "_fetch_vm_history", fetch)
+    service._vm_cancel.set()
+    client.post("/import/vm/dry-run", data={"entity_ids": [A], "base_url": "http://vm:8428", "range_preset": "30d"})
+    assert seen == [False]
+
+
+def test_one_unexpected_error_does_not_lose_the_other_entities_or_the_report(client, service, monkeypatch) -> None:
+    """Code-Review D-M7: Nur ValueError wurde je Entität gefangen; jeder andere Fehler riss die übrigen mit."""
+    from app import import_routes
+    from app.storage import ha_import, symcon_import
+
+    monkeypatch.setattr(import_routes.ImportService, "_fetch_ha_history", _ha_fetch(cancel_during_fetch=False))
+    real = symcon_import.import_rows
+
+    def explode_for_a(data_dir, index, rows, entity_id, *args, **kwargs):
+        if entity_id == A:
+            raise RuntimeError("Platte voll")
+        return real(data_dir, index, rows, entity_id, *args, **kwargs)
+
+    monkeypatch.setattr(symcon_import, "import_rows", explode_for_a)
+    client.post("/import/ha/start", data=HA_FORM)
+    text = _ha_result(client)
+    assert "Platte voll" in text
+    assert _row_count(B) > 0
+    assert ha_import is not None

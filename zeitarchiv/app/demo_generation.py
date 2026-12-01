@@ -356,6 +356,9 @@ DEMO_ENTITIES = [
 # (heute hängt zu 70% vom Vortag ab) — sonst sähen PV-Leistung, Außentemperatur
 # und Luftfeuchte an aufeinanderfolgenden Tagen unabhängig-zufällig statt wie
 # zusammenhängendes Wetter aus.
+WEATHER_WARMUP_DAYS = 60
+
+
 class WeatherContext:
     def __init__(self, start: datetime, end: datetime, rng: random.Random) -> None:
         self._cloud: dict[str, float] = {}
@@ -364,17 +367,23 @@ class WeatherContext:
         cloud = 0.7
         offset = 0.0
         wind = 10.0
-        day = start.date()
+        # Das Rauschen eines Tages ist aus dem Kalendertag abgeleitet, nicht aus dem Zufallsgenerator des Laufs, und die
+        # AR(1)-Kette läuft schon WEATHER_WARMUP_DAYS vor dem Start an (ihr Gedächtnis ist dann abgeklungen): „Ergänzen“
+        # würfelte sonst das Wetter des laufenden Tages bei jedem Lauf neu und widersprach den schon gespeicherten Werten
+        # (Code-Review D-M9). Der Parameter rng bleibt der Signatur wegen.
+        day = start.date() - timedelta(days=WEATHER_WARMUP_DAYS)
         while day <= end.date():
             key = day.isoformat()
-            cloud = max(0.15, min(1.0, 0.7 * cloud + 0.3 * rng.uniform(0.15, 1.0)))
-            offset = max(-6.0, min(6.0, 0.75 * offset + rng.uniform(-2.5, 2.5)))
+            day_rng = random.Random(f"demo-weather:{key}")
+            cloud = max(0.15, min(1.0, 0.7 * cloud + 0.3 * day_rng.uniform(0.15, 1.0)))
+            offset = max(-6.0, min(6.0, 0.75 * offset + day_rng.uniform(-2.5, 2.5)))
             # Windigere Tage korrelieren lose mit mehr Bewölkung (stürmisches
             # statt strahlend klares Wetter), plus eigenes AR(1)-Rauschen.
-            wind = max(2.0, min(45.0, 0.6 * wind + 0.4 * (rng.uniform(4, 22) + (1.0 - cloud) * 10)))
-            self._cloud[key] = cloud
-            self._temp_offset[key] = offset
-            self._wind_base[key] = wind
+            wind = max(2.0, min(45.0, 0.6 * wind + 0.4 * (day_rng.uniform(4, 22) + (1.0 - cloud) * 10)))
+            if day >= start.date():
+                self._cloud[key] = cloud
+                self._temp_offset[key] = offset
+                self._wind_base[key] = wind
             day += timedelta(days=1)
 
     def cloud_factor(self, dt: datetime) -> float:
@@ -453,6 +462,9 @@ def build_appliance_schedules(
     while day <= end.date():
         key = day.isoformat()
         base = datetime(day.year, day.month, day.day, tzinfo=start.tzinfo)
+        # Je Kalendertag eigener Zufall (siehe WeatherContext): Die Zyklen des laufenden Tages ändern sich bei „Ergänzen“
+        # nicht mehr mit jedem Lauf (Code-Review D-M9).
+        rng = random.Random(f"demo-appliance:{key}")
 
         washer_cycle = None
         if rng.random() < 0.35:
@@ -514,6 +526,7 @@ def build_rain_schedule(
     while day <= end.date():
         key = day.isoformat()
         base = datetime(day.year, day.month, day.day, tzinfo=start.tzinfo)
+        rng = random.Random(f"demo-rain:{key}")  # je Kalendertag, siehe build_appliance_schedules
         rain_chance = max(0.0, min(0.55, (1.0 - weather.cloud_factor(base)) * 0.65))
         if rng.random() < rain_chance:
             windows = []

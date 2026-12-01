@@ -583,6 +583,11 @@ class ImportService:
         def worker() -> None:
             try:
                 with self._import_source_lock:
+                    # Die Datei und der Speicherstand des Vorgängers gehören nicht zur neuen Quelle: Scheitert der
+                    # Upload vor dem Neuschreiben, würde sonst dessen Scan geladen (Code-Review D-M12).
+                    self.deps.symcon_scan_cache_path.unlink(missing_ok=True)
+                    with self._scan_cache.lock:
+                        self._scan_cache.variables = None
                     symcon_import.extract_zip(tmp_zip, self.deps.symcon_import_dir, on_progress=on_extract_progress)
                     with self._upload_progress.lock:
                         self._upload_progress.phase = "scanning"
@@ -606,6 +611,11 @@ class ImportService:
                 with self._upload_progress.lock:
                     self._upload_progress.phase = "error"
                     self._upload_progress.error = tr("ZIP konnte nicht verarbeitet werden: {exc}", exc=exc)
+            except Exception as exc:  # noqa: BLE001 — z. B. Platte voll: sonst bliebe der Balken stehen (D-M12)
+                logger.exception("Symcon-Upload unerwartet fehlgeschlagen")
+                with self._upload_progress.lock:
+                    self._upload_progress.phase = "error"
+                    self._upload_progress.error = tr("Upload fehlgeschlagen: {exc}", exc=exc)
             finally:
                 tmp_zip.unlink(missing_ok=True)
                 with self._upload_progress.lock:
@@ -1003,6 +1013,14 @@ class ImportService:
             end = start + timedelta(days=1)
         return start, end
 
+    @staticmethod
+    def _clear_stale_cancel(flag: threading.Event, progress) -> None:
+        """Ein Abbruch, der nach dem Ende eines Imports gesetzt wurde (Klick im letzten Moment), blieb stehen:
+        Die Abruffunktionen lesen das Flag auch für Vorschau und Debug-ZIP und lieferten dann leer (Code-Review
+        D-M8). Läuft gerade ein Import, gilt das Flag ihm und bleibt unangetastet."""
+        if not progress.snapshot()["running"]:
+            flag.clear()
+
     def _fetch_vm_history(self,
         entity_ids: list[str], start: datetime, end: datetime, base_url: str,
         on_entity: Callable[[int, str], None] | None = None,
@@ -1143,24 +1161,33 @@ class ImportService:
                         self._import_progress.rows_imported += row_count
 
                 try:
-                    result = symcon_import.import_variable(
-                        self.deps.data_dir,
-                        self.deps.index,
-                        variable,
-                        target_entity_id,
-                        self.deps.tz,
-                        on_month_done=on_month_done,
-                        factor=factor,
-                        associations=self._symcon_associations(variable.variable_id),
-                        include_existing_months=include_existing_months,
-                    )
+                    # Entitätssperre je Variable statt exclusive() für den ganzen Import (Code-Review D-M11): Die globale
+                    # Sperre hielt /api/write und die Oberfläche minutenlang an; nur der Abgleich danach braucht sie.
+                    with self.deps.coordinator.entity(target_entity_id):
+                        result = symcon_import.import_variable(
+                            self.deps.data_dir,
+                            self.deps.index,
+                            variable,
+                            target_entity_id,
+                            self.deps.tz,
+                            on_month_done=on_month_done,
+                            factor=factor,
+                            associations=self._symcon_associations(variable.variable_id),
+                            include_existing_months=include_existing_months,
+                        )
                     with self._import_progress.lock:
                         self._import_progress.results.append(result)
-                except ValueError as exc:
-                    logger.warning(
-                        "Symcon-Import: Ziel nicht möglich · Variable=%s · Ziel=%s · %s",
-                        variable.variable_id, target_entity_id, exc,
-                    )
+                except Exception as exc:  # noqa: BLE001 — eine Variable darf die übrigen nicht mitreißen (D-M7)
+                    if isinstance(exc, ValueError):
+                        logger.warning(
+                            "Symcon-Import: Ziel nicht möglich · Variable=%s · Ziel=%s · %s",
+                            variable.variable_id, target_entity_id, exc,
+                        )
+                    else:
+                        logger.exception(
+                            "Symcon-Import: Variable=%s · Ziel=%s unerwartet fehlgeschlagen",
+                            variable.variable_id, target_entity_id,
+                        )
                     with self._import_progress.lock:
                         self._import_progress.errors.append(f"{variable.variable_id} → {target_entity_id}: {exc}")
             return None
@@ -1169,8 +1196,8 @@ class ImportService:
             reconciliation_report = None
             try:
                 with self._import_source_lock:
+                    worker()
                     with self.deps.coordinator.exclusive():
-                        worker()
                         reconciliation_report = self.deps.run_storage_reconciliation(
                             entity_ids=sorted({target for _, target, _ in mapped}), repair=True
                         )
@@ -2581,7 +2608,7 @@ class ImportService:
                 )
             def store_names() -> None:
                 with self._import_source_lock:
-                    with self.deps.coordinator.exclusive():
+                    with self.deps.coordinator.exclusive(timeout=UI_EXCLUSIVE_TIMEOUT_SECONDS):
                         self.deps.data_dir.mkdir(parents=True, exist_ok=True)
                         tmp_names = self.deps.symcon_names_path.with_suffix(".json.part")
                         try:
@@ -2605,7 +2632,7 @@ class ImportService:
             importiert wurde: "Daten löschen" ist der bewusste, komplette Reset für
             diese Import-Sitzung, nicht nur für den db-Ordner."""
             with self._import_source_lock:
-                with self.deps.coordinator.exclusive():
+                with self.deps.coordinator.exclusive(timeout=UI_EXCLUSIVE_TIMEOUT_SECONDS):
                     symcon_import.delete_source(self.deps.symcon_import_dir)
                     self.deps.symcon_names_path.unlink(missing_ok=True)
                     self.deps.symcon_source_meta_path.unlink(missing_ok=True)
@@ -2819,7 +2846,9 @@ class ImportService:
             if remove is not None and str(remove).isdigit() and int(remove) < len(extra_mappings):
                 del extra_mappings[int(remove)]
             def preview_locked() -> dict:
-                with self.deps.coordinator.exclusive():
+                # Mit Frist wie die übrigen Oberflächen-Sperren: Diese Vorschau läuft bei jeder Änderung eines Auswahlfelds
+                # und wartete sonst unbegrenzt hinter einem laufenden Import (Code-Review D-M11).
+                with self.deps.coordinator.exclusive(timeout=UI_EXCLUSIVE_TIMEOUT_SECONDS):
                     return self._csv_import_context(
                         delimiter=delimiter,
                         has_header=has_header,
@@ -3395,6 +3424,7 @@ class ImportService:
             )
             fetched: dict[str, ha_import.HistoryFetchResult] = {}
             errors = [tr("{entity_id}: nicht in Zeitarchiv bekannt", entity_id=entity_id) for entity_id in unknown_ids]
+            self._clear_stale_cancel(self._ha_cancel, self._ha_progress)
             if entity_ids:
                 if history_source == "full":
                     fetched, fetch_errors = await run_in_threadpool(
@@ -3518,40 +3548,44 @@ class ImportService:
                 Steht neben run_ha_import() statt darin, damit der Sperrumfang
                 dieses Blocks für sich lesbar bleibt — dieselbe Aufteilung wie
                 beim CSV-Import daneben."""
-                with self.deps.coordinator.exclusive():
-                    run_items = []
-                    cancelled = False
-                    for nummer, (entity_id, history) in enumerate(fetched.items()):
-                        if self._ha_cancel.is_set():
-                            cancelled = True
-                            errors.append(tr("Import abgebrochen. Bereits geschriebene Entitäten bleiben erhalten."))
-                            break
-                        self._ha_progress.advance(nummer, entity_id)
-                        entity = self.deps.index.get_entity(entity_id)
+                run_items = []
+                cancelled = False
+                for nummer, (entity_id, history) in enumerate(fetched.items()):
+                    if self._ha_cancel.is_set():
+                        cancelled = True
+                        errors.append(tr("Import abgebrochen. Bereits geschriebene Entitäten bleiben erhalten."))
+                        break
+                    self._ha_progress.advance(nummer, entity_id)
+                    entity = self.deps.index.get_entity(entity_id)
+                    # Entitätssperre statt exclusive() (Code-Review D-M11): geschrieben wird je Entität; die
+                    # globale Sperre hielte Live-Aufnahme und Oberfläche für den ganzen Stapel an.
+                    with self.deps.coordinator.entity(entity_id):
                         try:
                             result = symcon_import.import_rows(
                                 self.deps.data_dir, self.deps.index, history.rows, entity_id, self.deps.tz,
                                 source_label=entity_id, skipped_rows=history.skipped,
                                 include_existing_months=include_existing_months, accepts_state=True,
                             )
-                        except ValueError as exc:
+                        except Exception as exc:  # noqa: BLE001 — eine Entität darf die übrigen nicht mitreißen (D-M7)
+                            if not isinstance(exc, ValueError):
+                                logger.exception("Import für %s unerwartet fehlgeschlagen", entity_id)
                             errors.append(f"{entity_id}: {exc}")
                             continue
-                        run_items.append({
-                            "entity_id": entity_id,
-                            "friendly_name": entity_display_name(
-                                entity_id,
-                                entity["friendly_name"] if entity else None,
-                                entity["custom_name"] if entity else None,
-                            ),
-                            "available_label": self._ha_available_label(history, history_source),
-                            "result": result,
-                            "full_summary": (
-                                self._ha_full_summary(history) if history_source == "full" else None
-                            ),
-                        })
-                    self._ha_progress.advance(len(fetched), "")
-                    return run_items, cancelled
+                    run_items.append({
+                        "entity_id": entity_id,
+                        "friendly_name": entity_display_name(
+                            entity_id,
+                            entity["friendly_name"] if entity else None,
+                            entity["custom_name"] if entity else None,
+                        ),
+                        "available_label": self._ha_available_label(history, history_source),
+                        "result": result,
+                        "full_summary": (
+                            self._ha_full_summary(history) if history_source == "full" else None
+                        ),
+                    })
+                self._ha_progress.advance(len(fetched), "")
+                return run_items, cancelled
 
             def write_ha_report(
                 items: list[dict], errors: list[str], reconciliation_report: dict | None,
@@ -3655,6 +3689,9 @@ class ImportService:
                         self._ha_progress.set_phase(
                             N_("Schritt 2/2 · Werte werden geschrieben…"), len(fetched), unit=N_("Entitäten"),
                         )
+                        # Vor dem Schreiben vermerkt: scheitert der Stapel mittendrin, gleicht der Abgleich am Ende
+                        # auch die schon (teilweise) geschriebenen Entitäten ab (D-M7).
+                        fetched_ids.extend(fetched)
                         try:
                             stapel_items, cancelled_while_writing = execute_ha_import(fetched, errors)
                         except Exception as exc:  # noqa: BLE001 — landet als Text im Ergebnis
@@ -3662,7 +3699,6 @@ class ImportService:
                             errors.append(tr("Import abgebrochen: {exc}", exc=exc))
                             break
                         items.extend(stapel_items)
-                        fetched_ids.extend(fetched)
                         if cancelled_while_writing:
                             break
                     del fetched
@@ -3865,6 +3901,7 @@ class ImportService:
                 )
 
             start, end = self._vm_date_range(range_preset, date_from, date_to)
+            self._clear_stale_cancel(self._vm_cancel, self._vm_progress)
             fetched, fetch_errors = await run_in_threadpool(
                 self._fetch_vm_history, entity_ids, start, end, base_url
             )
@@ -3933,37 +3970,41 @@ class ImportService:
                 fetched: dict[str, ha_import.HistoryFetchResult], errors: list[str],
             ) -> tuple[list[dict], bool]:
                 """Schreibt EINEN Stapel (Rückgabe: Einträge, abgebrochen?); der Abgleich folgt am Ende."""
-                with self.deps.coordinator.exclusive():
-                    run_items = []
-                    cancelled = False
-                    for nummer, (entity_id, history) in enumerate(fetched.items()):
-                        if self._vm_cancel.is_set():
-                            cancelled = True
-                            errors.append(tr("Import abgebrochen. Bereits geschriebene Entitäten bleiben erhalten."))
-                            break
-                        self._vm_progress.advance(nummer, entity_id)
-                        entity = self.deps.index.get_entity(entity_id)
+                run_items = []
+                cancelled = False
+                for nummer, (entity_id, history) in enumerate(fetched.items()):
+                    if self._vm_cancel.is_set():
+                        cancelled = True
+                        errors.append(tr("Import abgebrochen. Bereits geschriebene Entitäten bleiben erhalten."))
+                        break
+                    self._vm_progress.advance(nummer, entity_id)
+                    entity = self.deps.index.get_entity(entity_id)
+                    # Entitätssperre statt exclusive() (Code-Review D-M11): geschrieben wird je Entität; die
+                    # globale Sperre hielte Live-Aufnahme und Oberfläche für den ganzen Stapel an.
+                    with self.deps.coordinator.entity(entity_id):
                         try:
                             result = symcon_import.import_rows(
                                 self.deps.data_dir, self.deps.index, history.rows, entity_id, self.deps.tz,
                                 source_label=entity_id, skipped_rows=history.skipped,
                                 include_existing_months=include_existing_months,
                             )
-                        except ValueError as exc:
+                        except Exception as exc:  # noqa: BLE001 — eine Entität darf die übrigen nicht mitreißen (D-M7)
+                            if not isinstance(exc, ValueError):
+                                logger.exception("Import für %s unerwartet fehlgeschlagen", entity_id)
                             errors.append(f"{entity_id}: {exc}")
                             continue
-                        run_items.append({
-                            "entity_id": entity_id,
-                            "friendly_name": entity_display_name(
-                                entity_id,
-                                entity["friendly_name"] if entity else None,
-                                entity["custom_name"] if entity else None,
-                            ),
-                            "available_label": self._vm_available_label(history),
-                            "result": result,
-                        })
-                    self._vm_progress.advance(len(fetched), "")
-                    return run_items, cancelled
+                    run_items.append({
+                        "entity_id": entity_id,
+                        "friendly_name": entity_display_name(
+                            entity_id,
+                            entity["friendly_name"] if entity else None,
+                            entity["custom_name"] if entity else None,
+                        ),
+                        "available_label": self._vm_available_label(history),
+                        "result": result,
+                    })
+                self._vm_progress.advance(len(fetched), "")
+                return run_items, cancelled
 
             def write_vm_report(
                 items: list[dict], errors: list[str], reconciliation_report: dict | None,
@@ -4037,6 +4078,9 @@ class ImportService:
                         self._vm_progress.set_phase(
                             N_("Schritt 2/2 · Werte werden geschrieben…"), len(fetched), unit=N_("Entitäten"),
                         )
+                        # Vor dem Schreiben vermerkt: scheitert der Stapel mittendrin, gleicht der Abgleich am Ende
+                        # auch die schon (teilweise) geschriebenen Entitäten ab (D-M7).
+                        fetched_ids.extend(fetched)
                         try:
                             stapel_items, cancelled_while_writing = execute_vm_import(fetched, errors)
                         except Exception as exc:  # noqa: BLE001 — landet als Text im Ergebnis
@@ -4044,7 +4088,6 @@ class ImportService:
                             errors.append(tr("Import abgebrochen: {exc}", exc=exc))
                             break
                         items.extend(stapel_items)
-                        fetched_ids.extend(fetched)
                         if cancelled_while_writing:
                             break
                     del fetched

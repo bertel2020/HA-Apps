@@ -499,3 +499,21 @@ def test_a_form_with_more_than_a_thousand_fields_is_accepted(service, monkeypatc
     fields = FORM + [("entity_ids", f"sensor.demo_{i}") for i in range(1500)]
     _, context = asyncio.run(endpoint(_request("/import/influxdb/availability", fields)))
     assert context is not None and seen is not None
+
+
+def test_a_cancel_between_two_entities_leaves_a_message(service, monkeypatch) -> None:
+    """Code-Review D-M13: Ein Abbruch am Kopf der Schleife (zwischen zwei Entitäten) hinterließ keine Meldung; fehlende
+    Entitäten sahen wie ein Erfolg aus."""
+    _fake_influx(monkeypatch, _history)
+    original = service._influx._item_head
+
+    def cancel_after_the_first_entity(entity_id, span):
+        service._influx._cancel.set()  # gesetzt, nachdem die erste Entität fertig ist: der Kopf der Schleife sieht es
+        return original(entity_id, span)
+
+    monkeypatch.setattr(service._influx, "_item_head", cancel_after_the_first_entity)
+    fields = [f for f in FORM if f[0] != "entity_ids"] + [("entity_ids", "sensor.demo"), ("entity_ids", "sensor.other")]
+    result = _run_import(service, fields)
+
+    assert [item["entity_id"] for item in result["items"]] == ["sensor.demo"]
+    assert any("abgebrochen" in e for e in result["errors"])

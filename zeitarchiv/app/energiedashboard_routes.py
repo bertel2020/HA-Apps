@@ -23,6 +23,7 @@ import bisect
 import calendar
 import json
 import logging
+import math
 import statistics
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -597,9 +598,12 @@ def _parse_float(text: str) -> float | None:
     if not text:
         return None
     try:
-        return float(text)
+        value = float(text)
     except ValueError:
         return None
+    # "nan"/"inf" sind für Python gültige Zahlen, für Preise und Kapazitäten aber nicht: gespeichert machten sie die
+    # Kosten zu NaN und den Kapazitätsschnitt zu None (Code-Review D-M14).
+    return value if math.isfinite(value) else None
 
 
 @dataclass(frozen=True)
@@ -1442,6 +1446,8 @@ class EnergieDashboardService:
         links: list[dict] = []
         stale_labels: list[str] = []
         factor_gap_entries: list[tuple[str, float, int, str]] = []
+        # Lücke des Netzbezug-Preises, wie sie beim Preis des eigentlichen Netzbezugs entstand (nicht bei Einsparung/Verbrauchern).
+        netzbezug_gap_entries: list[tuple[str, float, int, str]] = []
 
         hourly_energy_cache: dict[str, dict[float, float] | None] = {}
         hourly_price_cache: dict[str, dict[float, float]] = {}
@@ -1705,8 +1711,25 @@ class EnergieDashboardService:
                 # SOC ist ein Gauge (%), nicht Zähler — "auto" ist hier der
                 # Perioden-Durchschnitt, ein plausibler Kompakt-Wert für die KPI.
                 soc_series, _stale = entity_series(sp["soc_entity_id"])
-                if soc_series:
-                    soc_period_pairs.append((sum(soc_series.values()) / len(soc_series), weight))
+                # Perioden-Ø aus einer Serie OHNE Verfeinerung (refine=False): Sonst ersetzt die Tages-/Stunden-
+                # aufschlüsselung den letzten Bucket, und der laufende Monat/das laufende Jahr zählte mit vielen
+                # schmalen Buckets neben den breiten vollen (Code-Review D-M4). Zusätzlich nach Bucket-Dauer gewichtet.
+                soc_mean_series, _ = self._entity_series(
+                    sp["soc_entity_id"], range_key, offset, now, read_cache, continuous=continuous, refine=False,
+                )
+                if soc_mean_series:
+                    soc_times = sorted(soc_mean_series)
+                    soc_end_ts = min(window_end, now).timestamp()
+                    soc_widths = [
+                        max((soc_times[i + 1] if i + 1 < len(soc_times) else soc_end_ts) - ts, 0.0)
+                        for i, ts in enumerate(soc_times)
+                    ]
+                    soc_total_width = sum(soc_widths)
+                    soc_mean = (
+                        sum(soc_mean_series[ts] * width for ts, width in zip(soc_times, soc_widths)) / soc_total_width
+                        if soc_total_width > 0 else sum(soc_mean_series.values()) / len(soc_mean_series)
+                    )
+                    soc_period_pairs.append((soc_mean, weight))
                 # Erster/letzter Messpunkt im FENSTER (nicht der Perioden-Ø
                 # oben) — derselbe Ansatz wie in _compute_speicher_efficiency,
                 # nur für das aktuell angezeigte Fenster statt die gesamte
@@ -2477,6 +2500,7 @@ class EnergieDashboardService:
             )
             netzbezug_stuendlich = "Preis Netzbezug" in stunden_gerechnet
             stunden_gerechnet.clear()
+            netzbezug_gap_entries = [entry for entry in factor_gap_entries if entry[0] == "Preis Netzbezug"]
             if netzbezug_cost is not None:
                 netzbezug_cost = round(netzbezug_cost, 2)
             einspeisung_revenue = _bucket_factor(
@@ -2641,6 +2665,10 @@ class EnergieDashboardService:
         for label, menge, anteil, einheit in factor_gap_entries:
             if label not in kosten_schluessel:
                 continue  # CO2-Faktor: betrifft nicht die Kosten
+            if label == "Preis Netzbezug" and (label, menge, anteil, einheit) not in netzbezug_gap_entries:
+                # Dieselbe Preis-Entität bewertet auch Einsparung und Verbraucher. Deren Lücke (z. B. PV-Eigenverbrauch)
+                # ist nicht die des Netzbezugs und verfälschte sonst Chip und Ø-Preis (Code-Review D-M3).
+                continue
             schluessel, anzeige = kosten_schluessel[label]
             if any(eintrag["key"] == schluessel for eintrag in kosten_luecke):
                 continue
@@ -3838,7 +3866,11 @@ class EnergieDashboardService:
                         "laden_entity_id": laden_id,
                         "entladen_entity_id": entladen_id,
                         "soc_entity_id": soc_id,
-                        "capacity_kwh": _parse_float(capacities[idx] if idx < len(capacities) else ""),
+                        # Kapazität: nur positiv, sonst „nicht angegeben“ (negativ würde den gewichteten Schnitt kippen).
+                        "capacity_kwh": next(
+                            (c for c in [_parse_float(capacities[idx] if idx < len(capacities) else "")]
+                             if c is not None and c > 0), None,
+                        ),
                         # Entität hat Vorrang vor dem festen Wert (siehe
                         # _resolve_speicher_capacity in compute_flow) —
                         # capacity_kwh bleibt trotzdem gespeichert, damit ein
@@ -3892,6 +3924,8 @@ class EnergieDashboardService:
             # Cent/Euro-artige Doppeleinheit, die eine Umrechnung bräuchte.
             co2 = None
             co2_faktor_netzbezug_fixed_val = _parse_float(co2_faktor_netzbezug_fixed)
+            if co2_faktor_netzbezug_fixed_val is not None and co2_faktor_netzbezug_fixed_val < 0:
+                co2_faktor_netzbezug_fixed_val = None  # ein negativer CO2-Faktor ist kein gültiger Wert
             if co2_faktor_netzbezug_entity.strip() or co2_faktor_netzbezug_fixed_val is not None:
                 co2 = {
                     "faktor_netzbezug_entity": co2_faktor_netzbezug_entity.strip() or None,
