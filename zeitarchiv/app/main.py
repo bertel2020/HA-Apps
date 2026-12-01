@@ -426,7 +426,7 @@ def _notices_context(request: Request) -> dict:
     in ihren Kontext aufnehmen müsste. collect_notices() fragt bewusst nur
     günstige Werte ab (PRAGMA-Stats, LIMIT-1-Queries), siehe notices.py."""
     return {
-        "notices": _collect_all_notices(),
+        "notices": notices_mod.cached_notices(_collect_all_notices),
         "snooze_labels": notices_mod.SNOOZE_LABELS,
         # Rein im Arbeitsspeicher (siehe activity_snapshot()) — kein Datei-
         # oder Datenbankzugriff, deshalb tragbar in einem Kontextprozessor,
@@ -2023,8 +2023,8 @@ def _backup_status_response(request: Request) -> HTMLResponse:
     Download-Link), nie das ganze _settings_backup_form.html — sonst würde
     der statische Hinweistext beim htmx-Swap (hx-target="#backup-status")
     verdoppelt, weil er außerhalb dieses Ausschnitts liegt und stehen bleibt."""
-    ctx = _backup_context()
-    template = "_settings_backup_progress.html" if ctx["running"] else "_settings_backup_ready.html"
+    stand = _background.backup_progress.snapshot()  # Poll alle 500 ms: nur Zahlen, kein Verzeichnis-Scan (B-M6)
+    template, ctx = ("_settings_backup_progress.html", stand) if stand["running"] else ("_settings_backup_ready.html", _backup_context())
     return templates.TemplateResponse(request, template, ctx)
 
 

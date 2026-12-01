@@ -20,6 +20,7 @@ für "error" — ein echter Fehler soll sich nie dauerhaft verstecken lassen."""
 from __future__ import annotations
 
 import json
+import threading
 import time
 from datetime import datetime
 from pathlib import Path
@@ -1008,8 +1009,39 @@ def tips_enabled(index) -> bool:
     return index.get_setting(TIPS_ENABLED_SETTING, "1") != "0"
 
 
+# Zwischenspeicher für die Hinweisliste im Kontextprozessor von main.py (Code-Review B-M5): Sie läuft bei JEDER
+# TemplateResponse, auch bei den Fragmenten, die per htmx alle 500 ms pollen, und fragt jedes Mal Index und
+# Dateisystem ab. Für ein paar Sekunden alten Stand reicht das; was der Nutzer selbst ändert (stummschalten,
+# Tipps), leert ihn sofort (invalidate_cache in den Änderungsfunktionen unten).
+CONTEXT_CACHE_TTL_SECONDS = 10.0
+_context_cache: tuple[float, list[dict]] | None = None
+_context_cache_lock = threading.Lock()
+
+
+def invalidate_cache() -> None:
+    global _context_cache
+    with _context_cache_lock:
+        _context_cache = None
+
+
+def cached_notices(collect) -> list[dict]:
+    """Meldungen aus `collect()`, höchstens alle CONTEXT_CACHE_TTL_SECONDS neu gebaut. Rückgabe sind flache Kopien,
+    damit eine Vorlage Einträge ändern darf, ohne den Zwischenspeicher zu verfälschen."""
+    global _context_cache
+    now = time.monotonic()
+    with _context_cache_lock:
+        cached = _context_cache
+    if cached is not None and now - cached[0] < CONTEXT_CACHE_TTL_SECONDS:
+        return [dict(notice) for notice in cached[1]]
+    fresh = collect()
+    with _context_cache_lock:
+        _context_cache = (now, [dict(notice) for notice in fresh])
+    return fresh
+
+
 def set_tips_enabled(index, enabled: bool) -> None:
     index.set_setting(TIPS_ENABLED_SETTING, "1" if enabled else "0")
+    invalidate_cache()
 
 
 TIP_HIDDEN_SETTING = "tip_hidden_today"
@@ -1037,10 +1069,12 @@ def is_tip_hidden_today(index, slug: str, ordinal: int) -> bool:
 
 def hide_tip_today(index, slug: str, ordinal: int) -> None:
     index.set_setting(TIP_HIDDEN_SETTING, json.dumps({"slug": slug, "ordinal": ordinal}))
+    invalidate_cache()
 
 
 def unhide_tip_today(index) -> None:
     index.set_setting(TIP_HIDDEN_SETTING, "")
+    invalidate_cache()
 
 
 def resolve_today_tip(tz: ZoneInfo) -> tuple[dict, int]:
@@ -1110,6 +1144,7 @@ def _load_mutes(index) -> dict:
 
 def _save_mutes(index, mutes: dict) -> None:
     index.set_setting(NOTICE_MUTES_SETTING, json.dumps(mutes, ensure_ascii=False))
+    invalidate_cache()
 
 
 def _is_muted(notice: dict, mute_entry: dict | None, now: float) -> bool:

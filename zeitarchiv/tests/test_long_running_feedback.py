@@ -519,7 +519,9 @@ def test_the_panel_endpoint_builds_the_notice_list_only_once(client, monkeypatch
     """Der Kontextprozessor liefert die Hinweisliste bereits für jede TemplateResponse; ein zusätzlicher Aufruf in der
     Route verdoppelte die Arbeit."""
     from app import main
+    from app import notices as notices_mod
 
+    notices_mod.invalidate_cache()  # sonst bedient der Zwischenspeicher (B-M5) die Seite ohne Neuaufbau
     aufrufe = []
     original = main._collect_all_notices
 
@@ -881,3 +883,76 @@ def test_the_startup_reconciliation_announces_the_entity_it_is_on(monkeypatch, t
     assert [j["detail"] for j in unterwegs] == ["sensor.a", "sensor.b"]
     assert {j["total"] for j in unterwegs} == {2}, "ohne Gesamtzahl gäbe es keinen Balken"
     assert [j for j in activity_snapshot() if j["id"] == "storage-reconcile"] == []
+
+
+# --------------------------------------------------------------------------- Code-Review B-M5 / B-M6
+
+
+def test_polling_fragments_reuse_the_cached_notice_list(client, monkeypatch) -> None:
+    """B-M5: Die Hinweisliste kommt über den Kontextprozessor in jede TemplateResponse, auch in Fragmente, die alle
+    500 ms pollen. Innerhalb der Gültigkeit des Zwischenspeichers wird sie nur einmal gebaut."""
+    from app import main
+    from app import notices as notices_mod
+
+    notices_mod.invalidate_cache()
+    aufrufe = []
+    original = main._collect_all_notices
+
+    def zaehlen() -> list:
+        aufrufe.append(1)
+        return original()
+
+    monkeypatch.setattr(main, "_collect_all_notices", zaehlen)
+    for _ in range(5):
+        assert client.get("/backup/progress").status_code == 200
+    assert len(aufrufe) == 1
+    notices_mod.invalidate_cache()
+
+
+def test_muting_a_notice_clears_the_cache_immediately(client) -> None:
+    from app import main
+    from app import notices as notices_mod
+
+    notices_mod.invalidate_cache()
+    notices_mod.cached_notices(lambda: [{"id": "x"}])
+    assert notices_mod._context_cache is not None
+    notices_mod.mute_notice(main.index, "pytest.cache", "t", "d", "m")
+    try:
+        assert notices_mod._context_cache is None
+    finally:
+        notices_mod.unmute_notice(main.index, "pytest.cache")
+        notices_mod.invalidate_cache()
+
+
+def test_the_cache_hands_out_copies_and_expires(monkeypatch) -> None:
+    from app import notices as notices_mod
+
+    notices_mod.invalidate_cache()
+    erste = notices_mod.cached_notices(lambda: [{"id": "a"}])
+    erste[0]["id"] = "verändert"
+    assert notices_mod.cached_notices(lambda: [{"id": "neu"}])[0]["id"] == "a"
+    monkeypatch.setattr(notices_mod, "CONTEXT_CACHE_TTL_SECONDS", 0.0)
+    assert notices_mod.cached_notices(lambda: [{"id": "neu"}])[0]["id"] == "neu"
+    notices_mod.invalidate_cache()
+
+
+def test_the_backup_progress_poll_does_not_build_the_full_backup_context(client, monkeypatch) -> None:
+    """B-M6: Läuft ein Backup, braucht der Balken nur running/done/total; _backup_context() (Verlauf, Rollbacks,
+    Größe des Datenverzeichnisses) läuft 2x pro Sekunde sonst umsonst."""
+    from app import main
+
+    def verboten(*args, **kwargs):
+        raise AssertionError("_backup_context() darf beim Fortschritts-Poll nicht laufen")
+
+    progress = main._background.backup_progress
+    with progress.lock:
+        vorher = (progress.running, progress.done, progress.total)
+        progress.running, progress.done, progress.total = True, 3, 12
+    monkeypatch.setattr(main, "_backup_context", verboten)
+    try:
+        antwort = client.get("/backup/progress")
+    finally:
+        with progress.lock:
+            progress.running, progress.done, progress.total = vorher
+    assert antwort.status_code == 200
+    assert "25%" in antwort.text and "<strong" in antwort.text

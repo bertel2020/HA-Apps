@@ -113,6 +113,15 @@ class _BackupProgress:
         self.last_job_id: int | None = None
         self.error: str | None = None
 
+    def snapshot(self) -> dict:
+        """Nur die Zahlen für den Fortschrittsbalken (running, done, total, percent), unter der Sperre gelesen."""
+        with self.lock:
+            done, total = self.done, self.total
+            return {
+                "running": self.running, "done": done, "total": total,
+                "percent": int(done / total * 100) if total else 0,
+            }
+
 @dataclass(frozen=True)
 class BackgroundDependencies:
     """Was die Hintergrundarbeit von außen braucht — Daten oben, Funktionen
