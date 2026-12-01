@@ -1059,6 +1059,22 @@ class BackgroundService:
             ):
                 return
 
+    @staticmethod
+    def _log_entity_step_failure(step: str, entity_id: str, exc: BaseException) -> None:
+        """Ein Fehler bei EINER Entität in einer Hintergrundschleife: melden (mit Entität, gedrosselt je
+        Schritt und Entität) und mit der nächsten weitermachen. Vorher beendete die Ausnahme die ganze
+        Schleife, und das Log nannte nur den Schrittnamen (Code-Review S5)."""
+        log_rate_limited(
+            logger,
+            logging.ERROR,
+            f"entity_step_failed:{step}:{entity_id}",
+            "Schritt für eine Entität fehlgeschlagen · event=entity_step_failed step=%s entity_id=%s error=%r",
+            step,
+            entity_id,
+            exc,
+            interval_seconds=3600,
+        )
+
     def _rotate_stale_months_if_due(self, now: datetime) -> None:
         """Archiviert die Hot-Datei des Vormonats auch bei Entitäten, die seit dem Monatswechsel nichts mehr
         gesendet haben.
@@ -1074,8 +1090,11 @@ class BackgroundService:
         self._rotation_last_run = now_ts
         entity_ids = {row["entity_id"] for row in self.index.list_entities()}
         for entity_id in sorted(hotbuffer.find_entities_with_stale_hot_files(self.data_dir, entity_ids, now_ts, self.tz)):
-            with self.coordinator.entity(entity_id):
-                rotate_mod.rotate_if_needed(self.data_dir, entity_id, now_ts, self.index, self.tz)
+            try:
+                with self.coordinator.entity(entity_id):
+                    rotate_mod.rotate_if_needed(self.data_dir, entity_id, now_ts, self.index, self.tz)
+            except Exception as exc:  # noqa: BLE001 — eine beschädigte Entität darf die übrigen nicht blockieren
+                self._log_entity_step_failure("rotate_stale", entity_id, exc)
 
     def _flush_stale_resolution_windows(self, now: datetime) -> None:
         """Sicherheitsnetz für die Standard-Live-Auflösung (resolution.py):
@@ -1096,13 +1115,16 @@ class BackgroundService:
             if interval is None:
                 continue
             entity_id = entity["entity_id"]
-            with self.coordinator.entity(entity_id):
-                path = hotbuffer.hot_path(self.data_dir, entity_id, now_ts, self.tz)
-                pending_end = resolution_mod.pending_bucket_end(path, interval)
-                if pending_end is not None and now_ts >= pending_end:
-                    removed = resolution_mod.collapse_pending_window(path, interval)
-                    if removed:
-                        self.index.add_row_count(entity_id, -removed)
+            try:
+                with self.coordinator.entity(entity_id):
+                    path = hotbuffer.hot_path(self.data_dir, entity_id, now_ts, self.tz)
+                    pending_end = resolution_mod.pending_bucket_end(path, interval)
+                    if pending_end is not None and now_ts >= pending_end:
+                        removed = resolution_mod.collapse_pending_window(path, interval)
+                        if removed:
+                            self.index.add_row_count(entity_id, -removed)
+            except Exception as exc:  # noqa: BLE001 — siehe _rotate_stale_months_if_due
+                self._log_entity_step_failure("flush_resolution", entity_id, exc)
 
     def _run_automatic_compaction_if_due(self, now: datetime) -> None:
         """Automatische Verdichtung (Housekeeping → Verdichten) — standardmäßig
@@ -1139,16 +1161,19 @@ class BackgroundService:
                 continue
             entity_id = entity["entity_id"]
             started_at = time.time()
-            with self.coordinator.entity(entity_id):
-                try:
+            try:
+                with self.coordinator.entity(entity_id):
                     result = cleanup.compact_raw_values(
                         self.data_dir, self.index, entity_id, 0.0, cutoff_ts,
                         entity["compact_target"], self.tz, now=now,
                     )
-                except cleanup.CompactionError:
-                    # z. B. Ziel nicht mehr gültig zwischen zwei Läufen —
-                    # kein Grund, die übrigen Entitäten zu überspringen.
-                    continue
+            except cleanup.CompactionError:
+                # z. B. Ziel nicht mehr gültig zwischen zwei Läufen —
+                # kein Grund, die übrigen Entitäten zu überspringen.
+                continue
+            except Exception as exc:  # noqa: BLE001 — z. B. beschädigtes Archiv einer einzelnen Entität
+                self._log_entity_step_failure("compact_auto", entity_id, exc)
+                continue
             if result["months_compacted"]:
                 self.index.log_entity_action(
                     entity_id, "compact", "automatic", started_at, time.time(), "success",

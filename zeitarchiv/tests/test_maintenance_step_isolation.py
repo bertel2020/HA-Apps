@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import ast
 import logging
+from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -207,3 +208,80 @@ def test_a_slow_failing_step_is_reported_as_slow_too(dienst, monkeypatch, caplog
     texte = [r.getMessage() for r in caplog.records]
     assert any("event=maintenance_step_slow step=langsam_kaputt" in t for t in texte)
     assert any("event=maintenance_step_failed step=langsam_kaputt" in t for t in texte)
+
+
+# --------------------------------------------------------------------------- Fehlergrenze je Entität (Code-Review S5)
+
+
+def _two_entities(dienst, **config):
+    for entity_id in ("sensor.a_kaputt", "sensor.b_ok"):
+        dienst.index.get_or_create_entity(entity_id, "sensor", "measurement", "W")
+        if config:
+            dienst.index.set_config(entity_id, **config)
+
+
+def test_one_broken_entity_does_not_stop_the_stale_rotation_loop(dienst, monkeypatch, caplog) -> None:
+    import app.background as background
+
+    _two_entities(dienst)
+    monkeypatch.setattr(
+        background.hotbuffer, "find_entities_with_stale_hot_files",
+        lambda data_dir, ids, now_ts, tz: set(ids),
+    )
+    rotiert: list[str] = []
+
+    def rotate(data_dir, entity_id, now_ts, index, tz):
+        if entity_id == "sensor.a_kaputt":
+            raise OSError("Archiv beschädigt")
+        rotiert.append(entity_id)
+
+    monkeypatch.setattr(background.rotate_mod, "rotate_if_needed", rotate)
+    with caplog.at_level(logging.ERROR):
+        dienst._rotate_stale_months_if_due(datetime(2026, 12, 1, 12, tzinfo=TZ))
+
+    assert rotiert == ["sensor.b_ok"]
+    assert any(
+        "event=entity_step_failed step=rotate_stale entity_id=sensor.a_kaputt" in r.getMessage()
+        for r in caplog.records
+    )
+
+
+def test_one_broken_entity_does_not_stop_the_resolution_flush_loop(dienst, monkeypatch, caplog) -> None:
+    import app.background as background
+
+    _two_entities(dienst, resolution="5min")
+    besucht: list[str] = []
+
+    def pending_end(path, interval):
+        besucht.append(path.name)
+        if "a_kaputt" in path.name:
+            raise OSError("Hot-Datei unlesbar")
+        return None
+
+    monkeypatch.setattr(background.resolution_mod, "pending_bucket_end", pending_end)
+    with caplog.at_level(logging.ERROR):
+        dienst._flush_stale_resolution_windows(datetime(2026, 12, 1, 12, tzinfo=TZ))
+
+    assert any("b_ok" in name for name in besucht)
+    assert any("step=flush_resolution entity_id=sensor.a_kaputt" in r.getMessage() for r in caplog.records)
+
+
+def test_one_broken_entity_does_not_stop_the_automatic_compaction_loop(dienst, monkeypatch, caplog) -> None:
+    import app.background as background
+
+    _two_entities(dienst, compact_target="1h")
+    dienst.index.set_setting("compact_auto_enabled", "on")
+    verdichtet: list[str] = []
+
+    def compact(data_dir, index, entity_id, start, end, target, tz, now=None):
+        if entity_id == "sensor.a_kaputt":
+            raise OSError("Archiv beschädigt")
+        verdichtet.append(entity_id)
+        return {"months_compacted": 0}
+
+    monkeypatch.setattr(background.cleanup, "compact_raw_values", compact)
+    with caplog.at_level(logging.ERROR):
+        dienst._run_automatic_compaction_if_due(datetime(2026, 12, 1, 12, tzinfo=TZ))
+
+    assert verdichtet == ["sensor.b_ok"]
+    assert any("step=compact_auto entity_id=sensor.a_kaputt" in r.getMessage() for r in caplog.records)
