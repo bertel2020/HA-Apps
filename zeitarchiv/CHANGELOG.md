@@ -89,6 +89,10 @@
   - Numbers from 1000 on are no longer rounded in front of the decimal point (123 456 stayed “123 500”); applies to the Lovelace card as well
   - Charts without data lose their old legend; saving a new chart, table or dashboard cannot create it twice
 - **Demo**: “Add” keeps the weather and appliance cycles of an existing day instead of rolling them again
+- **AI assistant**
+  - Data coverage of counters over a short period is calculated correctly (it never exceeded 0.2)
+  - Saving the settings is all-or-nothing, and unchanged values no longer count as a new configuration
+- **Accessibility**: drop-down pickers announce their state to screen readers; the mobile menu closes with Escape and takes focus when opened
 
 ## 1.58.0 - 2026-11-27
 

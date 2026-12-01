@@ -89,6 +89,10 @@
   - Zahlen ab 1000 werden vor dem Komma nicht mehr gerundet (123 456 blieb „123 500“); gilt auch für die Lovelace-Karte
   - Charts ohne Daten verlieren ihre alte Legende; beim Speichern eines neuen Charts, einer Tabelle oder eines Dashboards kann nichts doppelt angelegt werden
 - **Demo**: „Ergänzen“ behält Wetter und Gerätezyklen eines vorhandenen Tages, statt sie neu zu würfeln
+- **KI-Assistent**
+  - Die Datenabdeckung von Zählern über einen kurzen Zeitraum wird richtig berechnet (sie lag nie über 0,2)
+  - Das Speichern der Einstellungen gilt ganz oder gar nicht, und unveränderte Werte zählen nicht mehr als neue Konfiguration
+- **Barrierefreiheit**: Dropdown-Auswahlen melden ihren Zustand an Screenreader; das mobile Menü schließt mit Escape und erhält beim Öffnen den Fokus
 
 ## 1.58.0 - 2026-11-27
 
