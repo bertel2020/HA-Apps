@@ -106,6 +106,9 @@ class EventIn(BaseModel):
     # /api/health die Fähigkeit "state" meldet.
     state: EventText | None = None
     state_label: EventText | None = None
+    # Unveränderter Wert, den Home Assistant nur erneut gemeldet hat (state_reported). Die App speichert ihn nur
+    # für Entitäten mit Wertänderungsfilter (Lebenszeichen); ältere Apps ignorieren das Feld.
+    reported: bool = False
 
     @model_validator(mode="after")
     def _value_or_state(self) -> "EventIn":
@@ -607,6 +610,7 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
                     key: value for key, value in event_data.items()
                     if key != "event_id"
                     and not (key in ("state", "state_label") and value is None)
+                    and not (key == "reported" and not value)
                 })
                 result = deps.ingestion.ingest(IngestEvent(event_id=event_id, **{
                     key: value for key, value in event_data.items() if key != "event_id"

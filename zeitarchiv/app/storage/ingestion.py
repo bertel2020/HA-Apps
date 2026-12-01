@@ -104,6 +104,8 @@ class IngestEvent:
     # Von der App selbst nachgeschriebenes Lebenszeichen (heartbeat_auto.py),
     # nicht von Home Assistant empfangen: zählt nicht als „zuletzt empfangen“.
     synthetic: bool = False
+    # Von Home Assistant nur erneut gemeldeter, unveränderter Wert (state_reported); siehe EventIn.reported.
+    reported: bool = False
 
 
 def legacy_event_id(event: dict) -> str:
@@ -576,6 +578,12 @@ class IngestionService:
         # unberührt; gezählt wird als "filtered", damit die Antwort von
         # /api/write ihre Form behält.
         if should_ignore_value(entity["ignore_values_enabled"], entity["ignore_values"], event.value):
+            self._complete(event, recorded=False)
+            return "filtered"
+
+        # Erneut gemeldeter, unveränderter Wert (state_reported): nur für das Lebenszeichen des Wertänderungsfilters
+        # gedacht. Ohne Filter würde er bei Auflösung "raw" jede Meldung als eigenen Punkt anlegen.
+        if event.reported and entity["value_filter"] != "decimals":
             self._complete(event, recorded=False)
             return "filtered"
 

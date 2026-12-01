@@ -80,3 +80,20 @@ def test_a_received_value_still_advances_last_seen(tmp_path: Path) -> None:
         assert index.get_entity("sensor.zaehler")["last_seen_ts"] == T0 + 2 * HOUR
     finally:
         index.close()
+
+
+def test_a_reported_value_is_only_kept_for_entities_with_the_filter(tmp_path: Path) -> None:
+    """state_reported der Integration: ohne Wertänderungsfilter würde jede Meldung ein eigener Punkt."""
+    def reported(event_id: str, ts: float) -> IngestEvent:
+        return IngestEvent(event_id=event_id, entity_id="sensor.zaehler", domain="sensor", ts=ts, value=100.5,
+                           state_class="total_increasing", unit="kWh", reported=True)
+
+    index, service = _setup(tmp_path, value_filter="off")
+    try:
+        assert service.ingest(reported("r1", T0 + 2 * HOUR)) == "filtered"
+        assert index.get_entity("sensor.zaehler")["row_count"] == 1
+        index.set_config("sensor.zaehler", value_filter="decimals", value_filter_heartbeat="60")
+        assert service.ingest(reported("r2", T0 + 3 * HOUR)) == "written"
+        assert service.ingest(reported("r3", T0 + 3 * HOUR + 600)) == "filtered"
+    finally:
+        index.close()
