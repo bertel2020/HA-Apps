@@ -67,18 +67,19 @@ def test_the_table_editor_action_bar_wraps() -> None:
     assert rule and "flex-wrap:wrap" in rule.group(1)
 
 
-def test_tooltips_leave_the_layout_on_narrow_viewports() -> None:
+def test_hidden_tooltips_leave_the_layout() -> None:
     """visibility:hidden versteckt die Sprechblase, nimmt sie aber nicht aus dem
-    Layout — eine bis zu 342px breite Box an einem weit rechts stehenden Host
-    schob das Dokument über den Rand (gemessen: 666px bei 390px Viewport).
-    Hover und Fokus holen sie zurück, damit ein schmales Desktop-Fenster die
-    Erklärungen behält; auf Touch gibt es beides nicht."""
-    block = _media_block(APP_CSS.read_text(encoding="utf-8"), "max-width:640px")
-    hidden = re.search(r"\[data-tooltip\]::after,\.entity-tooltip\{([^}]*)\}", block)
-    assert hidden and "display:none" in hidden.group(1)
-    assert "[data-tooltip]:hover::after" in block
-    assert ".entity-tooltip-host:focus-within>.entity-tooltip" in block
-    assert re.search(r"\.entity-tooltip-host:focus-within>\.entity-tooltip\{[^}]*display:block", block)
+    Layout — eine breite Box an einem weit rechts stehenden Host schob das
+    Dokument über den Rand (gemessen: 666px bei 390px Viewport, 1621px bei
+    1440px). Deshalb in jeder Breite display:none; Hover und Tastaturfokus holen
+    sie zurück."""
+    css = re.sub(r"/\*.*?\*/", "", APP_CSS.read_text(encoding="utf-8"), flags=re.S)
+    for selector in (r"\[data-tooltip\]::after", r"\.entity-tooltip"):
+        rule = re.search(r"\n" + selector + r"\{([^}]*)\}", css)
+        assert rule and "display:none" in rule.group(1)
+        assert "visibility:hidden" not in rule.group(1)
+    assert re.search(r"\[data-tooltip\]:hover::after\{[^}]*display:block", css)
+    assert re.search(r"\.entity-tooltip-host:focus-within>\.entity-tooltip\{[^}]*display:block", css)
 
 
 def test_card_mode_neutralises_the_inline_table_min_width() -> None:

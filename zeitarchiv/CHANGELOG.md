@@ -25,6 +25,10 @@
   - Search on Charts, Tables and Dashboards: cards that don't match are now hidden
   - Energy dashboard: a failed load shows an error with “Try again” instead of “no values”
   - Entity list and CSV export: a loading hint and an error message instead of an empty area
+  - Tooltips: no more unwanted sideways scrolling; near the right edge they stay inside the window
+  - Keyboard: tooltips also appear on focus, “Favorites only” shows the focus
+  - Keyboard, menus: Escape and tabbing on close Notifications, Dashboards and System; the mobile menu keeps the focus
+  - Entity list and CSV export: focus stays put when sorting and paging; search reloads only when the input changes
 
 ## 1.60.0 - 2026-12-01
 

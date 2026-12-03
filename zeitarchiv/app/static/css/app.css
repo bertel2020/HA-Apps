@@ -759,6 +759,8 @@ input[type="date"],input[type="time"],input[type="datetime-local"],input[type="m
 }
 .filter-chip input:checked + span,.chip.active{background:var(--accent-line);border-color:var(--accent-line);color:var(--accent-contrast);font-weight:600;}
 .filter-chip input:disabled + span{opacity:.4;cursor:not-allowed;}
+/* Das Kästchen selbst ist unsichtbar, den Tastaturfokus zeigt deshalb die Pille. */
+.filter-chip input:focus-visible + span{outline:2px solid var(--accent-line);outline-offset:2px;}
 .edash-dep-off,.wt-dep-off{opacity:.4;}
 .chip:disabled{opacity:.35;cursor:default;}
 
@@ -1646,7 +1648,7 @@ tr.tbl-bold.tbl-separator-row .tbl-separator-label{font-weight:700;color:var(--i
 .badge.state{color:var(--ink-muted);}
 /* „Historisch“ (entities.historic): gefüllt statt nur umrandet, damit die Kennzeichnung auf der Entitätsseite auffällt. */
 .badge.historic{background:var(--accent-line-soft);color:var(--accent-line);border-color:var(--accent-line);}
-[data-tooltip]{cursor:help;position:relative;}
+[data-tooltip]{cursor:help;position:relative;--tip-shift:initial;}
 /* Zeitraum-Navigation eines Dashboards (_dashboard_period_nav.html, auf
    dashboard_detail.html und der Übersicht). Dieselbe Bauart wie
    .chart-nav im Chart-Editor (‹ Anzeige ›, Kalender, Chips), rechts in der
@@ -1772,7 +1774,7 @@ button[data-tooltip]{cursor:pointer;}
    Zeilenumbruch, ohne wie pre auch Mehrfach-Leerzeichen zu erhalten. */
 .tooltip-lines[data-tooltip]::after{white-space:pre-line;}
 [data-tooltip]::after{
-  content:attr(data-tooltip);position:absolute;left:0;bottom:calc(100% + 6px);
+  content:attr(data-tooltip);position:absolute;left:var(--tip-shift,0px);bottom:calc(100% + 6px);
   background:var(--ink);color:var(--bg);padding:5px 9px;border-radius:6px;
   /* Display- statt Monospace-Schrift: der Inhalt ist praktisch immer ein
      erklärender Satz, und gleiche Buchstabenbreiten sind für Codespalten
@@ -1782,12 +1784,16 @@ button[data-tooltip]{cursor:pointer;}
      .status-card-mono, Entity-ID-Zellen) dessen Schrift erben. */
   font-family:var(--font-display);font-size:calc(11px * var(--font-scale, 1));white-space:normal;width:max-content;max-width:min(520px,calc(100vw - 48px));overflow-wrap:anywhere;z-index:30;
   box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none;font-weight:400;
-  opacity:0;visibility:hidden;transition:visibility 0s;
+  /* display:none statt visibility:hidden: Eine nur unsichtbare Sprechblase bleibt im Layout und schiebt an einem
+     weit rechts stehenden Host das Dokument über den Rand (gemessen: 181px Querscrollen auf /tables/new bei 1440px). */
+  display:none;
 }
-/* Verzögerung wie beim JS-Timer-Tooltip (~600ms, siehe entity-picker.js) —
-   nur beim Erscheinen; das Verschwinden bleibt instant (transition-delay
-   wird nur in der :hover-Regel gesetzt, nicht in der Basisregel). */
-[data-tooltip]:hover::after{opacity:1;visibility:visible;transition-delay:.6s;}
+/* Verzögerung wie beim JS-Timer-Tooltip (~600ms, siehe entity-picker.js) — nur beim Erscheinen; das Verschwinden
+   bleibt sofort. Als Animation, weil ein Übergang aus display:none heraus nicht läuft. */
+@keyframes za-tooltip-delay{0%,100%{opacity:0;visibility:hidden;}}
+[data-tooltip]:hover::after{display:block;animation:za-tooltip-delay .6s;}
+/* Tastaturfokus zeigt die Information sofort. */
+[data-tooltip]:focus-visible::after{display:block;animation:none;}
 /* Das Badge setzt Großbuchstaben und Sperrung; der Tooltip daran soll normal lesbar bleiben (state_class). */
 .badge[data-tooltip]::after{text-transform:none;letter-spacing:normal;}
 /* Entitäten-Tooltips brauchen echtes Markup statt content:attr(...), damit
@@ -1796,16 +1802,16 @@ button[data-tooltip]{cursor:pointer;}
    Zeile aus; die Viewport-Grenze verhindert unnötiges Überlaufen. */
 .entity-tooltip-host{position:relative;cursor:help;}
 .entity-tooltip{
-  position:absolute;left:0;bottom:calc(100% + 6px);z-index:40;
+  --tip-shift:initial;position:absolute;left:var(--tip-shift,0px);bottom:calc(100% + 6px);z-index:40;
   width:max-content;max-width:min(720px,calc(100vw - 48px));box-sizing:border-box;
   padding:7px 10px;border-radius:7px;background:var(--ink);color:var(--bg);
   box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none;text-align:left;
-  visibility:hidden;transition:visibility 0s;
+  display:none;
 }
 /* Beim Überfahren gilt dieselbe 600ms-Verzögerung wie beim JS-Timer-Tooltip.
-   Tastaturfokus zeigt die Information sofort; das Verschwinden bleibt instant. */
-.entity-tooltip-host:hover>.entity-tooltip{visibility:visible;transition-delay:.6s;}
-.entity-tooltip-host:focus-within>.entity-tooltip{visibility:visible;}
+   Tastaturfokus zeigt die Information sofort; das Verschwinden bleibt sofort. */
+.entity-tooltip-host:hover>.entity-tooltip{display:block;animation:za-tooltip-delay .6s;}
+.entity-tooltip-host:focus-within>.entity-tooltip{display:block;animation:none;}
 /* Ein custom-name-icon (Tag-Symbol, siehe _icons.html) kann innerhalb eines
    .entity-tooltip-host liegen (Entitätenliste/Export-Tabelle) — dessen
    data-tooltip hat sonst denselben z-index-Nachteil wie jeder andere
@@ -1838,19 +1844,10 @@ button[data-tooltip]{cursor:pointer;}
 .entity-tooltip strong,.entity-tooltip code{display:block;white-space:nowrap;line-height:1.4;}
 .entity-tooltip strong{font-family:var(--font-display);font-size:calc(11.5px * var(--font-scale, 1));font-weight:700;}
 .entity-tooltip code{font-family:var(--font-mono);font-size:calc(11px * var(--font-scale, 1));font-weight:400;color:inherit;}
-/* visibility:hidden versteckt, nimmt die Box aber nicht aus dem Layout: eine
-   bis zu 342px breite Sprechblase an einem weit rechts stehenden Host schiebt
-   das Dokument über den rechten Rand (gemessen auf /tables/new: 666px
-   Dokumentbreite bei 390px Viewport). display:none nimmt sie heraus, Hover und
-   Tastaturfokus holen sie zurück — auf Touch gibt es keinen Hover, dort ist
-   die Blase damit ganz weg, ohne dass ein schmales Desktop-Fenster die
-   Erklärungen verliert. Die per JS geteleportete .entity-tooltip-floating
-   bleibt unberührt, sie setzt ihr display als Inline-Style. */
+/* Auf dem Telefon gibt es keinen Hover; ein Antippen zeigt die Sprechblase wie bisher ohne Wartezeit. */
 @media (max-width:640px){
-  [data-tooltip]::after,.entity-tooltip{display:none;}
   [data-tooltip]:hover::after,
-  .entity-tooltip-host:hover>.entity-tooltip,
-  .entity-tooltip-host:focus-within>.entity-tooltip{display:block;}
+  .entity-tooltip-host:hover>.entity-tooltip{animation:none;}
 }
 /* Markiert einen app-eigenen Anzeigenamen (custom_name-Override), der vom
    HA-friendly_name abweicht — überall dort, wo der Name allein noch nicht

@@ -17,7 +17,7 @@
         <h2>{{ _("Welche Entitäten?") }}</h2>
         <p class="export-lead">{{ _("Ankreuzen, was exportiert werden soll. „↓ CSV“ in einer Zeile lädt sofort die komplette Historie dieser Entität als Rohwerte.") }}</p>
 
-        <div id="controls" class="export-controls" hx-trigger="load, change from:#controls, keyup delay:300ms from:[name=search]"
+        <div id="controls" class="export-controls" hx-trigger="load, change from:#controls, input delay:300ms from:[name=search]"
              hx-get="export-table" hx-include="#controls, [name=page_size]" hx-target="#export-table" hx-swap="innerHTML">
           <input type="search" name="search" placeholder="{{ _('Entität suchen …') }}" onchange="resetExportPage()">
           {# Ein Filtermenü statt drei Dropdowns (wie in der Entitätenliste): Typ, Kategorie (nur mit angelegten Kategorien)

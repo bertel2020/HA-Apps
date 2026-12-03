@@ -12,7 +12,7 @@
 
     <div class="settings-panel is-raised" id="entities-panel">
 
-        <div id="controls" hx-trigger="load, change from:#controls, keyup delay:300ms from:[name=search]"
+        <div id="controls" hx-trigger="load, change from:#controls, input delay:300ms from:[name=search]"
              hx-get="entities-table" hx-include="#controls, [name=page_size]" hx-target="#entities-table" hx-swap="innerHTML">
           <input type="search" name="search" placeholder="{{ _('Entität suchen …') }}" onchange="resetEntitiesPage()">
           <label class="filter-chip"><input type="checkbox" name="favorites" value="true" onchange="resetEntitiesPage()"><span>{{ _("★ Nur Favoriten") }}</span></label>

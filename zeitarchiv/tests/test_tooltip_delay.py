@@ -12,8 +12,8 @@ def test_hover_tooltips_use_consistent_600ms_delay() -> None:
     import_template = page_text("import.html")
     cleanup_template = page_text("cleanup.html")
 
-    assert "[data-tooltip]:hover::after{opacity:1;visibility:visible;transition-delay:.6s;}" in css
-    assert ".entity-tooltip-host:hover>.entity-tooltip{visibility:visible;transition-delay:.6s;}" in css
+    assert "[data-tooltip]:hover::after{display:block;animation:za-tooltip-delay .6s;}" in css
+    assert ".entity-tooltip-host:hover>.entity-tooltip{display:block;animation:za-tooltip-delay .6s;}" in css
     assert "}, 600);" in entity_picker
     assert "}, 600);" in map_picker
     assert ".ha-archive-help:hover .ha-archive-help-popover" in import_template
@@ -26,7 +26,8 @@ def test_keyboard_focused_tooltips_remain_immediate() -> None:
     css = (APP / "static/css/app.css").read_text()
     import_template = page_text("import.html")
 
-    assert ".entity-tooltip-host:focus-within>.entity-tooltip{visibility:visible;}" in css
+    assert "[data-tooltip]:focus-visible::after{display:block;animation:none;}" in css
+    assert ".entity-tooltip-host:focus-within>.entity-tooltip{display:block;animation:none;}" in css
     assert ".ha-archive-help:focus .ha-archive-help-popover" in import_template
 def test_the_chart_entity_picker_tooltip_escapes_its_scrolling_list() -> None:
     """Name und ID stehen in der Entitätenauswahl auf je einer gekürzten Zeile,

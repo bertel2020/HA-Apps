@@ -25,6 +25,10 @@
   - Suche auf Charts, Tabellen und Dashboards: Nicht passende Karten werden jetzt ausgeblendet
   - Energiedashboard: Scheitert das Laden, steht dort eine Fehlermeldung mit „Erneut versuchen“ statt „keine Werte“
   - Entitätenliste und CSV-Export: Ladehinweis und Fehlermeldung statt einer leeren Fläche
+  - Tooltips: kein ungewolltes Querscrollen mehr; am rechten Rand bleiben sie im Fenster
+  - Tastatur: Tooltips erscheinen auch bei Fokus, „Nur Favoriten“ zeigt den Fokus
+  - Tastatur, Menüs: Escape und Weitertabben schließen Meldungen, Dashboards und System; das mobile Menü behält den Fokus
+  - Entitätenliste und CSV-Export: Der Fokus bleibt beim Sortieren und Blättern erhalten; die Suche lädt nur bei geänderter Eingabe neu
 
 ## 1.60.0 - 2026-12-01
 

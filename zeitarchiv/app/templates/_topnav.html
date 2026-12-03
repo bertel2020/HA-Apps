@@ -100,8 +100,10 @@
 
     <nav class="topnav-links">
       <a class="topnav-link{{ ' is-active' if nav_home }}" href="{{ app_root }}/uebersicht">{{ nav_icon('home') }}{{ _("Übersicht") }}</a>
-      <div class="topnav-system{{ ' is-active' if nav_dashboards }}" @click.outside="dashboardsOpen = false">
-        <button type="button" class="topnav-system-btn" @click="dashboardsOpen = !dashboardsOpen" :aria-expanded="dashboardsOpen.toString()">
+      <div class="topnav-system{{ ' is-active' if nav_dashboards }}" @click.outside="dashboardsOpen = false"
+           @keydown.escape.window="if (dashboardsOpen) { dashboardsOpen = false; if ($el.contains(document.activeElement)) $refs.dashboardsBtn.focus() }"
+           @focusout="if ($event.relatedTarget && !$el.contains($event.relatedTarget)) dashboardsOpen = false">
+        <button type="button" class="topnav-system-btn" x-ref="dashboardsBtn" @click="dashboardsOpen = !dashboardsOpen" :aria-expanded="dashboardsOpen.toString()">
           {{ nav_icon('dashboards') }}{{ _("Dashboards") }}{{ nav_chevron() }}
         </button>
         <div class="topnav-menu topnav-menu-dashboards" x-show="dashboardsOpen" x-cloak @click="dashboardsOpen = false">
@@ -124,8 +126,10 @@
       <a class="topnav-link{{ ' is-active' if nav_entities }}" href="{{ app_root }}/entities">{{ nav_icon('entities') }}{{ _("Entitäten") }}</a>
       <a class="topnav-link{{ ' is-active' if nav_charts }}" href="{{ app_root }}/charts">{{ nav_icon('charts') }}{{ _("Charts") }}</a>
       <a class="topnav-link{{ ' is-active' if nav_tables }}" href="{{ app_root }}/tables">{{ nav_icon('tables') }}{{ _("Tabellen") }}</a>
-      <div class="topnav-system{{ ' is-active' if nav_system }}" @click.outside="systemOpen = false">
-        <button type="button" class="topnav-system-btn" @click="systemOpen = !systemOpen" :aria-expanded="systemOpen.toString()">
+      <div class="topnav-system{{ ' is-active' if nav_system }}" @click.outside="systemOpen = false"
+           @keydown.escape.window="if (systemOpen) { systemOpen = false; if ($el.contains(document.activeElement)) $refs.systemBtn.focus() }"
+           @focusout="if ($event.relatedTarget && !$el.contains($event.relatedTarget)) systemOpen = false">
+        <button type="button" class="topnav-system-btn" x-ref="systemBtn" @click="systemOpen = !systemOpen" :aria-expanded="systemOpen.toString()">
           {{ nav_icon('system') }}{{ _("System") }}{{ nav_chevron() }}
         </button>
         <div class="topnav-menu" x-show="systemOpen" x-cloak @click="systemOpen = false">
@@ -148,7 +152,9 @@
        Systemzustand abgeleitet und leert sich von selbst, sobald die
        jeweilige Ursache behoben ist (Index optimiert, nächstes Backup
        erfolgreich, …). #}
-    <div class="topnav-notice" @click.outside="noticesOpen = false">
+    <div class="topnav-notice" @click.outside="noticesOpen = false"
+         @keydown.escape.window="if (noticesOpen) { noticesOpen = false; if ($el.contains(document.activeElement)) $refs.noticeBtn.focus() }"
+         @focusout="if ($event.relatedTarget && !$el.contains($event.relatedTarget)) noticesOpen = false">
       {# Zwei Abzeichen, zwei Bedeutungen: rechts die Zahl der offenen
          MELDUNGEN (Probleme), links seit 0.85.0 die laufenden VORGÄNGE
          (Hintergrundarbeit). Sie dürfen nicht zusammengezählt werden — ein
@@ -157,7 +163,7 @@
          Vorgängen; siehe .notice-badge.is-activity in app.css, warum.
          aria-label trägt beides im Klartext: Ein Abzeichen ist für einen
          Screenreader nichts, egal wie deutlich es aussieht. #}
-      <button type="button" class="notice-btn{{ ' is-open' if noticesOpen }}" @click="noticesOpen = !noticesOpen"
+      <button type="button" class="notice-btn{{ ' is-open' if noticesOpen }}" x-ref="noticeBtn" @click="noticesOpen = !noticesOpen"
               :aria-expanded="noticesOpen.toString()" aria-haspopup="true"
               aria-label="{{ _('Meldungen') }}{% if activity %} — {{ activity | length }} {{ _('Vorgang läuft') if activity | length == 1 else _('Vorgänge laufen') }}{% endif %}">
         {% if activity %}<span class="notice-badge is-activity">{{ activity | length if activity | length > 1 else '' }}</span>{% endif %}
@@ -177,6 +183,16 @@
     </div>
 
     <script>
+      // Das mobile Menü ist ein modaler Dialog: Tab bleibt darin und läuft vom letzten zum ersten Eintrag um.
+      function trapDrawerTab(evt) {
+        const items = Array.from(evt.currentTarget.querySelectorAll('a[href], button')).filter(el => el.getClientRects().length);
+        if (!items.length) return;
+        const edge = evt.shiftKey ? items[0] : items[items.length - 1];
+        if (document.activeElement !== edge) return;
+        evt.preventDefault();
+        items[evt.shiftKey ? items.length - 1 : 0].focus();
+      }
+
       // Öffnet/schließt die Dauer-Auswahl INNERHALB derselben Zeile (statt
       // eines zusätzlichen schwebenden Popovers, siehe Kommentar im
       // Template) — blendet Link+Mute-Button aus, Dauer-Buttons ein.
@@ -301,7 +317,7 @@
   <div class="topnav-drawer-backdrop" :class="{ 'is-open': drawerOpen }" @click="drawerOpen = false" x-cloak></div>
   {# role="dialog": Escape schließt, der Fokus geht beim Öffnen auf „Schließen“, im geschlossenen Zustand ist das Menü inert, und der Fokus kehrt zum Burger zurück (Code-Review F-N11). #}
   <div class="topnav-drawer" :class="{ 'is-open': drawerOpen }" role="dialog" aria-modal="true" aria-label="{{ _('Menü') }}"
-       :inert="!drawerOpen" @keydown.escape.window="drawerOpen = false"
+       :inert="!drawerOpen" @keydown.escape.window="drawerOpen = false" @keydown.tab="trapDrawerTab($event)"
        x-effect="if (drawerOpen) { $el._wasOpen = true; $nextTick(() => $refs.drawerClose && $refs.drawerClose.focus()) } else if ($el._wasOpen) { $el._wasOpen = false; $nextTick(() => $refs.drawerBurger && $refs.drawerBurger.focus()) }" x-cloak>
     <div class="topnav-drawer-head">
       <span>{{ _("Zeitarchiv") }}</span>
