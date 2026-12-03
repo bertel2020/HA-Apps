@@ -67,7 +67,7 @@
   /* Handy: die Leiste füllt die Breite des Blocks und bricht lange Beschriftungen um, statt über den Rand zu ragen. */
   @media (max-width:480px){
     .seg-toggle{display:flex;max-width:100%;}
-    .seg-toggle button{flex:1 1 0;min-width:0;padding:7px 6px;white-space:normal;text-align:center;}
+    .seg-toggle button{flex:1 1 auto;min-width:0;padding:7px 4px;white-space:normal;overflow-wrap:anywhere;hyphens:auto;text-align:center;}
   }
   .ha-import-config{display:flex;flex-direction:column;align-items:flex-start;gap:14px;margin-bottom:20px;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--surface-alt);}
   .ha-import-config-block{display:flex;flex-direction:column;align-items:flex-start;gap:6px;width:100%;}

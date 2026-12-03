@@ -259,7 +259,25 @@
     });
   }
 
+  // Fehlerhinweis einer Chart- oder Tabellen-Kachel mit „Erneut versuchen“. Der Knopf hängt neben dem Link der Kachel,
+  // nicht darin: Ein Bedienelement in einem Link wäre per Tastatur und Screenreader nicht sauber erreichbar.
+  function showTileError(el, container, retry) {
+    container.innerHTML = '<div class="dtile-loading">' + t('Fehler beim Laden') + '</div>';
+    const label = el.closest('#dashboard-grid')?.dataset.retryLabel;
+    if (!label) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn-sm dtile-retry';
+    button.textContent = label;
+    button.addEventListener('click', () => {
+      container.innerHTML = '<div class="dtile-loading">…</div>';
+      retry(el);
+    });
+    el.closest('.dtile').appendChild(button);
+  }
+
   function nextRenderSeq(el) {
+    el.closest('.dtile')?.querySelector(':scope > .dtile-retry')?.remove();
     lastRenderAt.set(el, Date.now());
     el.dataset.renderSeq = String((Number(el.dataset.renderSeq) || 0) + 1);
     return el.dataset.renderSeq;
@@ -286,7 +304,7 @@
       data = await fetchChartData(spec, {base, stichtag: stichtag(), widthPx: chartEl.clientWidth});
     } catch (e) {
       if (el.dataset.renderSeq !== seq) return;
-      chartEl.innerHTML = '<div class="dtile-loading">' + t('Fehler beim Laden') + '</div>';
+      showTileError(el, chartEl, renderTile);
       clearStaleLegend(el);
       return;
     }
@@ -395,7 +413,7 @@
         JSON.parse(el.dataset.columns || '[]'), JSON.parse(el.dataset.rows || '[]'), {base, at: stichtag()});
     } catch (e) {
       if (el.dataset.renderSeq !== seq) return;
-      previewEl.innerHTML = '<div class="dtile-loading">' + t('Fehler beim Laden') + '</div>';
+      showTileError(el, previewEl, renderTableTile);
       return;
     }
     if (el.dataset.renderSeq !== seq) return;

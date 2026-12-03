@@ -29,6 +29,11 @@
   - Keyboard: tooltips also appear on focus, “Favorites only” shows the focus
   - Keyboard, menus: Escape and tabbing on close Notifications, Dashboards and System; the mobile menu keeps the focus
   - Entity list and CSV export: focus stays put when sorting and paging; search reloads only when the input changes
+  - Energy dashboard: the trend rings can be used with the keyboard
+  - Weather dashboard and dashboard tiles: after a failed load there is “Try again”; “Loading …” no longer stays
+  - Phone: entity titles, long chart and table names and the “Import mode” choice fit the screen
+  - Import: the entity lists stay shown as cards on the phone and no longer scroll sideways
+  - Unknown addresses show a page with a link to the overview instead of raw data
 
 ## 1.60.0 - 2026-12-01
 

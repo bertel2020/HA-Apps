@@ -508,7 +508,8 @@
         const cmp = (!Number.isNaN(an) && !Number.isNaN(bn)) ? an - bn : av.localeCompare(bv, 'de');
         return haSortDir === 'asc' ? cmp : -cmp;
       });
-      rows.forEach((row) => table.appendChild(row));
+      // An den bisherigen Elternknoten (tbody) anhängen: direkt in <table> griffen die Kartenregeln des Telefons nicht mehr.
+      rows.forEach((row) => row.parentNode.appendChild(row));
 
       const isFilteredOut = (row) => (haSearch && !(row.dataset.search || '').includes(haSearch))
         || !haRowMatchesFilters(row);

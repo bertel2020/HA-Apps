@@ -29,6 +29,11 @@
   - Tastatur: Tooltips erscheinen auch bei Fokus, „Nur Favoriten“ zeigt den Fokus
   - Tastatur, Menüs: Escape und Weitertabben schließen Meldungen, Dashboards und System; das mobile Menü behält den Fokus
   - Entitätenliste und CSV-Export: Der Fokus bleibt beim Sortieren und Blättern erhalten; die Suche lädt nur bei geänderter Eingabe neu
+  - Energiedashboard: Die Trend-Ringe sind per Tastatur bedienbar
+  - Wetterdashboard und Dashboard-Kacheln: Nach einem Ladefehler gibt es „Erneut versuchen“; „Lädt …“ bleibt nicht mehr stehen
+  - Telefon: Entitätstitel, lange Chart- und Tabellennamen und die Auswahl „Importmodus“ passen auf den Bildschirm
+  - Import: Die Entitätenlisten bleiben auf dem Telefon als Karten dargestellt und scrollen nicht mehr quer
+  - Unbekannte Adressen zeigen eine Seite mit Link zur Übersicht statt Rohdaten
 
 ## 1.60.0 - 2026-12-01
 

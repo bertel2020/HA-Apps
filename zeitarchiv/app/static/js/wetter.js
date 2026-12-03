@@ -376,6 +376,9 @@
       mode: 'bis_jetzt',
       tiles: [],
       tilesLoaded: false,
+      // Letzter Abruf der Kacheln gescheitert; tilesDay = Stichtag der Werte, die gerade gezeigt werden.
+      tilesError: false,
+      tilesDay: null,
       tileCols: {basis: 4, wind: 3, klima: 3},
       // Einstellung „Weitere Sensoren“ (Kachelstil): eine Kachel je Raum statt je Sensor.
       foldable: false,
@@ -3976,19 +3979,27 @@
       },
 
       async loadTiles() {
+        const stichtag = this.stichtag();
+        const seq = ++this._tilesSeq;
         try {
-          const stichtag = this.stichtag();
-          const seq = ++this._tilesSeq;
           const res = await fetch(`wetterdashboard/tiles${stichtag ? `?date=${encodeURIComponent(stichtag)}` : ''}`);
-          if (res.ok) {
-            const data = await res.json();
-            if (seq !== this._tilesSeq) return;  // ein neuerer Tag hat überholt
-            this.tiles = data.tiles;
-            this.tilesAt = data.at;
-            this.tilesStand = new Intl.DateTimeFormat(LOCALE, {hour: '2-digit', minute: '2-digit', timeZone: data.tz}).format(new Date());
-          }
+          if (!res.ok) throw new Error(String(res.status));
+          const data = await res.json();
+          if (seq !== this._tilesSeq) return;  // ein neuerer Tag hat überholt
+          this.tiles = data.tiles;
+          this.tilesAt = data.at;
+          this.tilesStand = new Intl.DateTimeFormat(LOCALE, {hour: '2-digit', minute: '2-digit', timeZone: data.tz}).format(new Date());
+          this.tilesDay = stichtag;
+          this.tilesError = false;
         } catch (e) {
-          // Kacheln sind Beiwerk; die Tabelle meldet Verbindungsfehler selbst.
+          if (seq !== this._tilesSeq) return;
+          // Werte eines anderen Tages dürfen nicht unter dem neuen Titel stehen bleiben; beim stillen Nachladen
+          // desselben Tages bleiben sie, mit ihrem Stand darüber.
+          if (this.tilesDay !== stichtag) {
+            this.tiles = [];
+            this.tilesStand = '';
+          }
+          this.tilesError = true;
         }
         this.tilesLoaded = true;
         this.$nextTick(() => this.layoutTiles());

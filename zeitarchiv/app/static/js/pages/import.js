@@ -522,7 +522,7 @@
         if (aMarked !== bMarked) return aMarked ? -1 : 1;
         return Number(a.dataset.variableId) - Number(b.dataset.variableId);
       });
-      rows.forEach(r => table.appendChild(r));
+      rows.forEach(r => r.parentNode.appendChild(r));
       const markedCount = table.querySelectorAll('tr.marked').length;
       if (symconFilter) symconFilter.render();  // Zähler „Markiert“
       const chip = document.getElementById('marked-count');

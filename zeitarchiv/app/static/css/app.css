@@ -380,6 +380,16 @@ h1.raw{font-family:var(--font-mono);font-size:calc(20px * var(--font-scale, 1));
   color:var(--ink-faint);opacity:.5;
 }
 .h1-row .fav-star.active,.h1-row .fav-star:hover{color:#D9A22B;opacity:1;}
+.h1-row h1{min-width:0;overflow-wrap:anywhere;}
+/* „Erneut versuchen“ auf einer Kachel (dashboard-tiles.js). Hier statt in einem Seitenstylesheet: Die Kacheln stehen auf
+   der Übersicht und auf den Dashboards, die verschiedene Stylesheets laden. */
+.dtile-retry{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:2;white-space:nowrap;}
+/* Telefon: Der Titel bekommt die ganze Zeile, Stern und Chip rücken darunter. Daneben blieb ihm so wenig Platz, dass
+   schon „Außentemperatur“ mitten im Wort umbrach. */
+@media (max-width:480px){
+  .h1-row{flex-wrap:wrap;row-gap:4px;}
+  .h1-row h1{flex:1 0 100%;}
+}
 h2{font-size:calc(16.8px * var(--font-scale, 1));font-weight:700;margin:28px 0 12px;}
 .sub{color:var(--ink-muted);font-size:calc(13.5px * var(--font-scale, 1));margin:0 0 20px;}
 .sub a{color:var(--accent-line);}

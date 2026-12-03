@@ -223,7 +223,8 @@
   .edash-ring-panel{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;row-gap:18px;}
   .edash-ring-item{flex:0 0 auto;width:132px;}
   .edash-ring-clickable{cursor:pointer;border-radius:12px;transition:background-color .15s ease,transform .15s ease;}
-  .edash-ring-clickable:hover{background:var(--surface-alt);transform:translateY(-2px);}
+  .edash-ring-clickable:hover,.edash-ring-clickable:focus-visible{background:var(--surface-alt);transform:translateY(-2px);}
+  .edash-ring-clickable:focus-visible{outline:2px solid var(--accent-line);outline-offset:2px;}
   .edash-ring-svg{width:100%;height:auto;}
   .edash-ring-num{font-family:var(--font-mono);font-size:calc(13px * var(--font-scale, 1));font-weight:700;fill:var(--ink);}
   /* Etwas kleiner + engerer Letter-Spacing als zuvor (8px/.02em) — die

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Zeitarchiv — Seite nicht gefunden") }}{% endblock %}
+{% block content %}
+  <div class="page">
+    <h1>{{ _("Seite nicht gefunden") }}</h1>
+    {% if detail %}<p class="sub">{{ detail }}</p>{% endif %}
+    <p class="sub">{{ _("Unter dieser Adresse gibt es nichts. Vielleicht wurde der Eintrag gelöscht oder umbenannt.") }}</p>
+    <p><a class="btn" href="{{ app_root }}/uebersicht">{{ _("Zur Übersicht") }}</a></p>
+  </div>
+{% endblock %}

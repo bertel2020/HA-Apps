@@ -29,6 +29,7 @@ from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import (
     FileResponse,
     HTMLResponse,
@@ -43,6 +44,7 @@ from fastapi.templating import Jinja2Templates
 from jinja2 import pass_context
 from pydantic import BaseModel, Field
 from starlette.datastructures import FormData, MutableHeaders
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.gzip import GZipMiddleware
 from starlette.types import Receive, Scope, Send
 
@@ -829,6 +831,21 @@ app.include_router(_wetter_service.router())
 # Nachgereicht: Die Karte „Ertrag und Wetter“ im Energiedashboard liest Sonnenstunden aus dem Wetter-Dienst.
 _energiedashboard_service.wetter = _wetter_service
 card_elements.bind(index, energie=_energiedashboard_service, wetter=_wetter_service)
+
+
+@app.exception_handler(StarletteHTTPException)
+async def _http_error_handler(request: Request, exc: StarletteHTTPException):
+    """Wer eine unbekannte Adresse im Browser öffnet (gelöschtes Chart, altes Lesezeichen), bekommt eine Seite mit
+    Navigation statt rohem JSON. Abrufe aus Skripten, htmx und der Integration behalten die JSON-Antwort."""
+    wants_page = (
+        request.method == "GET"
+        and "text/html" in request.headers.get("accept", "")
+        and "hx-request" not in request.headers
+    )
+    if exc.status_code != 404 or not wants_page:
+        return await http_exception_handler(request, exc)
+    detail = exc.detail if exc.detail != "Not Found" else ""
+    return templates.TemplateResponse(request, "not_found.html", {"detail": detail}, status_code=404)
 
 
 @app.exception_handler(cleanup.ResultLimitExceeded)

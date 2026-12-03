@@ -670,7 +670,8 @@
       </div>
       <div class="edash-ring-panel">
         <div class="edash-ring-item edash-ring-clickable"
-             @click="openTrend($refs.autarkieDialog)" title="{{ _('Autarkie-Trend anzeigen') }}">
+             role="button" tabindex="0" aria-haspopup="dialog"
+             @click="openTrend($refs.autarkieDialog)" @keydown.enter.prevent="openTrend($refs.autarkieDialog)" @keydown.space.prevent="openTrend($refs.autarkieDialog)" title="{{ _('Autarkie-Trend anzeigen') }}">
           <svg viewBox="0 0 100 100" class="edash-ring-svg">
             <defs>
               <linearGradient id="edash-grad-autarkie" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -686,7 +687,8 @@
           </svg>
         </div>
         <div class="edash-ring-item edash-ring-clickable"
-             @click="openTrend($refs.eigenverbrauchDialog)" title="{{ _('Eigenverbrauch-Trend anzeigen') }}">
+             role="button" tabindex="0" aria-haspopup="dialog"
+             @click="openTrend($refs.eigenverbrauchDialog)" @keydown.enter.prevent="openTrend($refs.eigenverbrauchDialog)" @keydown.space.prevent="openTrend($refs.eigenverbrauchDialog)" title="{{ _('Eigenverbrauch-Trend anzeigen') }}">
           <svg viewBox="0 0 100 100" class="edash-ring-svg">
             <defs>
               <linearGradient id="edash-grad-eigenverbrauch" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -702,7 +704,8 @@
           </svg>
         </div>
         <div class="edash-ring-item edash-ring-clickable" x-show="kpi.speicher_soc != null"
-             @click="openTrend($refs.socDialog)" title="{{ _('Speicher-SOC-Trend anzeigen') }}">
+             role="button" tabindex="0" aria-haspopup="dialog"
+             @click="openTrend($refs.socDialog)" @keydown.enter.prevent="openTrend($refs.socDialog)" @keydown.space.prevent="openTrend($refs.socDialog)" title="{{ _('Speicher-SOC-Trend anzeigen') }}">
           <svg viewBox="0 0 100 100" class="edash-ring-svg">
             <defs>
               <linearGradient id="edash-grad-soc" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -718,7 +721,8 @@
           </svg>
         </div>
         <div class="edash-ring-item edash-ring-clickable" x-show="kpi.speicher_efficiency != null"
-             @click="openTrend($refs.efficiencyDialog)" title="{{ _('Wirkungsgrad-Trend anzeigen') }}">
+             role="button" tabindex="0" aria-haspopup="dialog"
+             @click="openTrend($refs.efficiencyDialog)" @keydown.enter.prevent="openTrend($refs.efficiencyDialog)" @keydown.space.prevent="openTrend($refs.efficiencyDialog)" title="{{ _('Wirkungsgrad-Trend anzeigen') }}">
           <svg viewBox="0 0 100 100" class="edash-ring-svg">
             <defs>
               <linearGradient id="edash-grad-effizienz" x1="0%" y1="0%" x2="100%" y2="100%">

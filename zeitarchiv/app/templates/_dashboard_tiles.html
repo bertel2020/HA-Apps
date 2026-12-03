@@ -50,7 +50,7 @@
      vor Einführung der Sektionen aus (reines Opt-in). -->
 {% set dashboard_id = dashboard_id | default(1) %}
 {% set href_base = app_root ~ '/' %}
-<div id="dashboard-grid" class="dashboard-shell" data-app-root="{{ app_root }}" data-dashboard-id="{{ dashboard_id }}" data-precise="{{ 'true' if dashboard_precise else 'false' }}">
+<div id="dashboard-grid" class="dashboard-shell" data-retry-label="{{ _('Erneut versuchen') }}" data-app-root="{{ app_root }}" data-dashboard-id="{{ dashboard_id }}" data-precise="{{ 'true' if dashboard_precise else 'false' }}">
   {# Die Entitätsliste einmal für alle Werte-Kachel-Menüs und das Hinzufügen-Popup (dashboardEntityPinOptions() in entity-picker.js). #}
   <script type="application/json" id="dashboard-entity-pin-options">{{ (entity_pin_options | default([])) | tojson }}</script>
   {% for group in groups %}

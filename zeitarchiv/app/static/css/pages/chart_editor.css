@@ -1,6 +1,6 @@
   [x-cloak]{display:none!important;}
   .chart-title-row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;}
-  .chart-title-row h2{margin:0;font-size:calc(19px * var(--font-scale, 1));}
+  .chart-title-row h2{margin:0;font-size:calc(19px * var(--font-scale, 1));min-width:0;overflow-wrap:anywhere;}
   /* Mobil bricht der "Anpassen"-Button unter den Titel um — als einziges
      Element seiner Zeile bleibt er trotz space-between links hängen
      (space-between braucht mind. zwei Elemente je Zeile, um Raum zu

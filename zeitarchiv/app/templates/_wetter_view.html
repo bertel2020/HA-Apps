@@ -67,8 +67,8 @@
       </div>
     </div>
   </div>
-  <p class="hint hint-warn" x-show="error" x-text="error" x-cloak></p>
-  <div class="tbl-wrap wt-table-wrap" x-ref="tableWrap{{ group | capitalize if group != 'basis' else '' }}">
+  <p class="hint hint-warn" x-show="error" x-cloak role="alert"><span x-text="error"></span> <button type="button" class="btn btn-sm" @click="loadTable()">{{ _("Erneut versuchen") }}</button></p>
+  <div class="tbl-wrap wt-table-wrap" x-show="!error" x-ref="tableWrap{{ group | capitalize if group != 'basis' else '' }}">
     <table class="wt-table" x-ref="table{{ group | capitalize if group != 'basis' else '' }}"><tbody><tr><td class="wt-loading">{{ _("Lädt …") }}</td></tr></tbody></table>
   </div>
 {% endmacro %}
@@ -85,6 +85,7 @@
     {% if hero %}{{ lage_hint() }}{% endif %}
   </div>
   <p class="wt-stand" x-show="tilesStand" x-cloak x-text="standText()"></p>
+  <p class="hint hint-warn" x-show="tilesError" x-cloak role="alert"><span>{{ _("Die Daten konnten nicht geladen werden.") }}</span> <button type="button" class="btn btn-sm" @click="loadTiles()">{{ _("Erneut versuchen") }}</button></p>
   {% if hero %}
   <div data-wt-conditions data-layout="{{ config.lage_layout }}" x-show="conditions" x-cloak>
     {{ lage_hero() }}

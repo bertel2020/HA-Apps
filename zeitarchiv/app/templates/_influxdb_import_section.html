@@ -323,7 +323,8 @@
       const rows = window.importSort.sortRows(
         Array.from(table.querySelectorAll('tr[data-entity-id]')), influxSortKey, influxSortDir, { markedFirst: true, oldestWhenEmpty: ['last'] },
       );
-      rows.forEach((row) => table.appendChild(row));
+      // An den bisherigen Elternknoten (tbody) anhängen: direkt in <table> griffen die Kartenregeln des Telefons nicht mehr.
+      rows.forEach((row) => row.parentNode.appendChild(row));
       window.importSort.updateArrows(table, influxSortKey, influxSortDir);
       const isFilteredOut = (row) => !influxRowVisible(row);
       rows.filter(isFilteredOut).forEach((row) => { row.style.display = 'none'; });
