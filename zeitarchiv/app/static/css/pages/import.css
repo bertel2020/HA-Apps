@@ -409,3 +409,4 @@
   .ha-status-legend{display:flex;flex-wrap:wrap;gap:6px 18px;padding:8px 2px;font-size:calc(12px * var(--font-scale, 1));color:var(--ink-muted);}
   .ha-dry-details{margin-top:14px;}
   .ha-dry-details > summary{cursor:pointer;color:var(--ink-muted);font-size:calc(13px * var(--font-scale, 1));padding:6px 0;}
+  @media (pointer:coarse){.ha-archive-help{width:24px;height:24px;}}

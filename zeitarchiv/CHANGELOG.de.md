@@ -35,6 +35,8 @@
   - Telefon: Entitätstitel, lange Chart- und Tabellennamen und die Auswahl „Importmodus“ passen auf den Bildschirm
   - Import: Die Entitätenlisten bleiben auf dem Telefon als Karten dargestellt und scrollen nicht mehr quer
   - Unbekannte Adressen zeigen eine Seite mit Link zur Übersicht statt Rohdaten
+  - Screenreader und Tastatur: Sprunglink zum Inhalt, Überschrift auf der Übersicht, benannte Häkchen im Import, ansagbare Entitätsauswahl im Chart
+  - Telefon und Tablet: größere Trefferflächen für kleine Bedienelemente
 
 ## 1.60.0 - 2026-12-01
 

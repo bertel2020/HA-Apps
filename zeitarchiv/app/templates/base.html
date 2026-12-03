@@ -60,6 +60,7 @@
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape') parent.postMessage({zaPopupClose: true}, location.origin); });
 </script>
 {% else %}
+<a class="skip-link" href="#main">{{ _("Zum Inhalt springen") }}</a>
 <div class="page-sticky-header">
 {% block topnav %}
 {% if demo_mode_active %}
@@ -69,6 +70,8 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape') pare
 {% endblock %}
 </div>
 {% endif %}
+<main id="main" tabindex="-1">
 {% block content %}{% endblock %}
+</main>
 </body>
 </html>

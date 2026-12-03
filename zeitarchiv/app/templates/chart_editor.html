@@ -62,6 +62,8 @@
                x-init="if (editing && !selectedEntityIds.length && matchMedia('(min-width: 641px)').matches) $nextTick(() => { $el.querySelector('input').focus(); open = true; })">
             <input type="search" id="entity-picker-search" class="search" autocomplete="off"
                    placeholder="{{ _('Entität hinzufügen …') }}"
+                   role="combobox" aria-autocomplete="list" aria-controls="emp-listbox" :aria-expanded="open.toString()"
+                   :aria-activedescendant="open && activeId ? 'emp-opt-' + activeId : null"
                    x-model="search" @focus="open = true" @input="open = true; activeId = ''" @keydown="onKey($event)">
             <div class="emp-panel" x-show="open" x-cloak>
               <div class="emp-chips">
@@ -85,14 +87,15 @@
                         @mousedown.prevent @click="allUnits = !allUnits"
                         x-text="allUnits ? t('weniger') : t('mehr … {n}', {n: hiddenUnitCount()})"></button>
               </div>
-              <div class="emp-list">
+              <div class="emp-list" id="emp-listbox" role="listbox" aria-label="{{ _('Entitäten') }}">
                 <template x-for="row in rows()" :key="row.key">
-                  <div :class="row.header ? 'emp-group' : 'emp-row'">
+                  <div :class="row.header ? 'emp-group' : 'emp-row'" role="presentation">
                     <template x-if="row.header">
                       <span x-text="row.header"></span>
                     </template>
                     <template x-if="row.opt">
                       <div class="emp-hit" :class="{active: activeId === row.opt.entity_id}" :data-entity-id="row.opt.entity_id"
+                           role="option" :id="'emp-opt-' + row.opt.entity_id" :aria-selected="(activeId === row.opt.entity_id).toString()"
                            :data-tooltip-fixed="row.opt.label + '\n' + row.opt.entity_id"
                            @mousedown.prevent @click="add(row.opt.entity_id)">
                         <span class="emp-icon" :class="{'emp-fav': row.opt.is_favorite}" aria-hidden="true" x-text="row.opt.is_favorite ? '★' : '+'"></span>
@@ -106,7 +109,7 @@
                     </template>
                   </div>
                 </template>
-                <div class="emp-empty" x-show="!rows().length">{{ _("Keine Treffer") }}</div>
+                <div class="emp-empty" role="status" x-show="!rows().length">{{ _("Keine Treffer") }}</div>
               </div>
             </div>
           </div>

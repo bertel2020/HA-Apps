@@ -8,6 +8,8 @@
 {% block content %}
   
   <div class="page page-wide"{% if dashboard_grid_columns == 4 %} data-columns="4"{% endif %}>
+    {# Die Übersicht zeigt keine große Überschrift; für Screenreader und die Überschriften-Navigation braucht sie eine. #}
+    <h1 class="sr-only">{{ _("Übersicht") }}</h1>
     {% if overview_stats | default('always') == 'always' %}
     <div class="stat-row">
       <a class="stat" href="entities">

@@ -165,3 +165,5 @@
 @media (min-width:1500px){
   :root[data-page-layout="wide"] .dash-grid{grid-template-columns:repeat(auto-fill,minmax(max(240px, calc((100% - 4 * 14px) / 5)),1fr));}
 }
+  /* Finger statt Maus: Der Schalter bleibt 30 × 17, seine Trefferfläche wächst. */
+  @media (pointer:coarse){.edash-pin-toggle::before{content:"";position:absolute;inset:-5px -2px;}}

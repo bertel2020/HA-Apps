@@ -148,7 +148,7 @@
           data-sort-unit="{{ entity.unit or '' }}"
           data-sort-available="{{ entity.available_first_ts if entity.available_first_ts is not none else '' }}">
         <td>
-          <input type="checkbox" class="influx-mark-checkbox" name="entity_ids" value="{{ entity.entity_id }}" onchange="onInfluxMarkChange(this)" {% if entity.entity_id in influx_selected_ids %}checked{% endif %}>
+          <input type="checkbox" class="influx-mark-checkbox" name="entity_ids" value="{{ entity.entity_id }}" aria-label="{{ _('{name} auswählen', name=entity.friendly_name or entity.entity_id) }}" onchange="onInfluxMarkChange(this)" {% if entity.entity_id in influx_selected_ids %}checked{% endif %}>
         </td>
         <td>
           <a href="entities/{{ entity.entity_id }}" class="ha-entity-cell entity-tooltip-host">

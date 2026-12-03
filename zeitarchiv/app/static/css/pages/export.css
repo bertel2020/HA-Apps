@@ -160,3 +160,4 @@
   }
   .export-nav .btn[hidden]{display:none;}
   .export-step[hidden],.export-free[hidden],.export-months[hidden],.export-yearstep[hidden],.export-years[hidden]{display:none;}
+  @media (pointer:coarse){.export-steps button{min-height:24px;}}

@@ -1269,3 +1269,9 @@
   :root[data-page-layout="wide"] #energiedashboard-root .wt-chart.wt-chart-sm{height:230px;}
   :root[data-page-layout="wide"] #energiedashboard-root .edash-heatmap-wrap{height:240px;}
 }
+  @media (pointer:coarse){
+    .edash-title-edit,.edash-period-nav button{min-width:24px;min-height:24px;}
+    .edash-share-toggle{position:relative;z-index:1;}
+    /* Nach rechts mehr als nach links: Links schneidet die Tabelle die Fläche ab. */
+    .edash-share-toggle::before{content:"";position:absolute;inset:-4px -9px -4px -2px;}
+  }

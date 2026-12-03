@@ -638,3 +638,4 @@
   .wt-kpis-soft .wt-tile-value{font-size:calc(19px * var(--font-scale, 1));}
   .wt-lage-hero .wt-lage{font-size:calc(28px * var(--font-scale, 1));}
 }
+  @media (pointer:coarse){.wt-title-edit{min-width:24px;min-height:24px;}}

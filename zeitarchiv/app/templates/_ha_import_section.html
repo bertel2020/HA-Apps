@@ -192,7 +192,7 @@
           data-sort-art="{{ '' if entity.has_data is none else ('0' if entity.supported == false else ('2' if entity.has_data else '1')) }}"
           data-sort-available="{{ entity.available_first_ts if entity.available_first_ts is not none else '' }}">
         <td>
-          <input type="checkbox" class="ha-mark-checkbox" name="entity_ids" value="{{ entity.entity_id }}" onchange="onHaMarkChange(this)" {% if entity.entity_id in ha_selected_ids %}checked{% endif %}>
+          <input type="checkbox" class="ha-mark-checkbox" name="entity_ids" value="{{ entity.entity_id }}" aria-label="{{ _('{name} auswählen', name=entity.friendly_name or entity.entity_id) }}" onchange="onHaMarkChange(this)" {% if entity.entity_id in ha_selected_ids %}checked{% endif %}>
         </td>
         <td>
           <a href="entities/{{ entity.entity_id }}" class="ha-entity-cell entity-tooltip-host">

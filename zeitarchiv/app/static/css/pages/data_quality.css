@@ -157,3 +157,4 @@ tr.dq-row:hover .dq-row-remeasure,.dq-row-remeasure:focus-visible,.dq-row-remeas
 @keyframes dq-rot{to{transform:rotate(360deg);}}
 @media (hover:none){.dq-row-remeasure{opacity:1;}}
 @media (prefers-reduced-motion:reduce){.is-busy .dq-ico,.dq-row-remeasure.is-busy .dq-ico,.dq-row-remeasure[disabled] .dq-ico{animation:none;}}
+@media (pointer:coarse){.dq-pill{display:inline-flex;align-items:center;justify-content:center;min-height:24px;}}
