@@ -317,6 +317,25 @@ def test_heating_readings_turn_monthly_readings_into_periods() -> None:
     assert rows[2][4] == ["2025-12-01", "2026-01-01", 32]  # ein Tag Januar: bleibt im Dezember
 
 
+def test_heating_readings_count_a_late_reading_day_to_its_own_period() -> None:
+    """Issue 67: CSV-Historie mit Stand am Monatsletzten um 23:59, danach live am Monatsersten am Morgen."""
+    today = date(2026, 1, 10)
+    temperature = [_point(day, value=5.0) for day in _days(date(2025, 9, 1), date(2026, 1, 9))]
+    counter = [
+        _point(date(2025, 9, 30), value=0.0),  # Anfang, um 23:59 abgelesen: der Zeitraum beginnt am 1.10.
+        _point(date(2025, 10, 31), value=300.0),  # 23:59
+        _point(date(2025, 11, 30), value=340.0),  # 23:59
+        _point(date(2026, 1, 1), value=430.0),  # live am Morgen: deckt den 1.12. bis 31.12.
+    ]
+    late = {date(2025, 9, 30), date(2025, 10, 31), date(2025, 11, 30)}
+    rows = wa.heating_readings(temperature, counter, 1.0, TZ, today, late)
+    assert [row[4] for row in rows] == [
+        ["2025-10-01", "2025-10-31", 31], ["2025-11-01", "2025-11-30", 30], ["2025-12-01", "2025-12-31", 31],
+    ]
+    # ohne Uhrzeit: um einen Tag verschoben
+    assert wa.heating_readings(temperature, counter, 1.0, TZ, today)[0][4] == ["2025-09-30", "2025-10-30", 31]
+
+
 def test_heating_readings_keep_only_heating_season_days_with_temperature() -> None:
     today = date(2026, 6, 1)
     temperature = [_point(day, value=8.0) for day in _days(date(2026, 4, 1), date(2026, 5, 31))]

@@ -20,6 +20,7 @@
 
 ### Fixed
 
+- **Weather dashboard**: for heating meters that are read by hand, the time of the reading counts; a reading on the last day of the month in the evening belongs to the current month instead of shifting the period by one day
 - **InfluxDB import**: long entity IDs wrap in preview and result; “1 domain” instead of “1 domains”
 - **User interface**
   - Search on Charts, Tables and Dashboards: cards that don't match are now hidden

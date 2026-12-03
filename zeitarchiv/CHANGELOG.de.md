@@ -20,6 +20,7 @@
 
 ### Behoben
 
+- **Wetterdashboard**: Bei von Hand abgelesenen Heizzählern zählt die Uhrzeit der Ablesung; eine Ablesung am Monatsletzten am Abend gehört zum laufenden Monat statt den Zeitraum um einen Tag zu verschieben
 - **InfluxDB-Import**: Lange Entity-IDs brechen in Vorschau und Ergebnis um; „1 Domain“ statt „1 Domains“
 - **Oberfläche**
   - Suche auf Charts, Tabellen und Dashboards: Nicht passende Karten werden jetzt ausgeblendet

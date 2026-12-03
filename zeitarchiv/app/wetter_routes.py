@@ -47,6 +47,7 @@ from . import wetter_rooms
 from .chart_period import calendar_bounds
 from .formatting import decimals_to_int, entity_display_name
 from .period_columns import MODES, parse_stichtag
+from .storage import cleanup as cleanup_mod
 from .storage import query as query_mod
 from .storage import rollup as rollup_mod
 from .storage.index import STATE_UNAVAILABLE_INDEX, Index
@@ -1301,15 +1302,16 @@ class WetterService:
             temperature_days, [self._daily(c["entity_id"], now_local) for c in running],
             [c["scale"] for c in running], self.deps.tz, now_local.date(),
         ) if running else []
-        readings = [
-            {
+        readings = []
+        for c in manual:
+            series = self._daily(c["entity_id"], now_local)
+            readings.append({
                 "entity_id": c["entity_id"], "name": c["name"],
                 "records": analysis.heating_readings(
-                    temperature_days, self._daily(c["entity_id"], now_local), c["scale"], self.deps.tz, now_local.date(),
+                    temperature_days, series, c["scale"], self.deps.tz, now_local.date(),
+                    self._late_readings(c["entity_id"], series, now_local),
                 ),
-            }
-            for c in manual
-        ]
+            })
         flow = config["heating_flow"]
         flow_entity = self.deps.index.get_entity(flow) if flow else None
         flow_days = analysis.heating_flow_days(
@@ -1323,6 +1325,30 @@ class WetterService:
             "sun": self._heating_sun(days, config, now_local),
             "today": now_local.date().isoformat(), "tz": str(self.deps.tz),
         }
+
+    def _late_readings(self, entity_id: str, series: list, now_local: datetime) -> set[date]:
+        """Tage eines abgelesenen Zählers, an denen erst ab 12 Uhr abgelesen wurde (siehe analysis.heating_readings).
+
+        Die Tagesreihe kennt keine Uhrzeit; sie steht in den Rohwerten. Gelesen werden nur die Tage mit einer Zeile
+        (Ablesungen und die erste Zeile), je Tag die Uhrzeit des höchsten Standes. Fehlen die Rohwerte (Aufbewahrung
+        abgelaufen), zählt der Tag als Ablesung am Morgen."""
+        late: set[date] = set()
+        tz = self.deps.tz
+        for index, point in enumerate(sorted(series, key=lambda p: p.day_start)):
+            if index and not (point.value or 0.0) > 0:
+                continue
+            start = point.day_start
+            day = analysis.day_of(point, tz)
+            end = datetime(day.year, day.month, day.day, tzinfo=tz) + timedelta(days=1)
+            best: tuple[float, float] | None = None
+            for ts, value in cleanup_mod.iter_raw_rows(
+                self.deps.data_dir, self.deps.index, entity_id, start, end.timestamp(), tz, now=now_local,
+            ):
+                if best is None or value > best[1]:
+                    best = (ts, value)
+            if best is not None and datetime.fromtimestamp(best[0], tz).hour >= 12:
+                late.add(day)
+        return late
 
     def _heating_sun(self, days: list[list], config: dict, now_local: datetime) -> dict[str, str]:
         """Tagesklasse (``sunny``/``mixed``/``overcast``) der Heiztage, soweit die Helligkeit sie hergibt.

@@ -591,6 +591,18 @@ def test_manual_heating_counters_stand_apart_from_the_running_ones(service) -> N
     assert data["manual"] == [{"entity_id": "sensor.fw", "name": "Fernwärme", "records": []}]  # August: keine Heizperiode
 
 
+def test_late_readings_come_from_the_time_of_the_raw_values(service) -> None:
+    """Issue 67: Die Uhrzeit der Ablesung steht nur in den Rohwerten; ab 12 Uhr gehört der Tag zu seinem Zeitraum."""
+    _add(service, "sensor.w", "sensor", "total_increasing", "kWh", [
+        (_ts(5, 23, 59), 1000.0),  # erste Zeile, abends
+        (_ts(10, 3, 0), 1000.0), (_ts(10, 23, 59), 1100.0),  # Neustart nachts, Ablesung abends
+        (_ts(15, 8, 0), 1200.0),  # Ablesung morgens
+    ])
+    series = service._daily("sensor.w", NOW)
+    late = service._late_readings("sensor.w", series, NOW)
+    assert late == {date(2026, 8, 5), date(2026, 8, 10)}
+
+
 def test_heating_setup_and_route_through_the_app(client) -> None:
     from app.main import index
 

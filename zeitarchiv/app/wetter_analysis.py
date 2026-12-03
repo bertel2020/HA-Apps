@@ -736,6 +736,7 @@ def heating_days(
 
 def heating_readings(
     temperature: list[DailyPoint], counter: list[DailyPoint], scale: float, tz: ZoneInfo, today: date,
+    late: set[date] | frozenset[date] = frozenset(),
 ) -> list[list]:
     """Ablesezeiträume eines von Hand abgelesenen Heizzählers als Zeilen für den Reiter Heizen:
     ``[Stichtag, Ø °C, [kWh], [Tages-Ø je Tag], [von, bis, Tage]]``.
@@ -743,6 +744,10 @@ def heating_readings(
     Ein Zählertag mit Verbrauch über 0 ist eine Ablesung. Sie deckt die Tage vom Tag der vorigen Ablesung bis zum Tag
     davor ab (die Ablesung vom 1.12. also den 1.11. bis 30.11.). Zeilen mit 0 (gleicher Stand, etwa nach einem Neustart)
     sind keine Ablesung, ihr Zeitraum läuft weiter. Die erste Zeile setzt nur den Anfang.
+
+    ``late`` sind Ablesetage, an denen erst ab Mittag abgelesen wurde (aus den Rohwerten, Issue 67: CSV-Historie mit Stand
+    am Monatsletzten um 23:59). Ein solcher Tag gehört noch zu seinem Zeitraum, der nächste beginnt am Folgetag; sonst
+    verschob sich jeder Zeitraum um einen Tag. Ohne Rohwerte bleibt es bei der Regel oben.
 
     Gezählt werden die Tage des Zeitraums in der Heizperiode mit ausreichend Temperaturwerten; der Verbrauch wird
     anteilig nach diesen Tagen gekürzt (Zeitraum über den 30.4. hinaus, Lücken der Außentemperatur). Der Stichtag ist
@@ -757,11 +762,11 @@ def heating_readings(
             break
         value = (point.value or 0.0) * scale
         if start is None:
-            start = day
+            start = day + timedelta(days=1) if day in late else day
             continue
         if value <= 0:
             continue
-        end = day - timedelta(days=1)
+        end = day if day in late else day - timedelta(days=1)
         total = (end - start).days + 1
         inside = [
             (start + timedelta(days=i), temps[start + timedelta(days=i)])
@@ -779,7 +784,7 @@ def heating_readings(
                 [round(value * len(inside) / total, 3)], [round(t, 2) for t in values],
                 [start.isoformat(), end.isoformat(), total],
             ])
-        start = day
+        start = end + timedelta(days=1)
     return rows
 
 
