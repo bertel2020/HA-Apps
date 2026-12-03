@@ -10,6 +10,14 @@
 >
 > 🇬🇧 [English version](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.md)
 
+## Unreleased
+
+### Neu
+
+- **InfluxDB-Import**: Zähler, die sich täglich, monatlich oder jährlich zurücksetzen
+  - Die Vorschau fragt je Zähler den Reset-Zyklus ab und schlägt einen vor
+  - Der Import ergänzt die 0 am Anfang jeder Periode, damit der Verbrauch stimmt; aufsummierte Zähler bleiben unverändert
+
 ## 1.60.0 - 2026-12-01
 
 ### Neu

@@ -10,6 +10,24 @@
     <div style="display:flex;justify-content:space-between;gap:12px;font-size:calc(13px * var(--font-scale, 1));color:var(--ink-muted);padding:3px 0;">
       <span>{{ _("Verfügbar in InfluxDB") }}</span><span style="color:var(--ink);text-align:right;">{{ item.available_label }}</span>
     </div>
+    {% if item.reset %}
+    <div class="ha-import-config-block" style="margin:6px 0;">
+      <label class="ha-import-field">
+        <span>{{ _("Reset-Zyklus des Zählers") }}</span>
+        <select name="{{ item.reset.field }}" class="ha-import-select">
+          {% for value, label in item.reset.options %}<option value="{{ value }}" {% if value == item.reset.cycle %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <p style="margin:0;font-size:calc(12.5px * var(--font-scale, 1));color:var(--ink-faint);">{{ _("Vorschlag: {suggestion} · {reason}", suggestion=item.reset.suggestion, reason=item.reset.reason) }}</p>
+      {% if item.reset.unclear %}
+      <p style="margin:0;padding:8px 10px;border-radius:8px;background:var(--warning-soft);font-size:calc(12.5px * var(--font-scale, 1));color:var(--ink);">{{ _("Kein klares Muster: Bitte den Zyklus selbst prüfen. Ein aufsummierter Zähler darf keine Startwerte bekommen.") }}</p>
+      {% endif %}
+      {% if item.reset.cycle != 'none' %}
+      <p style="margin:0;font-size:calc(12.5px * var(--font-scale, 1));color:var(--ink-muted);">{{ _("{count} Startwerte (0) werden am Periodenanfang ergänzt.", count=(item.reset.added | format_int)) }}{% if item.reset.shifted %} {{ _("{count} Werte genau am Periodenanfang rücken um höchstens eine Sekunde nach hinten.", count=(item.reset.shifted | format_int)) }}{% endif %} {{ _("Damit Zeitarchiv die Rücksprünge nicht meldet, in der Konfiguration des Zählers die Rückgänge erlauben.") }}</p>
+      {% endif %}
+      <p style="margin:0;font-size:calc(12.5px * var(--font-scale, 1));color:var(--ink-faint);">{{ _("Nach einer Änderung die Vorschau erneut ausführen. „Import starten“ übernimmt die Auswahl.") }}</p>
+    </div>
+    {% endif %}
     {% if item.sections and item.sections > 1 %}
     <div style="display:flex;justify-content:space-between;gap:12px;font-size:calc(12.5px * var(--font-scale, 1));color:var(--ink-faint);padding:3px 0;">
       <span>{{ _("Große Historie, in Abschnitten verarbeitet") }}</span><span style="text-align:right;">{{ _("{count} Abschnitte", count=item.sections) }}</span>

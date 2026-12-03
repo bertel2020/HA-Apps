@@ -3064,6 +3064,17 @@ prüfen“, Vorschau (Dry Run), Import starten.
   eine einzelne Policy oder „Alle Retention Policies“. Bei „Alle“ werden gleiche
   Zeitstempel aus mehreren Policies beim Import zu einem Punkt zusammengeführt;
   die Punktzahl der Vorschau kann bei Überschneidungen höher ausfallen.
+- **Rücksetzende Zähler:** Ein Zähler, der sich je Tag, Monat oder Jahr auf 0
+  zurücksetzt (z. B. ein Verbrauchszähler-Helfer) und verdichtet vorliegt,
+  braucht die 0 am Anfang jeder Periode, sonst geht Verbrauch verloren. Die
+  Vorschau fragt dafür je Zähler den **Reset-Zyklus** ab (aufsummiert, täglich,
+  monatlich, jährlich) und schlägt einen aus dem Muster der Rücksprünge vor.
+  Bei nur einem Wert je Monat oder Jahr ist kein sicherer Vorschlag möglich.
+  Ein aufsummierter Zähler darf keine Startwerte bekommen, sonst zählte sein
+  ganzer Stand in jeder Periode als Verbrauch. Ergänzt wird nur mit der Auswahl
+  aus der Vorschau: Ein Import ohne Vorschau ergänzt nichts. Nach einer Änderung
+  der Auswahl die Vorschau erneut ausführen. Damit die Rücksprünge nicht
+  gemeldet werden, in der Konfiguration des Zählers die Rückgänge erlauben.
 - **Zugangsdaten:** Benutzer und Passwort sind optional. Das Passwort wird
   nicht gespeichert, steht in keinem Importbericht und wird nur für die Dauer
   der Abfrage im Speicher gehalten. Nach dem Neuladen der Seite muss es neu

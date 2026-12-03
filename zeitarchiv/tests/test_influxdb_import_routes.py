@@ -517,3 +517,100 @@ def test_a_cancel_between_two_entities_leaves_a_message(service, monkeypatch) ->
 
     assert [item["entity_id"] for item in result["items"]] == ["sensor.demo"]
     assert any("abgebrochen" in e for e in result["errors"])
+
+
+# ------------------------------------------------------------ Reset-Zyklus
+
+
+def _daily_meter(params, request) -> bytes:
+    """Tageszähler: ein Wert je Tag am Abend, fällt jeden zweiten Tag."""
+    query = params["q"][0]
+    if "count(" in query or "'meter'" not in query:
+        return b""
+    return json.dumps({"results": [{"series": [{"name": "kWh", "columns": ["time", "value"], "values": [
+        [BASE_MS + day * 86_400_000 + 20 * 3_600_000, value]
+        for day, value in enumerate([9.0, 11.0, 8.0, 12.0, 7.0, 9.0])
+    ]}]}]}).encode()
+
+
+@pytest.fixture()
+def meter(service):
+    service.deps.index.get_or_create_entity(
+        "sensor.meter", domain="sensor", state_class="total_increasing", unit="kWh", friendly_name="Meter"
+    )
+    return [("entity_ids", "sensor.meter"), *[f for f in FORM if f[0] != "entity_ids"]]
+
+
+def _dry_run(service, fields):
+    endpoint = _endpoint(service, "/import/influxdb/dry-run", "POST")
+    _, context = asyncio.run(endpoint(_request("/import/influxdb/dry-run", fields)))
+    assert context["errors"] == []
+    (item,) = context["items"]
+    return item
+
+
+def _start(service, fields) -> dict:
+    endpoint = _endpoint(service, "/import/influxdb/start", "POST")
+    asyncio.run(endpoint(_request("/import/influxdb/start", fields)))
+    for _ in range(100):
+        stand = service._influx._progress.snapshot()
+        if not stand["running"]:
+            break
+        time.sleep(0.05)
+    assert stand["result"]["errors"] == []
+    (item,) = stand["result"]["items"]
+    return item
+
+
+def test_the_preview_suggests_the_daily_cycle_and_counts_the_zeros(service, meter, monkeypatch) -> None:
+    _fake_influx(monkeypatch, _daily_meter)
+    item = _dry_run(service, meter)
+    assert item["reset"]["cycle"] == "day" and item["reset"]["added"] == 6
+    assert item["plan"].rows_to_import == 12
+
+
+def test_the_choice_in_the_preview_beats_the_suggestion(service, meter, monkeypatch) -> None:
+    _fake_influx(monkeypatch, _daily_meter)
+    item = _dry_run(service, [*meter, ("reset_cycle__sensor.meter", "none")])
+    assert item["reset"]["cycle"] == "none" and item["reset"]["added"] == 0
+    assert item["plan"].rows_to_import == 6
+
+
+def test_an_entity_that_is_no_counter_gets_no_cycle(service, monkeypatch) -> None:
+    _fake_influx(monkeypatch, _history)
+    assert "reset" not in _dry_run(service, [*FORM, ("reset_cycle__sensor.demo", "day")])
+
+
+def test_start_adds_zeros_only_with_a_chosen_cycle(service, meter, monkeypatch) -> None:
+    _fake_influx(monkeypatch, _daily_meter)
+    item = _start(service, meter)
+    assert "reset_cycle" not in item
+    assert item["result"].rows_imported + item["result"].rows_merged == 6
+
+
+def test_start_with_the_daily_cycle_writes_the_zeros_and_reports_them(service, meter, monkeypatch, tmp_path) -> None:
+    _fake_influx(monkeypatch, _daily_meter)
+    item = _start(service, [*meter, ("reset_cycle__sensor.meter", "day")])
+    assert item["reset_cycle"] == "day" and item["zeros_added"] == 6
+    assert item["result"].rows_imported + item["result"].rows_merged == 12
+    assert any('"zeros_added": 6' in p.read_text(encoding="utf-8") for p in tmp_path.rglob("*.json"))
+
+
+def test_sections_share_the_period_of_a_yearly_counter(service, meter, monkeypatch) -> None:
+    """Über Abschnitte hinweg bekommt ein Jahr nur eine 0."""
+    def handler(params, request):
+        query = params["q"][0]
+        if "'meter'" not in query:
+            return b""
+        low, high = (int(part.split("ms")[0]) for part in query.replace("< ", ">= ").split("time >= ")[1:3])
+        days = [d for d in (0, 40, 80) if low <= BASE_MS + d * 86_400_000 + 43_200_000 < high]
+        if "count(" in query:
+            values = [[BASE_MS + d * 86_400_000, 1] for d in days]
+        else:
+            values = [[BASE_MS + d * 86_400_000 + 43_200_000, float(d + 1)] for d in days]
+        return json.dumps({"results": [{"series": [{"name": "kWh", "columns": ["time", "value"], "values": values}]}]}).encode()
+
+    _fake_influx(monkeypatch, handler)
+    monkeypatch.setattr(influxdb_import, "SECTION_TARGET_ROWS", 1)
+    item = _start(service, [*meter, ("reset_cycle__sensor.meter", "year")])
+    assert item["sections"] == 3 and item["zeros_added"] == 1

@@ -45,7 +45,7 @@ from .formatting import (
 from .i18n import N_, tr
 from .progress import JobBusy, JobProgress
 from .route_support import MAX_FORM_FIELDS, custom_range_bounds, redact_url
-from .storage import ha_import, import_last, import_reports, influxdb_import, symcon_import
+from .storage import ha_import, import_last, import_reports, influxdb_import, reset_cycles, symcon_import
 from .storage.index import STATE_TYPE
 
 logger = logging.getLogger(__name__)
@@ -120,6 +120,9 @@ class _Config:
     verify_tls: bool
     # "" = Standard des Servers, "*" = alle Policies, sonst der Name
     retention_policy: str = ""
+    # Gewählter Reset-Zyklus je Zähler (reset_cycles.CYCLES); fehlt eine Entität,
+    # schlägt die Vorschau einen vor und der Import ergänzt nichts.
+    reset_cycles: dict[str, str] = dataclasses.field(default_factory=dict)
 
     @property
     def auth(self) -> tuple[str, str] | None:
@@ -169,8 +172,10 @@ class InfluxImportService:
         range_preset = str(form.get("range_preset") or "max")
         if range_preset not in INFLUX_RANGE_PRESETS:
             range_preset = "max"
+        entity_ids = [str(v).strip() for v in form.getlist("entity_ids") if str(v).strip()]
+        chosen = {eid: str(form.get(f"reset_cycle__{eid}") or "") for eid in entity_ids}
         return _Config(
-            entity_ids=[str(v).strip() for v in form.getlist("entity_ids") if str(v).strip()],
+            entity_ids=entity_ids,
             range_preset=range_preset,
             date_from=str(form.get("date_from") or ""),
             date_to=str(form.get("date_to") or ""),
@@ -181,6 +186,7 @@ class InfluxImportService:
             password=str(form.get("password") or ""),
             verify_tls=form.get("verify_tls") == "on",
             retention_policy=str(form.get("retention_policy") or "").strip(),
+            reset_cycles={eid: cycle for eid, cycle in chosen.items() if cycle in reset_cycles.CYCLES},
         )
 
     def _date_range(self, range_preset: str, date_from: str, date_to: str) -> tuple[datetime, datetime]:
@@ -348,6 +354,50 @@ class InfluxImportService:
         )
         return influxdb_import.plan_sections(months, start, end, self.deps.tz)
 
+    def _is_counter(self, entity_id: str) -> bool:
+        entity = self.deps.index.get_entity(entity_id)
+        return entity is not None and entity["aggregation_type"] == "counter"
+
+    def _scan_resets(
+        self, entity_id: str, config: _Config, sections: list[tuple[datetime, datetime]],
+    ) -> reset_cycles.ResetStats:
+        """Vorlauf über alle Abschnitte für den Vorschlag, nur nötig, wenn er
+        vor dem Planen des ersten Abschnitts feststehen muss."""
+        stats = reset_cycles.ResetStats()
+        for section in sections:
+            stats.feed(self._fetch_history(entity_id, config, section[0], section[1], dry=True).rows, self.deps.tz)
+        return stats
+
+    def _reset_view(
+        self, entity_id: str, cycle: str, suggestion: reset_cycles.Suggestion, added: int, shifted: int,
+    ) -> dict:
+        """Angaben für die Reset-Zeile der Vorschau."""
+        labels = {
+            reset_cycles.NONE: tr("Aufsummiert (nichts ergänzen)"),
+            reset_cycles.DAY: tr("Täglich"),
+            reset_cycles.MONTH: tr("Monatlich"),
+            reset_cycles.YEAR: tr("Jährlich"),
+        }
+        counts = {"drops": suggestion.drops, "changes": suggestion.changes}
+        reasons = {
+            "no_drop": tr("kein Rückgang"),
+            "too_few": tr("zu wenige Werte"),
+            "unclear": tr("{drops} Rückgänge ohne klares Muster", **counts),
+            reset_cycles.DAY: tr("Rückgang an {drops} von {changes} Tageswechseln", **counts),
+            reset_cycles.MONTH: tr("Rückgang an {drops} von {changes} Monatswechseln", **counts),
+            reset_cycles.YEAR: tr("Rückgang an {drops} von {changes} Jahreswechseln", **counts),
+        }
+        return {
+            "field": f"reset_cycle__{entity_id}",
+            "cycle": cycle,
+            "options": list(labels.items()),
+            "suggestion": labels[suggestion.cycle],
+            "reason": reasons[suggestion.reason],
+            "unclear": suggestion.reason == "unclear",
+            "added": added,
+            "shifted": shifted,
+        }
+
     def _section_label(self, section: tuple[datetime, datetime]) -> str:
         """„2025-01 – 2025-03“ (lokale Monate, Ende einschließlich)."""
         first = section[0].astimezone(self.deps.tz)
@@ -501,6 +551,19 @@ class InfluxImportService:
                         errors.append(f"{entity_id}: {exc}")
                         continue
                     span, plans = _Span(), []
+                    counter = self._is_counter(entity_id)
+                    chosen = config.reset_cycles.get(entity_id)
+                    stats = reset_cycles.ResetStats()
+                    cycle, last_period, added, shifted = chosen, None, 0, 0
+                    prescanned = False
+                    if counter and chosen is None and len(sections) > 1:
+                        try:
+                            stats = self._scan_resets(entity_id, config, sections)
+                        except (influxdb_import.InfluxApiError, ValueError) as exc:
+                            logger.warning("InfluxDB-Historie für %s nicht abrufbar · %s", entity_id, exc)
+                            errors.append(f"{entity_id}: {exc}")
+                            continue
+                        cycle, prescanned = stats.suggest().cycle, True
                     for number, section in enumerate(sections, 1):
                         prefix = (
                             f"{entity_id} ({tr('Abschnitt')} {number}/{len(sections)}, {self._section_label(section)})"
@@ -513,10 +576,20 @@ class InfluxImportService:
                             errors.append(f"{prefix}: {exc}")
                             continue
                         span.add(history)
+                        rows = history.rows
+                        if counter:
+                            if not prescanned:
+                                stats.feed(rows, deps.tz)
+                            if cycle is None:
+                                cycle = stats.suggest().cycle
+                            insertion = reset_cycles.insert_period_zeros(rows, cycle, deps.tz, last_period)
+                            rows, last_period = insertion.rows, insertion.last_period
+                            added += insertion.added
+                            shifted += insertion.shifted
                         with deps.coordinator.entity(entity_id):
                             try:
                                 plans.append(symcon_import.plan_import_rows(
-                                    deps.data_dir, deps.index, history.rows, entity_id, deps.tz,
+                                    deps.data_dir, deps.index, rows, entity_id, deps.tz,
                                     source_label=entity_id, skipped_rows=history.skipped,
                                     include_existing_months=config.include_existing_months,
                                     source_units=history.source_units,
@@ -525,9 +598,14 @@ class InfluxImportService:
                                 errors.append(f"{prefix}: {exc}")
                                 continue
                     if plans:
-                        items.append({
+                        item = {
                             **self._item_head(entity_id, span), "plan": _merge(plans), "sections": len(sections),
-                        })
+                        }
+                        if counter:
+                            item["reset"] = self._reset_view(
+                                entity_id, cycle or reset_cycles.NONE, stats.suggest(), added, shifted
+                            )
+                        items.append(item)
 
             await run_in_threadpool(plan_all)
             logger.debug(
@@ -568,6 +646,9 @@ class InfluxImportService:
                         result_payload["available_label"] = item["available_label"]
                         if item.get("sections", 1) > 1:
                             result_payload["sections"] = item["sections"]
+                        for key in ("reset_cycle", "zeros_added", "values_shifted"):
+                            if key in item:
+                                result_payload[key] = item[key]
                         report_results.append(result_payload)
                     import_reports.create(
                         deps.data_dir,
@@ -607,6 +688,12 @@ class InfluxImportService:
                             errors.append(f"{entity_id}: {exc}")
                             continue
                         span, results = _Span(), []
+                        # Ohne Wahl aus der Vorschau wird nichts ergänzt.
+                        cycle = (
+                            config.reset_cycles.get(entity_id, reset_cycles.NONE)
+                            if self._is_counter(entity_id) else reset_cycles.NONE
+                        )
+                        last_period, added, shifted = None, 0, 0
                         for number, section in enumerate(sections, 1):
                             if self._cancel.is_set():
                                 cancelled = True
@@ -625,27 +712,37 @@ class InfluxImportService:
                                 errors.append(f"{prefix}: {exc}")
                                 continue
                             span.add(history)
+                            insertion = reset_cycles.insert_period_zeros(history.rows, cycle, deps.tz, last_period)
                             # Entitätssperre statt exclusive(): geschrieben wird genau diese Entität
                             # (Archiv, Rollups, Hot Buffer, Indexzeilen); die globale Sperre hielte
                             # sonst auch Live-Aufnahme und Oberfläche für die ganze Schreibdauer an.
                             with deps.coordinator.entity(entity_id):
                                 try:
                                     results.append(symcon_import.import_rows(
-                                        deps.data_dir, deps.index, history.rows, entity_id, deps.tz,
+                                        deps.data_dir, deps.index, insertion.rows, entity_id, deps.tz,
                                         source_label=entity_id, skipped_rows=history.skipped,
                                         include_existing_months=config.include_existing_months,
                                     ))
                                 except ValueError as exc:
                                     errors.append(f"{prefix}: {exc}")
                                     continue
+                            # Erst nach dem Schreiben weiterrücken: Scheitert ein Abschnitt, bekommt
+                            # der nächste die 0 der Periode, falls sie dort noch fehlt.
+                            last_period = insertion.last_period
+                            added += insertion.added
+                            shifted += insertion.shifted
                             # Die Zeilen sind geschrieben; nur die kleine Ergebnisübersicht bleibt.
-                            del history
+                            del history, insertion
                         if results:
                             written.append(entity_id)
-                            items.append({
+                            item = {
                                 **self._item_head(entity_id, span), "result": _merge(results),
                                 "sections": len(sections),
-                            })
+                            }
+                            if cycle != reset_cycles.NONE:
+                                item["reset_cycle"] = cycle
+                                item["zeros_added"], item["values_shifted"] = added, shifted
+                            items.append(item)
                         if cancelled:
                             break
                     # Nach der äußeren Schleife: ein Abbruch ZWISCHEN zwei Entitäten (Kopf der Schleife) hinterließ

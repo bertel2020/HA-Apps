@@ -10,6 +10,14 @@
 >
 > 🇩🇪 [Änderungen auf Deutsch](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.de.md)
 
+## Unreleased
+
+### New
+
+- **InfluxDB import**: counters that reset daily, monthly or yearly
+  - The preview asks for the reset cycle of each counter and suggests one
+  - The import adds the 0 at the start of each period so consumption is right; running totals stay unchanged
+
 ## 1.60.0 - 2026-12-01
 
 ### New
