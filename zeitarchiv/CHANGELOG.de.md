@@ -20,24 +20,23 @@
 
 ### Behoben
 
-- **Wetterdashboard**: Bei von Hand abgelesenen Heizzählern zählt die Uhrzeit der Ablesung; eine Ablesung am Monatsletzten am Abend gehört zum laufenden Monat statt den Zeitraum um einen Tag zu verschieben
-- **InfluxDB-Import**: Lange Entity-IDs brechen in Vorschau und Ergebnis um; „1 Domain“ statt „1 Domains“
-- **Oberfläche**
-  - Suche auf Charts, Tabellen und Dashboards: Nicht passende Karten werden jetzt ausgeblendet
-  - Energiedashboard: Scheitert das Laden, steht dort eine Fehlermeldung mit „Erneut versuchen“ statt „keine Werte“
-  - Entitätenliste und CSV-Export: Ladehinweis und Fehlermeldung statt einer leeren Fläche
-  - Tooltips: kein ungewolltes Querscrollen mehr; am rechten Rand bleiben sie im Fenster
-  - Tastatur: Tooltips erscheinen auch bei Fokus, „Nur Favoriten“ zeigt den Fokus
-  - Tastatur, Menüs: Escape und Weitertabben schließen Meldungen, Dashboards und System; das mobile Menü behält den Fokus
-  - Entitätenliste und CSV-Export: Der Fokus bleibt beim Sortieren und Blättern erhalten; die Suche lädt nur bei geänderter Eingabe neu
-  - Energiedashboard: Die Trend-Ringe sind per Tastatur bedienbar
-  - Wetterdashboard und Dashboard-Kacheln: Nach einem Ladefehler gibt es „Erneut versuchen“; „Lädt …“ bleibt nicht mehr stehen
-  - Telefon: Entitätstitel, lange Chart- und Tabellennamen und die Auswahl „Importmodus“ passen auf den Bildschirm
-  - Import: Die Entitätenlisten bleiben auf dem Telefon als Karten dargestellt und scrollen nicht mehr quer
+- **Suche** auf Charts, Tabellen und Dashboards: Nicht passende Karten werden jetzt ausgeblendet
+- **Ladefehler**
+  - Energiedashboard, Wetterdashboard, Dashboard-Kacheln, Entitätenliste und CSV-Export zeigen einen Fehler mit „Erneut versuchen“, statt leer zu bleiben, „keine Werte“ zu melden oder bei „Lädt …“ zu hängen
+- **Telefon und Tablet**
+  - Entitätstitel, lange Chart- und Tabellennamen und die Auswahl „Importmodus“ passen auf den Bildschirm
+  - Die Entitätenlisten im Import scrollen nicht mehr quer
+  - Größere Trefferflächen für kleine Bedienelemente
+- **Tastatur und Screenreader**
+  - Tooltips, „Nur Favoriten“ und die Trend-Ringe im Energiedashboard funktionieren mit der Tastatur
+  - Menüs schließen mit Escape und beim Weitertabben; der Fokus bleibt im mobilen Menü sowie beim Sortieren und Blättern erhalten
+  - Sprunglink zum Inhalt, Überschrift auf der Übersicht, benannte Häkchen im Import und ansagbare Entitätsauswahl im Chart
+- **Darstellung**
+  - Nebentext und Warnfarbe sind kontrastreicher (alle Farbschemata)
+  - Tooltips verursachen kein Querscrollen mehr und bleiben im Fenster
   - Unbekannte Adressen zeigen eine Seite mit Link zur Übersicht statt Rohdaten
-  - Screenreader und Tastatur: Sprunglink zum Inhalt, Überschrift auf der Übersicht, benannte Häkchen im Import, ansagbare Entitätsauswahl im Chart
-  - Telefon und Tablet: größere Trefferflächen für kleine Bedienelemente
-  - Farben: Nebentext und Warnfarbe sind kontrastreicher und besser lesbar (alle Farbschemata)
+- **Wetterdashboard**: Bei von Hand abgelesenen Heizzählern zählt die Uhrzeit der Ablesung; eine Ablesung am Abend des Monatsletzten gehört zum laufenden Monat
+- **InfluxDB-Import**: Lange Entity-IDs brechen in Vorschau und Ergebnis um; „1 Domain“ statt „1 Domains“
 
 ## 1.60.0 - 2026-12-01
 

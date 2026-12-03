@@ -20,24 +20,23 @@
 
 ### Fixed
 
-- **Weather dashboard**: for heating meters that are read by hand, the time of the reading counts; a reading on the last day of the month in the evening belongs to the current month instead of shifting the period by one day
-- **InfluxDB import**: long entity IDs wrap in preview and result; “1 domain” instead of “1 domains”
-- **User interface**
-  - Search on Charts, Tables and Dashboards: cards that don't match are now hidden
-  - Energy dashboard: a failed load shows an error with “Try again” instead of “no values”
-  - Entity list and CSV export: a loading hint and an error message instead of an empty area
-  - Tooltips: no more unwanted sideways scrolling; near the right edge they stay inside the window
-  - Keyboard: tooltips also appear on focus, “Favorites only” shows the focus
-  - Keyboard, menus: Escape and tabbing on close Notifications, Dashboards and System; the mobile menu keeps the focus
-  - Entity list and CSV export: focus stays put when sorting and paging; search reloads only when the input changes
-  - Energy dashboard: the trend rings can be used with the keyboard
-  - Weather dashboard and dashboard tiles: after a failed load there is “Try again”; “Loading …” no longer stays
-  - Phone: entity titles, long chart and table names and the “Import mode” choice fit the screen
-  - Import: the entity lists stay shown as cards on the phone and no longer scroll sideways
+- **Search** on Charts, Tables and Dashboards: cards that don't match are now hidden
+- **Failed loads**
+  - Energy dashboard, weather dashboard, dashboard tiles, entity list and CSV export show an error with “Try again” instead of staying empty, reporting “no values” or hanging on “Loading …”
+- **Phone and tablet**
+  - Entity titles, long chart and table names and the “Import mode” choice fit the screen
+  - The entity lists in import no longer scroll sideways
+  - Larger touch targets for small controls
+- **Keyboard and screen readers**
+  - Tooltips, “Favorites only” and the trend rings in the energy dashboard work with the keyboard
+  - Menus close with Escape and when tabbing on; focus is kept in the mobile menu and when sorting and paging
+  - Skip link to the content, a heading on the overview, named checkboxes in import and an announced entity picker in charts
+- **Appearance**
+  - Secondary text and the warning colour have more contrast (all colour schemes)
+  - Tooltips no longer cause sideways scrolling and stay inside the window
   - Unknown addresses show a page with a link to the overview instead of raw data
-  - Screen readers and keyboard: skip link to the content, a heading on the overview, named checkboxes in import, an announced entity picker in charts
-  - Phone and tablet: larger touch targets for small controls
-  - Colours: secondary text and the warning colour have more contrast and read better (all colour schemes)
+- **Weather dashboard**: for heating meters that are read by hand, the time of the reading counts; a reading in the evening of the last day of the month belongs to the current month
+- **InfluxDB import**: long entity IDs wrap in preview and result; “1 domain” instead of “1 domains”
 
 ## 1.60.0 - 2026-12-01
 
