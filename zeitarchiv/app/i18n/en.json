@@ -4322,6 +4322,7 @@
     "Datenbank erreichbar, enthält aber keine Daten der Home-Assistant-Integration (Tag „domain“ fehlt)": "Database reachable, but it holds no data from the Home Assistant integration (tag “domain” is missing)",
     "Verbindung hergestellt": "Connection established",
     "InfluxDB {version}": "InfluxDB {version}",
+    "Datenbank „{database}“ enthält Daten aus 1 Domain": "Database “{database}” holds data from 1 domain",
     "Datenbank „{database}“ enthält Daten aus {count} Domains": "Database “{database}” holds data from {count} domains",
     "Verbindung hergestellt · {count} Messreihen der Home-Assistant-Integration gefunden": "Connection established · {count} series from the Home Assistant integration found",
     "(empfohlen)": "(recommended)",

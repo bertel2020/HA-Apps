@@ -470,7 +470,11 @@ class InfluxImportService:
                 parts = [tr("Verbindung hergestellt")]
                 if version:
                     parts.append(tr("InfluxDB {version}", version=version))
-                parts.append(tr("Datenbank „{database}“ enthält Daten aus {count} Domains", database=config.database, count=len(domains)))
+                parts.append(
+                    tr("Datenbank „{database}“ enthält Daten aus 1 Domain", database=config.database)
+                    if len(domains) == 1 else
+                    tr("Datenbank „{database}“ enthält Daten aus {count} Domains", database=config.database, count=len(domains))
+                )
                 if len(policies) > 1:
                     parts.append(tr("{count} Retention Policies", count=len(policies)))
                 logger.info(

@@ -18,6 +18,10 @@
   - The preview asks for the reset cycle of each counter and suggests one
   - The import adds the 0 at the start of each period so consumption is right; running totals stay unchanged
 
+### Fixed
+
+- **InfluxDB import**: long entity IDs wrap in preview and result; “1 domain” instead of “1 domains”
+
 ## 1.60.0 - 2026-12-01
 
 ### New

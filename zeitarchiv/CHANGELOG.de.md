@@ -18,6 +18,10 @@
   - Die Vorschau fragt je Zähler den Reset-Zyklus ab und schlägt einen vor
   - Der Import ergänzt die 0 am Anfang jeder Periode, damit der Verbrauch stimmt; aufsummierte Zähler bleiben unverändert
 
+### Behoben
+
+- **InfluxDB-Import**: Lange Entity-IDs brechen in Vorschau und Ergebnis um; „1 Domain“ statt „1 Domains“
+
 ## 1.60.0 - 2026-12-01
 
 ### Neu
