@@ -102,7 +102,7 @@ def test_modern_scheme_uses_cool_slate_cobalt_and_balanced_chart_tokens() -> Non
     assert "--bg:#F6F7FB" in css
     assert "--accent-line:#3157C8" in css
     assert "--accent-bar:#0E7C86" in css
-    assert "--warning:#A96700" in css
+    assert "--warning:#A06200" in css
     assert "--bg:#0F1218" in css
     assert "--accent-line:#7EA1FF" in css
     assert "--accent-bar:#4FB7B7" in css

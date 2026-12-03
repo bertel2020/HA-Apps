@@ -150,9 +150,9 @@
      bei is-warn/is-stale färbt sich zusätzlich die Altersangabe mit — siehe
      identische Regeln/Begründung in dashboard_detail.html. */
   .dtile-entity.is-warn{--warn-tint:color-mix(in srgb, #D9A22B 55%, var(--border-strong));border-width:1px;border-color:var(--warn-tint);}
-  .dtile-entity.is-warn .dtile-entity-age{color:var(--warn-tint);}
+  .dtile-entity.is-warn .dtile-entity-age{color:var(--warning);}
   .dtile-entity.is-stale{--stale-tint:color-mix(in srgb, var(--danger) 55%, var(--border-strong));border-width:1px;border-color:var(--stale-tint);}
-  .dtile-entity.is-stale .dtile-entity-age{color:var(--stale-tint);}
+  .dtile-entity.is-stale .dtile-entity-age{color:var(--danger);}
   /* .sparkline/.area/.line selbst kommen aus app.css (dieselbe Optik wie die
      Statistik-Kacheln dieser Seite) — dieser Wrapper regelt nur den Abstand
      zur Werte-Zeile darüber. */

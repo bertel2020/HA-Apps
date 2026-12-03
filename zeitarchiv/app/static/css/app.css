@@ -110,11 +110,11 @@
 
 :root{
   --bg:#F5F6F1; --surface:#FFFFFF; --surface-alt:#EEF1E9; --border:#E1E6DB; --border-strong:#CDD5C4;
-  --ink:#131C17; --ink-muted:#4B584E; --ink-faint:#8A9484;
+  --ink:#131C17; --ink-muted:#4B584E; --ink-faint:#677064;
   --accent-line:#0C6B5D; --accent-bar:#B15E1B; --accent-line-soft:#E1F1EC; --accent-bar-soft:#F7E8D6;
   --accent-contrast:#FFFFFF; --danger:#A23B36; --danger-soft:#F4DEDB; --danger-contrast:#FFFFFF;
   --positive:#2E7D46;
-  --warning:#8A6D1E; --warning-soft:#F5EDD3;
+  --warning:#84681D; --warning-soft:#F5EDD3;
   /* Eigenes Token für den Schweregrad-Punkt im Meldungs-Panel, statt wie
      zuvor --accent-bar mitzubenutzen. Der Akzent ist eine Marken-/Layoutfarbe
      und in manchen Schemata schlicht keine Warnfarbe: im Schema "modern" ist
@@ -171,7 +171,7 @@
   :root:not([data-color-mode]),:root[data-color-mode="auto"]{
     --energy-export:#A280DB;
     --bg:#0E1512; --surface:#171F1B; --surface-alt:#1E2822; --border:#2A362F; --border-strong:#3A483E;
-    --ink:#E8ECE4; --ink-muted:#9FAC9B; --ink-faint:#66756A;
+    --ink:#E8ECE4; --ink-muted:#9FAC9B; --ink-faint:#838F85;
     --accent-line:#4FC3AE; --accent-bar:#E2A15E; --accent-line-soft:#173430; --accent-bar-soft:#3A2A18;
     --accent-contrast:#0E1512; --danger:#E28A85; --danger-soft:#3A201E; --danger-contrast:#0E1512;
     --positive:#6FCB88;
@@ -184,7 +184,7 @@
 :root[data-color-mode="dark"]{
   --energy-export:#A280DB;
   --bg:#0E1512; --surface:#171F1B; --surface-alt:#1E2822; --border:#2A362F; --border-strong:#3A483E;
-  --ink:#E8ECE4; --ink-muted:#9FAC9B; --ink-faint:#66756A;
+  --ink:#E8ECE4; --ink-muted:#9FAC9B; --ink-faint:#838F85;
   --accent-line:#4FC3AE; --accent-bar:#E2A15E; --accent-line-soft:#173430; --accent-bar-soft:#3A2A18;
   --accent-contrast:#0E1512; --danger:#E28A85; --danger-soft:#3A201E; --danger-contrast:#0E1512;
   --positive:#6FCB88;
@@ -199,11 +199,11 @@
    damit Links und weiße Buttontexte ausreichend kontrastreich bleiben. */
 :root[data-color-scheme="home_assistant"]{
   --bg:#F3F3F3; --surface:#FFFFFF; --surface-alt:#F3F3F3; --border:#E6E6E6; --border-strong:#CCCCCC;
-  --ink:#202020; --ink-muted:#5E5E5E; --ink-faint:#7A7A7A;
+  --ink:#202020; --ink-muted:#5E5E5E; --ink-faint:#6F6F6F;
   --accent-line:#006787; --accent-bar:#C94E00; --accent-line-soft:#DFF3FC; --accent-bar-soft:#FFF0E4;
   --accent-contrast:#FFFFFF; --danger:#B30532; --danger-soft:#FFF0EF; --danger-contrast:#FFFFFF;
   --positive:#2E7D32;
-  --warning:#B77A00; --warning-soft:#FFF4E0;
+  --warning:#9A6600; --warning-soft:#FFF4E0;
   --chart-line:#009AC7; --chart-bar:#C94E00;
   --chart-1:#009AC7; --chart-2:#C94E00; --chart-3:#00883C; --chart-4:#8A5FC7;
   --chart-5:#DC3146; --chart-6:#18BCF2; --chart-7:#B77A00; --chart-8:#5E5E5E;
@@ -248,11 +248,11 @@
    damit Karten nicht mit dem Seitenhintergrund verschmelzen. */
 :root[data-color-scheme="modern"]{
   --bg:#F6F7FB; --surface:#FFFFFF; --surface-alt:#EEF1F6; --border:#D9DEE8; --border-strong:#C4CBD8;
-  --ink:#172033; --ink-muted:#566176; --ink-faint:#7B8598;
+  --ink:#172033; --ink-muted:#545F74; --ink-faint:#656E81;
   --accent-line:#3157C8; --accent-bar:#0E7C86; --accent-line-soft:#E9EEFF; --accent-bar-soft:#E4F5F5;
   --accent-contrast:#FFFFFF; --danger:#C83737; --danger-soft:#FCE8E8; --danger-contrast:#FFFFFF;
   --positive:#1F8A54;
-  --warning:#A96700; --warning-soft:#FFF4D6;
+  --warning:#A06200; --warning-soft:#FFF4D6;
   --chart-line:#3157C8; --chart-bar:#0E7C86;
   --chart-1:#3157C8; --chart-2:#0E7C86; --chart-3:#B85C00; --chart-4:#7646B8;
   --chart-5:#C83737; --chart-6:#2F7D4A; --chart-7:#B33A70; --chart-8:#5D6B82;
@@ -2432,6 +2432,8 @@ select:disabled,textarea[readonly],textarea:disabled{background:var(--surface-al
    bleibt so exklusiv echten Problemen vorbehalten. */
 .status-card.status-card-accent{border-color:var(--warning);background:var(--warning-soft);}
 .status-card.status-card-accent-strong{border-color:var(--warning);background:var(--warning-soft);}
+/* Auf der getönten Fläche reicht der Nebentext-Ton nicht für 4,5:1. */
+.status-card.status-card-accent .status-card-label,.status-card.status-card-accent-strong .status-card-label{color:var(--ink-muted);}
 .status-card.status-card-accent-strong strong,.status-card.status-card-accent-strong .status-card-detail{color:var(--warning);}
 
 /* Auslastungsbalken (z. B. Host-Speicherplatz in housekeeping.html) — Track
