@@ -549,8 +549,12 @@
     </div>
 
     <div class="edash-sankey-wrap">
-      <div class="edash-sankey-empty" x-show="!hasFlow && !loading">{{ _("Für diesen Zeitraum liegen keine Werte &gt; 0 vor.") }}</div>
-      <div x-ref="sankeyEl" style="width:100%;height:100%;" x-show="hasFlow || loading"></div>
+      <div class="edash-sankey-empty" x-show="!hasFlow && !loading && !loadError">{{ _("Für diesen Zeitraum liegen keine Werte &gt; 0 vor.") }}</div>
+      <div class="edash-sankey-empty is-error" role="alert" x-show="loadError && !loading" x-cloak>
+        <span>{{ _("Die Daten konnten nicht geladen werden.") }}</span>
+        <button type="button" class="btn" @click="load()">{{ _("Erneut versuchen") }}</button>
+      </div>
+      <div x-ref="sankeyEl" style="width:100%;height:100%;" x-show="(hasFlow || loading) && !loadError"></div>
     </div>
     {# Farblegende: dasselbe .chart-legend/.chart-legend-item-Muster wie die
        Chart-Legenden in entity_detail.html/dashboard_detail.html, Variante
@@ -564,7 +568,7 @@
        Signal an buildLegend(): fehlt der Knoten, wird die Legende auch nicht
        berechnet. #}
     {% if config.show_sankey_legende %}
-    <div class="chart-legend edash-sankey-legend" x-ref="legendEl" x-show="hasFlow && legendItems.length">
+    <div class="chart-legend edash-sankey-legend" x-ref="legendEl" x-show="hasFlow && !loadError && legendItems.length">
       <template x-for="(item, index) in legendItems" :key="index">
         <span class="chart-legend-item static">
           <span class="dot" :style="{background: item.color}"></span>

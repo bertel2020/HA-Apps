@@ -130,11 +130,19 @@
         </div>
         <div id="sel-panel" class="sel-panel" hidden></div>
 
+        <div class="empty table-loading" role="status">{{ _("Lädt …") }}</div>
         <div id="entities-table"></div>
+        <template id="table-load-error" data-target="entities-table">
+          <div class="empty table-load-error" role="alert">
+            <span>{{ _("Die Daten konnten nicht geladen werden.") }}</span>
+            <button type="button" class="btn">{{ _("Erneut versuchen") }}</button>
+          </div>
+        </template>
     </div>
   </div>
 
   <script src="{{ asset('vendor/htmx.min.js') }}"></script>
+  <script src="{{ asset('js/table-load-state.js') }}"></script>
   <script src="{{ asset('js/resizable-tables.js') }}"></script>
   <script src="{{ asset('js/favorite-toggle.js') }}"></script>
   <script src="{{ asset('js/dd-picker.js') }}"></script>

@@ -79,7 +79,14 @@
           <button type="button" class="btn" id="export-select-all">{{ _("Alle Entitäten wählen") }}</button>
           <button type="button" class="btn" id="export-select-none">{{ _("Auswahl leeren") }}</button>
         </div>
+        <div class="empty table-loading" role="status">{{ _("Lädt …") }}</div>
         <div id="export-table"></div>
+        <template id="table-load-error" data-target="export-table">
+          <div class="empty table-load-error" role="alert">
+            <span>{{ _("Die Daten konnten nicht geladen werden.") }}</span>
+            <button type="button" class="btn">{{ _("Erneut versuchen") }}</button>
+          </div>
+        </template>
       </section>
 
       <section class="export-step" id="export-step-2" hidden>
@@ -207,6 +214,7 @@ Dach     00:00  17.2</pre>
   </div>
 
   <script src="{{ asset('vendor/htmx.min.js') }}"></script>
+  <script src="{{ asset('js/table-load-state.js') }}"></script>
   <script src="{{ asset('js/resizable-tables.js') }}"></script>
   <script src="{{ asset('js/dd-picker.js') }}"></script>
   <script src="{{ asset('js/table-cards.js') }}"></script>

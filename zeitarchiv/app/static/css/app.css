@@ -734,6 +734,11 @@ input[type="date"],input[type="time"],input[type="datetime-local"],input[type="m
 .card-browser-empty{
   width:100%;margin:0;font-size:calc(13px * var(--font-scale,1));color:var(--ink-faint);
 }
+/* Suche (card-browser.js) setzt nur das hidden-Attribut. Die Kacheln bringen display:flex mit, das die
+   Browser-Regel für [hidden] schlägt — ohne diese Zeile blieben alle Kacheln stehen. */
+[data-card-grid] > [hidden]{display:none !important;}
+/* Lade- und Fehlerhinweis über einer per htmx geladenen Tabelle (table-load-state.js). */
+.table-load-error{display:flex;flex-direction:column;align-items:center;gap:12px;}
 /* Die Kacheln der Übersichten halten in ihrer Überschrift Platz für vier
    Titelzeilen frei (min-height in dashboards/charts/tables.html), damit alle
    Kacheln gleich hoch sind, egal wie lang der Name ist. Das ergibt nur Sinn,

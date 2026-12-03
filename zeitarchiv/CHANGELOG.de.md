@@ -21,6 +21,10 @@
 ### Behoben
 
 - **InfluxDB-Import**: Lange Entity-IDs brechen in Vorschau und Ergebnis um; „1 Domain“ statt „1 Domains“
+- **Oberfläche**
+  - Suche auf Charts, Tabellen und Dashboards: Nicht passende Karten werden jetzt ausgeblendet
+  - Energiedashboard: Scheitert das Laden, steht dort eine Fehlermeldung mit „Erneut versuchen“ statt „keine Werte“
+  - Entitätenliste und CSV-Export: Ladehinweis und Fehlermeldung statt einer leeren Fläche
 
 ## 1.60.0 - 2026-12-01
 

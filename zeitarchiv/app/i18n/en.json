@@ -446,6 +446,7 @@
     "← zurück zur Datenqualität": "← back to data quality",
     "Rohdaten werden gelesen …": "Reading raw data …",
     "Das kann bei großen Entitäten bis zu einer Minute dauern.": "This can take up to a minute for large entities.",
+    "Die Daten konnten nicht geladen werden.": "The data could not be loaded.",
     "Die Einzelbefunde konnten nicht geladen werden.": "The individual findings could not be loaded.",
     "Erneut versuchen": "Try again",
     "Neue Befunde melden bei": "Notify about new findings in",

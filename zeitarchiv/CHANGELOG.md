@@ -21,6 +21,10 @@
 ### Fixed
 
 - **InfluxDB import**: long entity IDs wrap in preview and result; “1 domain” instead of “1 domains”
+- **User interface**
+  - Search on Charts, Tables and Dashboards: cards that don't match are now hidden
+  - Energy dashboard: a failed load shows an error with “Try again” instead of “no values”
+  - Entity list and CSV export: a loading hint and an error message instead of an empty area
 
 ## 1.60.0 - 2026-12-01
 
