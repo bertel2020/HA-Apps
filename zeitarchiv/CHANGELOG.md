@@ -37,7 +37,7 @@
   - Unknown addresses show a page with a link to the overview instead of raw data
   - Screen readers and keyboard: skip link to the content, a heading on the overview, named checkboxes in import, an announced entity picker in charts
   - Phone and tablet: larger touch targets for small controls
-  - Colours: secondary text and the warning colour have more contrast and read better (Home Assistant light, Zeitarchiv, Modern light)
+  - Colours: secondary text and the warning colour have more contrast and read better (all colour schemes)
 
 ## 1.60.0 - 2026-12-01
 

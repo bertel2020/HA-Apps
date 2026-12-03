@@ -37,7 +37,7 @@
   - Unbekannte Adressen zeigen eine Seite mit Link zur Übersicht statt Rohdaten
   - Screenreader und Tastatur: Sprunglink zum Inhalt, Überschrift auf der Übersicht, benannte Häkchen im Import, ansagbare Entitätsauswahl im Chart
   - Telefon und Tablet: größere Trefferflächen für kleine Bedienelemente
-  - Farben: Nebentext und Warnfarbe sind kontrastreicher und besser lesbar (Home Assistant hell, Zeitarchiv, Modern hell)
+  - Farben: Nebentext und Warnfarbe sind kontrastreicher und besser lesbar (alle Farbschemata)
 
 ## 1.60.0 - 2026-12-01
 

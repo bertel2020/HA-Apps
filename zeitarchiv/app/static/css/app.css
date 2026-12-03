@@ -214,7 +214,7 @@
   :root[data-color-scheme="home_assistant"]:not([data-color-mode]),
   :root[data-color-scheme="home_assistant"][data-color-mode="auto"]{
     --bg:#141414; --surface:#202020; --surface-alt:#363636; --border:#4A4A4A; --border-strong:#5E5E5E;
-    --ink:#F3F3F3; --ink-muted:#CCCCCC; --ink-faint:#989898;
+    --ink:#F3F3F3; --ink-muted:#CCCCCC; --ink-faint:#9E9E9E;
     --accent-line:#37C8FD; --accent-bar:#FF9342; --accent-line-soft:#002E3E; --accent-bar-soft:#5E1C00;
     --accent-contrast:#141414; --danger:#FD8F90; --danger-soft:#3E0913; --danger-contrast:#141414;
     --positive:#66BB6A;
@@ -229,7 +229,7 @@
 }
 :root[data-color-scheme="home_assistant"][data-color-mode="dark"]{
   --bg:#141414; --surface:#202020; --surface-alt:#363636; --border:#4A4A4A; --border-strong:#5E5E5E;
-  --ink:#F3F3F3; --ink-muted:#CCCCCC; --ink-faint:#989898;
+  --ink:#F3F3F3; --ink-muted:#CCCCCC; --ink-faint:#9E9E9E;
   --accent-line:#37C8FD; --accent-bar:#FF9342; --accent-line-soft:#002E3E; --accent-bar-soft:#5E1C00;
   --accent-contrast:#141414; --danger:#FD8F90; --danger-soft:#3E0913; --danger-contrast:#141414;
   --positive:#66BB6A;
@@ -264,7 +264,7 @@
   :root[data-color-scheme="modern"]:not([data-color-mode]),
   :root[data-color-scheme="modern"][data-color-mode="auto"]{
     --bg:#0F1218; --surface:#171C25; --surface-alt:#222936; --border:#303949; --border-strong:#465166;
-    --ink:#F3F6FB; --ink-muted:#B3BDCC; --ink-faint:#7F8A9D;
+    --ink:#F3F6FB; --ink-muted:#B3BDCC; --ink-faint:#8590A2;
     --accent-line:#7EA1FF; --accent-bar:#4FB7B7; --accent-line-soft:#233463; --accent-bar-soft:#143B3E;
     --accent-contrast:#0F1218; --danger:#F07A7A; --danger-soft:#401F25; --danger-contrast:#0F1218;
     --positive:#5FCB89;
@@ -279,7 +279,7 @@
 }
 :root[data-color-scheme="modern"][data-color-mode="dark"]{
   --bg:#0F1218; --surface:#171C25; --surface-alt:#222936; --border:#303949; --border-strong:#465166;
-  --ink:#F3F6FB; --ink-muted:#B3BDCC; --ink-faint:#7F8A9D;
+  --ink:#F3F6FB; --ink-muted:#B3BDCC; --ink-faint:#8590A2;
   --accent-line:#7EA1FF; --accent-bar:#4FB7B7; --accent-line-soft:#233463; --accent-bar-soft:#143B3E;
   --accent-contrast:#0F1218; --danger:#F07A7A; --danger-soft:#401F25; --danger-contrast:#0F1218;
   --positive:#5FCB89;
