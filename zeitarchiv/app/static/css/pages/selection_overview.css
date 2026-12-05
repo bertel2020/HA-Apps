@@ -1,18 +1,10 @@
   /* Auswahl & Verlauf (ROADMAP 1.33). Nur Farben und Maße der App-Variablen.
-     Links die Tabelle, rechts die Zeitleiste; schmal untereinander. */
-  .ov-meta{margin:0 0 14px;font-size:calc(13px * var(--font-scale, 1));color:var(--ink-muted);}
+     Von oben: Reiterzeile mit Assistent-Knopf, „Wege ins Archiv“ als Filterkarten, Verlauf als aufklappbarer Streifen,
+     dann die Tabelle über die volle Breite. */
   .ov-note{margin:0 0 14px;padding:10px 14px;border:1px solid var(--warning);border-radius:8px;background:var(--warning-soft);color:var(--ink);font-size:calc(13px * var(--font-scale, 1));}
   .ov-empty p{margin:0 0 8px;}
   .ov-none{color:var(--ink-muted);font-size:calc(14px * var(--font-scale, 1));}
   .ov-faint{color:var(--ink-faint);}
-  .ov-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:24px;align-items:start;}
-  .ov-main,.ov-side{min-width:0;}
-  .ov-assist{display:flex;align-items:center;gap:16px;margin:0 0 18px;padding:16px 20px;border:1px solid var(--accent-line);border-radius:12px;background:var(--accent-line-soft);}
-  .ov-assist-icon{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:12px;background:var(--accent-line);color:var(--accent-contrast);}
-  .ov-assist-icon svg{width:26px;height:26px;}
-  .ov-assist-text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:calc(14px * var(--font-scale, 1));color:var(--ink-muted);}
-  .ov-assist-title{font-size:calc(16px * var(--font-scale, 1));color:var(--ink);}
-  .ov-assist-btn{flex:0 0 auto;white-space:nowrap;}
   .ov-h{margin:0 0 10px;}
   .ov-n{font-size:calc(13px * var(--font-scale, 1));font-weight:500;color:var(--ink-muted);margin-left:6px;}
   .ov-sec-meta{margin:-4px 0 12px;max-width:760px;font-size:calc(13px * var(--font-scale, 1));color:var(--ink-muted);}
@@ -36,28 +28,14 @@
   .ov-roles-role{flex:0 0 auto;font-size:calc(13px * var(--font-scale, 1));color:var(--accent-line);}
   .ov-roles-role em{color:var(--warning);font-style:normal;}
 
-  .ov-search{display:flex;gap:8px;margin:0 0 10px;}
-  .ov-search input[type=search]{flex:1 1 auto;min-width:0;}
-  .ov-search .btn{min-height:36px;}
-  .ov-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;}
-  .ov-chips .chip{text-decoration:none;}
-  .ov-chip-n{opacity:.75;font-variant-numeric:tabular-nums;margin-left:2px;}
 
-  /* Auswahlleiste: Zähler, Aktionen und Hinweis als eine Einheit (wie
-     .dq-bulkbar). Ohne Skript steht alles da; mit Skript und ohne Markierung
-     (data-empty) nur Zähler und kurzer Hinweis, ruhig in Flächenfarbe. */
+  /* Auswahlleiste: Zähler, Aktionen und Hinweis als eine Einheit (wie .dq-bulkbar). Ohne Skript steht alles da; mit
+     Skript erscheint sie erst, wenn etwas markiert ist (data-empty = nichts markiert). */
   .ov-bulkbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-height:46px;margin:0 0 10px;padding:7px 12px;border:1px solid var(--accent-line);border-radius:10px;background:var(--accent-line-soft);font-size:calc(13px * var(--font-scale, 1));}
   .ov-bulk-count{flex:0 0 auto;color:var(--ink);font-weight:500;white-space:nowrap;}
   .ov-bulk-count b{font-family:var(--font-display);font-size:calc(16px * var(--font-scale, 1));font-weight:700;color:var(--accent-line);font-variant-numeric:tabular-nums;}
   .ov-bulk-actions{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto;}
   .ov-bulk-hint{flex:1 1 100%;font-size:calc(12px * var(--font-scale, 1));line-height:1.45;color:var(--ink-muted);}
-  .ov-bulk-idle{display:none;flex:1 1 auto;min-width:0;color:var(--ink-faint);font-size:calc(12.5px * var(--font-scale, 1));}
-  .ov-bulkbar:not([data-live]) .ov-bulk-count{display:none;}
-  .ov-bulkbar[data-empty]{border-color:var(--border);background:var(--surface);}
-  .ov-bulkbar[data-empty] .ov-bulk-count{color:var(--ink-muted);}
-  .ov-bulkbar[data-empty] .ov-bulk-count b{color:var(--ink-faint);}
-  .ov-bulkbar[data-empty] .ov-bulk-actions,.ov-bulkbar[data-empty] .ov-bulk-hint{display:none;}
-  .ov-bulkbar[data-empty] .ov-bulk-idle{display:block;}
 
   /* Tabelle: Entität bekommt den Platz, Herkunft und Status schmaler, Kästchen
      und Menü mittig zur zweizeiligen Entität. Das Menü (<details>) darf über die
@@ -138,36 +116,7 @@
   .ov-pattern-stats .is-zero dd{color:var(--ink-faint);}
   .ov-pattern-stats .ov-badge{background:var(--surface);white-space:normal;overflow-wrap:anywhere;}
 
-  /* Verlauf: Zeitleiste mit Symbol je Aktion auf der Linie (Farbe = Stand des
-     Auftrags), kompakte Karten, Fußzeile mit Zeit, Einzelheiten, Rückgängig. */
-  .ov-tl{list-style:none;margin:0 0 0 12px;padding:0 0 0 22px;border-left:2px solid var(--border);}
-  .ov-tl-item{position:relative;margin:0 0 10px;padding:9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);}
-  .ov-tl-item:last-child{margin-bottom:0;}
-  .ov-tl-icon{position:absolute;left:-36px;top:8px;display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--surface);border:2px solid var(--border-strong);color:var(--ink-muted);box-shadow:0 0 0 3px var(--bg);}
-  .ov-tl-applied .ov-tl-icon{border-color:var(--accent-line);color:var(--accent-line);background:var(--accent-line-soft);}
-  .ov-tl-pending .ov-tl-icon,.ov-tl-partial .ov-tl-icon,.ov-tl-expired .ov-tl-icon{border-color:var(--warning);color:var(--warning);background:var(--warning-soft);}
-  .ov-tl-failed .ov-tl-icon{border-color:var(--danger);color:var(--danger);background:var(--danger-soft);}
-  .ov-tl-item.is-undone{background:var(--surface-alt);}
-  .ov-tl-item.is-undone .ov-tl-summary{text-decoration:line-through;text-decoration-color:var(--ink-faint);}
-  .ov-tl-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 8px;}
-  .ov-tl-source{font-weight:600;font-size:calc(13px * var(--font-scale, 1));color:var(--ink);}
-  .ov-tl-head .ov-badge{padding:1px 6px;font-size:calc(11px * var(--font-scale, 1));}
-  .ov-tl-summary{margin-top:2px;font-size:calc(13px * var(--font-scale, 1));color:var(--ink-muted);}
-  .ov-tl-note{margin-top:3px;font-size:calc(12px * var(--font-scale, 1));color:var(--ink-faint);}
-  .ov-tl-foot{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:6px;}
-  .ov-tl-when{font-family:var(--font-mono);font-size:calc(11px * var(--font-scale, 1));color:var(--ink-faint);}
-  .ov-tl-details{font-size:calc(12px * var(--font-scale, 1));}
-  .ov-tl-details summary{cursor:pointer;color:var(--accent-line);}
-  .ov-tl-details summary .ov-n{margin-left:2px;font-size:inherit;}
-  .ov-tl-details[open]{order:3;flex:1 1 100%;}
-  .ov-tl-details ul{margin:4px 0 0;padding-left:16px;color:var(--ink-muted);}
-  .ov-tl-undo{margin:0 0 0 auto;}
-  .ov-tl-undo .btn{padding-top:3px;padding-bottom:3px;}
 
-  @media (max-width:1100px){
-    .ov-layout{grid-template-columns:minmax(0,1fr);}
-    .ov-side{margin-top:8px;}
-  }
   /* Schmal: jede Zeile als Karte (Kästchen | Entität | Menü, darunter Herkunft
      und Status nebeneinander). */
   @media (max-width:640px){
@@ -187,10 +136,6 @@
     .ov-id{white-space:normal;overflow-wrap:anywhere;}
     .ov-menu-pop{width:min(280px,calc(100vw - 48px));}
     .ov-bulk-actions{margin-left:0;}
-    .ov-search{flex-wrap:wrap;}
-    .ov-assist{flex-wrap:wrap;padding:14px;}
-    .ov-assist-text{flex-basis:calc(100% - 64px);}
-    .ov-assist-btn{flex:1 1 100%;text-align:center;}
     .ov-pattern-card{padding:12px 14px;}
     .ov-pattern-action,.ov-pattern-action .btn{width:100%;}
   }
@@ -212,11 +157,97 @@
     .sel-confirm-dialog{padding:16px;}
   }
 
-  /* Breite Darstellung: die Seite nutzt die volle Breite. Tabelle links, rechts die Verlaufsspalte (bleibt beim
-     Scrollen stehen); die Hinweise darüber enden an der Tabellenspalte statt über die ganze Seite zu laufen. */
-  @media(min-width:1200px){
-    :root[data-page-layout="wide"] .page-sel{--ov-side:clamp(340px,24vw,480px);--ov-gap:28px;}
-    :root[data-page-layout="wide"] .page-sel .ov-layout{grid-template-columns:minmax(0,1fr) var(--ov-side);gap:var(--ov-gap);}
-    :root[data-page-layout="wide"] .page-sel :is(.ov-assist,.ov-job,.ov-roles,.ov-note,.ov-meta){max-width:calc(100% - var(--ov-side) - var(--ov-gap));}
-    :root[data-page-layout="wide"] .page-sel .ov-side{position:sticky;top:72px;max-height:calc(100vh - 88px);overflow:auto;}
+
+  /* Reiterzeile: rechts der Assistent als Knopf. */
+  .ov-tabrow{display:flex;align-items:center;gap:8px 16px;margin:14px 0 18px;border-bottom:1px solid var(--border);}
+  .ov-tabrow .entity-tabs{flex:1 1 auto;min-width:0;margin:0;border-bottom:0;}
+  .ov-assist-btn{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;margin:0 0 6px;white-space:nowrap;text-decoration:none;}
+  .ov-assist-btn svg{width:16px;height:16px;}
+
+  /* Wege ins Archiv: Karten im Raster, Name, große Zahl, Fußzeile mit Erklärung (bei Mustern die Muster selbst). */
+  .ov-ways-sec{margin:0 0 14px;}
+  .ov-ways-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin:0 0 10px;}
+  .ov-ways-head .ov-h{margin:0;font-size:calc(16px * var(--font-scale, 1));}
+  .ov-ways-hint{font-size:calc(13px * var(--font-scale, 1));color:var(--ink-faint);}
+  /* 160 px: In der normalen Breite (1.120 px) passen die sechs Hauptwege in eine Reihe; bei 200 px stand der sechste allein darunter. */
+  .ov-ways{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;}
+  .ov-way{display:flex;flex-direction:column;gap:6px;min-width:0;padding:13px 16px;border:1px solid var(--border);border-radius:10px;background:var(--surface);
+    box-shadow:var(--shadow),var(--tile-lift);color:var(--ink);text-decoration:none;}
+  .ov-way:hover{border-color:var(--border-strong);}
+  .ov-way.active{border:2px solid var(--accent-line);background:var(--accent-line-soft);padding:12px 15px;}
+  .ov-way-name{font-size:calc(13.5px * var(--font-scale, 1));font-weight:600;color:var(--ink-muted);}
+  .ov-way.active .ov-way-name{color:var(--accent-line);}
+  .ov-way-n{font-family:var(--font-display);font-size:calc(26px * var(--font-scale, 1));font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;}
+  .ov-way-n.is-zero{color:var(--ink-faint);}
+  .ov-way.is-excluded .ov-way-n:not(.is-zero){color:var(--danger);}
+  .ov-way-foot{padding-top:7px;border-top:1px solid var(--border);font-size:calc(12.5px * var(--font-scale, 1));line-height:1.4;color:var(--ink-muted);}
+  .ov-way.active .ov-way-foot{border-top-color:color-mix(in srgb, var(--accent-line) 30%, transparent);}
+  .ov-way-foot .ov-pattern{padding:0 5px;border-radius:4px;background:var(--surface-alt);font-size:calc(11.5px * var(--font-scale, 1));}
+
+  /* Verlauf-Streifen: zugeklappt eine Zeile, aufgeklappt die Einträge als Zeilen über die volle Breite. */
+  .ov-hist{margin:0 0 18px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:var(--shadow);}
+  .ov-hist-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:9px 14px;font-size:calc(13.5px * var(--font-scale, 1));}
+  summary.ov-hist-row{list-style:none;cursor:pointer;}
+  summary.ov-hist-row::-webkit-details-marker{display:none;}
+  .ov-hist-ic{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:7px;background:var(--surface-alt);color:var(--ink-muted);}
+  .ov-hist-last{flex:1 1 320px;min-width:0;color:var(--ink-muted);}
+  .ov-hist-last b{color:var(--ink);font-weight:600;}
+  .ov-hist.is-empty .ov-hist-last{color:var(--ink-faint);}
+  .ov-hist-tog{flex:0 0 auto;color:var(--accent-line);font-weight:500;font-size:calc(13px * var(--font-scale, 1));white-space:nowrap;}
+  .ov-hist-tog::after{content:"";display:inline-block;width:6px;height:6px;margin:0 2px 2px 8px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);transition:transform .15s;}
+  .ov-hist[open] .ov-hist-tog::after{transform:rotate(-135deg);margin-bottom:-2px;}
+  .ov-hist-stand{flex:0 1 auto;margin-left:auto;font-size:calc(12.5px * var(--font-scale, 1));color:var(--ink-faint);}
+  .ov-tl{list-style:none;margin:0;padding:4px 14px 6px;border-top:1px solid var(--border);}
+  .ov-tl-item{display:grid;grid-template-columns:minmax(120px,150px) 24px minmax(0,1fr) auto;align-items:start;gap:4px 12px;padding:9px 0;border-bottom:1px solid var(--border);}
+  .ov-tl-item:last-child{border-bottom:0;}
+  .ov-tl-when{padding-top:3px;font-family:var(--font-mono);font-size:calc(11.5px * var(--font-scale, 1));color:var(--ink-faint);font-variant-numeric:tabular-nums;}
+  .ov-tl-icon{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--surface);border:2px solid var(--border-strong);color:var(--ink-muted);}
+  .ov-tl-applied .ov-tl-icon{border-color:var(--accent-line);color:var(--accent-line);background:var(--accent-line-soft);}
+  .ov-tl-pending .ov-tl-icon,.ov-tl-partial .ov-tl-icon,.ov-tl-expired .ov-tl-icon{border-color:var(--warning);color:var(--warning);background:var(--warning-soft);}
+  .ov-tl-failed .ov-tl-icon{border-color:var(--danger);color:var(--danger);background:var(--danger-soft);}
+  .ov-tl-body{min-width:0;}
+  .ov-tl-summary{padding-top:2px;font-size:calc(13.5px * var(--font-scale, 1));color:var(--ink);}
+  .ov-tl-item.is-undone .ov-tl-summary{color:var(--ink-muted);text-decoration:line-through;text-decoration-color:var(--ink-faint);}
+  .ov-tl-note{margin-top:3px;font-size:calc(12px * var(--font-scale, 1));color:var(--ink-faint);}
+  .ov-tl-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px 8px;}
+  .ov-tl-source{font-size:calc(12.5px * var(--font-scale, 1));color:var(--ink-muted);white-space:nowrap;}
+  .ov-tl-head .ov-badge{padding:1px 6px;font-size:calc(11px * var(--font-scale, 1));}
+  .ov-tl-details{margin-top:3px;font-size:calc(12px * var(--font-scale, 1));}
+  .ov-tl-details summary{cursor:pointer;color:var(--accent-line);}
+  .ov-tl-details summary .ov-n{margin-left:2px;font-size:inherit;}
+  .ov-tl-details ul{margin:4px 0 0;padding-left:16px;color:var(--ink-muted);}
+  .ov-tl-undo{margin:0;}
+  .ov-tl-undo .btn{padding-top:3px;padding-bottom:3px;}
+
+  /* Werkzeugzeile: Suche, Kategorie, Trefferzahl. */
+  .ov-tool{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;}
+  .ov-tool input[type=search]{flex:1 1 260px;min-width:0;}
+  .ov-tool .btn{min-height:36px;}
+  .ov-cat-select{min-height:36px;padding:6px 10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;max-width:100%;}
+  .ov-tool-count{margin-left:auto;font-size:calc(13px * var(--font-scale, 1));color:var(--ink-muted);white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .ov-bulkbar:not([data-live]) .ov-bulk-count{display:none;}
+  .ov-bulkbar[data-empty]{display:none;}
+
+  /* Schmaler: Symbol links, rechts untereinander Zeit, Ereignis und Herkunft mit Status (und Rückgängig). */
+  @media (max-width:900px){
+    .ov-tl-item{grid-template-columns:24px minmax(0,1fr);gap:3px 12px;}
+    .ov-tl-icon{grid-column:1;grid-row:1 / span 3;}
+    .ov-tl-when{grid-column:2;grid-row:1;padding-top:4px;}
+    .ov-tl-body{grid-column:2;grid-row:2;}
+    .ov-tl-head{grid-column:2;grid-row:3;justify-content:flex-start;margin-top:3px;}
   }
+  @media (max-width:640px){
+    .ov-tabrow{flex-wrap:wrap;}
+    .ov-assist-btn{order:-1;flex:1 1 100%;justify-content:center;margin:0 0 4px;}
+    .ov-ways{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+    .ov-way{padding:10px 12px;}
+    .ov-way.active{padding:9px 11px;}
+    .ov-way-n{font-size:calc(22px * var(--font-scale, 1));}
+    .ov-way-foot{display:none;}
+    .ov-hist-row{align-items:flex-start;}
+    .ov-hist-last{flex:1 1 0;}
+    .ov-hist-tog{order:3;flex-basis:100%;margin-left:40px;}
+    .ov-hist-stand{flex-basis:100%;margin-left:40px;}
+    .ov-tool-count{margin-left:0;}
+  }
+  @media (prefers-reduced-motion:reduce){.ov-hist-tog::after{transition:none;}}

@@ -453,8 +453,8 @@ def test_overview_page_offers_the_filter_only_with_categories_and_keeps_it_in_li
     main.index.set_entities_category(["sensor.cat_aussen"], solar, only_known=False)
     with_cat = client.get("/selection/overview", params={"category": str(solar)}).text
     assert 'aria-label="Nach Kategorie filtern"' in with_cat
-    assert f'name="category" value="{solar}"' in with_cat  # die Suche behält den Filter
-    assert "category=none" in with_cat
+    assert f'<option value="{solar}" selected>' in with_cat  # die Suche behält den Filter
+    assert '<option value="none">' in with_cat
 
 
 def test_the_recategorize_box_is_locked_while_no_category_is_chosen(client, entities, assistant_catalog) -> None:

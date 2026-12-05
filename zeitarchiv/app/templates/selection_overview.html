@@ -8,15 +8,13 @@
   <div class="page page-wide page-sel">
     <h1>{{ _("Entitäten") }}</h1>
     <p class="sub">{{ _("Was die Zeitarchiv-Integration archiviert, auf welchem Weg es in die Auswahl kam und was sich daran geändert hat.") }}</p>
-    {% with active = 'auswahl' %}{% include "_entities_tabs.html" %}{% endwith %}
-    <section class="ov-assist" aria-labelledby="ov-assist-h">
-      <span class="ov-assist-icon">{{ topic_icon("assistent") }}</span>
-      <span class="ov-assist-text">
-        <b class="ov-assist-title" id="ov-assist-h">{{ _("Auswahl-Assistent") }}</b>
-        <span>{{ _("Sag, was dich interessiert, zum Beispiel Energie oder Wetter. Zeitarchiv prüft dein Home Assistant und schlägt passende Entitäten vor.") }}</span>
-      </span>
-      <a class="btn primary ov-assist-btn" href="{{ app_root }}/selection">{{ _("Assistent starten") }}</a>
-    </section>
+    {# Der Assistent als Knopf in der Reiterzeile statt als Banner: Das Banner stand in der breiten Darstellung
+       neben einer leeren Ecke und schob die Seite nach unten. #}
+    <div class="ov-tabrow">
+      {% with active = 'auswahl' %}{% include "_entities_tabs.html" %}{% endwith %}
+      <a class="btn primary ov-assist-btn" href="{{ app_root }}/selection"
+         title="{{ _('Sag, was dich interessiert, zum Beispiel Energie oder Wetter. Zeitarchiv prüft dein Home Assistant und schlägt passende Entitäten vor.') }}">{{ topic_icon("assistent") }}{{ _("Auswahl-Assistent") }}</a>
+    </div>
 
     {% if job %}
     <div class="ov-job ov-job-{{ job.status }}" id="ov-job" role="status" aria-live="polite"
@@ -86,46 +84,111 @@
     {% if not can_apply %}
     <p class="ov-note">{{ _("Zum Ändern braucht es eine neuere Version der Zeitarchiv-Integration. Bis dahin zeigt diese Seite die Auswahl nur an.") }}</p>
     {% endif %}
-    <p class="ov-meta">{{ _("Stand der Integration: {received}", received=received) }}{% if label %} · {{ _("Label des Assistenten: {name}", name=label.name) }}{% endif %}</p>
+    {% set way_text = {
+      "alle": _("Alles in der Auswahl der Integration"),
+      "zeitarchiv": _("Vom Auswahl-Assistenten übernommen"),
+      "manuell": _("In den Optionen der Integration gewählt"),
+      "muster": _("Über ein Muster für Entitäts-IDs"),
+      "bereich": _("Über einen Bereich in Home Assistant"),
+      "geraet": _("Über ein Gerät in Home Assistant"),
+      "label": _("Über ein Label in Home Assistant"),
+      "ausgeschlossen": _("Bleiben trotz passender Regel draußen"),
+      "geaendert": _("Nach der Übernahme von Hand geändert"),
+    } %}
+    {# Wege ins Archiv: je Herkunft eine Karte mit Zahl; ein Klick filtert die Tabelle (ersetzt die Chip-Reihe). #}
+    <section class="ov-ways-sec" aria-labelledby="ov-ways-h">
+      <div class="ov-ways-head">
+        <h2 id="ov-ways-h" class="ov-h">{{ _("Wege ins Archiv") }}</h2>
+        <span class="ov-ways-hint">{{ _("Ein Klick filtert die Tabelle. Eine Entität kann über mehrere Wege kommen.") }}</span>
+      </div>
+      <nav class="ov-ways" aria-label="{{ _('Nach Herkunft filtern') }}">
+        {# Die sechs Hauptwege stehen immer da (ohne Treffer mit blasser 0), Bereich, Gerät und „Von Hand geändert“ nur mit Treffern. #}
+        {% for key, text in filters if key in ("alle", "zeitarchiv", "manuell", "muster", "label", "ausgeschlossen") or table.counts[key] or table.filter == key %}
+        <a class="ov-way{{ ' active' if table.filter == key }}{{ ' is-excluded' if key == 'ausgeschlossen' }}" href="{{ app_root }}/selection/overview?{{ {'filter': key, 'q': table.query, 'category': table.category}|urlencode }}"
+           {% if table.filter == key %}aria-current="true"{% endif %}>
+          <span class="ov-way-name">{{ text }}</span>
+          <span class="ov-way-n{{ ' is-zero' if not table.counts[key] }}">{{ table.counts[key] }}</span>
+          <span class="ov-way-foot">{% if key == "muster" and patterns %}{% for item in patterns[:2] %}<code class="ov-pattern">{{ item.pattern }}</code> {% endfor %}{% if patterns|length > 2 %}+{{ patterns|length - 2 }}{% endif %}{% else %}{{ way_text[key] }}{% endif %}</span>
+        </a>
+        {% endfor %}
+      </nav>
+    </section>
 
-    <div class="ov-layout">
-      <section class="ov-main" aria-labelledby="ov-table-h">
-        <h2 id="ov-table-h" class="ov-h">{{ _("Auswahl") }} <span class="ov-n">{{ table.counts.alle }}</span></h2>
+    {# Verlauf als Streifen: zugeklappt die letzte Änderung, aufgeklappt alle über die volle Breite. Vorher eine eigene Spalte
+       neben der Tabelle, die ihr dauerhaft ein Viertel der Breite nahm und meist halb leer war. #}
+    {% set stand %}{{ _("Stand der Integration: {received}", received=received) }}{% if label %} · {{ _("Label des Assistenten: {name}", name=label.name) }}{% endif %}{% endset %}
+    {% if timeline %}
+    <details class="ov-hist" id="ov-hist">
+      <summary class="ov-hist-row">
+        <span class="ov-hist-ic">{{ history_icon("undo" if timeline[0].source == "undo" else ("ha" if timeline[0].source == "manual_ha" or timeline[0].action == "change" else timeline[0].action)) }}</span>
+        <span class="ov-hist-last">{{ _("Letzte Änderung {when}:", when=timeline[0].when) }} <b>{{ timeline[0].summary }}</b></span>
+        <span class="ov-hist-tog">{{ _("Verlauf ({count})", count=timeline|length) }}</span>
+        <span class="ov-hist-stand">{{ stand }}</span>
+      </summary>
+      <ol class="ov-tl">
+        {% for item in timeline %}
+        {# Symbol je Aktion; Änderungen in HA und Rückgängig haben ein eigenes. #}
+        {% set kind = "ha" if item.source == "manual_ha" or item.action == "change" else ("undo" if item.source == "undo" else item.action) %}
+        <li class="ov-tl-item ov-tl-{{ item.status }}{{ ' is-undone' if item.undone_by }}">
+          <time class="ov-tl-when">{{ item.when }}</time>
+          <span class="ov-tl-icon">{{ history_icon(kind) }}</span>
+          <div class="ov-tl-body">
+            <div class="ov-tl-summary">{{ item.summary }}{% for pattern in item.patterns %} <code class="ov-pattern">{{ pattern }}</code>{% endfor %}{% if item.topic_text %} · {{ item.topic_text }}{% endif %}</div>
+            {% if item.undone_by %}<div class="ov-tl-note">{{ _("Wurde rückgängig gemacht.") }}</div>{% endif %}
+            {% if item.message %}<div class="ov-tl-note">{{ item.message }}</div>{% endif %}
+            {% if item.details %}
+            <details class="ov-tl-details">
+              <summary>{{ _("Einzelheiten") }} <span class="ov-n">{{ item.details|length }}</span></summary>
+              <ul>{% for detail in item.details %}<li><span class="ov-id">{{ detail.entity_id }}</span>{% if detail.result %} · {{ detail.result }}{% endif %}</li>{% endfor %}</ul>
+            </details>
+            {% endif %}
+          </div>
+          {# Rückgängig vorn, damit der Status in jeder Zeile am rechten Rand endet. #}
+          <div class="ov-tl-head">
+            {% if item.undoable and can_apply %}
+            <form method="post" action="{{ app_root }}/selection/undo" class="ov-tl-undo">
+              <input type="hidden" name="target" value="{{ item.id }}">
+              <button type="submit" class="btn btn-sm">{{ _("Rückgängig …") }}</button>
+            </form>
+            {% endif %}
+            <span class="ov-tl-source">{{ item.source_text }}</span>
+            <span class="ov-badge ov-badge-status-{{ item.status }}">{{ item.status_text }}</span>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+    </details>
+    {% else %}
+    <div class="ov-hist is-empty">
+      <div class="ov-hist-row">
+        <span class="ov-hist-ic">{{ history_icon("") }}</span>
+        <span class="ov-hist-last">{{ _("Noch keine Änderungen über Zeitarchiv. Was du über den Assistenten oder diese Seite änderst, steht hier mit Datum.") }}</span>
+        <span class="ov-hist-stand">{{ stand }}</span>
+      </div>
+    </div>
+    {% endif %}
 
-        <form method="get" action="{{ app_root }}/selection/overview" class="ov-search" role="search">
+    <section class="ov-main" aria-labelledby="ov-table-h">
+        <h2 id="ov-table-h" class="sr-only">{{ _("Auswahl") }}</h2>
+        {# Eine Werkzeugzeile: Suche, Kategorie (Auswahlfeld statt einer Chip-Reihe) und Trefferzahl. #}
+        <form method="get" action="{{ app_root }}/selection/overview" class="ov-tool" role="search">
           <input type="hidden" name="filter" value="{{ table.filter }}">
-          {% if table.category %}<input type="hidden" name="category" value="{{ table.category }}">{% endif %}
           <input type="search" class="search" name="q" value="{{ table.query }}" placeholder="{{ _('Entität suchen …') }}" aria-label="{{ _('Entität suchen') }}">
+          {% if categories %}
+          <select name="category" class="ov-cat-select" aria-label="{{ _('Nach Kategorie filtern') }}" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()">
+            <option value="">{{ _("Alle Kategorien") }}</option>
+            {% for c in categories %}<option value="{{ c.id }}"{% if table.category == c.id|string %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
+            <option value="none"{% if table.category == 'none' %} selected{% endif %}>{{ _("Ohne Kategorie") }}</option>
+          </select>
+          {% endif %}
           <button type="submit" class="btn">{{ _("Suchen") }}</button>
+          <span class="ov-tool-count">{{ _("{shown} von {total}", shown=table.total, total=table.counts.alle) }}</span>
         </form>
-
-        <nav class="ov-chips" aria-label="{{ _('Nach Herkunft filtern') }}">
-          {% for key, text in filters if key == "alle" or table.counts[key] or table.filter == key %}
-          <a class="chip{{ ' active' if table.filter == key }}" href="{{ app_root }}/selection/overview?{{ {'filter': key, 'q': table.query, 'category': table.category}|urlencode }}"
-             {% if table.filter == key %}aria-current="true"{% endif %}>{{ text }} <span class="ov-chip-n">{{ table.counts[key] }}</span></a>
-          {% endfor %}
-        </nav>
-
-        {% if categories %}
-        <nav class="ov-chips" aria-label="{{ _('Nach Kategorie filtern') }}">
-          <a class="chip{{ ' active' if not table.category }}" href="{{ app_root }}/selection/overview?{{ {'filter': table.filter, 'q': table.query}|urlencode }}"
-             {% if not table.category %}aria-current="true"{% endif %}>{{ _("Alle Kategorien") }}</a>
-          {% for c in categories %}
-          <a class="chip{{ ' active' if table.category == c.id|string }}" href="{{ app_root }}/selection/overview?{{ {'filter': table.filter, 'q': table.query, 'category': c.id}|urlencode }}"
-             {% if table.category == c.id|string %}aria-current="true"{% endif %}>{{ c.name }}</a>
-          {% endfor %}
-          <a class="chip{{ ' active' if table.category == 'none' }}" href="{{ app_root }}/selection/overview?{{ {'filter': table.filter, 'q': table.query, 'category': 'none'}|urlencode }}"
-             {% if table.category == 'none' %}aria-current="true"{% endif %}>{{ _("Ohne Kategorie") }}</a>
-        </nav>
-        {% endif %}
-
         <form method="post" action="{{ app_root }}/selection/remove" id="ov-bulk">
-          {# Auswahlleiste: eine Einheit aus Zähler, Aktionen und Hinweis. Ohne Skript
-             steht alles da; das Skript setzt data-empty, solange nichts markiert ist,
-             dann bleibt nur eine ruhige Zeile mit dem Zähler und einem kurzen Hinweis. #}
+          {# Auswahlleiste: eine Einheit aus Zähler, Aktionen und Hinweis. Ohne Skript steht alles da; das Skript setzt
+             data-empty, solange nichts markiert ist, dann ist die Leiste ausgeblendet. #}
           <div class="ov-bulkbar" id="ov-bulkbar" role="group" aria-label="{{ _('Markierte Zeilen') }}">
             <span class="ov-bulk-count"><b id="ov-bulk-n">0</b> {{ _("markiert") }}</span>
-            <span class="ov-bulk-idle">{{ _("Kästchen markieren, um mehrere Zeilen auf einmal zu ändern.") }}</span>
             <span class="ov-bulk-actions">
               <button type="submit" class="btn btn-sm btn-danger ov-bulk-btn" id="ov-bulk-submit" {% if not can_apply %}disabled{% endif %}>{{ _("Auswahl entfernen …") }}</button>
               {% if can_change %}
@@ -244,45 +307,6 @@
         {% endif %}
       </section>
 
-      <aside class="ov-side" aria-labelledby="ov-tl-h">
-        <h2 id="ov-tl-h" class="ov-h">{{ _("Verlauf") }}</h2>
-        {% if timeline %}
-        <ol class="ov-tl">
-          {% for item in timeline %}
-          {# Symbol je Aktion; Änderungen in HA und Rückgängig haben ein eigenes. #}
-          {% set kind = "ha" if item.source == "manual_ha" or item.action == "change" else ("undo" if item.source == "undo" else item.action) %}
-          <li class="ov-tl-item ov-tl-{{ item.status }}{{ ' is-undone' if item.undone_by }}">
-            <span class="ov-tl-icon">{{ history_icon(kind) }}</span>
-            <div class="ov-tl-head">
-              <span class="ov-tl-source">{{ item.source_text }}</span>
-              <span class="ov-badge ov-badge-status-{{ item.status }}">{{ item.status_text }}</span>
-            </div>
-            <div class="ov-tl-summary">{{ item.summary }}{% for pattern in item.patterns %} <code class="ov-pattern">{{ pattern }}</code>{% endfor %}{% if item.topic_text %} · {{ item.topic_text }}{% endif %}</div>
-            {% if item.undone_by %}<div class="ov-tl-note">{{ _("Wurde rückgängig gemacht.") }}</div>{% endif %}
-            {% if item.message %}<div class="ov-tl-note">{{ item.message }}</div>{% endif %}
-            <div class="ov-tl-foot">
-              <time class="ov-tl-when">{{ item.when }}</time>
-              {% if item.details %}
-              <details class="ov-tl-details">
-                <summary>{{ _("Einzelheiten") }} <span class="ov-n">{{ item.details|length }}</span></summary>
-                <ul>{% for detail in item.details %}<li><span class="ov-id">{{ detail.entity_id }}</span>{% if detail.result %} · {{ detail.result }}{% endif %}</li>{% endfor %}</ul>
-              </details>
-              {% endif %}
-              {% if item.undoable and can_apply %}
-              <form method="post" action="{{ app_root }}/selection/undo" class="ov-tl-undo">
-                <input type="hidden" name="target" value="{{ item.id }}">
-                <button type="submit" class="btn btn-sm">{{ _("Rückgängig …") }}</button>
-              </form>
-              {% endif %}
-            </div>
-          </li>
-          {% endfor %}
-        </ol>
-        {% else %}
-        <p class="ov-none">{{ _("Noch keine Änderungen.") }}</p>
-        {% endif %}
-      </aside>
-    </div>
     {% endif %}
   </div>
   {# Bestätigung von Entfernen / Ausschließen / Wieder aufnehmen als Popup (selection_overview.js). Der Inhalt ist die Bestätigungsseite

@@ -226,7 +226,7 @@ def test_pages_render_in_english(client, catalog, german_again) -> None:
     assert "Text entities are always added as a single ID." in suggest
     overview = client.get("/selection/overview").text
     assert "Selection & history" in overview
-    assert "Start assistant" in overview
+    assert 'class="btn primary ov-assist-btn"' in overview and "Ways into the archive" in overview
     assert "Changed in HA" in overview and "Zeitarchiv · Energy" in overview
     confirm = client.post("/selection/remove", data={"one": "sensor.ui_hand"}).text
     assert "Remove from the selection?" in confirm and "Chosen by hand: 1" in confirm
@@ -262,3 +262,16 @@ def test_overview_has_the_confirm_dialog_and_the_script_handles_the_three_action
     assert 'id="sel-confirm"' in html and "page-sel" in html and "page-head-wide" not in html
     js = (APP / "static" / "js" / "pages" / "selection_overview.js").read_text()
     assert "remove|exclude|include" in js and "getAttribute('formaction')" in js and "popup" in js
+
+
+def test_overview_layout_has_ways_a_history_strip_and_a_full_width_table(client, catalog) -> None:
+    """Umbau: Assistent als Knopf in der Reiterzeile, „Wege ins Archiv“ als Filterkarten, Verlauf als aufklappbarer
+    Streifen statt einer eigenen Spalte neben der Tabelle, Kategorie als Auswahlfeld in der Werkzeugzeile."""
+    html = client.get("/selection/overview").text
+    assert 'class="ov-tabrow"' in html and 'class="btn primary ov-assist-btn"' in html and 'class="ov-assist"' not in html
+    assert html.index('class="ov-ways"') < html.index('class="ov-hist"') < html.index('class="ov-tool"') < html.index('class="dt ov-table"')
+    assert 'class="ov-side"' not in html and 'class="ov-layout"' not in html
+    assert "Letzte Änderung" in html and 'name="target" value="log-add"' in html
+    # Die sechs Hauptwege stehen auch ohne Treffer da.
+    for way in ("Zeitarchiv", "Manuell in HA", "Muster", "Label", "Ausgeschlossen"):
+        assert f'<span class="ov-way-name">{way}</span>' in html

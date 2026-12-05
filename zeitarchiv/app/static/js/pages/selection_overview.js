@@ -5,7 +5,7 @@
 //     („wartet auf die Integration“ → „aktiv“). Höchstens 30 Minuten lang.
 //  2. Die Knöpfe der Auswahlleiste (Entfernen, Ausschließen, Wieder aufnehmen)
 //     sind gesperrt, solange kein Kästchen markiert ist; die Leiste zählt die
-//     markierten Zeilen und zeigt ohne Markierung nur Zähler und kurzen Hinweis
+//     markierten Zeilen und ist ohne Markierung ausgeblendet
 //     (data-empty, siehe selection_overview.css).
 //  3. Von den Zeilenmenüs (⋮) bleibt höchstens eines offen; ein Klick daneben
 //     oder Escape schließt es.
