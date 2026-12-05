@@ -170,16 +170,25 @@
 
     <section class="ov-main" aria-labelledby="ov-table-h">
         <h2 id="ov-table-h" class="sr-only">{{ _("Auswahl") }}</h2>
-        {# Eine Werkzeugzeile: Suche, Kategorie (Auswahlfeld statt einer Chip-Reihe) und Trefferzahl. #}
+        {# Eine Werkzeugzeile: Suche, Kategorie (Auswahl statt einer Chip-Reihe) und Trefferzahl. #}
         <form method="get" action="{{ app_root }}/selection/overview" class="ov-tool" role="search">
           <input type="hidden" name="filter" value="{{ table.filter }}">
           <input type="search" class="search" name="q" value="{{ table.query }}" placeholder="{{ _('Entität suchen …') }}" aria-label="{{ _('Entität suchen') }}">
           {% if categories %}
-          <select name="category" class="ov-cat-select" aria-label="{{ _('Nach Kategorie filtern') }}" onchange="this.form.requestSubmit ? this.form.requestSubmit() : this.form.submit()">
-            <option value="">{{ _("Alle Kategorien") }}</option>
-            {% for c in categories %}<option value="{{ c.id }}"{% if table.category == c.id|string %} selected{% endif %}>{{ c.name }}</option>{% endfor %}
-            <option value="none"{% if table.category == 'none' %} selected{% endif %}>{{ _("Ohne Kategorie") }}</option>
-          </select>
+          {# Kategorie im App-Standard (dd-picker wie die Filter im Protokoll), Zeilen sind Links. Das versteckte Feld hält
+             die gewählte Kategorie bei einer neuen Suche. #}
+          {% set cat_now = (categories|selectattr("id", "equalto", table.category|int(-1))|first) if table.category and table.category != "none" else none %}
+          {% if table.category %}<input type="hidden" name="category" value="{{ table.category }}">{% endif %}
+          <span class="dd-picker-wrap">
+            <button type="button" class="btn" id="ov-cat-btn" onclick="toggleDDPicker('ov-cat')" aria-label="{{ _('Nach Kategorie filtern') }}">{{ _("Kategorie: {v1} ▾", v1=(cat_now.name if cat_now else (_("Ohne") if table.category == "none" else _("Alle")))) }}</button>
+            <div class="dd-picker-popover" id="ov-cat-popover">
+              <a class="dd-picker-row{{ ' active' if not table.category }}" href="{{ app_root }}/selection/overview?{{ {'filter': table.filter, 'q': table.query}|urlencode }}">{{ _("Alle Kategorien") }}</a>
+              {% for c in categories %}
+              <a class="dd-picker-row{{ ' active' if table.category == c.id|string }}" href="{{ app_root }}/selection/overview?{{ {'filter': table.filter, 'q': table.query, 'category': c.id}|urlencode }}"><span class="cat-pill" style="--c:var(--chart-{{ c.color_slot }});"><i aria-hidden="true"></i><span>{{ c.name }}</span></span></a>
+              {% endfor %}
+              <a class="dd-picker-row{{ ' active' if table.category == 'none' }}" href="{{ app_root }}/selection/overview?{{ {'filter': table.filter, 'q': table.query, 'category': 'none'}|urlencode }}">{{ _("Ohne Kategorie") }}</a>
+            </div>
+          </span>
           {% endif %}
           <button type="submit" class="btn">{{ _("Suchen") }}</button>
           <span class="ov-tool-count">{{ _("{shown} von {total}", shown=table.total, total=table.counts.alle) }}</span>
@@ -314,5 +323,6 @@
   <dialog class="detail-dialog sel-confirm-dialog" id="sel-confirm" aria-labelledby="sel-confirm-title">
     <div class="sel-confirm-body" id="sel-confirm-body"></div>
   </dialog>
+  <script src="{{ asset('js/dd-picker.js') }}"></script>
   <script src="{{ asset('js/pages/selection_overview.js') }}"></script>
 {% endblock %}

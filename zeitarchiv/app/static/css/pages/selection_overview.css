@@ -169,8 +169,9 @@
   .ov-ways-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin:0 0 10px;}
   .ov-ways-head .ov-h{margin:0;font-size:calc(16px * var(--font-scale, 1));}
   .ov-ways-hint{font-size:calc(13px * var(--font-scale, 1));color:var(--ink-faint);}
-  /* 160 px: In der normalen Breite (1.120 px) passen die sechs Hauptwege in eine Reihe; bei 200 px stand der sechste allein darunter. */
-  .ov-ways{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;}
+  /* auto-fit: Die Karten füllen die Reihe (breit standen sechs Karten sonst in der linken Hälfte eines Rasters für neun).
+     160 px: In der normalen Breite (1.120 px) passen die sechs Hauptwege in eine Reihe; bei 200 px stand der sechste allein darunter. */
+  .ov-ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;}
   .ov-way{display:flex;flex-direction:column;gap:6px;min-width:0;padding:13px 16px;border:1px solid var(--border);border-radius:10px;background:var(--surface);
     box-shadow:var(--shadow),var(--tile-lift);color:var(--ink);text-decoration:none;}
   .ov-way:hover{border-color:var(--border-strong);}
@@ -223,7 +224,8 @@
   .ov-tool{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;}
   .ov-tool input[type=search]{flex:1 1 260px;min-width:0;}
   .ov-tool .btn{min-height:36px;}
-  .ov-cat-select{min-height:36px;padding:6px 10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface);color:var(--ink);font:inherit;max-width:100%;}
+  .ov-tool a.dd-picker-row{text-decoration:none;}
+  .ov-tool a.dd-picker-row:not(.active){color:var(--ink);}
   .ov-tool-count{margin-left:auto;font-size:calc(13px * var(--font-scale, 1));color:var(--ink-muted);white-space:nowrap;font-variant-numeric:tabular-nums;}
   .ov-bulkbar:not([data-live]) .ov-bulk-count{display:none;}
   .ov-bulkbar[data-empty]{display:none;}

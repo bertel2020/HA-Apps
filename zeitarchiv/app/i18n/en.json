@@ -1586,6 +1586,8 @@
     "Bereich: {v1} ▾": "Area: {v1} ▾",
     "Level: {v1}": "Level: {v1}",
     "Bereich: {v1}": "Area: {v1}",
+    "Kategorie: {v1} ▾": "Category: {v1} ▾",
+    "Ohne": "None",
     "Alles in der Auswahl der Integration": "Everything in the integration's selection",
     "Vom Auswahl-Assistenten übernommen": "Added by the selection assistant",
     "In den Optionen der Integration gewählt": "Chosen in the integration's options",

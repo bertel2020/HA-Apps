@@ -266,11 +266,11 @@ def test_overview_has_the_confirm_dialog_and_the_script_handles_the_three_action
 
 def test_overview_layout_has_ways_a_history_strip_and_a_full_width_table(client, catalog) -> None:
     """Umbau: Assistent als Knopf in der Reiterzeile, „Wege ins Archiv“ als Filterkarten, Verlauf als aufklappbarer
-    Streifen statt einer eigenen Spalte neben der Tabelle, Kategorie als Auswahlfeld in der Werkzeugzeile."""
+    Streifen statt einer eigenen Spalte neben der Tabelle, Kategorie als Auswahl im App-Standard (dd-picker, kein <select>)."""
     html = client.get("/selection/overview").text
     assert 'class="ov-tabrow"' in html and 'class="btn primary ov-assist-btn"' in html and 'class="ov-assist"' not in html
     assert html.index('class="ov-ways"') < html.index('class="ov-hist"') < html.index('class="ov-tool"') < html.index('class="dt ov-table"')
-    assert 'class="ov-side"' not in html and 'class="ov-layout"' not in html
+    assert 'class="ov-side"' not in html and 'class="ov-layout"' not in html and "<select" not in html
     assert "Letzte Änderung" in html and 'name="target" value="log-add"' in html
     # Die sechs Hauptwege stehen auch ohne Treffer da.
     for way in ("Zeitarchiv", "Manuell in HA", "Muster", "Label", "Ausgeschlossen"):
