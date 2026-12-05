@@ -243,6 +243,14 @@ def test_several_high_values_before_a_drop_are_a_spike_not_a_reset() -> None:
     assert cleanup.classify_counter_decreases(kept) == []
 
 
+def test_a_spike_stands_out_against_a_long_history_of_small_steps() -> None:
+    # Wie der echte Fall: viele Schritte um 0,1, dann +4,2 und dreimal 4319,2, dann 4315,5.
+    history = [4312.0 + i * 0.1 for i in range(31)]
+    rows = _rows(*history, 4319.2, 4319.2, 4319.2, *_after(4315.5))
+    item = cleanup.classify_counter_decreases(rows)[0]
+    assert item["level_before"] == history[-1] and len(item["spike_marks"]) == 3
+
+
 def test_a_high_run_that_keeps_counting_is_a_spike_too() -> None:
     # Versatz von +3,8, der mitläuft: 4318,8 … 4319,2, dann wieder beim echten Stand.
     rows = _rows(4315.0, 4318.8, 4318.9, 4319.0, 4319.2, *_after(4315.5))
@@ -259,6 +267,25 @@ def test_a_reset_to_zero_and_a_meter_swap_stay_resets() -> None:
     new = [(old[-1][0] + (i + 1) * 300, 1200.0 + i * 0.1) for i in range(10)]
     swap = cleanup.classify_counter_decreases(old + new)[0]
     assert cleanup.is_plain_reset(swap) and swap["high_since"] is None
+
+
+def test_a_small_reset_of_a_counter_that_rose_normally_is_not_a_spike() -> None:
+    # Stieg in kleinen Schritten von 590 auf 592,2, dann Rückgang auf 590,1: Vorher gab es zwar einen Wert bis 590,1,
+    # aber keinen Sprung nach oben. Das ist ein Reset, keine Spitze (Demo-Boiler der Testinstanz).
+    rows = _rows(*[590.0 + i * 0.2 for i in range(12)], *_after(590.1))
+    item = cleanup.classify_counter_decreases(rows)[0]
+    assert item["returns"] is False
+    assert item["level_before"] is None and item["spike_marks"] == [] and item["high_since"] is None
+    assert cleanup.is_plain_reset(item)
+
+
+def test_a_reset_after_normal_big_steps_is_not_a_spike() -> None:
+    # Wallbox: lädt in Schritten von 5,5 kWh, steht dann still, Reset um 5 kWh. Der Sprung vor dem Stillstand ist
+    # ein üblicher Schritt, keine Spitze (Demo-Wallbox der Testinstanz).
+    charging = [2170.0 + i * 5.5 for i in range(12)]
+    rows = _rows(*charging, *[charging[-1]] * 6, *_after(charging[-1] - 5.0))
+    item = cleanup.classify_counter_decreases(rows)[0]
+    assert item["returns"] is False and cleanup.is_plain_reset(item)
 
 
 def test_too_many_high_values_are_reported_as_long_high_without_marks() -> None:

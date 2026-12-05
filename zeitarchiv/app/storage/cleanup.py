@@ -1261,6 +1261,15 @@ COUNTER_SPIKE_MAX_SECONDS = 86400
 #: Bis hierhin zurück wird ein passender Wert gesucht. Liegt er jenseits der Spitzen-Grenze, aber in diesem Fenster,
 #: lag der Stand „lange zu hoch“; liegt er noch weiter zurück, bleibt es ein Reset oder Zählertausch.
 COUNTER_HIGH_LOOKBACK_SECONDS = 3 * 86400
+#: Eine Spitze beginnt mit einem Sprung nach oben: vom letzten passenden Wert zum ersten zu hohen mindestens dieser
+#: Anteil des Rückgangs. Ohne die Bedingung fände jeder normal zählende Zähler Stunden vorher einen Wert bis V, und
+#: jeder kleine Reset hieße „Spitze davor“ (Demo-Boiler auf der Testinstanz: 122 von 126 Rückgängen).
+COUNTER_SPIKE_MIN_JUMP_RATIO = 0.5
+#: … und mindestens dieses Vielfache des üblichen Anstiegs (Median der letzten COUNTER_STEP_SAMPLES positiven
+#: Schritte). Eine Wallbox steigt beim Laden normal um 5 kWh je Wert; ein Reset um 5 kWh danach ist keine Spitze.
+COUNTER_SPIKE_MIN_JUMP_STEPS = 3
+COUNTER_STEP_SAMPLES = 100
+COUNTER_STEP_MIN_SAMPLES = 10
 
 
 class _PriorLevels:
@@ -1270,16 +1279,29 @@ class _PriorLevels:
     Stapel so lang wie das Fenster, deshalb schneidet die Zeitgrenze ihn unten ab."""
 
     def __init__(self) -> None:
-        self._stack: list[tuple[int, float, float]] = []  # (laufende Nummer, Zeitstempel, Wert)
+        # [laufende Nummer, Zeitstempel, Wert, Wert der Zeile danach] — der letzte für den Sprung (siehe higher_run)
+        self._stack: list[list] = []
         self._head = 0
         self._recent: deque[float] = deque(maxlen=COUNTER_SPIKE_MAX_VALUES)
         self._count = 0
+        self._last: list | None = None
+        self._steps: deque[float] = deque(maxlen=COUNTER_STEP_SAMPLES)
+
+    def typical_step(self) -> float | None:
+        """Üblicher Anstieg je Wert: Median der letzten positiven Schritte. None bei weniger als
+        COUNTER_STEP_MIN_SAMPLES, sonst bestimmt der Sprung selbst den Median mit."""
+        return statistics.median(self._steps) if len(self._steps) >= COUNTER_STEP_MIN_SAMPLES else None
 
     def add(self, ts: float, value: float) -> None:
         stack = self._stack
+        if self._last is not None:
+            self._last[3] = value
+            if value > self._last[2]:
+                self._steps.append(value - self._last[2])
         while len(stack) > self._head and stack[-1][2] >= value:
             stack.pop()
-        stack.append((self._count, ts, value))
+        self._last = [self._count, ts, value, None]
+        stack.append(self._last)
         self._recent.append(ts)
         self._count += 1
         while self._head < len(stack) and ts - stack[self._head][1] > COUNTER_HIGH_LOOKBACK_SECONDS:
@@ -1288,9 +1310,9 @@ class _PriorLevels:
             del stack[: self._head]
             self._head = 0
 
-    def higher_run(self, value: float) -> tuple[float, float, int, list[float]] | None:
-        """Der letzte Wert bis ``value`` im Fenster: (Zeitstempel, Wert, Anzahl der Werte danach, deren Zeitstempel,
-        sofern höchstens COUNTER_SPIKE_MAX_VALUES). None, wenn es im Fenster keinen gibt."""
+    def higher_run(self, value: float) -> tuple[float, float, float, int, list[float]] | None:
+        """Der letzte Wert bis ``value`` im Fenster: (Zeitstempel, Wert, Wert der Zeile danach, Anzahl der Werte danach,
+        deren Zeitstempel, sofern höchstens COUNTER_SPIKE_MAX_VALUES). None, wenn es im Fenster keinen gibt."""
         stack, lo, hi = self._stack, self._head, len(self._stack)
         while lo < hi:  # erster Eintrag, der über ``value`` liegt
             mid = (lo + hi) // 2
@@ -1300,10 +1322,10 @@ class _PriorLevels:
                 lo = mid + 1
         if lo == self._head:
             return None
-        number, ts, level = stack[lo - 1]
+        number, ts, level, after = stack[lo - 1]
         higher = self._count - 1 - number
         stamps = list(self._recent)[-higher:] if 0 < higher <= COUNTER_SPIKE_MAX_VALUES else []
-        return ts, level, higher, stamps
+        return ts, level, after, higher, stamps
 
 
 def classify_counter_decreases(
@@ -1324,7 +1346,9 @@ def classify_counter_decreases(
     Mit ``tz`` werden planmäßige Rücksetzer um Mitternacht (siehe _is_planned_reset) nicht
     mitgezählt; ohne bleibt es bei jedem Rückgang.
 
-    Bleibt der Stand niedrig, sucht die Einordnung rückwärts den letzten Wert bis zum neuen Wert:
+    Bleibt der Stand niedrig, sucht die Einordnung rückwärts den letzten Wert bis zum neuen Wert. Zählt nur, wenn
+    es danach mit einem Sprung nach oben weiterging (COUNTER_SPIKE_MIN_JUMP_RATIO des Rückgangs und
+    COUNTER_SPIKE_MIN_JUMP_STEPS des üblichen Anstiegs):
     - ``level_before`` und ``spike_marks``: Er liegt nah genug (COUNTER_SPIKE_MAX_VALUES Werte,
       COUNTER_SPIKE_MAX_SECONDS): Die Werte dazwischen waren eine Spitze (einer oder mehrere), der neue Wert ist
       der gute. ``spike_marks`` sind die Zeitstempel der zu hohen Werte, ``level_before`` der Stand davor.
@@ -1364,8 +1388,14 @@ def classify_counter_decreases(
                 "level_before": None, "spike_marks": [], "high_since": None, "high_level": None,
             }
             run = prior.higher_run(value)
-            if run is not None:
-                level_ts, level, higher, stamps = run
+            # Mehrere Werte nur mit einem Sprung nach oben am Anfang, groß gegen den Rückgang und gegen den üblichen
+            # Anstieg: sonst ist der Zähler normal gestiegen, und es bleibt ein Reset. Ein einzelner Wert (480 →
+            # 999.999 → 480,1) bleibt wie bisher eine Spitze, das Muster hoch-runter genügt dort.
+            typical = prior.typical_step()
+            if run is not None and (run[3] == 1 or run[2] - run[1] >= max(
+                (previous_value - value) * COUNTER_SPIKE_MIN_JUMP_RATIO, (typical or 0.0) * COUNTER_SPIKE_MIN_JUMP_STEPS
+            )):
+                level_ts, level, _after, higher, stamps = run
                 if stamps and ts - stamps[0] <= COUNTER_SPIKE_MAX_SECONDS:
                     item.update(level_before=level, spike_marks=stamps)  # 480 → 999.999 (→ 999.999) → 480,1
                 else:

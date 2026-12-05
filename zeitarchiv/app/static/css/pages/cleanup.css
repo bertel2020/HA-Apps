@@ -520,6 +520,7 @@ table.dt tr.flag-act td{background:color-mix(in srgb, var(--warning-soft) 55%, v
 .flag-note{display:none;color:var(--ink-muted);font-size:calc(12px * var(--font-scale, 1));margin-top:3px;}
 @media (max-width:640px){
   .flag-note{display:block;}
+  .flag-link{display:block;margin:3px 0 0;}
 }
 .rows-hint{
   margin:0 0 8px;padding:8px 12px;border-radius:8px;background:var(--surface-alt);
