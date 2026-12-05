@@ -213,6 +213,10 @@ WARTUNGSPLANER_ZEILEN: dict[str, str | None] = {
     # Lauf mit Fund in der Läufe-Liste, in der Glocke und in Housekeeping → Aktivität — kein eigener globaler
     # Zustand für eine Diagnose-Zeile, dasselbe Argument wie bei _run_automatic_purge_if_due.
     "_run_duplicates_auto_if_due": None,
+    # Räumt höchstens stündlich alte lokale Backups nach „Anzahl behalten“/„Max. Alter“ auf, auch ohne neues Backup.
+    # Der Effekt ist die Backup-Liste selbst (eigene Seite, wie _run_backup_schedule_if_due oben), jeder Lauf mit Fund
+    # steht im Protokoll (event=backup_pruned) — kein eigener globaler Zustand für eine Diagnose-Zeile.
+    "_prune_backups_if_due": None,
 }
 
 #: Läuft NICHT im 30-Sekunden-Takt, sondern einmalig beim Start in einem
