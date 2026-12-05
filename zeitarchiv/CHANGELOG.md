@@ -10,7 +10,7 @@
 >
 > 🇩🇪 [Änderungen auf Deutsch](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.de.md)
 
-## Unreleased
+## 1.62.0 - 2026-12-05
 
 ### New
 
@@ -25,6 +25,9 @@
 - **Tables**: "Swap axes" under Display → Layout
   - Periods become rows and values become columns, so small tables fit next to a chart
   - Applies to the table page, dashboard tiles, the Lovelace card and the CSV export; formulas and sums work as before
+- **Statistics**: section "Largest entities"
+  - The ten entities using the most storage, switchable to the most records
+  - With their share of the archive as a bar and "Avg. per record"; a click opens the entity
 
 ### Changed
 

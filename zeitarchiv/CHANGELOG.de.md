@@ -10,7 +10,7 @@
 >
 > 🇬🇧 [English version](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.md)
 
-## Unreleased
+## 1.62.0 - 2026-12-05
 
 ### Neu
 
@@ -25,6 +25,9 @@
 - **Tabellen**: „Achsen tauschen“ unter Darstellung → Layout
   - Zeiträume stehen als Zeilen, Größen als Spalten; kleine Tabellen passen so neben einen Chart
   - Gilt in der Tabellen-Seite, in Dashboard-Kacheln, in der Lovelace-Karte und im CSV-Export; Formeln und Summen rechnen wie bisher
+- **Statistik**: Abschnitt „Größte Entitäten“
+  - Die zehn Entitäten mit dem meisten Speicher, umschaltbar auf die meisten Datensätze
+  - Mit Anteil am Archiv als Balken und „Ø je Datensatz“; ein Klick führt zur Entität
 
 ### Geändert
 
