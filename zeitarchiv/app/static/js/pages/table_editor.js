@@ -5,7 +5,7 @@
       show_deviation: false, explicit_missing: false, show_units: true, align_units: false,
       small_units: false, align_numbers: false, label_col_width: null,
       header_align: 'right', value_align: 'right', equal_value_cols: false,
-      show_row_sum: false, row_sum_label: 'Σ', row_sum_position: 'left',
+      show_row_sum: false, row_sum_label: 'Σ', row_sum_position: 'left', transpose: false,
     };
     const ENTITY_LABEL_BY_ID = Object.fromEntries(ENTITY_OPTIONS.map(o => [o.entity_id, o.label]));
 
@@ -459,6 +459,37 @@
         // deutsche Dezimaltrennzeichen (siehe NumberFormat) sonst mit dem
         // CSV-Trennzeichen kollidieren würde — Excel (de) erkennt Semikolon-
         // CSVs automatisch.
+        // Getauschte Vorschau (style.transpose, ROADMAP 1.86): dieselbe Funktion wie Kachel und Karte
+        // (TableTileRender.buildTransposedHtml), hier aus den uid-Objekten des Editors in deren Index-Form
+        // gebracht. Beim Bearbeiten mit Zeilen-Buchstaben im Spaltenkopf und Nummern vor den Zeiträumen.
+        transposedArgs() {
+          const cols = this.columns.filter(c => !c.hidden);
+          const allRows = this.rows.map(r => ({...r, label: this.resolvedRowLabel(r)}));
+          const visibleRowIndexes = this.rows.map((r, i) => (r.hidden ? -1 : i)).filter(i => i >= 0);
+          const allValues = cols.map(c => this.rows.map(r => (this.values[c.uid] && this.values[c.uid][r.uid]) || null));
+          return {
+            visibleCols: cols.map(c => ({...c, label: c.label.trim() || suggestColumnLabel(c)})),
+            allRows, visibleRowIndexes, visibleRows: visibleRowIndexes.map(i => allRows[i]),
+            allValues, values: allValues.map(colValues => visibleRowIndexes.map(i => colValues[i])),
+            windowStarts: cols.map(c => this.windowStarts[c.uid] ?? null),
+            windowEnds: cols.map(c => this.windowEnds[c.uid] ?? null),
+            isCurrent: cols.map(c => !!this.isCurrent[c.uid]),
+            elapsedSeconds: cols.map(c => this.elapsedSeconds[c.uid] ?? null),
+            rowSums: this.rows.map(r => this.rowSums[r.uid] || null),
+            sumOverlapping: !!this.sumOverlapping,
+            style: this.style,
+            editor: {
+              letters: this.editing ? TableCompute.rowLetters(this.rows) : null,
+              numbers: this.editing ? cols.map(c => this.columns.indexOf(c) + 1) : null,
+              linkBase: BASE,
+            },
+          };
+        },
+        transposedHtml() {
+          if (!this.style.transpose || !this.columns.length || !this.rows.length) return '';
+          return TableTileRender.buildTransposedHtml(this.transposedArgs());
+        },
+
         exportCsv() {
           const cols = this.columns.filter(c => !c.hidden);
           const csvEscape = s => `"${String(s).replace(/"/g, '""')}"`;
@@ -466,7 +497,7 @@
           const withSum = !!this.style.show_row_sum;
           const sumLeft = withSum && this.style.row_sum_position === 'left';
           const sumRight = withSum && !sumLeft;
-          lines.push(['', ...(sumLeft ? [csvEscape(this.sumLabel())] : []), ...cols.map(c => csvEscape(this.columnExportLabel(c))), ...(sumRight ? [csvEscape(this.sumLabel())] : [])].join(';'));
+          lines.push(['', ...(sumLeft ? [csvEscape(this.sumLabel())] : []), ...cols.map(c => csvEscape(this.columnExportLabel(c))), ...(sumRight ? [csvEscape(this.sumLabel())] : [])]);
           this.rows.forEach(row => {
             if (row.row_type === 'separator' || !this.rowVisible(row)) return;
             const cells = cols.map(col => {
@@ -479,9 +510,11 @@
             const sumUnit = this.sumUnit(row);
             const sumNumber = `${sumParts.whole}${sumParts.separator}${sumParts.fraction}`;
             const sumText = csvEscape(sumUnit ? `${sumNumber} ${sumUnit}` : sumNumber);
-            lines.push([csvEscape(this.resolvedRowLabel(row)), ...(sumLeft ? [sumText] : []), ...cells, ...(sumRight ? [sumText] : [])].join(';'));
+            lines.push([csvEscape(this.resolvedRowLabel(row)), ...(sumLeft ? [sumText] : []), ...cells, ...(sumRight ? [sumText] : [])]);
           });
-          const blob = new Blob(['﻿' + lines.join('\r\n')], {type: 'text/csv;charset=utf-8;'});
+          // „Achsen tauschen“: die Datei hat dieselbe Ausrichtung wie die Anzeige (ROADMAP 1.86, Entscheidung 4).
+          const matrix = this.style.transpose ? lines[0].map((_, ci) => lines.map(line => line[ci])) : lines;
+          const blob = new Blob(['﻿' + matrix.map(line => line.join(';')).join('\r\n')], {type: 'text/csv;charset=utf-8;'});
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;

@@ -374,6 +374,7 @@
               <div>
                 <p class="tbl-style-group-label">{{ _("Layout") }}</p>
                 <div class="tbl-style-group-chips">
+                  <button type="button" class="chip" :class="{active: style.transpose}" data-tooltip="{{ _('Zeiträume als Zeilen, Größen als Spalten — nur die Anzeige ändert sich') }}" @click="style.transpose = !style.transpose">{{ _("Achsen tauschen") }}</button>
                   <button type="button" class="chip" :class="{active: style.sticky_first_col}" data-tooltip="{{ _('Beschriftungsspalte beim horizontalen Scrollen sichtbar halten') }}" @click="style.sticky_first_col = !style.sticky_first_col">{{ _("Erste Spalte fixieren") }}</button>
                   <button type="button" class="chip" :class="{active: style.sticky_header}" data-tooltip="{{ _('Kopfzeile beim vertikalen Scrollen sichtbar halten — begrenzt die Vorschau/Kachel dafür auf eine feste Höhe mit eigenem Scrollbalken') }}" @click="style.sticky_header = !style.sticky_header">{{ _("Header fixieren") }}</button>
                   <span class="dd-picker-wrap" @click.outside="bordersPickerOpen = false">
@@ -414,6 +415,7 @@
                   </span>
                   <button type="button" class="chip" :class="{active: style.equal_value_cols}" data-tooltip="{{ _('Alle Werte-Spalten gleich breit (Beschriftungsspalte bleibt unverändert)') }}" @click="toggleEqualValueCols()">{{ _("Spalten gleichmäßig") }}</button>
                 </div>
+                <p class="tbl-hint hint-status" x-show="style.transpose" x-cloak>{{ _("Getauscht verrechnen Formeln weiter die Größen (A, B, …) je Zeitraum, nicht Zeiträume untereinander. Spaltenbreiten gelten nur in normaler Ausrichtung.") }}</p>
               </div>
             </div>
 
@@ -439,7 +441,7 @@
              .tbl-numbers-spacer hält denselben 26px-Abstand wie
              .tbl-letters-gutter darunter, damit die Zahlen über der
              richtigen (um den Buchstaben-Gutter versetzten) Spalte stehen. -->
-        <div class="tbl-preview-numbers-row" x-show="editing" x-cloak>
+        <div class="tbl-preview-numbers-row" x-show="editing && !style.transpose" x-cloak>
           <div class="tbl-numbers-spacer" aria-hidden="true"></div>
           <div class="tbl-numbers-gutter">
             <div class="tbl-numbers-track" x-ref="numbersTrack" :style="`width:${numbersTrackWidth}px`">
@@ -457,14 +459,17 @@
                (top/height) je Badge kommt aus den tatsächlich gerenderten
                Zeilen der Tabelle daneben (letterPositions, siehe
                syncLetterPositions()), nicht aus nachgebautem CSS. -->
-          <div class="tbl-letters-gutter" x-cloak :style="`display:${editing ? 'block' : 'none'}; height:${gutterHeight}px`">
+          <div class="tbl-letters-gutter" x-cloak :style="`display:${editing && !style.transpose ? 'block' : 'none'}; height:${gutterHeight}px`">
             <template x-for="(row, idx) in rows" :key="row.uid">
               <div class="tbl-letter-slot" x-show="row.row_type !== 'separator' && rowVisible(row)" :style="letterSlotStyle(row.uid)">
                 <div class="tbl-row-letter" :class="{'tbl-row-letter-sm': style.density === 'compact'}" x-text="rowLetters[row.uid]"></div>
               </div>
             </template>
           </div>
-          <div class="tbl-wrap tbl-preview" :class="{'tbl-preview-scroll': style.sticky_header}" x-ref="previewWrap" @scroll="onPreviewScroll()">
+          <!-- Getauscht (Achsen tauschen, ROADMAP 1.86): dieselbe Tabelle wie Kachel und Karte, siehe transposedHtml(). -->
+          <div class="tbl-wrap tbl-preview" :class="{'tbl-preview-scroll': style.sticky_header}" x-show="style.transpose" x-cloak
+               x-effect="$el.innerHTML = transposedHtml(); $nextTick(() => TableTileRender.afterInsert($el))"></div>
+          <div class="tbl-wrap tbl-preview" :class="{'tbl-preview-scroll': style.sticky_header}" x-show="!style.transpose" x-ref="previewWrap" @scroll="onPreviewScroll()">
             <table class="dt compact" :class="TableCompute.styleClasses(style)" x-ref="previewTable">
               <!-- Nur für "Spalten gleichmäßig" (table-layout:fixed) relevant
                    — <col>-Breiten sind bei fixed layout die einzige robuste,
@@ -562,6 +567,7 @@
   <script src="{{ asset('js/entity-picker.js') }}"></script>
   <script src="{{ asset('js/number-format.js') }}"></script>
   <script src="{{ asset('js/table-compute.js') }}"></script>
+  <script src="{{ asset('js/table-tile-render.js') }}"></script>
   <script src="{{ asset('js/fixed-tooltip.js') }}"></script>
   <script src="{{ asset('js/dynamic-back-link.js') }}"></script>
   <script src="{{ asset('js/hint-toggle.js') }}"></script>

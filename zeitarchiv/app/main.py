@@ -4725,6 +4725,7 @@ class _TableStyleBody(BaseModel):
     show_row_sum: bool = False
     row_sum_label: str = "Σ"
     row_sum_position: str = "left"
+    transpose: bool = False  # Achsen tauschen: nur die Anzeige (ROADMAP 1.86)
 
 
 _TABLE_ROW_SUM_POSITIONS = ("left", "right")

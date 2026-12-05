@@ -17,6 +17,9 @@
 - **Tables**: period type "Quarter" for columns
   - With offset in quarters and year-over-year comparison like the other periods
   - Until now the `{quarter}` placeholder only showed the quarter of the month, while the value was still the month
+- **Tables**: "Swap axes" under Display → Layout
+  - Periods become rows and values become columns, so small tables fit next to a chart
+  - Applies to the table page, dashboard tiles, the Lovelace card and the CSV export; formulas and sums work as before
 
 ## 1.61.0 - 2026-12-03
 

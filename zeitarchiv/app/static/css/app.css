@@ -1426,6 +1426,46 @@ td.mono{font-family:var(--font-mono);}
    vererbte Zellen-Regel (tr.tbl-bold td) sonst nicht überschreiben würde. */
 tr.tbl-bold.tbl-separator-row .tbl-separator-label{font-weight:700;color:var(--ink);}
 
+/* Getauschte Tabelle (style.transpose, ROADMAP 1.86, TableTileRender.buildTransposedHtml): was normal an der Zeile
+   hängt (fett, Akzent, Trennlinie), steht hier an jeder Zelle der Spalte. Einmal hier statt in den drei
+   Seiten-Stylesheets, weil app.css überall geladen ist und die Karte die Regeln von hier mitnimmt. */
+.tbl-style-transposed .tbl-t-section{border-left:2px solid var(--border-strong);}
+.tbl-style-transposed .tbl-t-gap{padding-left:20px;}
+.tbl-style-transposed .tbl-t-bold{font-weight:700;color:var(--ink);}
+.tbl-style-transposed th.tbl-t-accent,.tbl-style-transposed td.tbl-t-accent{
+  background:color-mix(in srgb, var(--accent-line) 7%, var(--surface)) !important;
+  border-left:2px solid var(--accent-line);font-weight:700;
+}
+.tbl-style-transposed tr.tbl-t-midrow td{
+  text-align:left !important;padding-top:8px;background:transparent !important;color:var(--accent-bar);
+  font-size:calc(11px * var(--font-scale, 1));font-weight:600;letter-spacing:.035em;text-transform:uppercase;
+  border-bottom:1px solid var(--border);
+}
+.dtile-mini-table.tbl-style-transposed tr.tbl-t-midrow td{font-size:calc(9.5px * var(--font-scale, 1));}
+.tbl-style-transposed tr.tbl-t-sumrow td{font-weight:600;border-bottom:2px solid var(--border-strong);}
+.tbl-style-transposed tr.tbl-t-sumrow.tbl-t-sumrow-bottom td{border-bottom:0;border-top:2px solid var(--border-strong);}
+/* Das „i“ der laufenden Zeiträume steht getauscht im Tabellenkörper; die Farbe für die hervorgehobene Kopfzeile
+   (.tbl-style-header-accent .tbl-period-hint) wäre dort weiß auf hellem Grund. */
+.tbl-style-transposed tbody .tbl-period-hint{border-color:var(--ink-faint);color:var(--ink-faint);}
+.tbl-style-transposed td.tbl-label-col{white-space:nowrap;}
+/* Buchstabe im Spaltenkopf immer über dem Namen (wie im Mockup), ausgerichtet wie der Kopf; der Name darf umbrechen.
+   Der Link braucht inline, sonst gilt table.dt th a{display:block} und nur Entitäten stünden anders als Formeln. */
+.tbl-style-transposed thead .tbl-t-letter{display:flex;width:fit-content;margin:0 0 3px auto;}
+.tbl-style-transposed.tbl-style-header-align-left thead .tbl-t-letter{margin-left:0;}
+.tbl-style-transposed.tbl-style-header-align-center thead .tbl-t-letter{margin-left:auto;margin-right:auto;}
+.tbl-style-transposed thead th a{display:inline;color:inherit;text-decoration:none;}
+.tbl-style-transposed thead th a:hover{color:var(--accent-line);text-decoration:underline;}
+/* Bearbeitungshilfen im Editor: Buchstabe der Zeile im Spaltenkopf, Nummer des Zeitraums vor der Zeile. */
+.tbl-t-letter{
+  display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;margin-right:6px;
+  border-radius:5px;background:var(--accent-line-soft);color:var(--accent-line);
+  font-family:var(--font-mono, monospace);font-size:calc(10.5px * var(--font-scale, 1));font-weight:600;vertical-align:middle;
+}
+.tbl-t-number{
+  display:inline-block;min-width:20px;margin-right:4px;color:var(--ink-faint);
+  font-family:var(--font-mono, monospace);font-size:calc(10.5px * var(--font-scale, 1));font-weight:400;
+}
+
 /* Das Sortiermenü gehört zur Kartenform. In der Tabellenform sortiert man
    weiterhin über die Spaltenköpfe, die dort ja sichtbar sind. */
 .dt-cards-sort{display:none;}

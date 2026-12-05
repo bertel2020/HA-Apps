@@ -17,6 +17,9 @@
 - **Tabellen**: Zeitraum-Typ „Quartal“ für Spalten
   - Mit Versatz in Quartalen und Vorjahresvergleich wie bei den anderen Zeiträumen
   - Bisher zeigte der Platzhalter `{quartal}` nur das Quartal des Monats an, gerechnet wurde aber der Monat
+- **Tabellen**: „Achsen tauschen“ unter Darstellung → Layout
+  - Zeiträume stehen als Zeilen, Größen als Spalten; kleine Tabellen passen so neben einen Chart
+  - Gilt in der Tabellen-Seite, in Dashboard-Kacheln, in der Lovelace-Karte und im CSV-Export; Formeln und Summen rechnen wie bisher
 
 ## 1.61.0 - 2026-12-03
 
