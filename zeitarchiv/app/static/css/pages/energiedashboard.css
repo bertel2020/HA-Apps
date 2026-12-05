@@ -1205,8 +1205,8 @@
     font:inherit;color:inherit;text-align:right;cursor:pointer;}
   .wt-vt-yh button:hover .wt-vt-yl{text-decoration:underline;}
   .wt-vt-yh.is-sorted{color:var(--accent-line);}
-  .wt-vt-arrow{margin-left:3px;font-size:calc(10px * var(--font-scale, 1));color:var(--accent-line);}
-  .wt-vt-arrow.is-off{color:var(--ink-faint);opacity:.55;}
+  /* Normaler Pfeil in Schriftgröße des Kopfs wie in den übrigen Tabellen (app.css), kein Dreieck. */
+  .wt-vt-arrow{margin-left:3px;color:var(--accent-line);}
   .wt-table.wt-vt tbody th{font-weight:400;color:var(--ink);white-space:normal;}
   .wt-vt tbody th,.wt-vt thead th:first-child{width:170px;min-width:170px;}
   .wt-vt th:first-child,.wt-vt td:first-child{box-shadow:inset -1px 0 0 var(--border);}

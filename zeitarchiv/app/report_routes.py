@@ -150,7 +150,7 @@ class ReportService:
             "key": key, "label": label,
             "next_dir": "asc" if sort == key and direction == "desc" else "desc",
             "active": sort == key,
-            "arrow": ("↑" if direction == "asc" else "↓") if sort == key else "",
+            "arrow": ("↓" if direction == "asc" else "↑") if sort == key else "",  # App-Regel: aufsteigend ↓ (app.css)
         } for key, label in SORT_COLUMNS]
         return {
             "reports": reports,

@@ -181,9 +181,10 @@
 
   // Kopf einer sortierbaren Spalte (Rangliste und Tabelle): Knopf mit Beschriftung (labelHtml, schon maskiert) und Pfeil.
   function sortHead(labelHtml, on, dir, attrs, aria, sub = '') {
-    const arrow = on ? (dir === 'desc' ? '▼' : '▲') : '↕';
+    // Pfeil wie in den übrigen Tabellen (app.css): aufsteigend ↓, absteigend ↑, unsortiert keiner.
+    const arrow = on ? `<span class="wt-vt-arrow" aria-hidden="true">${dir === 'desc' ? '↑' : '↓'}</span>` : '';
     return `<button type="button" ${attrs} aria-label="${escapeHtml(aria)}">`
-      + `<span><span class="wt-vt-yl">${labelHtml}</span><span class="wt-vt-arrow${on ? '' : ' is-off'}" aria-hidden="true">${arrow}</span></span>`
+      + `<span><span class="wt-vt-yl">${labelHtml}</span>${arrow}</span>`
       + `${sub ? `<small>${escapeHtml(sub)}</small>` : ''}</button>`;
   }
 

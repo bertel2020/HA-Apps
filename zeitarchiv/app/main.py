@@ -1873,7 +1873,7 @@ def _backup_list_context(sort: str = "created_at", direction: str = "desc", page
             "label": label,
             "next_dir": _next_dir(key),
             "active": sort == key,
-            "arrow": ("↓" if direction == "desc" else "↑") if sort == key else "",
+            "arrow": ("↓" if direction == "asc" else "↑") if sort == key else "",  # App-Regel: aufsteigend ↓ (app.css)
         }
         for key, label in _BACKUP_SORT_COLUMNS
     ]

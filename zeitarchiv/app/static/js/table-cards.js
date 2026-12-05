@@ -178,8 +178,9 @@
   // clientseitige die Klasse. Beides führt auf dasselbe Zeichen.
   function directionOf(cell) {
     if (!cell) return '';
-    if (cell.classList.contains('dt-sort-asc')) return '↑';
-    if (cell.classList.contains('dt-sort-desc')) return '↓';
+    // Wie der Spaltenkopf (app.css, th.dt-sort-asc::after): aufsteigend ↓, absteigend ↑.
+    if (cell.classList.contains('dt-sort-asc')) return '↓';
+    if (cell.classList.contains('dt-sort-desc')) return '↑';
     const arrow = cell.textContent.match(/[↑↓]/);
     return arrow ? arrow[0] : '';
   }
