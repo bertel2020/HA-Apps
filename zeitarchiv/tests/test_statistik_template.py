@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
@@ -265,3 +266,13 @@ def test_new_rows_are_measured_over_the_same_day_as_the_hourly_average() -> None
     quelle = (ADDON / "app" / "main.py").read_text(encoding="utf-8")
     zeile = next(z for z in quelle.splitlines() if '"new_rows_24h"' in z)
     assert "rate_per_hour" in zeile and "86400" in zeile
+
+
+def test_storage_share_is_shown_in_the_number_format_but_sorted_by_the_raw_value(client) -> None:
+    """Der Anteil stand als Python-Zahl („16.1 %“) in einer sonst deutsch formatierten Seite."""
+    source = page_text("statistik.html")
+    assert '<td data-sort="{{ row.percent }}">{{ row.percent_label | default(row.percent) }} %</td>' in source
+    html = client.get("/statistik").text
+    table = html[html.index("storage-usage-table"):html.index("</table>", html.index("storage-usage-table"))]
+    shares = re.findall(r'<td data-sort="([0-9.]+)">([^<]+) %</td>', table)
+    assert shares and all("." not in label for _, label in shares)

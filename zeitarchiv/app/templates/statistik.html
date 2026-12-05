@@ -96,7 +96,7 @@
           <tr data-storage-label="{{ row.label }}">
             <td class="label"><span class="storage-dot" data-key="{{ row.key }}"></span>{% if row.href %}<a class="storage-category-link" href="{{ row.href }}">{{ row.label }}</a>{% else %}{{ row.label }}{% endif %}{% if row.optimization_recommended %}<span class="storage-optimization-chip">{{ _("Optimierung empfohlen") }}</span>{% endif %}</td>
             <td data-sort="{{ row.bytes }}">{{ row.size }}</td>
-            <td data-sort="{{ row.percent }}">{{ row.percent }} %</td>
+            <td data-sort="{{ row.percent }}">{{ row.percent_label | default(row.percent) }} %</td>
           </tr>
           {% endfor %}
           </tbody>

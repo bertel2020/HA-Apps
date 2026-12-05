@@ -2500,6 +2500,7 @@ def statistik_view(request: Request) -> HTMLResponse:
             "bytes": row["bytes"],
             "size": format_size(row["bytes"]),
             "percent": round(row["bytes"] / storage_total_bytes * 100, 1) if storage_total_bytes else 0,
+            "percent_label": format_value(row["bytes"] / storage_total_bytes * 100 if storage_total_bytes else 0, 1),
             "href": {
                 "index": "statistik/index",
                 "backups": "backup",
