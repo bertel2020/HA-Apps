@@ -6,7 +6,7 @@
 {% endblock %}
 {% block content %}
   
-  <div class="page" x-data="dashboardEditor()">
+  <div class="page page-wide" x-data="dashboardEditor()">
     <h1>{{ _("Dashboards") }}</h1>
     <p class="sub" data-dynamic-back data-app-root="{{ app_root }}">{{ _("Eigene, frei benennbare Dashboards zusätzlich zur Übersichtsseite. &middot;") }} <a href="{{ app_root }}/dashboards">{{ _("&larr; zurück zu Dashboards") }}</a></p>
 
@@ -22,6 +22,8 @@
         <input id="dash-name" type="text" x-model="name" maxlength="{{ max_name_length }}" placeholder="{{ _('Name des Dashboards …') }}" @keydown.enter="save()">
       </div>
 
+      {# Spalten nur in der breiten Darstellung (dashboard_editor.css), sonst untereinander wie bisher. #}
+      <div class="dash-editor-cols">
       {% if dashboard %}
       <div class="settings-subsection">
         <h3 class="settings-subsection-title">{{ _("Layout") }}</h3>
@@ -97,6 +99,7 @@
       {% if dashboard and dashboard.is_default %}
       {% include "_dashboard_overview_options.html" %}
       {% endif %}
+      </div>
 
       <div class="save-row">
         {% if dashboard and not dashboard.is_default %}

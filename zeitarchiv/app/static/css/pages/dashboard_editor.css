@@ -31,3 +31,16 @@
   /* Optionen der Übersichtsseite beim Standard-Dashboard: durch eine Linie von den Dashboard-Schaltern abgesetzt. */
   .overview-options{margin-top:24px;padding-top:18px;border-top:1px solid var(--border);}
   .overview-options-title{margin:0 0 4px;font-size:calc(17px * var(--font-scale, 1));}
+
+  /* Breite Darstellung: Die Karte wächst auf bis zu 1.360 px (nicht beim neuen Dashboard, das nur ein Namensfeld hat) und teilt sich in zwei Spalten, statt 840 px schmal und beim
+     Standard-Dashboard rund 1.430 px hoch zu sein. Mit Übersichts-Optionen stehen links „Layout“ und „Verhalten“ untereinander
+     und rechts die Übersichtsseite mit ihrer langen Kachelliste; ohne sie stehen „Layout“ und „Verhalten“ nebeneinander. */
+  @media (min-width:1200px){
+    :root[data-page-layout="wide"] .dash-editor-card:has(.dash-editor-cols > *){max-width:1360px;}
+    :root[data-page-layout="wide"] .dash-editor-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px;align-items:start;}
+    :root[data-page-layout="wide"] .dash-editor-cols:has(.overview-options){grid-template-rows:auto 1fr;}
+    :root[data-page-layout="wide"] .dash-editor-cols:has(.overview-options) > .settings-subsection{grid-column:1;}
+    /* Nebeneinander entfällt die Trennlinie, die „Verhalten“ untereinander von „Layout“ absetzt; sonst stünde es 20 px tiefer. */
+    :root[data-page-layout="wide"] .dash-editor-cols:not(:has(.overview-options)) > .settings-subsection{border-top:none;padding-top:0;}
+    :root[data-page-layout="wide"] .dash-editor-cols > .overview-options{grid-column:2;grid-row:1 / span 2;margin-top:22px;padding-top:0;border-top:none;}
+  }

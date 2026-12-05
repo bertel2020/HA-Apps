@@ -103,7 +103,7 @@ def test_precise_mode_uses_four_columns_on_tablets() -> None:
 
 WIDE_TEMPLATES = {"charts", "tables", "table_editor", "chart_editor", "entities_list", "dashboard_detail", "entities", "dashboards",
                   "energiedashboard", "wetterdashboard", "housekeeping", "import", "data_quality", "entity_detail", "entity_config", "cleanup", "statistik", "statistik_index", "export", "backup", "logs",
-                  "backup_restore", "entity_categories", "selection_overview"}
+                  "backup_restore", "entity_categories", "selection_overview", "dashboard_editor"}
 
 
 def test_only_the_planned_pages_opt_into_the_wide_frame() -> None:
@@ -235,3 +235,15 @@ def test_restore_wizard_grows_its_action_bar_and_uses_single_line_rows_only_in_t
     assert ':root[data-page-layout="wide"] .page-wide .rw-bar-in{max-width:var(--page-max);}' in wide
     assert '@media (min-width:1500px){\n  :root[data-page-layout="wide"] [data-kind="entities"] .rw-table :is(.rw-id,.rw-span){display:inline;' in wide
     assert ".rw-id{display:block;" in css[: css.index("@media (min-width:1200px){")]
+
+
+def test_dashboard_editor_splits_into_columns_only_in_the_wide_layout() -> None:
+    """Breit: Karte bis 1.360 px mit zwei Spalten; das neue Dashboard (nur Namensfeld) bleibt 840 px schmal."""
+    page = (TEMPLATES / "dashboard_editor.html").read_text(encoding="utf-8")
+    cols = page.index('<div class="dash-editor-cols">')
+    assert cols < page.index('{{ _("Layout") }}') and page.index('{% include "_dashboard_overview_options.html" %}') < page.index('<div class="save-row">')
+    css = (PAGE_CSS / "dashboard_editor.css").read_text(encoding="utf-8")
+    wide = css[css.index("@media (min-width:1200px){"):]
+    assert ':root[data-page-layout="wide"] .dash-editor-card:has(.dash-editor-cols > *){max-width:1360px;}' in wide
+    assert ".dash-editor-cols:has(.overview-options){grid-template-rows:auto 1fr;}" in wide
+    assert ".dash-editor-card{max-width:840px;}" in css[: css.index("@media (min-width:1200px){")]
