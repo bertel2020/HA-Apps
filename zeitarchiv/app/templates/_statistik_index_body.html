@@ -35,6 +35,10 @@
   {% if index_optimization_result %}<p class="index-optimization-result {{ '' if index_optimization_result.success else 'is-error' }}">{{ '✓ ' if index_optimization_result.success else '' }}{{ index_optimization_result.message }}</p>{% endif %}
 </section>
 
+{# Breite Darstellung ab 1500 px: die Bereiche stehen zu zweit nebeneinander
+   (statistik_index.css), sonst wären es Tabellen mit fünf Spalten über bis
+   zu 1920 px. #}
+<div class="index-groups">
 {% for group in index_groups %}
 <section class="index-group">
   <h2>{{ group.label }}</h2>
@@ -52,6 +56,7 @@
   </div>
 </section>
 {% endfor %}
+</div>
 
 <section class="index-group">
   <h2>{{ _("SQLite-Struktur") }}</h2>

@@ -11,3 +11,11 @@
   .index-status-stat.is-recommended .value{color:var(--warning,#9a6410);}
   .index-optimization-result{margin:12px 0 0;font-size:calc(12.5px * var(--font-scale,1));font-weight:600;color:var(--accent-line);}
   .index-optimization-result.is-error{color:var(--danger);}
+  /* Breite Darstellung: die Bereiche zu zweit nebeneinander. Erst ab 1500px,
+     weil jede Spalte dann noch gut 700px hat — genug für fünf Spalten, ohne
+     dass die Tabelle quer scrollt. Die Mindestbreite aus dem <style>-Block
+     (760px) ist für die volle Seitenbreite gedacht und fällt hier weg. */
+  @media (min-width:1500px){
+    :root[data-page-layout="wide"] .index-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;align-items:start;}
+    :root[data-page-layout="wide"] .index-groups .index-table{min-width:0;}
+  }
