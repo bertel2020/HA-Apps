@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -152,7 +153,8 @@ def test_tile_shows_recommended_and_new_counts(client) -> None:
     selection_catalog.save(data_dir, [door], phase1=True)
     try:
         page = client.get("/selection").text
-        assert "empfohlen</span>" not in page  # Zahl und Wort stehen in einer Zeile
-        assert " neu</span>" in page
+        # Zahl und Wort stehen zusammen in der Fußzeile der Kachel.
+        assert re.search(r"<span><b>\d+</b> empfohlen</span>", page)
+        assert re.search(r'<span class="sel-tile-new"><b>\d+</b> neu</span>', page)
     finally:
         (data_dir / selection_catalog.FILENAME).unlink(missing_ok=True)

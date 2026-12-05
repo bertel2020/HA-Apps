@@ -3,13 +3,23 @@
   .sel-crumb{margin:0 0 6px;font-size:calc(13px * var(--font-scale, 1));color:var(--ink-muted);}
   .sel-crumb a{color:var(--accent-line);text-decoration:none;}
   .sel-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin:16px 0 8px;}
-  .sel-tile{display:flex;align-items:center;gap:12px;padding:14px 18px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:var(--shadow),var(--tile-lift);color:var(--ink);text-decoration:none;min-width:0;}
-  .sel-tile.on{border:2px solid var(--accent-line);background:var(--accent-line-soft);padding:13px 17px;}
-  .sel-tile-name{font-weight:600;font-size:calc(16px * var(--font-scale, 1));}
-  .sel-tile-count{font-size:calc(14px * var(--font-scale, 1));color:var(--ink-muted);}
-  .sel-tile-icon{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;background:var(--accent-line-soft);color:var(--accent-line);}
+  /* Themen-Kachel in drei festen Zeilen: Kopf (Symbol, Name), „gefunden“ als große Zahl (rechts daneben ggf. „sensibel“),
+     Fußzeile mit empfohlen und neu. Zu lange Namen werden gekürzt statt umzubrechen, deshalb sind alle Kacheln gleich hoch;
+     „sensibel“ steht nicht im Kopf, weil es dort „Türen & Fenster“ in 265 px breiten Kacheln abschnitt. */
+  .sel-tile{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:var(--shadow),var(--tile-lift);color:var(--ink);text-decoration:none;min-width:0;}
+  .sel-tile.on{border:2px solid var(--accent-line);background:var(--accent-line-soft);padding:13px 15px;}
+  .sel-tile-top{display:flex;align-items:center;gap:10px;min-width:0;}
+  .sel-tile-icon{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;background:var(--accent-line-soft);color:var(--accent-line);}
+  .sel-tile-icon svg{width:17px;height:17px;}
   .sel-tile.on .sel-tile-icon{background:var(--accent-line);color:var(--accent-contrast);}
-  .sel-tile-text{display:flex;flex-direction:column;gap:1px;min-width:0;}
+  .sel-tile-name{flex:1 1 auto;min-width:0;font-weight:600;font-size:calc(15px * var(--font-scale, 1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .sel-tile-found .sel-badge{align-self:center;margin-left:auto;min-width:0;padding:1px 7px;font-size:calc(11px * var(--font-scale, 1));}
+  .sel-tile-found{display:flex;align-items:baseline;gap:8px;color:var(--ink-muted);font-size:calc(14px * var(--font-scale, 1));}
+  .sel-tile-found b{font-family:var(--font-display);font-size:calc(28px * var(--font-scale, 1));font-weight:700;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums;}
+  .sel-tile-foot{display:flex;gap:14px;padding-top:9px;border-top:1px solid var(--border);font-size:calc(13px * var(--font-scale, 1));color:var(--ink-muted);}
+  .sel-tile.on .sel-tile-foot{border-top-color:color-mix(in srgb, var(--accent-line) 30%, transparent);}
+  .sel-tile-foot b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums;}
+  .sel-tile-new b{color:var(--accent-line);}
   .sel-tile.is-empty{opacity:.55;}
   .sel-meta{margin:6px 0 18px;font-size:calc(13px * var(--font-scale, 1));color:var(--ink-muted);}
   .sel-n{font-size:calc(13px * var(--font-scale, 1));font-weight:500;color:var(--ink-muted);margin-left:6px;}
@@ -47,10 +57,6 @@
   .sel-badge-muted{background:var(--surface-alt);color:var(--ink-muted);}
   .sel-badge-warn{background:var(--warning-soft);color:var(--warning);}
   .sel-badge-bad{background:var(--danger-soft);color:var(--danger);}
-  /* „sensibel“ steht in der kurzen Zeile „… gefunden“ statt hinter dem Namen: Dort brach es in den schmalen Kacheln in eine
-     eigene Zeile um und machte diese Kacheln (und damit ihre ganze Reihe) eine Zeile höher als die übrigen. Kleiner als die
-     übrigen Abzeichen, damit es die Zeilenhöhe nicht vergrößert. */
-  .sel-tile-count .sel-badge{min-width:0;margin-left:6px;padding:0 7px;font-size:calc(11px * var(--font-scale, 1));line-height:1.6;vertical-align:1px;}
   .sel-note{margin:0 0 16px;padding:10px 14px;border:1px solid var(--warning);border-radius:8px;background:var(--warning-soft);color:var(--ink);font-size:calc(13px * var(--font-scale, 1));}
   /* Fußleiste: klebt beim Scrollen am unteren Rand, damit Zähler und Knopf
      auch bei langen Listen sichtbar bleiben. Eine Zeile: links was markiert
@@ -171,5 +177,4 @@
     .sel-table td.sel-col-kind{grid-column:2;grid-row:3;}
     .sel-table td.sel-col-state{grid-column:3;grid-row:3;}
     .sel-col-entity>.sel-id{white-space:normal;overflow-wrap:anywhere;}
-    .sel-tile{min-width:0;flex:1 1 100%;}
   }

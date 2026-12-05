@@ -250,10 +250,13 @@ def test_dashboard_editor_splits_into_columns_only_in_the_wide_layout() -> None:
     assert ".dash-editor-card{max-width:840px;}" in css[: css.index("@media (min-width:1200px){")]
 
 
-def test_selection_sensitive_badge_sits_in_the_found_line_so_all_topic_tiles_share_one_height() -> None:
-    """Hinter dem Namen brach „sensibel“ in eine eigene Zeile um; die beiden Kacheln und ihre Reihe wurden eine Zeile höher."""
+def test_selection_topic_tiles_have_three_fixed_rows_so_all_share_one_height() -> None:
+    """Hinter dem Namen brach „sensibel“ in eine eigene Zeile um; jetzt drei feste Zeilen mit großer Zahl in der Mitte."""
     page = (TEMPLATES / "selection.html").read_text(encoding="utf-8")
-    assert '<span class="sel-tile-name">{{ tile.label }}</span>' in page
-    assert '{{ _("gefunden") }}{% if tile.sensitive %} <span class="sel-badge sel-badge-warn">' in page
+    top, found, foot = (page.index(f'<span class="sel-tile-{part}') for part in ("top", "found", "foot"))
+    assert top < found < foot
+    assert '<span class="sel-tile-name" title="{{ tile.label }}">{{ tile.label }}</span>' in page
+    assert '{{ _("gefunden") }}{% if tile.sensitive %}<span class="sel-badge sel-badge-warn">' in page
     css = (PAGE_CSS / "selection.css").read_text(encoding="utf-8")
-    assert ".sel-tile-count .sel-badge{" in css and ".sel-tile-name .sel-badge" not in css
+    assert "white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" in css[css.index(".sel-tile-name{"):]
+    assert ".sel-tile-found .sel-badge{align-self:center;margin-left:auto;" in css
