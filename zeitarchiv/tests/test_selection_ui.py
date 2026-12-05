@@ -51,8 +51,14 @@ def catalog():
 
 @pytest.fixture()
 def german_again(client):
+    """Stellt die Spracheinstellung von vor dem Test wieder her. Vorher fest auf „de“: Der Standard ist aber „auto“
+    (folgt dem Browser), danach blieben spätere Tests mit Accept-Language: en auf Deutsch hängen (test_formats,
+    test_currency, sobald sie nach dieser Datei liefen)."""
+    from app import i18n, main
+
+    before = main.index.get_setting(i18n.SETTING_KEY, i18n.DEFAULT_SETTING)
     yield
-    client.post("settings/language", data={"language": "de"})
+    client.post("/settings/language", data={"language": before})
 
 
 def _jobs():
