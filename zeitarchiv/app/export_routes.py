@@ -81,17 +81,17 @@ def create_export_router(deps: ExportDependencies) -> APIRouter:
             raise HTTPException(status_code=400, detail=tr("Keine Entität ausgewählt"))
         if len(entity_ids) > MAX_EXPORT_ENTITIES:
             raise HTTPException(status_code=400, detail=tr("Zu viele Entitäten ausgewählt"))
-        found = []
-        for entity_id in dict.fromkeys(entity_ids):
+        unique = list(dict.fromkeys(entity_ids))
+        for entity_id in unique:
             try:
                 validate_entity_id(entity_id)
             except ValueError as err:
                 raise HTTPException(status_code=400, detail=tr("Ungültige Entitäts-ID")) from err
-            entity = index.get_entity(entity_id)
-            if entity is None:
-                raise HTTPException(status_code=404, detail=tr("Entität nicht gefunden"))
-            found.append(entity)
-        return found
+        # Eine Abfrage statt einer je Entität („Alle Entitäten wählen“ sind schnell einige Hundert).
+        by_id = index.get_entities(unique)
+        if len(by_id) != len(unique):
+            raise HTTPException(status_code=404, detail=tr("Entität nicht gefunden"))
+        return [by_id[entity_id] for entity_id in unique]
 
     def period_or_400(start: str, end: str) -> tuple[float | None, float | None]:
         try:

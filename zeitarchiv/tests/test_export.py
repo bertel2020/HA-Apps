@@ -462,3 +462,14 @@ def test_month_rows_cache_starts_over_when_full(tmp_path, monkeypatch) -> None:
         (tmp_path / name).write_bytes(b"x\n")
         export_data._cached_rows(tmp_path / name, lambda path: 1)
     assert list(export_data._MONTH_ROWS_CACHE) == [tmp_path / "c"]
+
+
+def test_selection_is_looked_up_in_one_query_in_request_order(setup, client, monkeypatch) -> None:
+    def single(*args, **kwargs):
+        raise AssertionError("Einzelabfrage je Entität")
+
+    monkeypatch.setattr(setup.index, "get_entity", single)
+    body = client.post("/export/estimate", json={"entity_ids": ["sensor.b", "sensor.a", "sensor.b"]}).json()
+    assert [f["entity_id"] for f in body["files"]] == ["sensor.b", "sensor.a"]
+    assert client.post("/export/estimate", json={"entity_ids": ["sensor.a", "sensor.fehlt"]}).status_code == 404
+    assert setup.index.get_entities([]) == {}

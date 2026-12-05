@@ -4768,6 +4768,16 @@ class Index:
             (entity_id,),
         ).fetchone()
 
+    def get_entities(self, entity_ids: list[str]) -> dict[str, sqlite3.Row]:
+        """Mehrere Entitäten in einer Abfrage, nach ID; fehlende fehlen im Ergebnis."""
+        if not entity_ids:
+            return {}
+        rows = self._read_conn().execute(
+            "SELECT * FROM entities WHERE entity_id IN (SELECT value FROM json_each(?))",
+            (json.dumps(entity_ids),),
+        ).fetchall()
+        return {row["entity_id"]: row for row in rows}
+
     def state_index(
         self, entity_id: str, text: str, label: str | None, ts: float
     ) -> int | None:
