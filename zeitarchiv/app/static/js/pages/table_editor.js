@@ -26,21 +26,21 @@
     const DECIMALS_LABELS = {auto: t('Automatisch'), '0': t('0 Nachkommastellen'), '1': t('1 Nachkommastelle'), '2': t('2 Nachkommastellen'), '3': t('3 Nachkommastellen'), '4': t('4 Nachkommastellen')};
     // Takt des automatischen Nachladens, wie die Dashboard-Kacheln (dashboard-tiles.js).
     const REFRESH_INTERVAL_MS = 60000;
-    const RANGE_LABELS = {hour: t('Stunde'), day: t('Tag'), week: t('Woche'), month: t('Monat'), year: t('Jahr'), decade: t('Dekade')};
-    const PREVIOUS_LABELS = {hour: t('Vorherige Stunde'), day: t('Vortag'), week: t('Vorwoche'), month: t('Vormonat'), year: t('Vorjahr'), decade: t('Vorherige Dekade')};
-    const PLURAL_UNITS = {hour: t('Stunden'), day: t('Tagen'), week: t('Wochen'), month: t('Monaten'), year: t('Jahren'), decade: t('Dekaden')};
+    const RANGE_LABELS = {hour: t('Stunde'), day: t('Tag'), week: t('Woche'), month: t('Monat'), quarter: t('Quartal'), year: t('Jahr'), decade: t('Dekade')};
+    const PREVIOUS_LABELS = {hour: t('Vorherige Stunde'), day: t('Vortag'), week: t('Vorwoche'), month: t('Vormonat'), quarter: t('Vorquartal'), year: t('Vorjahr'), decade: t('Vorherige Dekade')};
+    const PLURAL_UNITS = {hour: t('Stunden'), day: t('Tagen'), week: t('Wochen'), month: t('Monaten'), quarter: t('Quartalen'), year: t('Jahren'), decade: t('Dekaden')};
     // Einheit für die Versatz-Feldbeschriftung ("Versatz (Wochen)") — Plural
     // ohne Dativ-"n", anders als PLURAL_UNITS oben (für Fließtext wie
     // "Vor 3 Monaten" gedacht). Statisch je Zeitraum-Typ, unabhängig vom
     // aktuellen Zahlenwert — deshalb an der Feldbeschriftung statt im Feld
     // selbst, das bleibt dadurch ein normales, unverändertes Zahlenfeld
     // (Spinner-Pfeile bleiben rechtsbündig wie bei jedem anderen Zahlenfeld).
-    const UNIT_PLURAL_SIMPLE = {hour: t('Stunden'), day: t('Tage'), week: t('Wochen'), month: t('Monate'), year: t('Jahre'), decade: t('Dekaden')};
+    const UNIT_PLURAL_SIMPLE = {hour: t('Stunden'), day: t('Tage'), week: t('Wochen'), month: t('Monate'), quarter: t('Quartale'), year: t('Jahre'), decade: t('Dekaden')};
     // Dieselbe Wortwahl wie previousYearPeriodLabel() in entity_detail.html
     // (Chart-Vorjahresvergleich) — hier als Vorschlag statt Umschalt-Label,
     // damit "Tag, Versatz 0, Vorjahresvergleich" ohne eigene Beschriftung
     // t("Vorjahrestag") statt nur t("Tag") vorschlägt.
-    const YEAR_OVER_YEAR_LABELS = {hour: t('Vorjahresstunde'), day: t('Vorjahrestag'), week: t('Vorjahreswoche'), month: t('Vorjahresmonat'), year: t('Vorjahr'), decade: t('Vorjahresdekade')};
+    const YEAR_OVER_YEAR_LABELS = {hour: t('Vorjahresstunde'), day: t('Vorjahrestag'), week: t('Vorjahreswoche'), month: t('Vorjahresmonat'), quarter: t('Vorjahresquartal'), year: t('Vorjahr'), decade: t('Vorjahresdekade')};
     // Einfügehilfe für Beschriftungs-Platzhalter (siehe TableCompute.resolveLabel) —
     // Token + Anzeigename kommen aus table-compute.js, damit Editor und die
     // Ersetzungs-Logik nie auseinanderlaufen können.

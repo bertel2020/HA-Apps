@@ -10,6 +10,14 @@
 >
 > 🇬🇧 [English version](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.md)
 
+## Unreleased
+
+### Neu
+
+- **Tabellen**: Zeitraum-Typ „Quartal“ für Spalten
+  - Mit Versatz in Quartalen und Vorjahresvergleich wie bei den anderen Zeiträumen
+  - Bisher zeigte der Platzhalter `{quartal}` nur das Quartal des Monats an, gerechnet wurde aber der Monat
+
 ## 1.61.0 - 2026-12-03
 
 ### Neu

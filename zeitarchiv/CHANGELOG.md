@@ -10,6 +10,14 @@
 >
 > 🇩🇪 [Änderungen auf Deutsch](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.de.md)
 
+## Unreleased
+
+### New
+
+- **Tables**: period type "Quarter" for columns
+  - With offset in quarters and year-over-year comparison like the other periods
+  - Until now the `{quarter}` placeholder only showed the quarter of the month, while the value was still the month
+
 ## 1.61.0 - 2026-12-03
 
 ### New

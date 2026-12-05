@@ -4805,7 +4805,7 @@ def _validate_table_body(body: _SaveTableBody) -> None:
             ),
         )
     for c in body.columns:
-        if c.range_key not in dict(_CHART_RANGE_OPTIONS):
+        if c.range_key not in query_mod.RANGE_KEYS:  # Tabellen kennen zusätzlich "quarter"
             raise HTTPException(status_code=400, detail=tr("Ungültiger Zeitraum in einer Spalte"))
         if c.decimals not in DECIMALS_LABELS:
             raise HTTPException(status_code=400, detail=tr("Ungültige Nachkommastellen-Option in einer Spalte"))

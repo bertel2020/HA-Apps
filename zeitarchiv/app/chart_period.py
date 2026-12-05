@@ -102,6 +102,8 @@ def stichtag_window(range_key: str, continuous: bool, stichtag: date | None, now
         shift = ((stichtag - timedelta(days=stichtag.weekday())) - (today - timedelta(days=today.weekday()))).days // 7
     elif range_key == "month":
         shift = (stichtag.year * 12 + stichtag.month) - (today.year * 12 + today.month)
+    elif range_key == "quarter":
+        shift = (stichtag.year * 4 + (stichtag.month - 1) // 3) - (today.year * 4 + (today.month - 1) // 3)
     elif range_key == "year":
         shift = stichtag.year - today.year
     elif range_key == "decade":

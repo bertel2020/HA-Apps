@@ -662,6 +662,7 @@ def test_bar_resolution_profile_matches_requested_periods() -> None:
         "day": "stunde",
         "week": "tag",
         "month": "tag",
+        "quarter": "monat",
         "year": "monat",
         "decade": "jahr",
     }

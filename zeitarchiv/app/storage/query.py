@@ -33,7 +33,8 @@ from .index import STATE_TYPE, STATE_UNAVAILABLE_INDEX, Index, filter_deleted_oc
 from .paths import entity_dir, parquet_files
 from ..limits import MAX_COMPARE_YEARS, MAX_RAW_QUERY_POINTS
 
-RANGE_KEYS = ("hour", "day", "week", "month", "year", "decade")
+# "quarter" bieten nur die Tabellen an (ROADMAP 1.85); Charts und Karte kennen es nicht.
+RANGE_KEYS = ("hour", "day", "week", "month", "quarter", "year", "decade")
 
 # Sub-Tages-Auflösungen (Stunde/Tag) werden nie persistiert — Konzept Abschnitt 02:
 # ein einzelner Monat im Hot Buffer ist klein genug, um live zu aggregieren.
@@ -52,6 +53,7 @@ BAR_RESOLUTION = {
     "day": "stunde",
     "week": "tag",
     "month": "tag",
+    "quarter": "monat",
     "year": "monat",
     "decade": "jahr",
 }
@@ -166,7 +168,7 @@ class InvalidPeriodError(ValueError):
     """Ein Zeitraum, der nicht berechenbar ist (zu weit zurück): ein Eingabefehler, kein Serverfehler."""
 
 
-_MAX_OFFSET = {"hour": 200_000, "day": 100_000, "week": 15_000, "month": 6_000, "year": 500, "decade": 50}
+_MAX_OFFSET = {"hour": 200_000, "day": 100_000, "week": 15_000, "month": 6_000, "quarter": 2_000, "year": 500, "decade": 50}
 
 
 def _window(
@@ -251,6 +253,18 @@ def _window(
         month += 1
         start = midnight.replace(year=year, month=month, day=1)
         end_year, end_month = (year + 1, 1) if month == 12 else (year, month + 1)
+        natural_end = start.replace(year=end_year, month=end_month)
+        return start, _cap(start, natural_end), natural_end
+
+    if range_key == "quarter":
+        if continuous:
+            # Wie beim Monat (30 Tage): eine einfache, eindeutige Länge statt kalendarischer Mehrdeutigkeit.
+            anchor = now_local + timedelta(days=91 * offset)
+            return anchor - timedelta(days=91), anchor, anchor
+        total_quarters = now_local.year * 4 + (now_local.month - 1) // 3 + offset
+        year, quarter = divmod(total_quarters, 4)
+        start = midnight.replace(year=year, month=quarter * 3 + 1, day=1)
+        end_year, end_month = (year + 1, 1) if quarter == 3 else (year, quarter * 3 + 4)
         natural_end = start.replace(year=end_year, month=end_month)
         return start, _cap(start, natural_end), natural_end
 
@@ -1133,7 +1147,9 @@ def _query_year_level(
     now_local: datetime,
     read_cache: QueryReadCache | None = None,
 ) -> list[rollup.FineRow]:
-    """Für year: immer Monatswerte aus monat.parquet + der laufende Monat live
+    """Für quarter (nur Tabellen) wie year, nur mit kürzerem Fenster.
+
+    Für year: immer Monatswerte aus monat.parquet + der laufende Monat live
     aus dem Hot Buffer — jahr.parquet wird hier NIE konsultiert, auch nicht für
     Monate aus einem vorherigen Kalenderjahr. Grund: "Rollierend" liefert ein
     rollierendes Fenster, das über eine Jahresgrenze hinausreichen kann (z. B.
@@ -1523,7 +1539,7 @@ def query_previous_years(
 STATE_TIMELINE_RANGES = ("hour", "day", "week")
 
 # Bucket der Anteils-Balken je Zeitraum: ein Balken je Tag, Monat bzw. Jahr.
-STATE_SHARE_LEVEL = {"hour": "stunde", "day": "stunde", "week": "tag", "month": "tag", "year": "monat", "decade": "jahr"}
+STATE_SHARE_LEVEL = {"hour": "stunde", "day": "stunde", "week": "tag", "month": "tag", "quarter": "tag", "year": "monat", "decade": "jahr"}
 
 
 def _state_completed_rows(
