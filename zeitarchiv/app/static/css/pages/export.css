@@ -17,6 +17,9 @@
   .col-unit{width:11%;}     /* Header "Einheit" ≈ 39px + Puffer */
   .col-rows{width:13%;}   /* Header "Datensätze" ≈ 63px + Puffer */
   .col-actions{width:14%;} /* Button "↓ CSV" ≈ 70px + Puffer */
+  /* Datenzeitraum nur in der breiten Darstellung (Regeln unten im Schalter-Block); schmal und in den
+     Karten bleibt er aus. Mit .dt im Selektor, damit die Kartenregel table.dt.dt-cards td{display:flex} nicht gewinnt. */
+  table.dt.export-dt col.col-range,table.dt.export-dt th.range,table.dt.export-dt td.range{display:none;}
   .export-dt th.centered a{text-align:center;}
   .export-dt td.centered{text-align:center;vertical-align:middle;}
   .export-dt td.actions{text-align:right;}
@@ -166,11 +169,19 @@
   .export-step[hidden],.export-free[hidden],.export-months[hidden],.export-yearstep[hidden],.export-years[hidden]{display:none;}
   @media (pointer:coarse){.export-steps button{min-height:24px;}}
 
-  /* Breite Darstellung: alle zwölf Monate (bzw. Jahre) in einer Reihe, die Jahrespfeile mittig statt am Rand, in Schritt 4 Vorschau und
+  /* Breite Darstellung: alle zwölf Monate (bzw. Jahre) in einer Reihe, die Jahrespfeile mittig statt am Rand, in der Liste der Datenzeitraum, in Schritt 4 Vorschau und
      Zusammenfassung neben den Optionen statt darunter. */
   @media (min-width:1200px){
     :root[data-page-layout="wide"] .export-months{grid-template-columns:repeat(12,minmax(0,1fr));}
     :root[data-page-layout="wide"] .export-yearstep{justify-content:center;gap:24px;}
+    :root[data-page-layout="wide"] table.dt.export-dt col.col-range{display:table-column;width:13.5em;}
+    /* Datenzeitraum in em: zwei Daten brauchen bei Schriftgröße 15 px 192 px, mit der Schrift wächst die Spalte mit.
+       Schmalere Nebenspalten, damit die Breite der Entität zugutekommt (Werte für 1.200 px geprüft). */
+    :root[data-page-layout="wide"] .export-dt .col-type{width:10%;}
+    :root[data-page-layout="wide"] .export-dt .col-unit{width:7%;}
+    :root[data-page-layout="wide"] .export-dt .col-rows,:root[data-page-layout="wide"] .export-dt .col-actions{width:9%;}
+    :root[data-page-layout="wide"] table.dt.export-dt th.range,:root[data-page-layout="wide"] table.dt.export-dt td.range{display:table-cell;}
+    :root[data-page-layout="wide"] table.dt.export-dt td.range{white-space:nowrap;font-variant-numeric:tabular-nums;}
     :root[data-page-layout="wide"] #export-step-4{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px;align-items:start;}
     :root[data-page-layout="wide"] #export-step-4[hidden]{display:none;}
     :root[data-page-layout="wide"] #export-step-4 > :not(.export-opts):not(.export-side){grid-column:1 / -1;}

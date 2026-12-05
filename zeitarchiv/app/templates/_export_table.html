@@ -7,13 +7,14 @@
       <col class="col-entity">
       <col class="col-type">
       <col class="col-unit">
+      <col class="col-range">
       <col class="col-rows">
       <col class="col-actions">
     </colgroup>
     <tr>
       <th class="select"><input type="checkbox" id="export-page-all" aria-label="{{ _('Alle auf dieser Seite wählen') }}"></th>
       {% for col in columns %}
-      <th class="{{ 'centered' if col.key == 'type' else '' }}">
+      <th class="{{ 'centered' if col.key == 'type' else ('range' if col.key == 'first_ts' else '') }}">
         <a href="export-table?sort={{ col.key }}&dir={{ col.next_dir }}&search={{ search | urlencode }}&unit={{ unit | urlencode }}{% for t in type %}&type={{ t }}{% endfor %}"
            class="{{ 'active' if col.active else '' }}"
            hx-get="export-table?sort={{ col.key }}&dir={{ col.next_dir }}"
@@ -38,6 +39,7 @@
       </td>
       <td class="centered"><span class="badge {{ row.aggregation_type }}">{{ row.type_label }}</span></td>
       <td>{{ row.unit or "—" }}</td>
+      <td class="range">{{ row.data_range }}</td>
       <td>{{ row.row_count | format_int }}</td>
       <td class="actions">
         {% if row.row_count == 0 %}

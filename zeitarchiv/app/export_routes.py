@@ -24,7 +24,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
 from . import export_data
-from .formatting import entity_display_name, format_type
+from .formatting import entity_display_name, format_timestamp, format_type
 from .i18n import tr
 from .limits import MAX_EXPORT_ROWS
 from .storage.coordinator import StorageCoordinator
@@ -115,6 +115,12 @@ def create_export_router(deps: ExportDependencies) -> APIRouter:
             {"unit_options": unit_options, "max_rows": MAX_EXPORT_ROWS, "categories": index.list_entity_categories()},
         )
 
+    def data_range(first_ts: float | None, last_ts: float | None) -> str:
+        """Erster bis letzter Tag mit Daten, für die Spalte „Datenzeitraum“ (nur in der breiten Darstellung sichtbar)."""
+        if first_ts is None or last_ts is None:
+            return "—"
+        return f"{format_timestamp(first_ts, deps.tz)} – {format_timestamp(last_ts, deps.tz)}"
+
     def table_response(
         request: Request,
         search: str,
@@ -145,6 +151,7 @@ def create_export_router(deps: ExportDependencies) -> APIRouter:
                 "type_label": format_type(row["aggregation_type"]),
                 "unit": row["unit"],
                 "row_count": deps.visible_row_count(row),
+                "data_range": data_range(row["first_ts"], row["last_ts"]),
             }
             for row in page_matched
         ]
@@ -152,7 +159,10 @@ def create_export_router(deps: ExportDependencies) -> APIRouter:
         def next_dir(column: str) -> str:
             return "desc" if sort == column and direction == "asc" else "asc"
 
-        columns = [("entity_id", tr("Entität")), ("type", tr("Typ")), ("unit", tr("Einheit")), ("rows", tr("Datensätze"))]
+        columns = [
+            ("entity_id", tr("Entität")), ("type", tr("Typ")), ("unit", tr("Einheit")),
+            ("first_ts", tr("Datenzeitraum")), ("rows", tr("Datensätze")),
+        ]
         header_links = [
             {
                 "key": key,

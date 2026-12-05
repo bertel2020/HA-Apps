@@ -409,3 +409,23 @@ def test_select_column_stays_narrow_because_the_entity_column_takes_the_rest() -
     css = (PAGE_CSS / "export.css").read_text(encoding="utf-8")
     assert ".col-select{width:44px;}" in css
     assert not re.search(r"\.col-entity\{width", css)
+
+
+def test_entity_list_has_a_sortable_data_range_column_shown_only_in_the_wide_layout(setup) -> None:
+    from _paths import PAGE_CSS
+    from app.main import templates
+
+    app = FastAPI()
+    app.include_router(export_routes.create_export_router(export_routes.ExportDependencies(
+        index=setup.index, data_dir=setup.root, tz=TZ, coordinator=StorageCoordinator(), templates=templates,
+        visible_row_count=lambda entity: int(entity["row_count"] or 0),
+        paginate_meta=lambda total, page, size: {"page": 1, "page_size": 20, "total": total, "total_pages": 1, "start": 1, "end": total},
+    )))
+    html = TestClient(app).get("/export-table", params={"sort": "first_ts"}).text
+    assert '<col class="col-range">' in html and '<th class="range">' in html
+    assert 'href="export-table?sort=first_ts&dir=desc' in html
+    assert html.count('<td class="range">01.01.2020 – 03.02.2020</td>') == 2
+    css = (PAGE_CSS / "export.css").read_text(encoding="utf-8")
+    assert "table.dt.export-dt col.col-range,table.dt.export-dt th.range,table.dt.export-dt td.range{display:none;}" in css
+    wide = css[css.index('@media (min-width:1200px){\n    :root[data-page-layout="wide"] .export-months'):]
+    assert ':root[data-page-layout="wide"] table.dt.export-dt col.col-range{display:table-column;width:13.5em;}' in wide
