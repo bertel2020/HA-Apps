@@ -102,14 +102,15 @@ def test_precise_mode_uses_four_columns_on_tablets() -> None:
 
 
 WIDE_TEMPLATES = {"charts", "tables", "table_editor", "chart_editor", "entities_list", "dashboard_detail", "entities", "dashboards",
-                  "energiedashboard", "wetterdashboard", "housekeeping", "import", "data_quality", "entity_detail", "entity_config", "cleanup", "statistik", "statistik_index", "export", "backup", "logs"}
+                  "energiedashboard", "wetterdashboard", "housekeeping", "import", "data_quality", "entity_detail", "entity_config", "cleanup", "statistik", "statistik_index", "export", "backup", "logs",
+                  "backup_restore", "entity_categories", "selection_overview"}
 
 
 def test_only_the_planned_pages_opt_into_the_wide_frame() -> None:
     """Exakt die Seiten aus dem Plan; Formulare und Einstellungen bleiben schmal."""
     found = {
         path.stem for path in TEMPLATES.glob("*.html")
-        if re.search(r'class="page page-wide"', path.read_text(encoding="utf-8"))
+        if re.search(r'class="page page-wide[ "]', path.read_text(encoding="utf-8"))
     }
     assert found == WIDE_TEMPLATES
     for name in ("settings",):
@@ -225,3 +226,12 @@ def test_logs_page_puts_both_settings_side_by_side_and_grows_the_log_only_in_the
     assert ':root[data-page-layout="wide"] .log-settings-section .settings-compact-list{display:grid;' in block
     assert ':root[data-page-layout="wide"] #log-output{height:max(560px, calc(100vh - 420px));}' in block
     assert "#log-output{box-sizing:border-box;width:100%;height:560px;" in css[: css.index("@media (min-width:1200px){")]
+
+
+def test_restore_wizard_grows_its_action_bar_and_uses_single_line_rows_only_in_the_wide_layout() -> None:
+    """Die Aktionsleiste stand mittig unter der breiten Tabelle; die Entitätsauswahl zeigt ab 1.500 px einzeilige Zeilen."""
+    css = (PAGE_CSS / "backup_restore.css").read_text(encoding="utf-8")
+    wide = css[css.index("@media (min-width:1200px){"):]
+    assert ':root[data-page-layout="wide"] .page-wide .rw-bar-in{max-width:var(--page-max);}' in wide
+    assert '@media (min-width:1500px){\n  :root[data-page-layout="wide"] [data-kind="entities"] .rw-table :is(.rw-id,.rw-span){display:inline;' in wide
+    assert ".rw-id{display:block;" in css[: css.index("@media (min-width:1200px){")]

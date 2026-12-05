@@ -129,3 +129,13 @@
 }
 .rw [hidden]{display:none !important}
 .rw-apply.danger:disabled{background:var(--surface-alt);border-color:var(--border);color:var(--ink-faint);opacity:1}
+
+/* Breite Darstellung: Die Aktionsleiste wächst mit der Seite, sonst stünden „Weiter“ und „Wiederherstellen“ mittig unter
+   einer 1.650 px breiten Tabelle statt an ihrem rechten Rand. Ab 1.500 px steht in der Entitätsauswahl die Entitäts-ID neben dem Namen und der
+   Zeitraum neben der Zeilenzahl: einzeilige Zeilen, doppelt so viele Entitäten ohne Scrollen. */
+@media (min-width:1200px){
+  :root[data-page-layout="wide"] .page-wide .rw-bar-in{max-width:var(--page-max);}
+}
+@media (min-width:1500px){
+  :root[data-page-layout="wide"] [data-kind="entities"] .rw-table :is(.rw-id,.rw-span){display:inline;margin-left:10px;}
+}
