@@ -14,6 +14,11 @@
 
 ### Neu
 
+- **Zählerrückgänge**: Spitzen aus mehreren zu hohen Werten erkennen und markieren
+  - Lagen vor einem Rückgang mehrere Werte zu hoch, heißt die Einordnung jetzt „Spitze davor“ statt „Vermutlich Reset“ und nennt ihre Anzahl
+  - Neuer Knopf „Werte davor markieren“ in Housekeeping und in der Bereinigung: Er markiert nur die zu hohen Werte, der Rückgang verschwindet danach von selbst
+  - Lag der Stand länger zu hoch, heißt die Einordnung „Stand davor lange zu hoch“, mit dem Link „Zeitraum ansehen“
+  - Als Spitze gilt das nur nach einem deutlichen Sprung nach oben; ein gewöhnlicher Reset bleibt „Vermutlich Reset“
 - **Tabellen**: Zeitraum-Typ „Quartal“ für Spalten
   - Mit Versatz in Quartalen und Vorjahresvergleich wie bei den anderen Zeiträumen
   - Bisher zeigte der Platzhalter `{quartal}` nur das Quartal des Monats an, gerechnet wurde aber der Monat

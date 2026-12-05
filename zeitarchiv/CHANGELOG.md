@@ -14,6 +14,11 @@
 
 ### New
 
+- **Counter decreases**: detect and mark spikes made of several values that were too high
+  - If several values before a decrease were too high, the assessment now reads "Spike before" instead of "Probably a reset" and names how many
+  - New button "Mark values before" in Housekeeping and in the cleanup view: it marks only the values that were too high, and the decrease then disappears on its own
+  - If the reading was too high for longer, the assessment reads "Reading too high for longer before", with a "View period" link
+  - This only counts as a spike after a clear jump upwards; an ordinary reset stays "Probably a reset"
 - **Tables**: period type "Quarter" for columns
   - With offset in quarters and year-over-year comparison like the other periods
   - Until now the `{quarter}` placeholder only showed the quarter of the month, while the value was still the month
