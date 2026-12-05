@@ -441,10 +441,19 @@
              .tbl-numbers-spacer hält denselben 26px-Abstand wie
              .tbl-letters-gutter darunter, damit die Zahlen über der
              richtigen (um den Buchstaben-Gutter versetzten) Spalte stehen. -->
-        <div class="tbl-preview-numbers-row" x-show="editing && !style.transpose" x-cloak>
+        <div class="tbl-preview-numbers-row" x-show="editing" x-cloak>
           <div class="tbl-numbers-spacer" aria-hidden="true"></div>
           <div class="tbl-numbers-gutter">
-            <div class="tbl-numbers-track" x-ref="numbersTrack" :style="`width:${numbersTrackWidth}px`">
+            <!-- Getauscht (ROADMAP 1.86): dieselben Kreise, gedreht — die Buchstaben der Zeilen stehen über den
+                 Spalten, gemessen an data-t-letter der getauschten Tabelle (syncTransposedMarks()). -->
+            <div class="tbl-numbers-track" x-ref="tTopTrack" x-show="style.transpose" :style="`width:${tTrackWidth}px`">
+              <template x-for="s in tTopSlots" :key="s.label">
+                <div class="tbl-col-number-slot" :style="`left:${s.left}px;width:${s.width}px;`">
+                  <span class="tbl-row-letter tbl-row-letter-sm" x-text="s.label"></span>
+                </div>
+              </template>
+            </div>
+            <div class="tbl-numbers-track" x-ref="numbersTrack" x-show="!style.transpose" :style="`width:${numbersTrackWidth}px`">
               <template x-for="(col, idx) in columns" :key="col.uid">
                 <div class="tbl-col-number-slot" x-show="!col.hidden" :style="colNumberSlotStyle(col.uid)">
                   <span class="tbl-col-number" x-text="idx + 1"></span>
@@ -466,9 +475,18 @@
               </div>
             </template>
           </div>
+          <!-- Getauscht: Nummern der Zeiträume links neben den Zeilen, wie normal die Buchstaben. -->
+          <div class="tbl-letters-gutter" x-cloak :style="`display:${editing && style.transpose ? 'block' : 'none'}; height:${tGutterHeight}px`">
+            <template x-for="s in tLeftSlots" :key="s.label">
+              <div class="tbl-letter-slot" :style="`top:${s.top}px;height:${s.height}px;`">
+                <span class="tbl-col-number" x-text="s.label"></span>
+              </div>
+            </template>
+          </div>
           <!-- Getauscht (Achsen tauschen, ROADMAP 1.86): dieselbe Tabelle wie Kachel und Karte, siehe transposedHtml(). -->
           <div class="tbl-wrap tbl-preview" :class="{'tbl-preview-scroll': style.sticky_header}" x-show="style.transpose" x-cloak
-               x-effect="$el.innerHTML = transposedHtml(); $nextTick(() => TableTileRender.afterInsert($el))"></div>
+               x-ref="transposedWrap" @scroll="onTransposedScroll()"
+               x-effect="$el.innerHTML = transposedHtml(); $nextTick(() => { TableTileRender.afterInsert($el); syncTransposedMarks(); })"></div>
           <div class="tbl-wrap tbl-preview" :class="{'tbl-preview-scroll': style.sticky_header}" x-show="!style.transpose" x-ref="previewWrap" @scroll="onPreviewScroll()">
             <table class="dt compact" :class="TableCompute.styleClasses(style)" x-ref="previewTable">
               <!-- Nur für "Spalten gleichmäßig" (table-layout:fixed) relevant

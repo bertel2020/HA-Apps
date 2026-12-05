@@ -330,7 +330,9 @@
         letterPositions: {},  // row.uid -> {top, height} in px, aus der echten Tabelle gemessen
         gutterHeight: 0,
         colNumberPositions: {},  // col.uid -> {left, width} in px, aus der echten Tabelle gemessen
-        numbersTrackWidth: 0,  // Gesamtbreite der Tabelle — Breite von .tbl-numbers-track
+        numbersTrackWidth: 0,
+        // Getauschte Vorschau: gemessene Kreise über den Spalten (Buchstaben) und links der Zeilen (Nummern).
+        tTopSlots: [], tLeftSlots: [], tTrackWidth: 0, tGutterHeight: 0,  // Gesamtbreite der Tabelle — Breite von .tbl-numbers-track
 
         // Buchstaben-Zuordnung bewusst über ALLE Zeilen (auch ausgeblendete)
         // — sonst würde eine Formel, die auf eine versteckte Hilfszeile
@@ -484,6 +486,31 @@
               linkBase: BASE,
             },
           };
+        },
+        // Misst die Kopfzellen mit data-t-letter und die Zeilen mit data-t-number der getauschten Tabelle und
+        // legt die Kreise genauso außerhalb der Tabelle ab wie syncLetterPositions()/syncColumnNumberPositions()
+        // in der normalen Ausrichtung — nur gedreht.
+        syncTransposedMarks() {
+          const wrap = this.$refs.transposedWrap;
+          const table = wrap && wrap.querySelector('table');
+          if (!table || !this.editing || !this.style.transpose) { this.tTopSlots = []; this.tLeftSlots = []; return; }
+          const tableRect = table.getBoundingClientRect();
+          this.tTopSlots = Array.from(table.querySelectorAll('th[data-t-letter]')).map(th => {
+            const r = th.getBoundingClientRect();
+            return {label: th.dataset.tLetter, left: r.left - tableRect.left, width: r.width};
+          });
+          this.tLeftSlots = Array.from(table.querySelectorAll('tr[data-t-number]')).map(tr => {
+            const r = tr.getBoundingClientRect();
+            return {label: tr.dataset.tNumber, top: r.top - tableRect.top, height: r.height};
+          });
+          this.tTrackWidth = tableRect.width;
+          this.tGutterHeight = tableRect.height;
+          this.onTransposedScroll();
+        },
+        onTransposedScroll() {
+          const wrap = this.$refs.transposedWrap;
+          const track = this.$refs.tTopTrack;
+          if (wrap && track) track.style.transform = `translateX(${-wrap.scrollLeft}px)`;
         },
         transposedHtml() {
           if (!this.style.transpose || !this.columns.length || !this.rows.length) return '';
@@ -1246,6 +1273,8 @@
             }
             this.syncLetterPositions();
             this.syncColumnNumberPositions();
+            const transposed = this.$refs.transposedWrap;
+            if (transposed && window.ResizeObserver) new ResizeObserver(() => this.syncTransposedMarks()).observe(transposed);
           });
         },
       };

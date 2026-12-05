@@ -113,10 +113,11 @@ def test_the_sum_column_becomes_a_sum_row_with_its_warning(html: dict) -> None:
 def test_editing_aids_follow_their_rows_and_periods(html: dict) -> None:
     editor = html["editor"]
     # Buchstaben aus allen Datenzeilen: C ist die ausgeblendete, D die leere Zeile — E und F behalten ihren.
-    assert re.findall(r'tbl-t-letter">(\w)<', editor) == ["A", "B", "E", "F"]
-    assert re.findall(r'tbl-t-number">(\d+)<', editor) == ["1", "2", "4"]
+    # Nur als Attribut: die grauen Kreise zeichnet der Editor außerhalb der Tabelle (syncTransposedMarks()).
+    assert re.findall(r'data-t-letter="(\w)"', editor) == ["A", "B", "E", "F"]
+    assert re.findall(r'data-t-number="(\d+)"', editor) == ["1", "2", "4"]
     assert '<a href="/base/entities/sensor.a">Ladung</a>' in editor
-    assert "tbl-t-letter" not in html["plain"] and "<a href" not in html["plain"]
+    assert "data-t-" not in html["plain"] and "<a href" not in html["plain"]
 
 
 def test_switch_csv_and_preview_are_wired() -> None:
@@ -129,3 +130,4 @@ def test_switch_csv_and_preview_are_wired() -> None:
     template = (TEMPLATES / "table_editor.html").read_text(encoding="utf-8")
     assert '@click="style.transpose = !style.transpose"' in template
     assert "table-tile-render.js" in template
+    assert "syncTransposedMarks()" in template and "tTopSlots" in template and "tLeftSlots" in template
