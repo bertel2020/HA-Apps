@@ -30,6 +30,9 @@
      dafür würde bei jedem Seitenaufruf erneut unterbrechen, solange der
      Zustand anhält — unpassend für einen andauernden statt einmaligen
      Zustand. #}
+  {# Zwei Spalten in der breiten Darstellung ab 1.500 px (backup.css): links Import, Erstellen und die Backups,
+     rechts Ausführungsverlauf und Rollbacks. Schmal stehen beide wie bisher untereinander. #}
+  <div class="backup-col backup-col-main">
   <div style="margin:0 0 14px;">
     <strong style="display:block;margin-bottom:7px;">{{ _("Vorhandenes Backup importieren") }}</strong>
     <form hx-post="backup/import" hx-encoding="multipart/form-data"
@@ -54,8 +57,10 @@
     </button>
   </div>
   {% include "_backup_table.html" %}
+  </div>
+  <div class="backup-col backup-col-log">
   {% if backup_jobs %}
-  <h3 style="margin:24px 0 10px;">{{ _("Ausführungsverlauf") }}</h3>
+  <h3 class="backup-h3">{{ _("Ausführungsverlauf") }}</h3>
   <div class="tbl-wrap">
     <table class="dt" data-sortable data-paginate data-page-size="10">
       <thead><tr><th>{{ _("Zeitpunkt") }}</th><th>{{ _("Auslöser") }}</th><th>{{ _("Status") }}</th><th>{{ _("Dauer") }}</th><th>{{ _("Größe") }}</th></tr></thead>
@@ -74,7 +79,7 @@
   </div>
   {% endif %}
   {% if backup_rollbacks %}
-  <h3 style="margin:24px 0 10px;">{{ _("Restore-Rollback") }} {{ hint_button(_('Restore-Rollback')) }}</h3>
+  <h3 class="backup-h3">{{ _("Restore-Rollback") }} {{ hint_button(_('Restore-Rollback')) }}</h3>
   {% call hint_body() %}{{ _("Enthält den Datenstand unmittelbar vor der letzten Wiederherstellung — ein neuer Restore ersetzt ihn automatisch.") }}{% endcall %}
   <div class="tbl-wrap" style="margin-top:14px;">
     <table class="dt">
@@ -107,4 +112,5 @@
   {# Teil-Rollbacks des Restore-Assistenten (selektive Wiederherstellung). Lädt
      nach, damit main.py dafür keinen Kontext liefern muss. #}
   <div id="selective-rollbacks" hx-get="{{ app_root }}/backup/selective/list" hx-trigger="load" hx-swap="outerHTML"></div>
+  </div>
 </div>

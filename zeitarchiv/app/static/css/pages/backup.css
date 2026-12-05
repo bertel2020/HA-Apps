@@ -65,3 +65,16 @@
 /* Aktionsknöpfe der Backup-Seite rechtsbündig */
 .backup-action{display:flex;justify-content:flex-end;}
 .ext-group{display:grid;gap:8px;min-width:0}
+
+/* Überschriften der Tabellen unter den Backups (vorher Inline-Stil). Mit .settings-panel, sonst gewinnt dessen
+   h3-Regel (margin:0 0 6px). */
+.settings-panel .backup-h3{margin:24px 0 10px;}
+
+/* Breite Darstellung ab 1.500 px: links Import, Erstellen und die Backups, rechts Ausführungsverlauf und Rollbacks.
+   Nur wenn rechts etwas steht, sonst bliebe die halbe Seite leer. Darunter ist die Backup-Liste mit zwei Spalten und
+   den Knöpfen über die volle Breite zu dünn besetzt. */
+@media (min-width:1500px){
+  :root[data-page-layout="wide"] #backup-status:has(.backup-col-log h3){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px;align-items:start;}
+  :root[data-page-layout="wide"] .backup-col{min-width:0;}
+  :root[data-page-layout="wide"] .backup-col-log > .backup-h3:first-child{margin-top:0;}
+}
