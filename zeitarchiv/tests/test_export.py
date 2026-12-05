@@ -386,3 +386,14 @@ def test_zip_preview_checks_and_estimates_only_the_first_file(client, monkeypatc
         "entity_id": ["sensor.a", "sensor.b"], "start": "2020-01-01", "end": "2020-01-31", "unix": "0",
     }).json()
     assert body["file"] == "sensor.a_2020-01.csv" and seen == ["sensor.a"]
+
+
+def test_disabled_row_download_keeps_its_title_and_year_arrows_center_only_in_the_wide_layout() -> None:
+    from _paths import PAGE_CSS, TEMPLATES
+
+    fragment = (TEMPLATES / "_export_table.html").read_text(encoding="utf-8")
+    assert "pointer-events:none" not in fragment  # sonst erscheint der title-Hinweis „Mehr als … Zeilen“ nie
+    css = (PAGE_CSS / "export.css").read_text(encoding="utf-8")
+    assert ".export-dt span.btn.dl[aria-disabled=true]{opacity:.4;cursor:not-allowed;}" in css
+    wide = css[css.index('@media (min-width:1200px){\n    :root[data-page-layout="wide"] .export-months'):]
+    assert ':root[data-page-layout="wide"] .export-yearstep{justify-content:center;gap:24px;}' in wide

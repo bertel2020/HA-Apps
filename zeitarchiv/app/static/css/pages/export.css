@@ -22,6 +22,9 @@
   /* Gewählte Zeilen einfärben (die Häkchen setzt markChecked) und der Download je Zeile leise als "↓ CSV". */
   .export-dt tr:has(input[data-export-select]:checked),.export-dt tr:has(input[data-export-select]:checked) td{background:var(--accent-line-soft);}
   .export-dt a.btn.dl,.export-dt span.btn.dl{background:transparent;border-color:transparent;color:var(--ink-muted);padding-left:10px;padding-right:10px;}
+  /* Gesperrter Download (keine Datensätze oder über der Zeilengrenze): blass, aber mit Zeiger-Ereignissen,
+     damit der Hinweis im title erscheint — es ist ein <span>, Klicks tun ohnehin nichts. */
+  .export-dt span.btn.dl[aria-disabled=true]{opacity:.4;cursor:not-allowed;}
   .export-dt a.btn.dl:hover{background:var(--surface-alt);border-color:var(--border-strong);color:var(--accent-line);}
 
   /* Name und ID werden in der Zelle gekürzt; der gemeinsame zweizeilige
@@ -162,10 +165,11 @@
   .export-step[hidden],.export-free[hidden],.export-months[hidden],.export-yearstep[hidden],.export-years[hidden]{display:none;}
   @media (pointer:coarse){.export-steps button{min-height:24px;}}
 
-  /* Breite Darstellung: alle zwölf Monate (bzw. Jahre) in einer Reihe, in Schritt 4 Vorschau und
+  /* Breite Darstellung: alle zwölf Monate (bzw. Jahre) in einer Reihe, die Jahrespfeile mittig statt am Rand, in Schritt 4 Vorschau und
      Zusammenfassung neben den Optionen statt darunter. */
   @media (min-width:1200px){
     :root[data-page-layout="wide"] .export-months{grid-template-columns:repeat(12,minmax(0,1fr));}
+    :root[data-page-layout="wide"] .export-yearstep{justify-content:center;gap:24px;}
     :root[data-page-layout="wide"] #export-step-4{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px;align-items:start;}
     :root[data-page-layout="wide"] #export-step-4[hidden]{display:none;}
     :root[data-page-layout="wide"] #export-step-4 > :not(.export-opts):not(.export-side){grid-column:1 / -1;}
