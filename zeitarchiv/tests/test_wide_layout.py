@@ -248,3 +248,12 @@ def test_dashboard_editor_splits_into_columns_only_in_the_wide_layout() -> None:
     assert ':root[data-page-layout="wide"] .dash-editor-card:has(.dash-editor-cols > *){max-width:1360px;}' in wide
     assert ".dash-editor-cols:has(.overview-options){grid-template-rows:auto 1fr;}" in wide
     assert ".dash-editor-card{max-width:840px;}" in css[: css.index("@media (min-width:1200px){")]
+
+
+def test_selection_sensitive_badge_sits_in_the_found_line_so_all_topic_tiles_share_one_height() -> None:
+    """Hinter dem Namen brach „sensibel“ in eine eigene Zeile um; die beiden Kacheln und ihre Reihe wurden eine Zeile höher."""
+    page = (TEMPLATES / "selection.html").read_text(encoding="utf-8")
+    assert '<span class="sel-tile-name">{{ tile.label }}</span>' in page
+    assert '{{ _("gefunden") }}{% if tile.sensitive %} <span class="sel-badge sel-badge-warn">' in page
+    css = (PAGE_CSS / "selection.css").read_text(encoding="utf-8")
+    assert ".sel-tile-count .sel-badge{" in css and ".sel-tile-name .sel-badge" not in css

@@ -47,7 +47,10 @@
   .sel-badge-muted{background:var(--surface-alt);color:var(--ink-muted);}
   .sel-badge-warn{background:var(--warning-soft);color:var(--warning);}
   .sel-badge-bad{background:var(--danger-soft);color:var(--danger);}
-  .sel-tile-name .sel-badge{min-width:0;margin-left:6px;vertical-align:middle;}
+  /* „sensibel“ steht in der kurzen Zeile „… gefunden“ statt hinter dem Namen: Dort brach es in den schmalen Kacheln in eine
+     eigene Zeile um und machte diese Kacheln (und damit ihre ganze Reihe) eine Zeile höher als die übrigen. Kleiner als die
+     übrigen Abzeichen, damit es die Zeilenhöhe nicht vergrößert. */
+  .sel-tile-count .sel-badge{min-width:0;margin-left:6px;padding:0 7px;font-size:calc(11px * var(--font-scale, 1));line-height:1.6;vertical-align:1px;}
   .sel-note{margin:0 0 16px;padding:10px 14px;border:1px solid var(--warning);border-radius:8px;background:var(--warning-soft);color:var(--ink);font-size:calc(13px * var(--font-scale, 1));}
   /* Fußleiste: klebt beim Scrollen am unteren Rand, damit Zähler und Knopf
      auch bei langen Listen sichtbar bleiben. Eine Zeile: links was markiert
