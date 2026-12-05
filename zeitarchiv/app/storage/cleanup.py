@@ -1456,8 +1456,14 @@ def scan_counter_decreases(
                 {key: item[key] for key in ("ts", "previous", "value")} for item in decreases if item["returns"]
             ][-5:],
             "last": {
-                key: last[key]
-                for key in ("ts", "previous", "value", "returns", "recovered_value", "recovered_after", "level_before")
+                **{
+                    key: last[key]
+                    for key in (
+                        "ts", "previous", "value", "returns", "recovered_value", "recovered_after", "level_before",
+                        "high_since", "high_level",
+                    )
+                },
+                "spike_count": len(last["spike_marks"]),
             },
         })
     results.sort(key=lambda r: r["last"]["ts"], reverse=True)

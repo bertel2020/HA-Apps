@@ -123,3 +123,39 @@ def test_the_route_accepts_resets_and_keeps_the_rule_available(client) -> None:
         assert client.post(url, data={"counter_decreases": "nonsense"}).status_code == 400
     finally:
         index.set_counter_decreases("sensor.pytest_resets", "report")
+
+
+# 1.88: mehrere zu hohe Werte vor einem Rückgang (Spitze) und ein lange zu hoher Stand.
+PLATEAU = [4315.0, 4319.2, 4319.2, 4319.2, *[4315.5 + i * 0.1 for i in range(10)]]
+LONG_HIGH = [4315.0, *[4319.2 + i * 0.01 for i in range(60)], *[4315.5 + i * 0.1 for i in range(10)]]
+
+
+def test_several_high_values_show_as_one_spike_with_their_count(tmp_path) -> None:
+    from app import notices
+
+    index, now = _counter(tmp_path, PLATEAU)
+    item = _stamps(tmp_path, index, now)[0]
+    note = counter_bulk.followup_note(item, dict(index.get_entity("sensor.z")))
+    assert note.startswith("Die 3 Werte davor")
+    found = cleanup.scan_counter_decreases(tmp_path, index, TZ, now=now)
+    assert found[0]["last"]["spike_count"] == 3
+    assert counter_bulk.followup_note(found[0]["last"], found[0]).startswith("Die 3 Werte davor")
+    assert "Die Werte davor waren vermutlich eine Spitze" in notices.counter_decrease_notice(found, TZ)["detail"]
+    index.close()
+
+
+def test_a_long_high_run_gets_its_own_verdict_and_a_link_day(tmp_path) -> None:
+    from app import notices
+
+    index, now = _counter(tmp_path, LONG_HIGH)
+    item = _stamps(tmp_path, index, now)[0]
+    rows = [{"ts": item["ts"], "flags": [{"label": "Zählerrückgang", "reason": "x"}]}]
+    detail = counter_bulk.verdict_details_for_rows(tmp_path, index, TZ, "sensor.z", rows, now=now)[item["ts"]]
+    assert detail["long_high"] is True and detail["spike"] is False
+    assert detail["high_date"] == datetime.fromtimestamp(item["high_since"], TZ).strftime("%Y-%m-%d")
+    assert detail["note"].startswith("Der Stand lag davor länger zu hoch")
+    index.set_counter_decreases("sensor.z", "resets")
+    found = cleanup.scan_counter_decreases(tmp_path, index, TZ, now=now)
+    assert found[0]["last"]["high_since"] == item["high_since"]  # im Modus „Nur Fehlwerte“ weiter gemeldet
+    assert "länger zu hoch" in notices.counter_decrease_notice(found, TZ)["detail"]
+    index.close()

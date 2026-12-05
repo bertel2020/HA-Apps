@@ -149,7 +149,9 @@ def test_the_cleanup_page_gets_a_followup_note_with_each_verdict(tmp_path) -> No
     assert zurueck["returns"] is True
     assert "Stand danach wieder bei" in zurueck["note"] and "Min." in zurueck["note"]
     bleibt = counter_bulk.verdict_details_for_rows(tmp_path, index, TZ, "sensor.z2", rows, now=now)[base + 2 * 300]
-    assert bleibt == {"returns": False, "spike": False, "note": "Stand blieb danach niedrig."}
+    assert bleibt == {
+        "returns": False, "spike": False, "long_high": False, "high_date": None, "note": "Stand blieb danach niedrig.",
+    }
     index.close()
 
 
@@ -227,3 +229,26 @@ def test_mark_returning_twice_marks_each_value_only_once(tmp_path) -> None:
     assert second["entities"] == {}
     assert index.get_deleted_counts("sensor.z1", base, base + 3600) == {base + 2 * 300: 1}
     index.close()
+
+
+def test_housekeeping_names_a_long_high_run_and_links_its_day(client) -> None:
+    from app.main import index
+
+    ts = datetime(2026, 11, 11, 18, 21, tzinfo=TZ).timestamp()
+    last = {
+        "ts": ts, "previous": 4319.2, "value": 4315.5, "returns": False, "recovered_value": None,
+        "recovered_after": None, "level_before": None, "high_since": ts - 2 * 86400, "high_level": 4315.0,
+        "spike_count": 0,
+    }
+    row = {
+        "entity_id": "sensor.pytest_long_high", "friendly_name": "Lange hoch", "unit": "kWh", "decimals": "1",
+        "count": 1, "returning": 0, "returning_days": [], "returning_items": [], "last": last,
+    }
+    index.set_counter_decrease_snapshot([row])
+    try:
+        page = client.get("/housekeeping").text
+        assert "Stand davor lange zu hoch" in page
+        assert "entities/sensor.pytest_long_high/cleanup?filter=all&amp;range=day&amp;date=2026-11-09" in page
+        assert "Nur Fehlwerte melden</button>" not in page.split("sensor.pytest_long_high")[1].split("</tr>")[0]
+    finally:
+        index.set_counter_decrease_snapshot([])

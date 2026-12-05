@@ -339,6 +339,9 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
             elif last.get("level_before") is not None and last["returns"] is not True:
                 verdict = "spike"
                 note = counter_bulk.followup_note(last, row)
+            elif last.get("high_since") is not None and last["returns"] is not True:
+                verdict = "long_high"
+                note = counter_bulk.followup_note(last, row)
             elif last["returns"] is False:
                 verdict = "stays"
                 note = tr("Stand blieb danach niedrig. Setzt sich der Zähler planmäßig zurück?")
@@ -361,6 +364,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
                 ),
                 "verdict": verdict,
                 "note": note,
+                "high_date": counter_bulk.high_since_date(last, deps.tz),
                 "returning_detail": [
                     {
                         "when": f"{format_day_month_timestamp(item['ts'], deps.tz)} {format_time_short(item['ts'], deps.tz)}",

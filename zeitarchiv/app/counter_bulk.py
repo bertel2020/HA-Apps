@@ -140,14 +140,45 @@ _LOOKBACK_SECONDS = 3 * 86400
 _LOOKAHEAD_SECONDS = 6 * 3600
 
 
+def spike_count(item: dict) -> int:
+    """Anzahl der zu hohen Werte vor einem Rückgang. Der Schnappschuss führt sie als Zahl (``spike_count``), die
+    Einordnung als Zeitstempel (``spike_marks``); ältere Schnappschüsse kennen beides nicht: dann eine Spitze."""
+    if "spike_marks" in item:
+        return len(item["spike_marks"]) or 1
+    return item.get("spike_count") or 1
+
+
+def high_since_date(item: dict, tz: ZoneInfo) -> str | None:
+    """Tag (JJJJ-MM-TT), an dem ein lange zu hoher Stand begann, für den Link in die Bereinigungsansicht."""
+    since = item.get("high_since")
+    return datetime.fromtimestamp(since, tz).strftime("%Y-%m-%d") if since is not None else None
+
+
 def _spike_note(item: dict, entity: dict) -> str:
-    """Satz für einen Rückgang, dessen Vorwert eine einzelne Spitze war: der Wert hier ist der gute."""
+    """Satz für einen Rückgang, dessen Vorwert eine Spitze war (ein Wert oder mehrere): der Wert hier ist der gute."""
+    from .notices import counter_value_label
+
+    spike = counter_value_label(item["previous"], dict(entity)).replace(" ", "\u00a0")
+    level = counter_value_label(item["level_before"], dict(entity)).replace(" ", "\u00a0")
+    count = spike_count(item)
+    if count > 1:
+        return tr(
+            "Die {count} Werte davor (zuletzt {spike}) lagen zu hoch, dieser Wert liegt wieder beim früheren Stand ({level}). Die Werte davor als Ausreißer markieren, nicht diesen Wert.",
+            count=count, spike=spike, level=level,
+        )
+    return tr(
+        "Der Wert davor ({spike}) war eine Spitze, dieser Wert liegt wieder beim früheren Stand ({level}). Als Ausreißer markieren, nicht diesen Wert.",
+        spike=spike, level=level,
+    )
+
+
+def _long_high_note(item: dict, entity: dict) -> str:
+    """Satz für einen Rückgang nach einem lange zu hohen Stand: zu viele Werte für einen Klick, also nur der Hinweis."""
     from .notices import counter_value_label
 
     return tr(
-        "Der Wert davor ({spike}) war eine Spitze, dieser Wert liegt wieder beim früheren Stand ({level}). Als Ausreißer markieren, nicht diesen Wert.",
-        spike=counter_value_label(item["previous"], dict(entity)).replace(" ", "\u00a0"),
-        level=counter_value_label(item["level_before"], dict(entity)).replace(" ", "\u00a0"),
+        "Der Stand lag davor länger zu hoch (zuvor {level}). Dieser Wert passt zum früheren Stand, falsch waren vermutlich die Werte davor. Den Zeitraum ansehen und dort markieren.",
+        level=counter_value_label(item["high_level"], dict(entity)).replace(" ", "\u00a0"),
     )
 
 
@@ -164,6 +195,8 @@ def followup_note(item: dict, entity: dict) -> str:
         )
     if item.get("level_before") is not None and item["returns"] is not True:
         return _spike_note(item, entity)
+    if item.get("high_since") is not None and item["returns"] is not True:
+        return _long_high_note(item, entity)
     if item["returns"] is False:
         return tr("Stand blieb danach niedrig.")
     return tr("Zu wenig Folgewerte für eine Einschätzung.")
@@ -194,6 +227,8 @@ def verdict_details_for_rows(
     details = {
         item["ts"]: {
             "returns": item["returns"], "spike": item.get("level_before") is not None and item["returns"] is not True,
+            "long_high": item.get("high_since") is not None and item["returns"] is not True,
+            "high_date": high_since_date(item, tz),
             "note": followup_note(item, entity),
         }
         for item in decreases if item["ts"] in stamps

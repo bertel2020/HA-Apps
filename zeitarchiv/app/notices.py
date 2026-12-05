@@ -1313,7 +1313,13 @@ def counter_decrease_notice(rows: list[dict], tz: ZoneInfo) -> dict | None:
                 recovered=counter_value_label(last["recovered_value"], row),
             )
         elif last.get("level_before") is not None:
-            detail += " " + tr("Der Wert davor war vermutlich eine Spitze, dieser Wert ist der gute.")
+            detail += " " + (
+                tr("Die Werte davor waren vermutlich eine Spitze, dieser Wert ist der gute.")
+                if (last.get("spike_count") or 1) > 1
+                else tr("Der Wert davor war vermutlich eine Spitze, dieser Wert ist der gute.")
+            )
+        elif last.get("high_since") is not None and last["returns"] is not True:
+            detail += " " + tr("Der Stand lag davor länger zu hoch, vermutlich waren die Werte davor falsch.")
         elif last["returns"] is False:
             detail += " " + tr("Er blieb danach niedrig, vermutlich ein Reset oder Zählertausch.")
     return {
