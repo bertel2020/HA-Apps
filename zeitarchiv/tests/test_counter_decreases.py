@@ -218,6 +218,80 @@ def test_a_single_spike_makes_the_following_value_the_good_one() -> None:
     assert cleanup.marked_timestamps([item]) == []
 
 
+def test_a_single_spike_names_its_timestamp() -> None:
+    rows = _rows(479.5, 479.6, 479.7, 999.999, 479.8, 479.9, 480.0)
+    item = cleanup.classify_counter_decreases(rows)[0]
+    assert item["spike_marks"] == [rows[3][0]]
+    assert item["high_since"] is None
+
+
+def _after(*values: float) -> list[float]:
+    """Genug Folgewerte im 5-Minuten-Takt, damit der Rückgang als „bleibt niedrig“ entschieden ist."""
+    return [*values, *[values[-1] + (i + 1) * 0.1 for i in range(8)]]
+
+
+def test_several_high_values_before_a_drop_are_a_spike_not_a_reset() -> None:
+    # 4315,0 → dreimal 4319,2 → 4315,5: zu hoch waren die drei Werte, nicht 4315,5.
+    rows = _rows(4314.8, 4315.0, 4319.2, 4319.2, 4319.2, *_after(4315.5))
+    item = cleanup.classify_counter_decreases(rows)[0]
+    assert item["value"] == 4315.5 and item["returns"] is False
+    assert item["level_before"] == 4315.0
+    assert item["spike_marks"] == [rows[2][0], rows[3][0], rows[4][0]]
+    assert not cleanup.is_plain_reset(item)
+    # Ohne die zu hohen Werte bleibt kein Rückgang übrig.
+    kept = [row for row in rows if row[0] not in item["spike_marks"]]
+    assert cleanup.classify_counter_decreases(kept) == []
+
+
+def test_a_high_run_that_keeps_counting_is_a_spike_too() -> None:
+    # Versatz von +3,8, der mitläuft: 4318,8 … 4319,2, dann wieder beim echten Stand.
+    rows = _rows(4315.0, 4318.8, 4318.9, 4319.0, 4319.2, *_after(4315.5))
+    item = cleanup.classify_counter_decreases(rows)[0]
+    assert item["level_before"] == 4315.0
+    assert item["spike_marks"] == [row[0] for row in rows[1:5]]
+
+
+def test_a_reset_to_zero_and_a_meter_swap_stay_resets() -> None:
+    reset = cleanup.classify_counter_decreases(_rows(500, 501, *_after(0.0)))[0]
+    assert cleanup.is_plain_reset(reset) and reset["spike_marks"] == []
+    # Neuer Zähler bei 1200, der alte lag schon vor 4 Tagen darüber (Stundentakt).
+    old = [(1_000_000.0 + i * 3600, 1300.0 + i) for i in range(100)]
+    new = [(old[-1][0] + (i + 1) * 300, 1200.0 + i * 0.1) for i in range(10)]
+    swap = cleanup.classify_counter_decreases(old + new)[0]
+    assert cleanup.is_plain_reset(swap) and swap["high_since"] is None
+
+
+def test_too_many_high_values_are_reported_as_long_high_without_marks() -> None:
+    # 60 zu hohe Werte (5 Stunden): über der Grenze von 50 Werten.
+    rows = _rows(4315.0, *[4319.2 + i * 0.01 for i in range(60)], *_after(4315.5))
+    item = cleanup.classify_counter_decreases(rows)[0]
+    assert item["level_before"] is None and item["spike_marks"] == []
+    assert item["high_since"] == rows[0][0] and item["high_level"] == 4315.0
+    assert not cleanup.is_plain_reset(item)
+    assert cleanup.without_resets([item]) == [item]
+
+
+def test_few_high_values_over_more_than_a_day_are_long_high() -> None:
+    # 30 zu hohe Werte im Stundentakt: wenige Werte, aber länger als 24 Stunden.
+    rows = _rows(4315.0, *[4319.2 + i * 0.01 for i in range(30)], step=3600)
+    rows += [(rows[-1][0] + (i + 1) * 300, 4315.5 + i * 0.1) for i in range(10)]
+    item = cleanup.classify_counter_decreases(rows)[0]
+    assert item["spike_marks"] == [] and item["high_since"] == rows[0][0]
+
+
+def test_a_matching_value_older_than_the_lookback_is_a_reset() -> None:
+    rows = _rows(4315.0, *[4319.2 + i * 0.01 for i in range(80)], step=3600)  # 80 Stunden zu hoch
+    rows += [(rows[-1][0] + (i + 1) * 300, 4315.5 + i * 0.1) for i in range(10)]
+    item = cleanup.classify_counter_decreases(rows)[0]
+    assert cleanup.is_plain_reset(item)
+
+
+def test_a_returning_dip_carries_no_spike_fields() -> None:
+    item = cleanup.classify_counter_decreases(_rows(100, 101, 150, 0, 151, 152))[-1]
+    assert item["returns"] is True
+    assert item["spike_marks"] == [] and item["high_since"] is None and item["level_before"] is None
+
+
 def test_a_dip_and_a_reset_are_not_taken_for_a_spike() -> None:
     dip = cleanup.classify_counter_decreases(_rows(100, 101, 0, 101.5, 102))[0]
     assert dip["returns"] is True and dip["level_before"] is None

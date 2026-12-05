@@ -1254,6 +1254,58 @@ def _is_periodic_reset(previous_ts: float, ts: float, previous: float, value: fl
     return previous > 0 and value <= previous * PERIODIC_RESET_MAX_RATIO
 
 
+#: „Spitze davor“ aus mehreren Werten: Vor einem Rückgang auf V lagen höchstens so viele Werte über V, und sie
+#: reichen höchstens so weit zurück. Danach wieder ein Wert bis V: die Werte dazwischen waren zu hoch, nicht V zu niedrig.
+COUNTER_SPIKE_MAX_VALUES = 50
+COUNTER_SPIKE_MAX_SECONDS = 86400
+#: Bis hierhin zurück wird ein passender Wert gesucht. Liegt er jenseits der Spitzen-Grenze, aber in diesem Fenster,
+#: lag der Stand „lange zu hoch“; liegt er noch weiter zurück, bleibt es ein Reset oder Zählertausch.
+COUNTER_HIGH_LOOKBACK_SECONDS = 3 * 86400
+
+
+class _PriorLevels:
+    """Die Werte der letzten COUNTER_HIGH_LOOKBACK_SECONDS, so gehalten, dass „letzter Wert bis V“ ohne Durchlaufen
+    der ganzen Historie zu finden ist: ein monotoner Stapel (Werte steigend). Ein Wert, auf den später ein gleich hoher
+    oder niedrigerer folgt, kann nie der letzte Wert bis V sein und fällt heraus. Für einen steigenden Zähler bleibt der
+    Stapel so lang wie das Fenster, deshalb schneidet die Zeitgrenze ihn unten ab."""
+
+    def __init__(self) -> None:
+        self._stack: list[tuple[int, float, float]] = []  # (laufende Nummer, Zeitstempel, Wert)
+        self._head = 0
+        self._recent: deque[float] = deque(maxlen=COUNTER_SPIKE_MAX_VALUES)
+        self._count = 0
+
+    def add(self, ts: float, value: float) -> None:
+        stack = self._stack
+        while len(stack) > self._head and stack[-1][2] >= value:
+            stack.pop()
+        stack.append((self._count, ts, value))
+        self._recent.append(ts)
+        self._count += 1
+        while self._head < len(stack) and ts - stack[self._head][1] > COUNTER_HIGH_LOOKBACK_SECONDS:
+            self._head += 1
+        if self._head > 1024 and self._head * 2 > len(stack):
+            del stack[: self._head]
+            self._head = 0
+
+    def higher_run(self, value: float) -> tuple[float, float, int, list[float]] | None:
+        """Der letzte Wert bis ``value`` im Fenster: (Zeitstempel, Wert, Anzahl der Werte danach, deren Zeitstempel,
+        sofern höchstens COUNTER_SPIKE_MAX_VALUES). None, wenn es im Fenster keinen gibt."""
+        stack, lo, hi = self._stack, self._head, len(self._stack)
+        while lo < hi:  # erster Eintrag, der über ``value`` liegt
+            mid = (lo + hi) // 2
+            if _dropped(stack[mid][2], value):
+                hi = mid
+            else:
+                lo = mid + 1
+        if lo == self._head:
+            return None
+        number, ts, level = stack[lo - 1]
+        higher = self._count - 1 - number
+        stamps = list(self._recent)[-higher:] if 0 < higher <= COUNTER_SPIKE_MAX_VALUES else []
+        return ts, level, higher, stamps
+
+
 def classify_counter_decreases(
     rows: Iterable[tuple[float, float]], tz: ZoneInfo | None = None
 ) -> list[dict]:
@@ -1270,14 +1322,20 @@ def classify_counter_decreases(
     ``returns`` True aussagekräftig, siehe marked_timestamps().
 
     Mit ``tz`` werden planmäßige Rücksetzer um Mitternacht (siehe _is_planned_reset) nicht
-    mitgezählt; ohne bleibt es bei jedem Rückgang."""
+    mitgezählt; ohne bleibt es bei jedem Rückgang.
+
+    Bleibt der Stand niedrig, sucht die Einordnung rückwärts den letzten Wert bis zum neuen Wert:
+    - ``level_before`` und ``spike_marks``: Er liegt nah genug (COUNTER_SPIKE_MAX_VALUES Werte,
+      COUNTER_SPIKE_MAX_SECONDS): Die Werte dazwischen waren eine Spitze (einer oder mehrere), der neue Wert ist
+      der gute. ``spike_marks`` sind die Zeitstempel der zu hohen Werte, ``level_before`` der Stand davor.
+    - ``high_since`` und ``high_level``: Er liegt weiter zurück, aber in COUNTER_HIGH_LOOKBACK_SECONDS: Der Stand
+      lag lange zu hoch, ab dem Wert nach ``high_since``. Zu viele Werte für eine Spitze.
+    - Sonst ein Reset oder Zählertausch. Was vor dem Anfang der gelesenen Zeilen liegt, sieht die Suche nicht."""
     found: list[dict] = []
     pending: list[dict] = []
     previous_ts: float | None = None
     previous_value: float | None = None
-    # Der Wert vor dem Vorwert: liegt der Vorwert darüber und der neue Wert wieder beim früheren Stand,
-    # war der Vorwert eine einzelne Spitze und der niedrigere Wert der gute (siehe ``level_before``).
-    before_value: float | None = None
+    prior = _PriorLevels()
     for ts, value, following in _with_following(rows):
         for item in list(pending):
             item["seen"] += 1
@@ -1292,6 +1350,7 @@ def classify_counter_decreases(
                 item["marks"].append(ts)
         if previous_ts is None:
             previous_ts, previous_value = ts, value
+            prior.add(ts, value)
             continue
         if ts <= previous_ts:
             continue
@@ -1302,22 +1361,24 @@ def classify_counter_decreases(
                 "ts": ts, "previous": previous_value, "value": value,
                 "returns": None, "recovered_value": None, "recovered_after": None, "seen": 0,
                 "marks": [ts],
-                # Stand vor einer einzelnen Spitze, sonst None: der Wert vor dem Vorwert, wenn der Vorwert
-                # darüber lag und der neue Wert nicht darunter fällt (480 → 999.999 → 480,1).
-                "level_before": before_value if (
-                    before_value is not None and _dropped(previous_value, before_value)
-                    and not _dropped(before_value, value)
-                ) else None,
+                "level_before": None, "spike_marks": [], "high_since": None, "high_level": None,
             }
+            run = prior.higher_run(value)
+            if run is not None:
+                level_ts, level, higher, stamps = run
+                if stamps and ts - stamps[0] <= COUNTER_SPIKE_MAX_SECONDS:
+                    item.update(level_before=level, spike_marks=stamps)  # 480 → 999.999 (→ 999.999) → 480,1
+                else:
+                    item.update(high_since=level_ts, high_level=level)
             found.append(item)
             pending.append(item)
-        before_value = previous_value
+        prior.add(ts, value)
         previous_ts, previous_value = ts, value
     for item in found:
         item.pop("seen", None)
         # Kehrt der Stand auf den Vorwert zurück, war der niedrige Wert der Fehlwert und keine Spitze davor.
         if item["returns"]:
-            item["level_before"] = None
+            item.update(level_before=None, spike_marks=[], high_since=None, high_level=None)
     return found
 
 
@@ -1331,8 +1392,8 @@ COUNTER_MODE_RESETS = "resets"
 
 
 def is_plain_reset(item: dict) -> bool:
-    """Ein Rückgang, der niedrig bleibt und keine Spitze davor hat: ein Reset oder Zählerwechsel."""
-    return item["returns"] is False and item["level_before"] is None
+    """Ein Rückgang, der niedrig bleibt und keine Spitze davor hat, auch keine lange: ein Reset oder Zählerwechsel."""
+    return item["returns"] is False and item["level_before"] is None and item.get("high_since") is None
 
 
 def without_resets(decreases: list[dict]) -> list[dict]:
