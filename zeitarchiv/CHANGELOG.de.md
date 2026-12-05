@@ -28,14 +28,28 @@
 
 ### Geändert
 
+- **Auswahl & Verlauf**: neu aufgebaut
+  - Der Auswahl-Assistent ist ein Knopf in der Reiterzeile statt eines Banners
+  - „Wege ins Archiv“ zeigt die Herkünfte als Karten mit Zahl; ein Klick filtert die Tabelle
+  - Der Verlauf ist ein aufklappbarer Streifen mit der letzten Änderung, die Tabelle nutzt die volle Breite
+  - Die Suche läuft live, die Kategorie wählt man im Auswahlmenü; die Leiste für mehrere Zeilen erscheint erst mit einer Markierung
+- **Auswahl-Assistent**: Themen-Kacheln mit großer Zahl, alle gleich hoch
+- **Breite Darstellung**: weitere Seiten nutzen die volle Breite
+  - CSV-Export: alle zwölf Monate in einer Reihe, Vorschau neben den Optionen, in der Entitätenliste zusätzlich die Spalte „Datenzeitraum“
+  - Backup / Restore: links Backups, rechts Verlauf und Rollbacks
+  - Protokoll: beide Einstellungen nebeneinander, das Protokoll wächst mit der Fensterhöhe
+  - Wiederherstellen, Dashboard bearbeiten und Auswahl-Assistent
 - **Statistik**
   - Mit Breiter Darstellung stehen „Nach Typ“ und „Nach Auflösung“ nebeneinander; Kennzahlen, Wachstum und Speichernutzung nutzen die volle Breite
   - Indexdetails: Mit Breiter Darstellung stehen die Tabellen auf großen Bildschirmen zu zweit nebeneinander
   - Die Speichernutzung lädt schneller und ergibt dieselbe Summe wie die Kachel „Größe“ (Stand bis zu einer Stunde alt); die Kachel nennt jetzt „ohne Backups und Index“
   - „Wachstum über Zeit“ zeigt bei „Jahr“ und „Gesamt“ einen Punkt je Tag
-- **Backup**: „Anzahl behalten“ und „Max. Alter“ wirken jetzt auch ohne neues Backup
-  - Alte Backups werden stündlich aufgeräumt, nicht erst nach dem nächsten Backup; eine gesenkte Anzahl wirkt innerhalb einer Stunde
+- **Backup**
+  - „Anzahl behalten“ und „Max. Alter“ wirken auch ohne neues Backup: Alte Backups werden stündlich aufgeräumt, eine gesenkte Anzahl wirkt innerhalb einer Stunde
   - Das neueste Backup bleibt immer erhalten, auch wenn es älter als „Max. Alter“ ist
+  - Der Ausführungsverlauf zeigt bis zu 100 Läufe statt 10, die Dauer steht lesbar da („15 Min.“), und die Seite lädt schneller
+- **CSV-Export**: Die Zeilenschätzung im Assistenten ist deutlich schneller
+- **Protokoll**: Die automatische Aktualisierung pausiert, solange der Tab verborgen ist; eine markierte Zeile bleibt markiert, solange nichts Neues kommt
 
 ### Behoben
 
@@ -43,6 +57,10 @@
   - Beim Wechsel auf einen Zeitraum mit zu wenigen Daten blieb der vorige Verlauf stehen; jetzt erscheint ein Hinweis
   - Zeiten im Wachstumschart stehen in der Zeitzone des Servers und im eingestellten Format
   - Die Links der Speichertabelle stehen in der Akzentfarbe, und der Untertitel verspricht keine Aufschlüsselung nach Aufbewahrung mehr
+- **Sortierpfeile**: Backup-Liste, Berichte, das Sortiermenü der Kartenansicht und der Energie-Langzeitvergleich zeigen die Richtung jetzt wie alle übrigen Tabellen (↓ aufsteigend, ↑ absteigend)
+- **Backup**: Die Auslöser im Ausführungsverlauf sind übersetzt, und „Prüfen“ behält Sortierung und Seite der Backup-Liste
+- **Protokoll**: Die Filter behalten nach der Auswahl ihre Beschriftung („Level: Warnungen“), und beim Rückgriff auf den lokalen Puffer steht der Grund dabei
+- **CSV-Export**: Die Auswahlspalte war unnötig breit, und der Hinweis an einem gesperrten Download erschien nicht
 
 ## 1.61.0 - 2026-12-03
 

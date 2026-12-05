@@ -1129,9 +1129,15 @@ their first value arrives; those that already have a category keep it unless
 you tick **Also re-sort entities that already have a category** (greyed out
 while “No category” is chosen). Topic and category stay separate.
 
-On the **Selection & history** tab a row **Filter by category** sits below the
-search (display only, as in the list, including "No category"); the category is
-also shown under the name of each entity there.
+The **Selection & history** tab shows how each entity gets into the archive.
+At the top the **Ways into the archive** (Zeitarchiv, Manual in HA, Pattern,
+Label, Excluded …) appear as cards with their count; a click on a card
+filters the table. Below sits the **history** as a collapsible strip with the
+latest change; expanded it lists all changes, where possible with **Undo …**. The
+**Selection assistant** starts from the button in the tab row. The search
+filters while typing, and **Category: … ▾** filters by category (display only, as
+in the list, including "None"); the category is also shown under the name of
+each entity. The bar for changing several rows appears once rows are selected.
 
 The **export** has the **Category** filter too, so that, for example, all heat
 pump entities can be exported in one go with "Select all entities". Backups
@@ -2974,7 +2980,7 @@ Menu item of its own **System → Backup / Restore** (not under Settings):
   reads and deletes a test file. The **External** column of the list shows
   “transferred”, “failed” or “not transferred” per backup; on failure there is
   **Transfer again** and a notice. Local backups are kept until they have been
-  transferred; only then does retention apply. With “Keep count” = 1 only the
+  transferred; only then does retention apply. With “Number to keep” = 1 only the
   newest backup stays local. At the target only files matching
   `zeitarchiv-backup-*.zip` are deleted. Typical errors: with NFS the NAS export
   refuses access (`root_squash`, or the Home Assistant address is not allowed),
@@ -2994,7 +3000,9 @@ Menu item of its own **System → Backup / Restore** (not under Settings):
   the file name.
 - **Schedule:** automatically on a schedule (interval, time, weekday if
   applicable), with automatic cleanup of older backups by count and/or age so
-  that storage does not grow without limit.
+  that storage does not grow without limit. The cleanup also runs hourly
+  without a new backup, so a lowered "Number to keep" takes effect within an
+  hour. The newest backup is always kept, even if it is older than "Max. age".
 - **Check:** checksum check of an existing backup without applying it — useful
   to confirm the integrity of a backup before an actual need for restoration
   arises. Applies equally to self-created and imported backups.
@@ -3039,9 +3047,9 @@ Menu item of its own **System → Backup / Restore** (not under Settings):
   three with time, source and size; "Undo" brings back the state before, "Delete
   rollback" removes it. When undoing entities, values that arrived for these
   entities since the restore are lost.
-- **Run history:** lists every backup run as well as every restoration actually
-  applied (its own trigger "Restoration") with time, status, duration/"—" and
-  size. A failed or interrupted run is marked red; a click on the row shows the
+- **Run history:** lists the last 100 backup runs and restorations actually
+  applied (its own trigger "Restoration") with time, status, duration (e.g.
+  "15 min", otherwise "—") and size. A failed or interrupted run is marked red; a click on the row shows the
   reason for the error.
 - **Restore rollback:** the intermediate state created automatically on
   restoring, immediately before the last restoration, listed with time and
@@ -3148,7 +3156,7 @@ sidebar.
 | **Level** | Filters the display to a minimum severity (All, Errors, Warnings, Information, Debug). Affects only the presentation — not the application log level itself (see below), which determines what is written at all. |
 | **Area** | Shows only the messages of one topic: AI access, Ingest and API, Maintenance and backup, Import and export, Edit data, HTTP requests or Other. Like the level it only affects the display, including the download, and combines with level and search. The mapping is listed in [logging.md](logging.md#log-page-level-area-and-retention). |
 | **Search log** | Free-text search within the currently loaded lines. |
-| **Refresh now** / **Automatic (15 s)** | Manual or automatic reloading. |
+| **Refresh now** / **Automatic (15 s)** | Manual or automatic reloading. The automatic one pauses while the browser tab is hidden and catches up as soon as you return. |
 | **Download** | Downloads the current view as a text file. |
 
 Above it lies the actual setting, **Logging**:
@@ -3176,7 +3184,7 @@ If you want to look something up later, download it first.
 
 | Area | Contains |
 | --- | --- |
-| **Appearance** | Language (Automatic/German/English — default German; "Automatic" follows the browser language; untranslated places appear in German), number and date format (Automatic/German/English UK/English US — "Automatic" follows the browser: `en-GB` → `1,234.5` and `07/10/2026`, `en-US` → `10/07/2026` with a 12-hour clock, `de-*` → `1.234,5` and `07.10.2026`; independent of the language; CSV exports and file names stay unchanged), currency (Automatic/EUR/GBP/USD/CHF — "Automatic" takes it from Home Assistant, otherwise euro; amounts are not converted, enter your prices again after changing it), start page (overview/energy dashboard/weather dashboard), color scheme (Zeitarchiv/Home Assistant/Modern), light/dark/automatic, font size, dashboard tile fade animation, wide layout (experimental; Off/On, default Off — from 1200 px window width the overview, dashboards, charts, tables, entities and housekeeping use up to 1920 px, centered beyond that; the energy and weather dashboard use the full width; applies to the whole installation; other pages such as settings stay at 1120 px), starting values for the chart options of the entity history view |
+| **Appearance** | Language (Automatic/German/English — default German; "Automatic" follows the browser language; untranslated places appear in German), number and date format (Automatic/German/English UK/English US — "Automatic" follows the browser: `en-GB` → `1,234.5` and `07/10/2026`, `en-US` → `10/07/2026` with a 12-hour clock, `de-*` → `1.234,5` and `07.10.2026`; independent of the language; CSV exports and file names stay unchanged), currency (Automatic/EUR/GBP/USD/CHF — "Automatic" takes it from Home Assistant, otherwise euro; amounts are not converted, enter your prices again after changing it), start page (overview/energy dashboard/weather dashboard), color scheme (Zeitarchiv/Home Assistant/Modern), light/dark/automatic, font size, dashboard tile fade animation, wide layout (experimental; Off/On, default Off — from 1200 px window width the overview, dashboards, charts, tables, entities, housekeeping, import, export, statistics, backup / restore and log use up to 1920 px, centered beyond that; the energy and weather dashboard use the full width; applies to the whole installation; other pages such as settings stay at 1120 px), starting values for the chart options of the entity history view |
 | **Archiving** | Default values for newly detected entities (never act retroactively on existing entities): resolution, retention, decimal places, value change filter, gap/outlier detection |
 | **Notices** | Switch the tip display on/off and dialog with all tips (see [Housekeeping](#housekeeping)); overview of muted system notices with remaining duration, individually re-enableable early |
 | **Connection** | Show/regenerate API token, last received value, number of writes and auth errors since start, connected integration version with "last seen" time (notice for outdated or newly available version) |

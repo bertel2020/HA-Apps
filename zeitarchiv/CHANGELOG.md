@@ -28,14 +28,28 @@
 
 ### Changed
 
+- **Selection & history**: rebuilt
+  - The selection assistant is a button in the tab row instead of a banner
+  - "Ways into the archive" shows the origins as cards with a count; a click filters the table
+  - The history is a collapsible strip with the latest change, and the table uses the full width
+  - Search is live, the category is picked from a menu; the bar for several rows only appears once something is marked
+- **Selection assistant**: topic tiles with a large number, all the same height
+- **Wide layout**: more pages use the full width
+  - CSV export: all twelve months in one row, preview next to the options, and an extra "Data range" column in the entity list
+  - Backup / Restore: backups on the left, history and rollbacks on the right
+  - Log: both settings side by side, the log grows with the window height
+  - Restore, Edit dashboard and the selection assistant
 - **Statistics**
   - With wide layout, "By type" and "By resolution" sit side by side; key figures, growth and storage usage use the full width
   - Index details: with wide layout, the tables sit two by two on large screens
   - Storage usage loads faster and adds up to the "Size" tile (up to one hour old); the tile now says "excluding backups and index"
   - "Growth over time" shows one point per day for "Year" and "Total"
-- **Backup**: "Keep count" and "Max. age" now also apply without a new backup
-  - Old backups are cleaned up hourly, not only after the next backup; a lowered count takes effect within the hour
+- **Backup**
+  - "Number to keep" and "Max. age" also apply without a new backup: old backups are cleaned up hourly, and a lowered count takes effect within the hour
   - The newest backup is always kept, even if it is older than "Max. age"
+  - The run history shows up to 100 runs instead of 10, durations are readable ("15 min"), and the page loads faster
+- **CSV export**: the row estimate in the assistant is much faster
+- **Log**: automatic refresh pauses while the tab is hidden; a selected line stays selected as long as nothing new arrives
 
 ### Fixed
 
@@ -43,6 +57,10 @@
   - Switching to a period with too little data left the previous history in place; a note is shown instead
   - Times in the growth chart use the server's time zone and the configured format
   - The links in the storage table use the accent colour, and the subtitle no longer promises a breakdown by retention
+- **Sort arrows**: the backup list, reports, the sort menu of the card view and the long-term energy comparison now show the direction like all other tables (↓ ascending, ↑ descending)
+- **Backup**: the triggers in the run history are translated, and "Check" keeps the sorting and page of the backup list
+- **Log**: the filters keep their label after a selection ("Level: Warnings"), and when falling back to the local buffer the reason is shown
+- **CSV export**: the selection column was wider than needed, and the hint on a disabled download did not appear
 
 ## 1.61.0 - 2026-12-03
 

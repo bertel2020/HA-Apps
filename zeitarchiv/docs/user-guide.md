@@ -1211,9 +1211,16 @@ ihre Kategorie, außer du setzt den Haken **Auch bereits einsortierte
 Entitäten umsortieren** (er ist nur wählbar, solange eine Kategorie gewählt ist, nicht bei
 „Keine Kategorie“). Thema und Kategorie bleiben getrennt.
 
-Im Reiter **Auswahl & Verlauf** steht unter der Suche eine Zeile **Nach Kategorie
-filtern** (nur Anzeige, wie in der Liste samt „Ohne Kategorie“); die Kategorie
-steht dort auch unter dem Namen jeder Entität.
+Der Reiter **Auswahl & Verlauf** zeigt, wie jede Entität ins Archiv kommt.
+Oben stehen als Karten die **Wege ins Archiv** (Zeitarchiv, Manuell in HA,
+Muster, Label, Ausgeschlossen …) mit ihrer Anzahl; ein Klick auf eine
+Karte filtert die Tabelle. Darunter liegt der **Verlauf** als aufklappbarer
+Streifen mit der letzten Änderung; aufgeklappt listet er alle Änderungen,
+wo möglich mit **Rückgängig …**. Der **Auswahl-Assistent** startet über den
+Knopf in der Reiterzeile. Die Suche filtert schon beim Tippen, über
+**Kategorie: … ▾** lässt sich nach Kategorie filtern (nur Anzeige, wie in der
+Liste samt „Ohne“); die Kategorie steht auch unter dem Namen jeder Entität.
+Die Leiste zum Ändern mehrerer Zeilen erscheint, sobald Zeilen markiert sind.
 
 Auch der **Export** hat die Filtergruppe **Kategorie**, damit sich zum Beispiel alle
 Entitäten der Wärmepumpe mit „Alle Entitäten wählen“ in einem Zug exportieren
@@ -3233,7 +3240,10 @@ Eigener Menüpunkt **System → Backup / Restore** (nicht unter Einstellungen):
   Zeitpunkt im Dateinamen.
 - **Zeitplan:** automatisch nach Zeitplan (Intervall, Uhrzeit, ggf.
   Wochentag), mit automatischer Aufräumung älterer Backups nach Anzahl
-  und/oder Alter, damit der Speicherplatz nicht unbegrenzt wächst.
+  und/oder Alter, damit der Speicherplatz nicht unbegrenzt wächst. Die
+  Aufräumung läuft auch ohne neues Backup stündlich, eine gesenkte „Anzahl
+  behalten“ wirkt also spätestens nach einer Stunde. Das neueste Backup bleibt
+  immer erhalten, auch wenn es älter als „Max. Alter“ ist.
 - **Prüfen:** Prüfsummen-Check eines vorhandenen Backups, ohne es
   anzuwenden — sinnvoll, um die Integrität eines Backups vor einem
   tatsächlichen Wiederherstellungsbedarf zu bestätigen. Gilt gleichermaßen
@@ -3285,9 +3295,9 @@ Eigener Menüpunkt **System → Backup / Restore** (nicht unter Einstellungen):
   „Rückgängig machen“ stellt den Stand davor wieder her, „Rollback löschen“
   entfernt ihn. Beim Rückgängig-Machen von Entitäten gehen Messwerte verloren,
   die seit der Wiederherstellung für diese Entitäten eingegangen sind.
-- **Ausführungsverlauf:** listet jeden Backup-Lauf sowie jede tatsächlich
-  angewendete Wiederherstellung (eigener Auslöser „Wiederherstellung") mit
-  Zeitpunkt, Status, Dauer/„—" und Größe. Ein fehlgeschlagener oder
+- **Ausführungsverlauf:** listet die letzten 100 Backup-Läufe und tatsächlich
+  angewendeten Wiederherstellungen (eigener Auslöser „Wiederherstellung") mit
+  Zeitpunkt, Status, Dauer (z. B. „15 Min.“, sonst „—") und Größe. Ein fehlgeschlagener oder
   unterbrochener Lauf ist rot markiert; ein Klick auf die Zeile zeigt den
   Fehlergrund.
 - **Restore-Rollback:** der beim Wiederherstellen automatisch angelegte
@@ -3408,7 +3418,7 @@ Home-Assistant-Seitenleiste.
 | **Level** | Filtert die Anzeige auf einen Mindest-Schweregrad (Alle, Fehler, Warnungen, Informationen, Debug). Wirkt nur auf die Darstellung — nicht auf das Anwendungs-Loglevel selbst (siehe unten), das bestimmt, was überhaupt geschrieben wird. |
 | **Bereich** | Zeigt nur die Meldungen eines Themas: KI-Zugriff, Aufnahme und API, Wartung und Sicherung, Import und Export, Daten bearbeiten, HTTP-Zugriffe oder Sonstiges. Wirkt wie das Level nur auf die Anzeige, auch auf den Download, und lässt sich mit Level und Suche kombinieren. Die Zuordnung steht in [logging.md](logging.md#logseite-level-bereich-und-aufbewahrung). |
 | **Protokoll durchsuchen** | Freitextsuche innerhalb der aktuell geladenen Zeilen. |
-| **Jetzt aktualisieren** / **Automatisch (15 s)** | Manuelles oder automatisches Nachladen. |
+| **Jetzt aktualisieren** / **Automatisch (15 s)** | Manuelles oder automatisches Nachladen. Das automatische pausiert, solange der Browser-Tab verborgen ist, und holt beim Zurückkehren sofort nach. |
 | **Herunterladen** | Lädt die aktuelle Ansicht als Textdatei herunter. |
 
 Darüber liegt die eigentliche Einstellung, **Protokollierung**:
@@ -3436,7 +3446,7 @@ will, lädt es vorher herunter.
 
 | Bereich | Enthält |
 | --- | --- |
-| **Darstellung** | Sprache (Automatisch/Deutsch/English — Standard Deutsch; „Automatisch“ folgt der Browsersprache; nicht übersetzte Stellen erscheinen auf Deutsch), Zahlen- und Datumsformat (Automatisch/Deutsch/English UK/English US — „Automatisch“ folgt dem Browser: `en-GB` → `1,234.5` und `07/10/2026`, `en-US` → `10/07/2026` mit 12-Stunden-Uhr, `de-*` → `1.234,5` und `07.10.2026`; unabhängig von der Sprache; CSV-Exporte und Dateinamen bleiben unverändert), Währung (Automatisch/EUR/GBP/USD/CHF — „Automatisch“ übernimmt sie aus Home Assistant, sonst Euro; Beträge werden nicht umgerechnet, nach einem Wechsel die Preise neu eintragen), Startseite (Übersicht/Energiedashboard/Wetterdashboard), Farbschema (Zeitarchiv/Home Assistant/Modern), Hell/Dunkel/Automatisch, Schriftgröße, Dashboard-Kachel-Ein-/Ausblendanimation, Breite Darstellung (experimentell; Aus/An, Standard Aus — ab 1200 px Fensterbreite nutzen Übersicht, Dashboards, Charts, Tabellen, Entitäten und Housekeeping bis 1920 px, darüber zentriert; gilt für die ganze Installation; Energie- und Wetterdashboard füllen den Rahmen in allen Reitern ganz aus, andere Seiten wie Einstellungen bleiben bei 1120 px), Startwerte für die Chart-Optionen der Entität-Verlaufsansicht |
+| **Darstellung** | Sprache (Automatisch/Deutsch/English — Standard Deutsch; „Automatisch“ folgt der Browsersprache; nicht übersetzte Stellen erscheinen auf Deutsch), Zahlen- und Datumsformat (Automatisch/Deutsch/English UK/English US — „Automatisch“ folgt dem Browser: `en-GB` → `1,234.5` und `07/10/2026`, `en-US` → `10/07/2026` mit 12-Stunden-Uhr, `de-*` → `1.234,5` und `07.10.2026`; unabhängig von der Sprache; CSV-Exporte und Dateinamen bleiben unverändert), Währung (Automatisch/EUR/GBP/USD/CHF — „Automatisch“ übernimmt sie aus Home Assistant, sonst Euro; Beträge werden nicht umgerechnet, nach einem Wechsel die Preise neu eintragen), Startseite (Übersicht/Energiedashboard/Wetterdashboard), Farbschema (Zeitarchiv/Home Assistant/Modern), Hell/Dunkel/Automatisch, Schriftgröße, Dashboard-Kachel-Ein-/Ausblendanimation, Breite Darstellung (experimentell; Aus/An, Standard Aus — ab 1200 px Fensterbreite nutzen Übersicht, Dashboards, Charts, Tabellen, Entitäten, Housekeeping, Import, Export, Statistik, Backup / Restore und Protokoll bis 1920 px, darüber zentriert; gilt für die ganze Installation; Energie- und Wetterdashboard füllen den Rahmen in allen Reitern ganz aus, andere Seiten wie Einstellungen bleiben bei 1120 px), Startwerte für die Chart-Optionen der Entität-Verlaufsansicht |
 | **Archivierung** | Standardwerte für neu erkannte Entitäten (wirken nie rückwirkend auf bestehende Entitäten): Auflösung, Aufbewahrung, Nachkommastellen, Wertänderungsfilter, Lücken-/Ausreißer-Erkennung |
 | **Meldungen** | Tipp-Anzeige an-/ausschalten und Dialog mit allen Tipps (siehe [Housekeeping](#housekeeping)); Übersicht stummgeschalteter Systemmeldungen mit verbleibender Dauer, einzeln vorzeitig wieder aktivierbar |
 | **Verbindung** | API-Token anzeigen/neu erzeugen, letzter empfangener Wert, Anzahl Schreibzugriffe und Auth-Fehler seit Start, verbundene Integrationsversion mit Zeitpunkt "zuletzt gesehen" (Hinweis bei veralteter oder neu verfügbarer Version) |

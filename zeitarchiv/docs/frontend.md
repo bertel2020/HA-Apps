@@ -741,10 +741,11 @@ sodass ohne Schalter nichts anders aussieht als vorher.
   `@media (min-width:1200px)` bzw. `1500px` (vier Spalten). Ein Quelltext-Test (`tests/test_wide_layout.py`)
   schlägt an, wenn eine Regel außerhalb steht.
 - **Tokens:** `--page-max` (1120 px; mit Schalter ab 1200 px 1920 px) und `--page-narrow` (1120 px).
-  Seiten ohne Opt-in (Formulare, Einstellungen, Energiedashboard) und die Backup-Leiste (`.rw-bar-in`) bleiben
-  bei `--page-narrow`, mittig. Opt-in ist die Klasse `.page-wide` (genau zehn
-  Templates: Charts, Tabellen, Tabelleneditor, Chart-Editor, Entitätenliste, Dashboard, Dashboard-Liste, Übersicht,
-  Energie- und Wetterdashboard).
+  Seiten ohne Opt-in (Einstellungen, Bestätigungs- und Fortschrittsschritte des Auswahl-Assistenten) und die
+  Backup-Leiste (`.rw-bar-in`) bleiben bei `--page-narrow`, mittig; nur auf der breiten Wiederherstellungsseite
+  läuft die Leiste bis `--page-max`. Opt-in ist die Klasse `.page-wide`; welche Templates sie tragen, legt
+  `WIDE_TEMPLATES` in `tests/test_wide_layout.py` fest (der Test erkennt auch `class="page page-wide …"` mit
+  weiteren Klassen).
 - **Dashboard:** das Raster ist bis 1440 px breit (`--dash-max`) und mittig; die Zeilenhöhe wächst mit der
   Fensterbreite (`max(--dashboard-row-height, Spaltenbreite × .58)`, aus `vw` berechnet). Auf `.dgroup` und
   `.dashboard-grid` darf **nie** `container-type` stehen: Die `position:fixed`-Überlagerungen der Kacheln
