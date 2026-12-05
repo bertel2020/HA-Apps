@@ -33,6 +33,9 @@
   - Indexdetails: Mit Breiter Darstellung stehen die Tabellen auf großen Bildschirmen zu zweit nebeneinander
   - Die Speichernutzung lädt schneller und ergibt dieselbe Summe wie die Kachel „Größe“ (Stand bis zu einer Stunde alt); die Kachel nennt jetzt „ohne Backups und Index“
   - „Wachstum über Zeit“ zeigt bei „Jahr“ und „Gesamt“ einen Punkt je Tag
+- **Backup**: „Anzahl behalten“ und „Max. Alter“ wirken jetzt auch ohne neues Backup
+  - Alte Backups werden stündlich aufgeräumt, nicht erst nach dem nächsten Backup; eine gesenkte Anzahl wirkt innerhalb einer Stunde
+  - Das neueste Backup bleibt immer erhalten, auch wenn es älter als „Max. Alter“ ist
 
 ### Behoben
 

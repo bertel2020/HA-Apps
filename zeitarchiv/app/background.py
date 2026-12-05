@@ -182,6 +182,7 @@ class BackgroundService:
         self._rotation_last_run = 0.0
         self._compact_last_run = 0.0
         self._purge_last_run = 0.0
+        self._backup_prune_last_run = 0.0
         self.base_dir = deps.base_dir
         self.demo_mode_active = deps.demo_mode_active
         self._ingest = deps.ingest
@@ -842,6 +843,29 @@ class BackgroundService:
         keep_count = int(keep_count_raw) if keep_count_raw != "unlimited" else None
         return keep_count, retention_mod.RETENTION_DAYS.get(keep_days_raw)
 
+    def _prune_backups_if_due(self, now_ts: float) -> None:
+        """Wendet „Anzahl behalten“/„Max. Alter“ auch ohne neues Backup an.
+
+        Sonst griff die Bereinigung nur direkt nach einem Backup: Wer selten
+        von Hand sichert, behielt Backups weit über das eingestellte Alter
+        hinaus, und eine gesenkte Anzahl wirkte erst beim nächsten Lauf.
+        Höchstens stündlich (ein Verzeichnis-Listing), nur lokal — das externe
+        Ziel räumt weiter nach jeder Übertragung auf, damit die Wartung nicht
+        vom Netzwerkspeicher abhängt. Läuft gerade ein Backup, wartet sie; das
+        Backup räumt am Ende ohnehin selbst auf."""
+        if now_ts - self._backup_prune_last_run < 3600:
+            return
+        if self.backup_progress.running or not self.backups_dir.is_dir():
+            return
+        self._backup_prune_last_run = now_ts
+        keep_count, keep_days = self._backup_keep_rules()
+        protected = None
+        if backup_external.load_config(self.index).enabled:
+            protected = self._unsent_backup_names()
+        removed = backup.prune_backups(self.backups_dir, keep_count, keep_days, now_ts, protected)
+        if removed:
+            logger.info("Alte Backups bereinigt · event=backup_pruned removed=%d", removed)
+
     def _unsent_backup_names(self) -> set[str]:
         """Backups, die lokal bleiben müssen: Übertragung fehlgeschlagen oder
         noch im Gange. Alte Backups ohne Status (von vor der Einrichtung des
@@ -1395,6 +1419,8 @@ class BackgroundService:
                     refresh_heatmap_weekday_cache_if_stale(self.energiedashboard_service)
                 with self._maintenance_step("backup_schedule"):
                     self._run_backup_schedule_if_due(datetime.now(self.tz))
+                with self._maintenance_step("backup_prune"):
+                    self._prune_backups_if_due(time.time())
                 with self._maintenance_step("retention_enforcement"):
                     self._run_retention_enforcement_if_due(datetime.now(self.tz))
                 with self._maintenance_step("demo_dir_info"):

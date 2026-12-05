@@ -793,8 +793,11 @@ def prune_backups(
     (None = die jeweilige Regel ist aus): die neuesten keep_count Backups
     bleiben unabhängig vom Alter erhalten, zusätzlich fällt jedes Backup weg,
     das älter als keep_days ist — ein Backup verschwindet also, sobald
-    IRGENDEINE der beiden aktiven Regeln zutrifft. Gibt die Anzahl der
-    gelöschten Dateien zurück.
+    IRGENDEINE der beiden aktiven Regeln zutrifft. Das neueste Backup bleibt
+    immer liegen, auch wenn es älter als keep_days ist: Die Bereinigung läuft
+    auch ohne neues Backup in der Wartung, und dort dürfte „Max. Alter“ sonst
+    bei seltenen manuellen Backups den einzigen Stand löschen. Gibt die Anzahl
+    der gelöschten Dateien zurück.
 
     protected: Dateinamen, die nie gelöscht werden (noch nicht auf das externe
     Ziel übertragene Backups, siehe BACKUP_EXTERN_KONZEPT.md). Sie zählen für
@@ -809,6 +812,8 @@ def prune_backups(
     )
     removed = 0
     for i, path in enumerate(files):
+        if i == 0:
+            continue
         exceeds_count = keep_count is not None and i >= keep_count
         exceeds_age = keep_days is not None and (now - path.stat().st_mtime) / 86400 > keep_days
         if (exceeds_count or exceeds_age) and path.name not in (protected or ()):

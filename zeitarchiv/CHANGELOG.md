@@ -33,6 +33,9 @@
   - Index details: with wide layout, the tables sit two by two on large screens
   - Storage usage loads faster and adds up to the "Size" tile (up to one hour old); the tile now says "excluding backups and index"
   - "Growth over time" shows one point per day for "Year" and "Total"
+- **Backup**: "Keep count" and "Max. age" now also apply without a new backup
+  - Old backups are cleaned up hourly, not only after the next backup; a lowered count takes effect within the hour
+  - The newest backup is always kept, even if it is older than "Max. age"
 
 ### Fixed
 

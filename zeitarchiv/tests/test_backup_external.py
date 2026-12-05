@@ -275,3 +275,50 @@ def test_an_interrupted_transfer_is_marked_failed_on_restart(dienst) -> None:
     dienst.index.recover_interrupted_backup_jobs()
     row = dienst.index.get_backup_job_by_filename("zeitarchiv-backup-x.zip")
     assert row["external_status"] == "failed"
+
+
+def test_local_prune_always_keeps_the_newest_backup_even_when_too_old(tmp_path) -> None:
+    now = time.time()
+    for i in range(3):
+        path = tmp_path / f"zeitarchiv-backup-{i}.zip"
+        path.write_bytes(b"x")
+        old = now - (90 - i) * 86400
+        os.utime(path, (old, old))
+    removed = backup.prune_backups(tmp_path, None, 30, now)
+    assert removed == 2
+    assert [p.name for p in tmp_path.glob("zeitarchiv-backup-*.zip")] == ["zeitarchiv-backup-2.zip"]
+
+
+def test_maintenance_prunes_old_backups_without_a_new_backup(tmp_path) -> None:
+    index = Index(tmp_path / "index.sqlite")
+    backups_dir = tmp_path / "backups"
+    backups_dir.mkdir()
+    service = BackgroundService(BackgroundDependencies(
+        data_dir=tmp_path, tz=ZoneInfo("Europe/Berlin"), index=index, coordinator=StorageCoordinator(),
+        base_dir=tmp_path, demo_mode_active=False,
+        backups_dir=backups_dir, symcon_import_dir=tmp_path / "symcon",
+        csv_import_dir=tmp_path / "csv", backup_default_time="03:00", backup_default_weekday=6,
+        retention_default_time="04:00", retention_default_weekday=6,
+        count_stale_entities=lambda: 0,
+    ))
+    try:
+        index.set_setting("backup_keep_days", "30d")
+        now = time.time()
+        for i, age_days in enumerate((60, 45, 10)):
+            path = backups_dir / f"zeitarchiv-backup-{i}.zip"
+            path.write_bytes(b"x")
+            os.utime(path, (now - age_days * 86400,) * 2)
+
+        service._prune_backups_if_due(now)
+        assert sorted(p.name for p in backups_dir.glob("*.zip")) == ["zeitarchiv-backup-2.zip"]
+
+        # Gedrosselt: innerhalb der Stunde passiert nichts, auch wenn wieder etwas fällig wäre.
+        late = backups_dir / "zeitarchiv-backup-old.zip"
+        late.write_bytes(b"x")
+        os.utime(late, (now - 90 * 86400,) * 2)
+        service._prune_backups_if_due(now + 60)
+        assert late.exists()
+        service._prune_backups_if_due(now + 3601)
+        assert not late.exists()
+    finally:
+        index.close()
