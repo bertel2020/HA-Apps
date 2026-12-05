@@ -37,3 +37,11 @@
     .log-settings-section.is-collapsed #logging-settings{display:none;}
     .log-settings-section.is-collapsed{padding-top:14px;padding-bottom:14px;}
   }
+
+  /* Breite Darstellung: die beiden Einstellungen nebeneinander statt Beschriftung links und Auswahl 1.600 px weiter
+     rechts, und das Protokoll so hoch wie das Fenster erlaubt (mindestens wie bisher 560 px). */
+  @media (min-width:1200px){
+    :root[data-page-layout="wide"] .log-settings-section .settings-compact-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px;}
+    :root[data-page-layout="wide"] .log-settings-section .settings-compact-row{border-bottom:none;}
+    :root[data-page-layout="wide"] #log-output{height:max(560px, calc(100vh - 420px));}
+  }

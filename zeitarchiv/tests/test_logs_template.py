@@ -80,3 +80,17 @@ def _run_all() -> None:
 
 if __name__ == "__main__":
     _run_all()
+
+
+def test_logs_filters_keep_their_prefix_after_a_selection() -> None:
+    """Nach der Auswahl stand nur noch „Warnungen ▾“ auf dem Knopf, ohne „Level:“ – unklar, welcher Filter das ist."""
+    page = (TEMPLATES / "logs.html").read_text(encoding="utf-8")
+    assert "data-label=\"{{ _('Level: {v1}', v1=label) }}\"" in page
+    assert "data-label=\"{{ _('Bereich: {v1}', v1=label) }}\"" in page
+
+
+def test_logs_refresh_shows_the_fallback_reason_pauses_when_hidden_and_keeps_unchanged_text() -> None:
+    source = page_text("logs.html")
+    assert "data.notice" in source and "' (Fallback: {reason})'" in source
+    assert "!document.hidden" in source and "visibilitychange" in source
+    assert "if (output.textContent !== text) output.textContent = text;" in source

@@ -62,8 +62,11 @@
           const data = await response.json();
           if (requestId !== sequence) return;
           const wasNearBottom = output.scrollHeight - output.scrollTop - output.clientHeight < 80;
-          output.textContent = data.lines.length ? data.lines.join('\n') : t('Keine passenden Protokolleinträge.');
-          source.textContent = t('Quelle: {source}',{source: data.source}) + (data.fallback ? t(' (Fallback)') : '');
+          // Nur bei geändertem Inhalt ersetzen: Sonst verlöre eine gerade markierte Zeile alle 15 s ihre Markierung.
+          const text = data.lines.length ? data.lines.join('\n') : t('Keine passenden Protokolleinträge.');
+          if (output.textContent !== text) output.textContent = text;
+          const fallback = data.notice ? t(' (Fallback: {reason})', {reason: data.notice}) : t(' (Fallback)');
+          source.textContent = t('Quelle: {source}',{source: data.source}) + (data.fallback ? fallback : '');
           status.textContent = t('{count} Zeilen · {time}', {count: data.count, time: new Date(data.generated_at * 1000).toLocaleTimeString(window.ZA_FORMAT, window.ServerTime.withZone({}))});
           download.href = `logs/download?${params()}`;
           if (wasNearBottom) output.scrollTop = output.scrollHeight;
@@ -82,6 +85,8 @@
         clearTimeout(searchTimer);
         searchTimer = setTimeout(refreshLogs, 250);
       });
-      setInterval(() => { if (auto.checked) refreshLogs(); }, 15000);
+      // Im versteckten Tab pausieren, beim Zurückkehren sofort nachladen statt bis zu 15 s alten Stand zu zeigen.
+      setInterval(() => { if (auto.checked && !document.hidden) refreshLogs(); }, 15000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && auto.checked) refreshLogs(); });
       refreshLogs();
     })();

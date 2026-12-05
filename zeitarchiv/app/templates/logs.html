@@ -5,7 +5,7 @@
 {% endblock %}
 {% block content %}
   
-  <div class="page">
+  <div class="page page-wide">
     <h1>{{ _("Protokoll") }}</h1>
     <p class="sub">{{ _("Aktuelle Meldungen der App — unter Home Assistant direkt aus dem Supervisor-Protokoll.") }}</p>
 
@@ -36,7 +36,7 @@
               <input type="hidden" id="log-filter-input" value="{{ log_filter_options[0][0] }}">
               <div class="dd-picker-popover" id="log-filter-popover">
                 {% for key, label in log_filter_options %}
-                <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('log-filter', '{{ key }}', this.dataset.label)">{{ label }}</div>
+                <div class="dd-picker-row" data-label="{{ _('Level: {v1}', v1=label) }}" onclick="selectDDOption('log-filter', '{{ key }}', this.dataset.label)">{{ label }}</div>
                 {% endfor %}
               </div>
             </span>
@@ -45,7 +45,7 @@
               <input type="hidden" id="log-area-input" value="{{ log_area_options[0][0] }}">
               <div class="dd-picker-popover" id="log-area-popover">
                 {% for key, label in log_area_options %}
-                <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('log-area', '{{ key }}', this.dataset.label)">{{ label }}</div>
+                <div class="dd-picker-row" data-label="{{ _('Bereich: {v1}', v1=label) }}" onclick="selectDDOption('log-area', '{{ key }}', this.dataset.label)">{{ label }}</div>
                 {% endfor %}
               </div>
             </span>

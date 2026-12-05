@@ -102,7 +102,7 @@ def test_precise_mode_uses_four_columns_on_tablets() -> None:
 
 
 WIDE_TEMPLATES = {"charts", "tables", "table_editor", "chart_editor", "entities_list", "dashboard_detail", "entities", "dashboards",
-                  "energiedashboard", "wetterdashboard", "housekeeping", "import", "data_quality", "entity_detail", "entity_config", "cleanup", "statistik", "statistik_index", "export", "backup"}
+                  "energiedashboard", "wetterdashboard", "housekeeping", "import", "data_quality", "entity_detail", "entity_config", "cleanup", "statistik", "statistik_index", "export", "backup", "logs"}
 
 
 def test_only_the_planned_pages_opt_into_the_wide_frame() -> None:
@@ -217,3 +217,11 @@ def test_backup_page_splits_into_two_columns_only_from_1500px_in_the_wide_layout
     assert ".settings-panel .backup-h3{margin:24px 0 10px;}" in css  # .settings-panel h3 schlägt sonst die Klasse
     block = css[css.index("@media (min-width:1500px){"):]
     assert ':root[data-page-layout="wide"] #backup-status:has(.backup-col-log h3){display:grid;' in block
+
+
+def test_logs_page_puts_both_settings_side_by_side_and_grows_the_log_only_in_the_wide_layout() -> None:
+    css = (PAGE_CSS / "logs.css").read_text(encoding="utf-8")
+    block = css[css.index("@media (min-width:1200px){"):]
+    assert ':root[data-page-layout="wide"] .log-settings-section .settings-compact-list{display:grid;' in block
+    assert ':root[data-page-layout="wide"] #log-output{height:max(560px, calc(100vh - 420px));}' in block
+    assert "#log-output{box-sizing:border-box;width:100%;height:560px;" in css[: css.index("@media (min-width:1200px){")]
