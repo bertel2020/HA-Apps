@@ -174,7 +174,7 @@ from .energiedashboard_routes import (
 )
 from .wetter_routes import WetterDependencies, WetterService, back_wetter, is_wetter_configured, wetter_role_count
 from . import cleanup_stats, counter_bulk, data_quality, entity_usage, gap_recommendation, outlier_recommendation
-from . import card_elements, dashboard_tiles, overview_tiles, page_layout, page_refresh
+from . import card_elements, dashboard_tiles, growth_history, overview_tiles, page_layout, page_refresh
 from .dashboard_tiles import tile_metric_context as _tile_metric_context
 from .route_support import (
     MAX_FORM_FIELDS,
@@ -2305,40 +2305,11 @@ def backup_list(
     )
 
 
-_GROWTH_RANGE_SINCE_SECONDS = {"day": 86400, "month": 30 * 86400, "year": 365 * 86400, "all": None}
-_GROWTH_RANGE_OPTIONS = [("day", N_("Tag")), ("month", N_("Monat")), ("year", N_("Jahr")), ("all", N_("Gesamt"))]
-
-
-#: Zeiträume, für die der Wachstumschart einen Punkt je Tag statt je Stunde
-#: bekommt: ein Jahr wären sonst ~8.760 Punkte, "Gesamt" wächst unbegrenzt —
-#: mehr, als der Chart in seiner Breite überhaupt auflösen kann.
-_GROWTH_RANGE_DAILY = {"year", "all"}
-
-
-def _last_snapshot_per_day(snapshots: list[dict]) -> list[dict]:
-    """Je Kalendertag (Serverzone) der letzte Schnappschuss. Der jüngste Punkt
-    bleibt dadurch immer erhalten, die Linie endet am aktuellen Stand."""
-    by_day: dict = {}
-    for snapshot in snapshots:
-        by_day[datetime.fromtimestamp(snapshot["ts"], TZ).date()] = snapshot
-    return list(by_day.values())
-
-
 @app.get("/api/stats-snapshots")
 def api_stats_snapshots(range: str = "month") -> dict:
-    if range not in _GROWTH_RANGE_SINCE_SECONDS:
+    if range not in growth_history.RANGE_SINCE_SECONDS:
         raise HTTPException(status_code=400, detail=tr("Ungültiger Zeitraum"))
-    seconds = _GROWTH_RANGE_SINCE_SECONDS[range]
-    since_ts = 0.0 if seconds is None else time.time() - seconds
-    snapshots = index.get_stats_snapshots(since_ts)
-    if range in _GROWTH_RANGE_DAILY:
-        snapshots = _last_snapshot_per_day(snapshots)
-    return {
-        "points": [
-            {"ts": s["ts"], "total_rows": s["total_rows"], "total_size_bytes": s["total_size_bytes"]}
-            for s in snapshots
-        ]
-    }
+    return {"points": growth_history.points(index, range, TZ)}
 
 
 def _storage_breakdown(overview: dict | None = None) -> list[dict]:
@@ -2518,11 +2489,7 @@ def statistik_view(request: Request) -> HTMLResponse:
         }
         for row in index.get_stats_by_resolution()
     ]
-    snapshots = index.get_stats_snapshots(time.time() - 30 * 86400)
-    growth_points = [
-        {"ts": s["ts"], "total_rows": s["total_rows"], "total_size_bytes": s["total_size_bytes"]}
-        for s in snapshots
-    ]
+    growth_points = growth_history.points(index, "month", TZ)
     storage_breakdown_raw = _storage_breakdown(overview)
     index_optimization = _index_optimization_state()
     storage_total_bytes = sum(row["bytes"] for row in storage_breakdown_raw)
@@ -2577,7 +2544,7 @@ def statistik_view(request: Request) -> HTMLResponse:
             "by_resolution": by_resolution,
             "growth_points": growth_points,
             "has_growth_history": len(growth_points) >= 2,
-            "growth_range_options": _GROWTH_RANGE_OPTIONS,
+            "growth_range_options": growth_history.RANGE_OPTIONS,
             "storage_breakdown": storage_breakdown,
             "storage_total_size": format_size(storage_total_bytes),
         },

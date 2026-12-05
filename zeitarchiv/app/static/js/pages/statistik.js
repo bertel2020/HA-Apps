@@ -14,6 +14,17 @@
       return NumberFormat.fmt(value, i === 0 ? 0 : 1) + ' ' + units[i];
     }
 
+    // Achsenbeschriftung in der Zeitzone des Servers, je Zeitraum so grob wie
+    // nötig — dieselbe Abstufung wie fmtAxis in chart-tile-render.js.
+    const AXIS_FORMAT = {
+      day: {hour: '2-digit', minute: '2-digit'},
+      month: {day: '2-digit', month: '2-digit'},
+      year: {month: 'short', year: 'numeric'},
+      all: {month: 'short', year: 'numeric'},
+    };
+    let growthAxisRange = 'month';
+    const fmtGrowthAxis = v => new Date(v).toLocaleString(NumberFormat.LOCALE, window.ServerTime.withZone(AXIS_FORMAT[growthAxisRange] || AXIS_FORMAT.month));
+
     let growthChart = null;
     function renderGrowth(points) {
       if (points.length < 2) return;
@@ -30,7 +41,7 @@
         // ohnehin redundant zur Legende unten, die dieselbe Zuordnung schon
         // per Farbe herstellt.
         grid: {left: 10, right: 10, top: 16, bottom: 40, containLabel: true},
-        xAxis: {type: 'time'},
+        xAxis: {type: 'time', axisLabel: {formatter: fmtGrowthAxis, hideOverlap: true}},
         yAxis: [
           {type: 'value', scale: true, axisLabel: {formatter: v => v.toLocaleString(NumberFormat.LOCALE)}},
           {type: 'value', scale: true, axisLabel: {formatter: fmtSize}, splitLine: {show: false}},
@@ -95,12 +106,17 @@
       document.getElementById('growth-chart').style.display = enough ? '' : 'none';
       const empty = document.getElementById('growth-range-empty');
       if (empty) empty.hidden = enough;
-      if (enough) renderGrowth(points);
+      if (enough) {
+        growthAxisRange = range;
+        renderGrowth(points);
+      }
     }
 
     if (GROWTH_POINTS.length >= 2) {
+      growthAxisRange = shownGrowthRange || 'month';
       renderGrowth(GROWTH_POINTS);
-      window.addEventListener('resize', () => growthChart && growthChart.resize());
+      // Der ResizeObserver deckt auch Fenstergrößen-Änderungen ab (der Chart
+      // ist 100 % breit); ein zusätzlicher window-resize-Listener renderte doppelt.
       new ResizeObserver(() => growthChart && growthChart.resize()).observe(document.getElementById('growth-chart'));
     }
 
@@ -142,7 +158,8 @@
           })),
         }],
       });
-      window.addEventListener('resize', () => pie.resize());
+      // #storage-pie hat eine feste Größe; der Observer greift beim Umbruch auf
+      // Smartphone-Breite (220px), ein window-resize-Listener wäre doppelt.
       new ResizeObserver(() => pie.resize()).observe(document.getElementById('storage-pie'));
 
       // Tabellenzeile übernimmt die Funktion einer Legende: Hover markiert das

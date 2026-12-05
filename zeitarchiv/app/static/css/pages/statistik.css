@@ -63,14 +63,6 @@
     .storage-card .tbl-wrap{min-width:0;width:100%;}
     .card{padding:14px;}
   }
-  td.entity a{color:inherit;text-decoration:none;display:block;}
-  td.entity a:hover .name{color:var(--accent-line);}
-  td.entity .name{font-size:calc(13px * var(--font-scale, 1));font-weight:600;color:var(--ink);overflow-wrap:break-word;}
-  td.entity .id{
-    display:block;font-family:var(--font-mono);font-size:calc(11px * var(--font-scale, 1));color:var(--ink-faint);
-    max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:help;
-  }
-
   /* Nach Typ / Nach Auflösung sind zwei getrennte Tabellen,
      die optisch untereinander wie eine durchgehende Spaltenstruktur wirken
      sollen — ohne gemeinsame, feste Breiten sizet jede Tabelle ihre Spalten

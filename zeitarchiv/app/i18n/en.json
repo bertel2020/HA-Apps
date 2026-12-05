@@ -1606,6 +1606,7 @@
     "Wachstum über Zeit": "Growth over time",
     "Für diesen Zeitraum liegen noch nicht genug Schnappschüsse vor.": "Not enough snapshots for this period yet.",
     "Archiv + Rollups + Hot Buffer": "Archive + rollups + hot buffer",
+    "ohne Backups und Index": "excluding backups and index",
     "Gesamter belegter Speicher": "Total storage used",
     "Größe wie in der Kachel „Größe“: Archiv + Rollups + Hot Buffer. Ältere Punkte enthalten nur das Archiv.": "Size as in the “Size” tile: archive + rollups + hot buffer. Older points only contain the archive.",
     "Noch nicht genug Verlaufsdaten &mdash; Zeitarchiv speichert unabhängig von Seitenaufrufen stündlich einen Schnappschuss (Entitäten, Datensätze, Größe). Sobald mehr als ein Schnappschuss vorliegt, erscheint hier der Wachstumsverlauf.": "Not enough history data yet &mdash; Zeitarchiv saves a snapshot every hour regardless of page views (entities, records, size). Once more than one snapshot exists, the growth curve appears here.",

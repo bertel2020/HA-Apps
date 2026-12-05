@@ -23,7 +23,7 @@
     <div class="stat-row">
       <div class="stat"><div class="label">{{ _("Entitäten") }}</div><div class="value">{{ entity_count }}</div></div>
       <div class="stat"><div class="label">{{ _("Datensätze gesamt") }}</div><div class="value">{{ total_rows }}</div></div>
-      <div class="stat" title="{{ _('Archiv + Rollups + Hot Buffer') }}"><div class="label">{{ _("Größe") }}</div><div class="value">{{ total_size }}</div></div>
+      <div class="stat" title="{{ _('Archiv + Rollups + Hot Buffer') }}"><div class="label">{{ _("Größe") }}</div><div class="value">{{ total_size }}</div><div class="sub-value">{{ _("ohne Backups und Index") }}</div></div>
       <div class="stat">
         <div class="label">{{ _("Neue Datensätze") }}</div>
         {% if new_rows_24h is not none %}
@@ -145,11 +145,11 @@
 
     <h2>{{ _("Inhalte") }}</h2>
     <div class="stat-row">
-      <a class="stat" href="charts">
+      <a class="stat" href="{{ app_root }}/charts">
         <div class="label">{{ _("Charts") }}</div>
         <div class="value">{{ chart_count }}</div>
       </a>
-      <a class="stat" href="tables">
+      <a class="stat" href="{{ app_root }}/tables">
         <div class="label">{{ _("Tabellen") }}</div>
         <div class="value">{{ table_count }}</div>
       </a>

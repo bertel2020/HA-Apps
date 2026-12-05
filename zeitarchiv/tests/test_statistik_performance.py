@@ -32,19 +32,20 @@ def test_cache_is_filled_once_before_the_first_scheduler_run(monkeypatch, tmp_pa
 
 
 def test_last_snapshot_per_day_keeps_the_newest_point() -> None:
-    from app.main import TZ, _last_snapshot_per_day
+    from app.growth_history import last_snapshot_per_day
+    from app.main import TZ
 
     def ts(day, hour):
         return datetime(2026, 12, day, hour, tzinfo=TZ).timestamp()
 
     snapshots = [{"ts": ts(day, hour)} for day in (3, 4, 5) for hour in (0, 12, 23)]
     snapshots.append({"ts": ts(5, 23) + 600})
-    thinned = _last_snapshot_per_day(snapshots)
+    thinned = last_snapshot_per_day(snapshots, TZ)
     assert [s["ts"] for s in thinned] == [ts(3, 23), ts(4, 23), ts(5, 23) + 600]
 
 
 def test_only_year_and_all_are_thinned() -> None:
-    from app.main import _GROWTH_RANGE_DAILY, _GROWTH_RANGE_SINCE_SECONDS
+    from app.growth_history import DAILY_RANGES, RANGE_SINCE_SECONDS
 
-    assert _GROWTH_RANGE_DAILY == {"year", "all"}
-    assert _GROWTH_RANGE_DAILY <= set(_GROWTH_RANGE_SINCE_SECONDS)
+    assert DAILY_RANGES == {"year", "all"}
+    assert DAILY_RANGES <= set(RANGE_SINCE_SECONDS)
