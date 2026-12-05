@@ -39,9 +39,11 @@
         tooltip: {
           trigger: 'axis',
           formatter: params => {
-            const d = new Date(params[0].value[0]);
-            const pad = n => String(n).padStart(2, '0');
-            const time = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+            // Uhrzeit in der Zeitzone des Servers und im eingestellten Zahlenformat,
+            // wie in den Chart-Tooltips (chart-tile-render.js) — nicht in der des Browsers.
+            const time = new Date(params[0].value[0]).toLocaleString(NumberFormat.LOCALE, window.ServerTime.withZone({
+              day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+            }));
             return `${time}<br>` + params.map(p =>
               `${p.marker}${p.seriesName}: <strong>${p.seriesIndex === 0 ? p.value[1].toLocaleString(NumberFormat.LOCALE) : fmtSize(p.value[1])}</strong>`
             ).join('<br>');
@@ -86,7 +88,14 @@
       }
       if (requestId !== growthRangeSeq) return;
       shownGrowthRange = range;
-      renderGrowth(data.points || []);
+      const points = data.points || [];
+      // Weniger als zwei Punkte ergeben keine Linie: Hinweis statt des Charts,
+      // sonst bliebe der Verlauf des vorigen Zeitraums unter dem neuen Knopf stehen.
+      const enough = points.length >= 2;
+      document.getElementById('growth-chart').style.display = enough ? '' : 'none';
+      const empty = document.getElementById('growth-range-empty');
+      if (empty) empty.hidden = enough;
+      if (enough) renderGrowth(points);
     }
 
     if (GROWTH_POINTS.length >= 2) {

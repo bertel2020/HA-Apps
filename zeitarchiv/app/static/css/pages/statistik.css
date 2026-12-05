@@ -34,7 +34,7 @@
   #storage-pie{flex:0 0 260px;width:260px;height:260px;}
   .storage-card .tbl-wrap{flex:1;min-width:280px;}
   .storage-dot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:8px;vertical-align:middle;}
-  .storage-category-link{font-weight:600;white-space:nowrap;}
+  .storage-category-link{font-weight:600;white-space:nowrap;color:var(--accent-line);}
   .storage-optimization-chip{
     display:inline-block;margin-left:9px;padding:2px 7px;border:1px solid var(--warning,#c88719);
     border-radius:999px;background:var(--warning-soft,rgba(200,135,25,.1));
@@ -71,18 +71,24 @@
     max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:help;
   }
 
-  /* Nach Typ / Nach Auflösung / Nach Aufbewahrung sind drei getrennte Tabellen,
+  /* Nach Typ / Nach Auflösung sind zwei getrennte Tabellen,
      die optisch untereinander wie eine durchgehende Spaltenstruktur wirken
      sollen — ohne gemeinsame, feste Breiten sizet jede Tabelle ihre Spalten
      unabhängig anhand des eigenen Inhalts, wodurch sie gegeneinander
-     verrutschen (unterschiedlich lange erste Spalte: "Typ" vs. "Auflösung" vs.
-     "Aufbewahrung"). Breiten aus den längsten tatsächlich vorkommenden Werten
-     je Spalte abgeleitet, nicht geschätzt: "Aufbewahrung" (12 Zeichen) ist die
-     längste Beschriftung/den längsten Wert der ersten Spalte über alle drei
-     Tabellen hinweg, "1.861.710" (Datensätze) und "795.8 KB" (Größe) die
+     verrutschen (unterschiedlich lange erste Spalte: "Typ" vs. "Auflösung").
+     Breiten aus den längsten tatsächlich vorkommenden Werten je Spalte
+     abgeleitet, nicht geschätzt (die erste Spalte stammt noch aus der Zeit
+     einer dritten Tabelle "Nach Aufbewahrung" und hat entsprechend Reserve), "1.861.710" (Datensätze) und "795.8 KB" (Größe) die
      längsten Werte ihrer Spalten. */
   table.stats-dt{table-layout:fixed;min-width:480px;}
   .stats-col-label{width:32%;}
   .stats-col-count{width:20%;}
   .stats-col-rows{width:26%;}
   .stats-col-size{width:22%;}
+
+  /* Breite Darstellung (Einstellungen → Darstellung): Nach Typ und Nach
+     Auflösung nebeneinander. Dieselbe Schwelle wie das --page-max-Umschalten in
+     app.css (1200px), darunter bleibt die Seite unverändert. */
+  @media (min-width:1200px){
+    :root[data-page-layout="wide"] .stats-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;}
+  }

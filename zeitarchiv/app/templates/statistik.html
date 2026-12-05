@@ -5,9 +5,9 @@
 {% endblock %}
 {% block content %}
   
-  <div class="page">
+  <div class="page page-wide">
     <h1>{{ _("Statistik") }}</h1>
-    <p class="sub">{{ _("Archiv-weite Kennzahlen — Aufschlüsselung nach Typ, Auflösung und Aufbewahrung, Wachstum über Zeit.") }}</p>
+    <p class="sub">{{ _("Archiv-weite Kennzahlen — Aufschlüsselung nach Typ und Auflösung, Wachstum über Zeit.") }}</p>
 
     <div class="settings-panel is-raised">
 
@@ -69,7 +69,13 @@
     <p class="hint">{{ _("Größe wie in der Kachel „Größe“: Archiv + Rollups + Hot Buffer. Ältere Punkte enthalten nur das Archiv.") }}</p>
     <div class="card">
       <div id="growth-chart" style="{{ '' if has_growth_history else 'display:none;' }}"></div>
-      {% if not has_growth_history %}
+      {% if has_growth_history %}
+      {# Ein anderer Zeitraum (v. a. „Tag“ kurz nach der Installation) kann weniger
+         als zwei Schnappschüsse haben; statistik.js blendet dann diesen Hinweis
+         statt des Charts ein, damit nicht der Verlauf des vorigen Zeitraums
+         stehen bleibt. #}
+      <div class="empty" id="growth-range-empty" hidden>{{ _("Für diesen Zeitraum liegen noch nicht genug Schnappschüsse vor.") }}</div>
+      {% else %}
       <div class="empty">
         {{ _("Noch nicht genug Verlaufsdaten &mdash; Zeitarchiv speichert unabhängig von Seitenaufrufen stündlich einen Schnappschuss (Entitäten, Datensätze, Größe). Sobald mehr als ein Schnappschuss vorliegt, erscheint hier der Wachstumsverlauf.") }}
       </div>
@@ -98,6 +104,11 @@
         </table>
       </div>
     </div>
+    {# Breite Darstellung: Nach Typ und Nach Auflösung stehen nebeneinander
+       (statistik.css), sonst wären es zwei Tabellen mit vier Spalten über
+       bis zu 1920 px. Darunter bleibt alles untereinander wie bisher. #}
+    <div class="stats-split">
+    <section>
     <h2>{{ _("Nach Typ") }}</h2>
     <div class="tbl-wrap">
       <table class="dt stats-dt" data-sortable>
@@ -112,7 +123,9 @@
         </tbody>
       </table>
     </div>
+    </section>
 
+    <section>
     <h2>{{ _("Nach Auflösung") }}</h2>
     <div class="tbl-wrap">
       <table class="dt stats-dt" data-sortable>
@@ -126,6 +139,8 @@
         {% endfor %}
         </tbody>
       </table>
+    </div>
+    </section>
     </div>
 
     <h2>{{ _("Inhalte") }}</h2>
