@@ -26,6 +26,21 @@
   - Periods become rows and values become columns, so small tables fit next to a chart
   - Applies to the table page, dashboard tiles, the Lovelace card and the CSV export; formulas and sums work as before
 
+### Changed
+
+- **Statistics**
+  - With wide layout, "By type" and "By resolution" sit side by side; key figures, growth and storage usage use the full width
+  - Index details: with wide layout, the tables sit two by two on large screens
+  - Storage usage loads faster and adds up to the "Size" tile (up to one hour old); the tile now says "excluding backups and index"
+  - "Growth over time" shows one point per day for "Year" and "Total"
+
+### Fixed
+
+- **Statistics**
+  - Switching to a period with too little data left the previous history in place; a note is shown instead
+  - Times in the growth chart use the server's time zone and the configured format
+  - The links in the storage table use the accent colour, and the subtitle no longer promises a breakdown by retention
+
 ## 1.61.0 - 2026-12-03
 
 ### New

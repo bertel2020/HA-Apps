@@ -26,6 +26,21 @@
   - Zeiträume stehen als Zeilen, Größen als Spalten; kleine Tabellen passen so neben einen Chart
   - Gilt in der Tabellen-Seite, in Dashboard-Kacheln, in der Lovelace-Karte und im CSV-Export; Formeln und Summen rechnen wie bisher
 
+### Geändert
+
+- **Statistik**
+  - Mit Breiter Darstellung stehen „Nach Typ“ und „Nach Auflösung“ nebeneinander; Kennzahlen, Wachstum und Speichernutzung nutzen die volle Breite
+  - Indexdetails: Mit Breiter Darstellung stehen die Tabellen auf großen Bildschirmen zu zweit nebeneinander
+  - Die Speichernutzung lädt schneller und ergibt dieselbe Summe wie die Kachel „Größe“ (Stand bis zu einer Stunde alt); die Kachel nennt jetzt „ohne Backups und Index“
+  - „Wachstum über Zeit“ zeigt bei „Jahr“ und „Gesamt“ einen Punkt je Tag
+
+### Behoben
+
+- **Statistik**
+  - Beim Wechsel auf einen Zeitraum mit zu wenigen Daten blieb der vorige Verlauf stehen; jetzt erscheint ein Hinweis
+  - Zeiten im Wachstumschart stehen in der Zeitzone des Servers und im eingestellten Format
+  - Die Links der Speichertabelle stehen in der Akzentfarbe, und der Untertitel verspricht keine Aufschlüsselung nach Aufbewahrung mehr
+
 ## 1.61.0 - 2026-12-03
 
 ### Neu
