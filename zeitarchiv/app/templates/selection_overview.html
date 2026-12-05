@@ -101,7 +101,7 @@
         <h2 id="ov-ways-h" class="ov-h">{{ _("Wege ins Archiv") }}</h2>
         <span class="ov-ways-hint">{{ _("Ein Klick filtert die Tabelle. Eine Entität kann über mehrere Wege kommen.") }}</span>
       </div>
-      <nav class="ov-ways" aria-label="{{ _('Nach Herkunft filtern') }}">
+      <nav class="ov-ways" id="ov-ways" aria-label="{{ _('Nach Herkunft filtern') }}">
         {# Die sechs Hauptwege stehen immer da (ohne Treffer mit blasser 0), Bereich, Gerät und „Von Hand geändert“ nur mit Treffern. #}
         {% for key, text in filters if key in ("alle", "zeitarchiv", "manuell", "muster", "label", "ausgeschlossen") or table.counts[key] or table.filter == key %}
         <a class="ov-way{{ ' active' if table.filter == key }}{{ ' is-excluded' if key == 'ausgeschlossen' }}" href="{{ app_root }}/selection/overview?{{ {'filter': key, 'q': table.query, 'category': table.category}|urlencode }}"
@@ -170,8 +170,9 @@
 
     <section class="ov-main" aria-labelledby="ov-table-h">
         <h2 id="ov-table-h" class="sr-only">{{ _("Auswahl") }}</h2>
-        {# Eine Werkzeugzeile: Suche, Kategorie (Auswahl statt einer Chip-Reihe) und Trefferzahl. #}
-        <form method="get" action="{{ app_root }}/selection/overview" class="ov-tool" role="search">
+        {# Eine Werkzeugzeile: Suche, Kategorie (Auswahl statt einer Chip-Reihe) und Trefferzahl. Die Suche läuft live
+           (selection_overview.js, 300 ms nach der letzten Eingabe wie in der Entitätenliste); ohne Skript sucht Enter. #}
+        <form method="get" action="{{ app_root }}/selection/overview" class="ov-tool" id="ov-tool" role="search">
           <input type="hidden" name="filter" value="{{ table.filter }}">
           <input type="search" class="search" name="q" value="{{ table.query }}" placeholder="{{ _('Entität suchen …') }}" aria-label="{{ _('Entität suchen') }}">
           {% if categories %}
@@ -190,8 +191,7 @@
             </div>
           </span>
           {% endif %}
-          <button type="submit" class="btn">{{ _("Suchen") }}</button>
-          <span class="ov-tool-count">{{ _("{shown} von {total}", shown=table.total, total=table.counts.alle) }}</span>
+          <span class="ov-tool-count" id="ov-count">{{ _("{shown} von {total}", shown=table.total, total=table.counts.alle) }}</span>
         </form>
         <form method="post" action="{{ app_root }}/selection/remove" id="ov-bulk">
           {# Auswahlleiste: eine Einheit aus Zähler, Aktionen und Hinweis. Ohne Skript steht alles da; das Skript setzt
@@ -211,6 +211,8 @@
             <span class="ov-bulk-hint">{{ _("Entfernen lassen sich Einträge des Assistenten und von Hand gewählte Einzel-IDs.") }}</span>
             {% endif %}
           </div>
+          {# #ov-results und #ov-pager tauscht die Live-Suche aus. #}
+          <div id="ov-results">
           {% if table.rows %}
           <div class="tbl-wrap ov-table-wrap">
           <table class="dt ov-table" data-cards="off">
@@ -270,8 +272,10 @@
           {% else %}
           <p class="ov-none">{{ _("Keine Entitäten für diesen Filter.") }}</p>
           {% endif %}
+          </div>
         </form>
 
+        <div id="ov-pager">
         {% if table.pages > 1 %}
         <nav class="pager" aria-label="{{ _('Seiten') }}">
           {% if table.page > 1 %}<a class="btn navbtn" href="{{ app_root }}/selection/overview?{{ {'filter': table.filter, 'q': table.query, 'category': table.category, 'page': table.page - 1}|urlencode }}" aria-label="{{ _('Vorherige Seite') }}">‹</a>{% endif %}
@@ -279,6 +283,7 @@
           {% if table.page < table.pages %}<a class="btn navbtn" href="{{ app_root }}/selection/overview?{{ {'filter': table.filter, 'q': table.query, 'category': table.category, 'page': table.page + 1}|urlencode }}" aria-label="{{ _('Nächste Seite') }}">›</a>{% endif %}
         </nav>
         {% endif %}
+        </div>
 
         {% if catalog.phase2 %}
         {# Muster als Karten wie die Muster-Vorschläge im Assistenten (selection.html):

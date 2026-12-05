@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from _paths import ADDON
 from app import selection_catalog, selection_jobs
 
 DATA_DIR = Path(os.environ["ZEITARCHIV_DATA_DIR"])
@@ -275,3 +276,16 @@ def test_overview_layout_has_ways_a_history_strip_and_a_full_width_table(client,
     # Die sechs Hauptwege stehen auch ohne Treffer da.
     for way in ("Zeitarchiv", "Manuell in HA", "Muster", "Label", "Ausgeschlossen"):
         assert f'<span class="ov-way-name">{way}</span>' in html
+
+
+def test_overview_search_is_live_without_a_search_button(client, catalog) -> None:
+    """Wie in der Entitätenliste sucht die Seite 300 ms nach der letzten Eingabe; die Teile, die das Skript austauscht,
+    haben feste IDs. Ohne Skript sucht Enter (das Formular bleibt ein GET-Formular)."""
+    html = client.get("/selection/overview?q=ui").text
+    tool = html[html.index('id="ov-tool"'):html.index("</form>", html.index('id="ov-tool"'))]
+    assert 'type="submit"' not in tool and 'method="get"' in html[html.index('id="ov-tool"') - 120:html.index('id="ov-tool"')]
+    for part in ("ov-ways", "ov-count", "ov-results", "ov-pager"):  # dazu #ov-cat-popover, wenn es Kategorien gibt
+        assert f'id="{part}"' in html
+    script = (ADDON / "app" / "static" / "js" / "pages" / "selection_overview.js").read_text(encoding="utf-8")
+    assert "timer = setTimeout(run, 300);" in script and "history.replaceState" in script
+    assert "document.addEventListener('toggle'" in script  # Zeilenmenüs überstehen den Austausch der Tabelle

@@ -11,6 +11,8 @@
 //     oder Escape schließt es.
 //  4. Entfernen, Ausschließen und Wieder aufnehmen fragen in einem Popup nach,
 //     statt auf eine eigene Seite zu wechseln (Inhalt: die Bestätigungsseite der Route).
+//  5. Die Suche läuft live: 300 ms nach der letzten Eingabe tauscht die Seite
+//     Karten, Trefferzahl und Tabelle aus (ohne Skript sucht Enter).
 (function () {
   'use strict';
   const banner = document.getElementById('ov-job');
@@ -47,19 +49,58 @@
     update();
   }
 
-  const menus = document.querySelectorAll('details.ov-menu');
-  if (menus.length) {
-    const closeOthers = (keep) => menus.forEach((menu) => {
-      if (menu !== keep) menu.open = false;
+  // Zeilenmenüs über das Dokument statt je Menü angebunden: Die Live-Suche tauscht die Tabelle samt Menüs aus.
+  // „toggle“ bubbelt nicht, deshalb in der Capture-Phase.
+  const closeOthers = (keep) => document.querySelectorAll('details.ov-menu[open]').forEach((menu) => {
+    if (menu !== keep) menu.open = false;
+  });
+  document.addEventListener('toggle', (event) => {
+    const menu = event.target;
+    if (menu.matches && menu.matches('details.ov-menu') && menu.open) closeOthers(menu);
+  }, true);
+  document.addEventListener('click', (event) => {
+    if (!event.target.closest('details.ov-menu')) closeOthers(null);
+  });
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeOthers(null);
+  });
+
+  // ---- Live-Suche ---------------------------------------------------------------------------
+  // 300 ms nach der letzten Eingabe (wie die Entitätenliste) die Seite mit der neuen Suche holen und Karten, Kategorie-
+  // Links, Trefferzahl, Tabelle und Seitenleiste austauschen. Das Suchfeld bleibt stehen und behält den Fokus.
+  const tool = document.getElementById('ov-tool');
+  const search = tool && tool.querySelector('input[type=search]');
+  if (tool && search && window.fetch && window.DOMParser) {
+    const PARTS = ['ov-ways', 'ov-cat-popover', 'ov-count', 'ov-results', 'ov-pager'];
+    let timer = null;
+    let sequence = 0;
+    const run = () => {
+      const url = new URL(tool.action, location.href);
+      new FormData(tool).forEach((value, key) => { if (value !== '') url.searchParams.set(key, value); });
+      const requestId = ++sequence;
+      fetch(url, {headers: {Accept: 'text/html'}})
+        .then((response) => (response.ok ? response.text() : Promise.reject(new Error('HTTP ' + response.status))))
+        .then((html) => {
+          if (requestId !== sequence) return;
+          const doc = new DOMParser().parseFromString(html, 'text/html');
+          PARTS.forEach((id) => {
+            const now = document.getElementById(id);
+            const next = doc.getElementById(id);
+            if (now && next) now.innerHTML = next.innerHTML;
+          });
+          history.replaceState(null, '', url.pathname + url.search);
+          if (form) form.dispatchEvent(new Event('change'));
+        })
+        .catch(() => { if (requestId === sequence) tool.submit(); });
+    };
+    search.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(run, 300);
     });
-    menus.forEach((menu) => menu.addEventListener('toggle', () => {
-      if (menu.open) closeOthers(menu);
-    }));
-    document.addEventListener('click', (event) => {
-      if (!event.target.closest('details.ov-menu')) closeOthers(null);
-    });
-    document.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape') closeOthers(null);
+    tool.addEventListener('submit', (event) => {
+      event.preventDefault();
+      clearTimeout(timer);
+      run();
     });
   }
   // ---- Bestätigung im Popup ---------------------------------------------------------------
