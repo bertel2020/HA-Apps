@@ -107,31 +107,63 @@ def _month_spans(start_ts: float, end_ts: float, tz: ZoneInfo) -> Iterator[tuple
         year, month = next_year, next_month
 
 
-def _month_rows(data_dir: Path, entity_id: str, year: int, month: int, tz: ZoneInfo, now_month: str) -> int:
+#: Zeilen je Monatsdatei, gültig solange Änderungszeit und Größe gleich bleiben. Ohne den Cache öffnete jede
+#: Schätzung (jede Änderung der Auswahl oder des Zeitraums im Assistenten) je Entität und Monat eine Datei:
+#: ein Jahr über 178 Entitäten 0,2–0,5 s, drei Jahre fast 1 s. Ein stat() kostet einen Bruchteil davon.
+_MONTH_ROWS_CACHE: dict[Path, tuple[int, int, int]] = {}
+#: Obergrenze der Einträge (je Eintrag ein Pfad und drei Zahlen); darüber fängt der Cache von vorn an.
+_MONTH_ROWS_CACHE_MAX = 50_000
+
+
+def _cached_rows(path: Path, count: Callable[[Path], int]) -> int:
+    try:
+        stat = path.stat()
+    except FileNotFoundError:
+        _MONTH_ROWS_CACHE.pop(path, None)
+        return 0
+    cached = _MONTH_ROWS_CACHE.get(path)
+    if cached is not None and cached[0] == stat.st_mtime_ns and cached[1] == stat.st_size:
+        return cached[2]
+    rows = count(path)
+    if len(_MONTH_ROWS_CACHE) >= _MONTH_ROWS_CACHE_MAX:
+        _MONTH_ROWS_CACHE.clear()
+    _MONTH_ROWS_CACHE[path] = (stat.st_mtime_ns, stat.st_size, rows)
+    return rows
+
+
+def _hot_file_rows(path: Path) -> int:
+    with path.open("rb") as handle:
+        return sum(1 for line in handle if line.strip())
+
+
+def _archive_rows(path: Path) -> int:
+    return int(pq.ParquetFile(path).metadata.num_rows)
+
+
+def _month_rows(
+    data_dir: Path, entity_id: str, year: int, month: int, tz: ZoneInfo, now_month: str, archive_dir: Path,
+) -> int:
     key = f"{year:04d}-{month:02d}"
     if key == now_month:
         path = hot_path(data_dir, entity_id, datetime(year, month, 15, tzinfo=tz).timestamp(), tz)
-        if not path.exists():
-            return 0
-        with path.open("rb") as handle:
-            return sum(1 for line in handle if line.strip())
-    archive = entity_dir(data_dir, "archive", entity_id) / f"{key}.parquet"
-    if not archive.exists():
-        return 0
-    return int(pq.ParquetFile(archive).metadata.num_rows)
+        return _cached_rows(path, _hot_file_rows)
+    return _cached_rows(archive_dir / f"{key}.parquet", _archive_rows)
 
 
 def estimate_raw_rows(
     data_dir: Path, entity_id: str, window: tuple[float, float], tz: ZoneInfo, now: datetime | None = None
 ) -> int:
     now_month = (now or datetime.now(tz)).strftime("%Y-%m")
+    # Einmal je Entität statt je Monat: entity_dir() prüft den Pfad mit realpath gegen Symlink-Ausbrüche, das
+    # war mit dem Cache der größte Posten (0,7 von 0,8 s für drei Jahre über 178 Entitäten).
+    archive_dir = entity_dir(data_dir, "archive", entity_id)
     window_start, window_end = window
     total = 0.0
     for year, month, month_start, month_end in _month_spans(window_start, window_end, tz):
         overlap = min(window_end, month_end) - max(window_start, month_start)
         if overlap <= 0:
             continue
-        rows = _month_rows(data_dir, entity_id, year, month, tz, now_month)
+        rows = _month_rows(data_dir, entity_id, year, month, tz, now_month, archive_dir)
         total += rows * (1.0 if overlap >= month_end - month_start else overlap / (month_end - month_start))
     return math.ceil(total)
 

@@ -429,3 +429,36 @@ def test_entity_list_has_a_sortable_data_range_column_shown_only_in_the_wide_lay
     assert "table.dt.export-dt col.col-range,table.dt.export-dt th.range,table.dt.export-dt td.range{display:none;}" in css
     wide = css[css.index('@media (min-width:1200px){\n    :root[data-page-layout="wide"] .export-months'):]
     assert ':root[data-page-layout="wide"] table.dt.export-dt col.col-range{display:table-column;width:13.5em;}' in wide
+
+
+def test_month_rows_are_cached_until_the_file_changes(tmp_path, monkeypatch) -> None:
+    import os
+
+    monkeypatch.setattr(export_data, "_MONTH_ROWS_CACHE", {})
+    calls = []
+
+    def count(path: Path) -> int:
+        calls.append(path)
+        return _hot_lines(path)
+
+    def _hot_lines(path: Path) -> int:
+        return sum(1 for line in path.read_bytes().splitlines() if line.strip())
+
+    path = tmp_path / "2026-12.jsonl"
+    path.write_bytes(b"a\nb\n")
+    assert export_data._cached_rows(path, count) == 2
+    assert export_data._cached_rows(path, count) == 2 and len(calls) == 1
+    path.write_bytes(b"a\nb\nc\n")
+    os.utime(path, ns=(1, 1))  # andere Änderungszeit, auch wenn das Dateisystem grob auflöst
+    assert export_data._cached_rows(path, count) == 3 and len(calls) == 2
+    path.unlink()
+    assert export_data._cached_rows(path, count) == 0 and path not in export_data._MONTH_ROWS_CACHE
+
+
+def test_month_rows_cache_starts_over_when_full(tmp_path, monkeypatch) -> None:
+    monkeypatch.setattr(export_data, "_MONTH_ROWS_CACHE", {})
+    monkeypatch.setattr(export_data, "_MONTH_ROWS_CACHE_MAX", 2)
+    for name in ("a", "b", "c"):
+        (tmp_path / name).write_bytes(b"x\n")
+        export_data._cached_rows(tmp_path / name, lambda path: 1)
+    assert list(export_data._MONTH_ROWS_CACHE) == [tmp_path / "c"]
