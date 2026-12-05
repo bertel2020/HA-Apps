@@ -4719,6 +4719,23 @@ class Index:
             ).fetchall()
             return [dict(row) for row in rows]
 
+    #: Sortierschlüssel für get_top_entities(): Größe im Archiv oder Datensätze
+    #: (dieselbe Zählung wie get_stats_by_type, ohne gelöschte Zeilen).
+    _TOP_ENTITY_ORDER = {"bytes": "size_bytes", "rows": "MAX(row_count - deleted_count, 0)"}
+
+    def get_top_entities(self, order_by: str, limit: int = 10) -> list[dict]:
+        """Die `limit` Entitäten mit der größten Archivgröße bzw. den meisten
+        Datensätzen (Statistik-Seite, „Größte Entitäten“)."""
+        order = self._TOP_ENTITY_ORDER[order_by]
+        with self._lock, self._conn:
+            rows = self._conn.execute(
+                "SELECT entity_id, friendly_name, custom_name, aggregation_type, "
+                "MAX(row_count - deleted_count, 0) AS rows, size_bytes "
+                f"FROM entities ORDER BY {order} DESC, entity_id LIMIT ?",
+                (limit,),
+            ).fetchall()
+            return [dict(row) for row in rows]
+
     def get_stats_by_resolution(self) -> list[dict]:
         with self._lock, self._conn:
             rows = self._conn.execute(

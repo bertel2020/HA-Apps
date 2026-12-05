@@ -78,6 +78,27 @@
   .stats-col-rows{width:26%;}
   .stats-col-size{width:22%;}
 
+  /* Größte Entitäten: Name mit Entitäts-ID darunter (wie die Entitätenliste),
+     Anteil am Archiv als Zahl mit Balken relativ zur größten Entität der Liste. */
+  table.top-entities-table{min-width:760px;}
+  .top-col-rank{width:4%;}
+  .top-col-entity{width:34%;}
+  .top-col-type{width:11%;}
+  .top-col-rows{width:13%;}
+  .top-col-size{width:11%;}
+  .top-col-share{width:15%;}
+  .top-col-per-row{width:12%;}
+  .top-entities-table tbody[hidden]{display:none !important;}
+  .top-rank{color:var(--ink-faint);font-variant-numeric:tabular-nums;}
+  .top-entity a{color:inherit;text-decoration:none;display:block;min-width:0;}
+  .top-entity .name{display:block;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .top-entity a:hover .name{color:var(--accent-line);}
+  .top-entity .id{display:block;font-family:var(--font-mono);font-size:calc(11px * var(--font-scale, 1));color:var(--ink-faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .top-share{display:flex;align-items:center;gap:8px;}
+  .top-share-bar{flex:1;min-width:40px;height:6px;border-radius:3px;background:var(--border);overflow:hidden;}
+  .top-share-bar i{display:block;height:100%;background:var(--accent-line);}
+  .top-share span{flex:none;font-variant-numeric:tabular-nums;}
+
   /* Breite Darstellung (Einstellungen → Darstellung): Nach Typ und Nach
      Auflösung nebeneinander. Dieselbe Schwelle wie das --page-max-Umschalten in
      app.css (1200px), darunter bleibt die Seite unverändert. */

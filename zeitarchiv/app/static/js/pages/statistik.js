@@ -181,3 +181,10 @@
         });
       });
     }
+
+    // Größte Entitäten: beide Listen stehen schon in der Seite, umgeschaltet
+    // wird nur, welcher <tbody> sichtbar ist.
+    function setTopEntitiesOrder(order) {
+      document.querySelectorAll('#top-entities-seg button').forEach(b => b.classList.toggle('active', b.dataset.order === order));
+      document.querySelectorAll('.top-entities-table tbody').forEach(body => { body.hidden = body.dataset.order !== order; });
+    }

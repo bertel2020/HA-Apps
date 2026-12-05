@@ -143,6 +143,43 @@
     </section>
     </div>
 
+    {% if top_entities is defined and top_entities.bytes %}
+    {# Größte Entitäten: beide Top-10-Listen kommen mit der Seite, die
+       Umschaltung blendet nur den passenden <tbody> ein (statistik.js). Größe
+       ist wie in „Nach Typ“ nur das Archiv. #}
+    <div class="section-header">
+      <h2>{{ _("Größte Entitäten") }}</h2>
+      <div class="seg" id="top-entities-seg">
+        <button type="button" data-order="bytes" class="active" onclick="setTopEntitiesOrder('bytes')">{{ _("Größe") }}</button>
+        <button type="button" data-order="rows" onclick="setTopEntitiesOrder('rows')">{{ _("Datensätze") }}</button>
+      </div>
+    </div>
+    <p class="hint">{{ _("Die zehn Entitäten mit dem meisten Speicher bzw. den meisten Datensätzen im Archiv, ohne Rollups und Hot Buffer.") }}</p>
+    <div class="tbl-wrap">
+      <table class="dt stats-dt top-entities-table">
+        <colgroup>
+          <col class="top-col-rank"><col class="top-col-entity"><col class="top-col-type"><col class="top-col-rows"><col class="top-col-size"><col class="top-col-share"><col class="top-col-per-row">
+        </colgroup>
+        <thead><tr><th>#</th><th>{{ _("Entität") }}</th><th>{{ _("Typ") }}</th><th>{{ _("Datensätze") }}</th><th>{{ _("Größe") }}</th><th>{{ _("Anteil") }}</th><th>{{ _("Ø je Datensatz") }}</th></tr></thead>
+        {% for order, rows in [("bytes", top_entities.bytes), ("rows", top_entities.rows)] %}
+        <tbody data-order="{{ order }}"{% if order != "bytes" %} hidden{% endif %}>
+        {% for row in rows %}
+        <tr>
+          <td class="top-rank">{{ loop.index }}</td>
+          <td class="top-entity"><a href="{{ app_root }}/entities/{{ row.entity_id }}"><span class="name">{{ row.name }}</span><span class="id">{{ row.entity_id }}</span></a></td>
+          <td>{{ row.type }}</td>
+          <td>{{ row.rows }}</td>
+          <td>{{ row.size }}</td>
+          <td><div class="top-share"><div class="top-share-bar"><i style="width:{{ row.bar_percent }}%"></i></div><span>{{ row.percent }} %</span></div></td>
+          <td>{% if row.bytes_per_row is not none %}{{ row.bytes_per_row }} B{% else %}&mdash;{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+        {% endfor %}
+      </table>
+    </div>
+    {% endif %}
+
     <h2>{{ _("Inhalte") }}</h2>
     <div class="stat-row">
       <a class="stat" href="{{ app_root }}/charts">

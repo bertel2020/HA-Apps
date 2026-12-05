@@ -174,7 +174,7 @@ from .energiedashboard_routes import (
 )
 from .wetter_routes import WetterDependencies, WetterService, back_wetter, is_wetter_configured, wetter_role_count
 from . import cleanup_stats, counter_bulk, data_quality, entity_usage, gap_recommendation, outlier_recommendation
-from . import card_elements, dashboard_tiles, growth_history, overview_tiles, page_layout, page_refresh
+from . import card_elements, dashboard_tiles, growth_history, overview_tiles, page_layout, page_refresh, top_entities
 from .dashboard_tiles import tile_metric_context as _tile_metric_context
 from .route_support import (
     MAX_FORM_FIELDS,
@@ -2542,6 +2542,7 @@ def statistik_view(request: Request) -> HTMLResponse:
             "events_per_day": format_int(round(rate_per_day * 86400)) if rate_per_day is not None else None,
             "by_type": by_type,
             "by_resolution": by_resolution,
+            "top_entities": top_entities.context(index, overview["total_size_bytes"]),
             "growth_points": growth_points,
             "has_growth_history": len(growth_points) >= 2,
             "growth_range_options": growth_history.RANGE_OPTIONS,
