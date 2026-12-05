@@ -19,7 +19,6 @@ import math
 import os
 import platform
 import secrets
-import shutil
 import time
 from collections import deque
 from contextlib import asynccontextmanager
@@ -174,7 +173,7 @@ from .energiedashboard_routes import (
 )
 from .wetter_routes import WetterDependencies, WetterService, back_wetter, is_wetter_configured, wetter_role_count
 from . import cleanup_stats, counter_bulk, data_quality, entity_usage, gap_recommendation, outlier_recommendation
-from . import card_elements, dashboard_tiles, growth_history, overview_tiles, page_layout, page_refresh, top_entities
+from . import backup_page, card_elements, dashboard_tiles, growth_history, overview_tiles, page_layout, page_refresh, top_entities
 from .dashboard_tiles import tile_metric_context as _tile_metric_context
 from .route_support import (
     MAX_FORM_FIELDS,
@@ -1516,7 +1515,7 @@ def settings_ram(request: Request) -> HTMLResponse:
 
 @app.get("/backup", response_class=HTMLResponse)
 def backup_view(request: Request) -> HTMLResponse:
-    return templates.TemplateResponse(request, "backup.html", _backup_context())
+    return templates.TemplateResponse(request, "backup.html", _backup_context(with_warnings=True))
 
 
 @app.get("/logs", response_class=HTMLResponse)
@@ -1891,55 +1890,13 @@ def _backup_list_context(sort: str = "created_at", direction: str = "desc", page
 
 def _backup_context(
     *, message: str | None = None, offer_restart: bool = False,
-    sort: str = "created_at", direction: str = "desc", page: int = 1, page_size: int = 10,
+    sort: str = "created_at", direction: str = "desc", page: int = 1, page_size: int = 10, with_warnings: bool = False,
 ) -> dict:
     with _background.backup_progress.lock:
         running = _background.backup_progress.running
         done = _background.backup_progress.done
         total = _background.backup_progress.total
     percent = int(done / total * 100) if total else 0
-    jobs = []
-    status_labels = {
-        "queued": N_("Geplant"), "running": N_("Läuft"), "success": N_("Erfolgreich"),
-        "failed": N_("Fehlgeschlagen"), "interrupted": N_("Abgebrochen"), "skipped": N_("Übersprungen"),
-    }
-    for job in index.list_backup_jobs(10):
-        jobs.append({
-            "trigger": "Zeitplan" if job["trigger"] == "scheduled" else "Manuell",
-            "status": status_labels.get(job["status"], job["status"]),
-            "status_key": job["status"],
-            "created_at": f"{format_timestamp(job['created_at'], TZ)} {format_time(job['created_at'], TZ)}",
-            "created_at_ts": job["created_at"],
-            "duration": (
-                f"{max(0, round(job['finished_at'] - job['started_at']))} s"
-                if job["started_at"] is not None and job["finished_at"] is not None else "—"
-            ),
-            "size": format_size(job["size_bytes"] or 0) if job["size_bytes"] else "—",
-            "error": job["error"],
-        })
-    rollbacks = [
-        {
-            "name": row["name"],
-            "size": format_size(row["size_bytes"]),
-            "created_at": (
-                f"{format_timestamp(row['created_at'], TZ)} {format_time(row['created_at'], TZ)}"
-                if row["created_at"] is not None else "—"
-            ),
-        }
-        for row in backup.list_restore_rollback_details(DATA_DIR)
-    ]
-    for event in backup.list_restore_events(DATA_DIR):
-        jobs.append({
-            "trigger": "Wiederherstellung",
-            "status": tr("Erfolgreich"),
-            "status_key": "success",
-            "created_at": f"{format_timestamp(event['created_at'], TZ)} {format_time(event['created_at'], TZ)}",
-            "created_at_ts": event["created_at"],
-            "duration": "—",
-            "size": format_size(event["size_bytes"]) if event["size_bytes"] else "—",
-            "error": None,
-        })
-    jobs.sort(key=lambda job: job["created_at_ts"], reverse=True)
 
     next_raw = index.get_setting("backup_schedule_next_run", "")
     try:
@@ -1956,25 +1913,8 @@ def _backup_context(
             ts = None
         return f"{format_timestamp(ts, TZ)} {format_time(ts, TZ)}" if ts else "—"
 
-    warnings = []
-    source_size = backup.estimate_size_bytes(DATA_DIR)
-    try:
-        free_bytes = shutil.disk_usage(DATA_DIR).free
-        if source_size and free_bytes < source_size * 2:
-            warnings.append(
-                tr("Wenig freier Speicher: Für ein Backup werden ungefähr {format_size} frei empfohlen.", format_size=format_size(source_size * 2))
-            )
-    except OSError:
-        pass
     schedule_value = index.get_setting("backup_schedule", "off")
     last_success_raw = index.get_setting("backup_last_success", "")
-    try:
-        last_success_ts = float(last_success_raw) if last_success_raw else None
-    except ValueError:
-        last_success_ts = None
-    stale_after = {"daily": 2 * 86400, "weekly": 14 * 86400}.get(schedule_value)
-    if stale_after and last_success_ts and time.time() - last_success_ts > stale_after:
-        warnings.append(tr("Das letzte erfolgreiche Backup ist älter als zwei Sicherungsintervalle."))
 
     global _restore_startup_result
     if message is None and _restore_startup_result:
@@ -1997,10 +1937,11 @@ def _backup_context(
         "percent": percent,
         "backup_message": message,
         "backup_offer_restart": offer_restart,
-        "backup_warnings": warnings,
+        # Warnungen nur für das Zeitplan-Formular (backup_page.warnings); hier keine, s. dort.
+        "backup_warnings": backup_page.warnings(index, DATA_DIR) if with_warnings else [],
         **_backup_list_context(sort, direction, page, page_size),
-        "backup_jobs": jobs,
-        "backup_rollbacks": rollbacks,
+        "backup_jobs": backup_page.history(index, DATA_DIR, TZ),
+        "backup_rollbacks": backup_page.rollbacks(DATA_DIR, TZ),
         "backup_schedule": schedule_value,
         "backup_schedule_options": list(BACKUP_SCHEDULE_LABELS.items()),
         "backup_schedule_time": index.get_setting("backup_schedule_time", BACKUP_DEFAULT_TIME),
@@ -2079,14 +2020,18 @@ async def backup_schedule_save(request: Request) -> HTMLResponse:
         index.set_setting("backup_schedule_weekday", str(weekday))
         _background.set_next_backup_run(datetime.now(TZ))
         return templates.TemplateResponse(
-            request, "_settings_backup_schedule_form.html", _backup_context()
+            request, "_settings_backup_schedule_form.html", _backup_context(with_warnings=True)
         )
 
     return await run_in_threadpool(apply)
 
 
 @app.post("/backup/verify/{filename}", response_class=HTMLResponse)
-def backup_verify(request: Request, filename: str) -> HTMLResponse:
+def backup_verify(
+    request: Request, filename: str, sort: str = "created_at", dir: str = "desc", page: int = 1, page_size: int = 10,
+) -> HTMLResponse:
+    """Prüft ein Backup. Sortierung und Seite der Liste kommen mit, damit sie nach dem Neuladen bleiben."""
+    view = {"sort": sort, "direction": dir, "page": page, "page_size": page_size}
     path = backup.resolve_backup_path(BACKUPS_DIR, filename)
     if path is None or not path.is_file():
         raise HTTPException(status_code=404, detail=tr("Backup nicht gefunden"))
@@ -2096,13 +2041,13 @@ def backup_verify(request: Request, filename: str) -> HTMLResponse:
         return templates.TemplateResponse(
             request,
             "_settings_backup_ready.html",
-            _backup_context(message=tr("Prüfung fehlgeschlagen: {exc}", exc=exc)),
+            _backup_context(message=tr("Prüfung fehlgeschlagen: {exc}", exc=exc), **view),
         )
     version = manifest.get("format_version", 0)
     return templates.TemplateResponse(
         request,
         "_settings_backup_ready.html",
-        _backup_context(message=tr("Backup erfolgreich geprüft (Formatversion {version}).", version=version)),
+        _backup_context(message=tr("Backup erfolgreich geprüft (Formatversion {version}).", version=version), **view),
     )
 
 

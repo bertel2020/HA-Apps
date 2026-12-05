@@ -2,7 +2,7 @@
    nachgeladen und beim Speichern ersetzt. Die Auswahl der Freigabe kommt aus
    backup_external.list_mounts(); es gibt bewusst kein freies Pfadfeld. #}
 <div id="backup-external-card">
-  <h3 style="margin:0 0 4px;">{{ _("Externes Ziel") }}</h3>
+  <h3>{{ _("Externes Ziel") }}</h3>
   <p class="ext-hint">{{ _("Kopiert jedes erfolgreiche Backup zusätzlich auf einen Netzwerkspeicher oder einen WebDAV-Server. Das lokale Backup bleibt erhalten.") }}</p>
 
   {% if ext.message %}<p class="ext-result ok" role="status">{{ ext.message }}</p>{% endif %}

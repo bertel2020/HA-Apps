@@ -1,6 +1,6 @@
 <div id="backup-table-wrap">
   {% if backups %}
-  <div class="tbl-wrap" style="margin-top:14px;">
+  <div class="tbl-wrap backup-tbl">
     <table class="dt">
       <tr>
         {% for col in backup_columns %}
@@ -27,8 +27,8 @@
           </span>
         </td>
         {% endif %}
-        <td style="text-align:right;">
-          <span style="display:inline-flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:10px;">
+        <td class="backup-actions">
+          <span class="backup-btns">
             {% if b.external_can_retry %}
             <button type="button" class="btn"
                     hx-post="backup/external/retry/{{ b.filename }}"
@@ -37,7 +37,7 @@
             </button>
             {% endif %}
             <button type="button" class="btn"
-                    hx-post="backup/verify/{{ b.filename }}"
+                    hx-post="backup/verify/{{ b.filename }}?sort={{ backup_sort }}&dir={{ backup_dir }}&page={{ backup_pagination.page }}&page_size={{ backup_pagination.page_size }}"
                     hx-target="#backup-status" hx-swap="outerHTML" hx-disabled-elt="this">
               {{ _("Prüfen") }}
             </button>
@@ -83,7 +83,7 @@
       {% endfor %}
     </select>
   </div>
-  <div class="backup-action" style="margin-top:14px;">
+  <div class="backup-action backup-delete-all">
     <button type="button" class="btn btn-danger"
             hx-post="backup/delete-all" hx-target="#backup-status" hx-swap="outerHTML"
             hx-confirm="{{ _('Alle {backup_total} Backups endgültig löschen?', backup_total=backup_total) }}">
@@ -91,6 +91,6 @@
     </button>
   </div>
   {% else %}
-  <p class="hint hint-status" style="margin-top:10px;">{{ _("Noch kein Backup erstellt.") }}</p>
+  <p class="hint hint-status backup-empty">{{ _("Noch kein Backup erstellt.") }}</p>
   {% endif %}
 </div>

@@ -2559,6 +2559,8 @@
     "Gestern": "Yesterday",
     "Einheit korrekt (kWh)": "Unit correct (kWh)",
     "Manuell": "Manual",
+    "Zeitplan": "Schedule",
+    "Wiederherstellung": "Restore",
     "Ohne Einheit": "No unit",
     "{source} wurde wiederhergestellt. Der vorherige Stand liegt in {rollback}.": "{source} was restored. The previous state is in {rollback}.",
     "nicht verfügbar (kein Supervisor)": "not available (no Supervisor)",

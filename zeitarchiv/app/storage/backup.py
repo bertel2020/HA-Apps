@@ -696,10 +696,30 @@ def list_restore_rollback_details(data_dir: Path) -> list[dict]:
             created_at = None
         details.append({
             "name": name,
-            "size_bytes": estimate_size_bytes(data_dir / name),
+            "size_bytes": _rollback_size(data_dir / name),
             "created_at": created_at,
         })
     return details
+
+
+#: Größe je Rollback-Verzeichnis. Ein Rollback entsteht beim Start in einem Zug und wird danach nicht mehr
+#: verändert, nur gelöscht; gezählt wurde er trotzdem bei jedem Aufruf der Backup-Seite (60–90 ms je Rollback
+#: auf den Testdaten) und der Statistik. Die Änderungszeit des Verzeichnisses sichert den Fall ab, dass doch
+#: jemand darin etwas anlegt oder entfernt.
+_ROLLBACK_SIZES: dict[Path, tuple[int, int]] = {}
+
+
+def _rollback_size(path: Path) -> int:
+    try:
+        mtime = path.stat().st_mtime_ns
+    except OSError:
+        return 0
+    cached = _ROLLBACK_SIZES.get(path)
+    if cached is not None and cached[0] == mtime:
+        return cached[1]
+    size = estimate_size_bytes(path)
+    _ROLLBACK_SIZES[path] = (mtime, size)
+    return size
 
 
 def list_restore_events(data_dir: Path) -> list[dict]:

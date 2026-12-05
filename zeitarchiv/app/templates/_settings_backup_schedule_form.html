@@ -1,5 +1,4 @@
-<form id="backup-schedule-form" hx-post="backup/schedule" hx-trigger="change" hx-target="#backup-schedule-form" hx-swap="outerHTML" hx-include="#backup-schedule-form"
-      style="margin-bottom:18px;padding-bottom:18px;border-bottom:1px solid var(--border);">
+<form id="backup-schedule-form" hx-post="backup/schedule" hx-trigger="change" hx-target="#backup-schedule-form" hx-swap="outerHTML" hx-include="#backup-schedule-form">
   <div class="status-grid">
     <div class="status-card">
       <span class="status-card-label">{{ _("Nächster Lauf") }}</span>
@@ -15,12 +14,12 @@
     </div>
   </div>
   {% for warning in backup_warnings %}
-  <p style="margin:0 0 10px;padding:10px 12px;border:1px solid var(--danger);border-radius:8px;color:var(--danger);">
+  <p class="backup-warning">
     {{ warning }}
   </p>
   {% endfor %}
-  <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:flex-end;">
-  <label style="display:flex;flex-direction:column;gap:5px;font-size:calc(12px * var(--font-scale, 1));color:var(--ink-faint);">
+  <div class="backup-fields">
+  <label class="backup-field">
     {{ _("Automatisch erstellen") }}
     <span class="dd-picker-wrap">
       <button type="button" class="btn" id="backup-schedule-btn" onclick="toggleDDPicker('backup-schedule')">{% for v, l in backup_schedule_options %}{% if v == backup_schedule %}{{ l }}{% endif %}{% endfor %} ▾</button>
@@ -35,7 +34,7 @@
   {# Die Uhrzeit gilt nur für einen automatischen Lauf: bei "Aus" liest sie niemand (set_next_backup_run). Das Feld bleibt im Formular,
      weil /backup/schedule die Uhrzeit bei jedem Speichern schreibt und sonst den Vorgabewert eintrüge (wie beim Wochentag unten). #}
   {% if backup_schedule != 'off' %}
-  <label style="display:flex;flex-direction:column;gap:5px;font-size:calc(12px * var(--font-scale, 1));color:var(--ink-faint);">
+  <label class="backup-field">
     {{ _("Uhrzeit ({tz})", tz=(backup_timezone|default(_("lokal")))) }}
     {% set current_hour = backup_schedule_time.split(':')[0] %}
     {% set current_minute = backup_schedule_time.split(':')[1] %}
@@ -65,7 +64,7 @@
   <input type="hidden" name="backup_schedule_time" value="{{ backup_schedule_time }}">
   {% endif %}
   {% if backup_schedule == 'weekly' %}
-  <label style="display:flex;flex-direction:column;gap:5px;font-size:calc(12px * var(--font-scale, 1));color:var(--ink-faint);">
+  <label class="backup-field">
     {{ _("Wochentag") }}
     <span class="dd-picker-wrap">
       <button type="button" class="btn" id="backup-schedule-weekday-btn" onclick="toggleDDPicker('backup-schedule-weekday')">{% for v, l in backup_weekday_options %}{% if v == backup_schedule_weekday %}{{ l }}{% endif %}{% endfor %} ▾</button>
@@ -80,7 +79,7 @@
   {% else %}
   <input type="hidden" name="backup_schedule_weekday" value="{{ backup_schedule_weekday }}">
   {% endif %}
-  <label style="display:flex;flex-direction:column;gap:5px;font-size:calc(12px * var(--font-scale, 1));color:var(--ink-faint);">
+  <label class="backup-field">
     {{ _("Anzahl behalten") }}
     <span class="dd-picker-wrap">
       <button type="button" class="btn" id="backup-keep-count-btn" onclick="toggleDDPicker('backup-keep-count')">{% for v, l in backup_keep_count_options %}{% if v == backup_keep_count %}{{ l }}{% endif %}{% endfor %} ▾</button>
@@ -92,7 +91,7 @@
       </div>
     </span>
   </label>
-  <label style="display:flex;flex-direction:column;gap:5px;font-size:calc(12px * var(--font-scale, 1));color:var(--ink-faint);">
+  <label class="backup-field">
     {{ _("Max. Alter") }}
     <span class="dd-picker-wrap">
       <button type="button" class="btn" id="backup-keep-days-btn" onclick="toggleDDPicker('backup-keep-days')">{% for v, l in backup_keep_days_options %}{% if v == backup_keep_days %}{{ l }}{% endif %}{% endfor %} ▾</button>
@@ -106,12 +105,12 @@
   </label>
   </div>
   {% if backup_external_enabled %}
-  <p class="hint" style="margin:12px 0 0;">
+  <p class="hint backup-note">
     {% if backup_keep_count == '1' %}{{ _("Lokal bleibt nur das neueste Backup (schneller Restore), ältere liegen nur auf dem externen Ziel. Ein Backup wird lokal erst gelöscht, wenn es erfolgreich übertragen wurde.") }}
     {% else %}{{ _("Lokale Backups bleiben erhalten, bis sie erfolgreich auf das externe Ziel übertragen wurden. Erst dann greift die Aufbewahrung.") }}{% endif %}
   </p>
   {% else %}
-  <p class="hint hint-warn hint-warn-strong" style="margin:12px 0 0;">
+  <p class="hint hint-warn hint-warn-strong backup-note">
     {% if backup_keep_count == '1' %}{{ _("Ohne externes Ziel existiert dann nur noch ein einziges Backup. Fällt der Datenträger aus, ist es mit den Daten weg.") }}
     {% else %}{{ _("Backups liegen nur lokal auf diesem Gerät und gehen bei einem Geräteausfall mit verloren &mdash; die App sichert nicht extern. Für zusätzlichen Schutz die Dateien unten herunterladen und z. B. auf einem NAS ablegen, oder unten ein externes Ziel einrichten.") }}{% endif %}
   </p>

@@ -33,8 +33,8 @@
   {# Zwei Spalten in der breiten Darstellung ab 1.500 px (backup.css): links Import, Erstellen und die Backups,
      rechts Ausführungsverlauf und Rollbacks. Schmal stehen beide wie bisher untereinander. #}
   <div class="backup-col backup-col-main">
-  <div style="margin:0 0 14px;">
-    <strong style="display:block;margin-bottom:7px;">{{ _("Vorhandenes Backup importieren") }}</strong>
+  <div class="backup-import">
+    <strong class="backup-import-title">{{ _("Vorhandenes Backup importieren") }}</strong>
     <form hx-post="backup/import" hx-encoding="multipart/form-data"
           hx-target="#backup-status" hx-swap="outerHTML">
       <label class="backup-dropzone" data-backup-dropzone for="backup-import-input"
@@ -69,8 +69,8 @@
       <tr{% if job.error %} class="job-row-error" data-error="{{ job.error | retranslate }}" onclick="showJobError(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showJobError(this);}" tabindex="0" role="button" aria-label="{{ _('Fehlergrund anzeigen') }}"{% endif %}>
         <td data-sort="{{ job.created_at_ts }}">{{ job.created_at }}</td>
         <td>{{ job.trigger }}</td>
-        <td{% if job.status_key in ['failed', 'interrupted'] %} style="color:var(--danger);"{% endif %}>{{ job.status }}</td>
-        <td>{{ job.duration }}</td>
+        <td{% if job.status_key in ['failed', 'interrupted'] %} class="backup-status-bad"{% endif %}>{{ job.status }}</td>
+        <td data-sort="{{ job.duration_s }}">{{ job.duration }}</td>
         <td>{{ job.size }}</td>
       </tr>
       {% endfor %}
@@ -81,15 +81,15 @@
   {% if backup_rollbacks %}
   <h3 class="backup-h3">{{ _("Restore-Rollback") }} {{ hint_button(_('Restore-Rollback')) }}</h3>
   {% call hint_body() %}{{ _("Enthält den Datenstand unmittelbar vor der letzten Wiederherstellung — ein neuer Restore ersetzt ihn automatisch.") }}{% endcall %}
-  <div class="tbl-wrap" style="margin-top:14px;">
+  <div class="tbl-wrap backup-tbl">
     <table class="dt">
       <tr><th>{{ _("Zeitpunkt") }}</th><th>{{ _("Größe") }}</th><th></th></tr>
       {% for rollback in backup_rollbacks %}
       <tr>
         <td>{{ rollback.created_at }}</td>
         <td>{{ rollback.size }}</td>
-        <td style="text-align:right;">
-          <span style="display:inline-flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:10px;">
+        <td class="backup-actions">
+          <span class="backup-btns">
             <button type="button" class="btn"
                     hx-post="backup/rollback/restore/{{ rollback.name }}"
                     hx-target="#backup-status" hx-swap="outerHTML" hx-disabled-elt="this"
