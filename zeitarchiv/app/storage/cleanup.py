@@ -1561,7 +1561,9 @@ def detect_outliers(
 
 
 #: Herkunft einer Markierung (Reiter „Markiert“, „Verlauf“): was die Chargen auslöste.
-MARK_SOURCES = ("manual", "duplicates", "repetitions", "counter_bulk", "counter_rule", "duplicates_auto")
+MARK_SOURCES = (
+    "manual", "duplicates", "repetitions", "counter_bulk", "counter_rule", "counter_spike", "duplicates_auto",
+)
 
 
 def soft_delete(

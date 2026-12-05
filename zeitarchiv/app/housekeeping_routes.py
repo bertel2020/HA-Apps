@@ -197,6 +197,10 @@ class HousekeepingDependencies:
     backup_progress: object
     # Ordner der Backup-ZIPs: das Vorab-Backup des Zurücksetzens prüft, dass die Datei wirklich da ist.
     backups_dir: Path | None = None
+    # Wertetabelle der Bereinigungsansicht (main._rows_fragment / _rows_form_common): „Werte davor markieren“
+    # antwortet dort mit der neu gerechneten Tabelle.
+    rows_fragment: Callable[..., HTMLResponse] | None = None
+    rows_form_common: Callable[..., tuple] | None = None
 
 
 def demo_progress_context() -> dict:
@@ -365,6 +369,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
                 "verdict": verdict,
                 "note": note,
                 "high_date": counter_bulk.high_since_date(last, deps.tz),
+                "spike_count": counter_bulk.spike_count(last) if verdict == "spike" else 0,
                 "returning_detail": [
                     {
                         "when": f"{format_day_month_timestamp(item['ts'], deps.tz)} {format_time_short(item['ts'], deps.tz)}",
@@ -2085,6 +2090,32 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
             return deps.templates.TemplateResponse(request, "_counter_decreases.html", _counter_decreases_context())
         return deps.templates.TemplateResponse(
             request, "_counter_decrease_field.html", {"entity_id": entity_id, "counter_mode": mode}
+        )
+
+    @router.post("/entities/{entity_id}/counter-decreases/mark-spike", response_class=HTMLResponse)
+    async def entity_counter_mark_spike(request: Request, entity_id: str) -> HTMLResponse:
+        """„Werte davor markieren“ an einem Rückgang mit der Einordnung „Spitze davor“: markiert die zu hohen Werte
+        vor ``ts``. Aus Housekeeping (``from=housekeeping``) kommt der Abschnitt Zählerrückgänge zurück, aus der
+        Bereinigungsansicht die Wertetabelle mit denselben Filtern."""
+        form = await request.form()
+        try:
+            ts = float(form.get("ts", ""))
+        except ValueError:
+            raise HTTPException(status_code=400, detail=tr("Ungültige Eingabe")) from None
+        if _counter_mode(entity_id) is None:
+            raise HTTPException(status_code=404, detail=tr("Kein Zähler"))
+
+        def run() -> int:
+            with _bounded_entity_lock(entity_id):
+                return counter_bulk.mark_spike(deps.data_dir, deps.index, deps.tz, entity_id, ts)
+
+        marked = await run_in_threadpool(run)
+        if marked:
+            deps.invalidate_purge_preview()
+        if form.get("from") == "housekeeping":
+            return deps.templates.TemplateResponse(request, "_counter_decreases.html", _counter_decreases_context())
+        return await run_in_threadpool(
+            deps.rows_fragment, request, entity_id, *deps.rows_form_common(form), deleted_count=marked or None
         )
 
     @router.post("/dashboard/cleanup-size/{pin_id}", response_class=HTMLResponse)

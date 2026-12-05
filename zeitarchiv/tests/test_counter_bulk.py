@@ -150,7 +150,8 @@ def test_the_cleanup_page_gets_a_followup_note_with_each_verdict(tmp_path) -> No
     assert "Stand danach wieder bei" in zurueck["note"] and "Min." in zurueck["note"]
     bleibt = counter_bulk.verdict_details_for_rows(tmp_path, index, TZ, "sensor.z2", rows, now=now)[base + 2 * 300]
     assert bleibt == {
-        "returns": False, "spike": False, "long_high": False, "high_date": None, "note": "Stand blieb danach niedrig.",
+        "returns": False, "spike": False, "long_high": False, "spike_count": 0, "high_date": None,
+        "note": "Stand blieb danach niedrig.",
     }
     index.close()
 
@@ -251,4 +252,71 @@ def test_housekeeping_names_a_long_high_run_and_links_its_day(client) -> None:
         assert "entities/sensor.pytest_long_high/cleanup?filter=all&amp;range=day&amp;date=2026-11-09" in page
         assert "Nur Fehlwerte melden</button>" not in page.split("sensor.pytest_long_high")[1].split("</tr>")[0]
     finally:
+        index.set_counter_decrease_snapshot([])
+
+
+# 1.88 P3: „Werte davor markieren“ an einer Spitze aus mehreren Werten.
+SPIKE_VALUES = [4314.8, 4315.0, 4319.2, 4319.2, 4319.2, *[4315.5 + i * 0.1 for i in range(10)]]
+
+
+def _seed_spike(index, data_dir, entity_id, now):
+    base = now.timestamp() - (len(SPIKE_VALUES) + 1) * 300
+    index.get_or_create_entity(entity_id, "sensor", "total_increasing", "kWh")
+    for i, value in enumerate(SPIKE_VALUES):
+        hotbuffer.append(data_dir, entity_id, base + i * 300, value, TZ)
+    with index._lock, index._conn:
+        index._conn.execute("UPDATE entities SET first_ts = ? WHERE entity_id = ?", (base, entity_id))
+    return base
+
+
+def test_mark_spike_marks_the_high_values_and_not_the_decrease(tmp_path) -> None:
+    index = Index(tmp_path / "index.sqlite")
+    now = datetime.now(TZ)
+    base = _seed_spike(index, tmp_path, "sensor.s", now)
+    drop = base + 5 * 300
+    assert counter_bulk.mark_spike(tmp_path, index, TZ, "sensor.s", base + 6 * 300, now=now) == 0  # kein Rückgang
+    assert counter_bulk.mark_spike(tmp_path, index, TZ, "sensor.s", drop, now=now) == 3
+    assert sorted(index.get_deleted_counts("sensor.s", base, now.timestamp())) == [base + i * 300 for i in (2, 3, 4)]
+    rows = cleanup.iter_raw_rows(tmp_path, index, "sensor.s", base, now.timestamp(), TZ, now=now)
+    assert cleanup.classify_counter_decreases(rows, TZ) == []
+    sources = [json.loads(row["detail"])["source"] for row in index.list_entity_actions_for_entity("sensor.s", actions=("mark",))]
+    assert sources == ["counter_spike"]
+    assert counter_bulk.mark_spike(tmp_path, index, TZ, "sensor.s", drop, now=now) == 0  # schon markiert
+    index.close()
+
+
+def test_mark_spike_routes_answer_housekeeping_and_the_cleanup_table(client) -> None:
+    from app.main import DATA_DIR, index
+
+    now = datetime.now(TZ)
+    try:
+        base = _seed_spike(index, DATA_DIR, "sensor.pytest_spike", now)
+        index.set_counter_decrease_snapshot(
+            cleanup.scan_counter_decreases(DATA_DIR, index, TZ, now=now, entity_ids={"sensor.pytest_spike"})
+        )
+        page = client.get("/housekeeping").text
+        assert "Werte davor markieren (3)" in page
+        assert "entities/sensor.pytest_spike/counter-decreases/mark-spike" in page
+
+        table = client.get("/entities/sensor.pytest_spike/rows?filter=counter_decreases&range=all").text
+        assert "Werte davor markieren (3)" in table
+
+        bad = client.post("/entities/sensor.pytest_spike/counter-decreases/mark-spike", data={"ts": "x"})
+        assert bad.status_code == 400
+        marked = client.post(
+            "/entities/sensor.pytest_spike/counter-decreases/mark-spike",
+            data={"ts": repr(base + 5 * 300), "from": "cleanup", "filter": "counter_decreases", "range": "all"},
+        )
+        assert marked.status_code == 200
+        assert "3 Zeile(n)" in marked.text and "Werte davor markieren" not in marked.text
+        index.undo_all_deleted("sensor.pytest_spike")
+
+        again = client.post(
+            "/entities/sensor.pytest_spike/counter-decreases/mark-spike",
+            data={"ts": repr(base + 5 * 300), "from": "housekeeping"},
+        )
+        assert again.status_code == 200 and "counter-marked-total" in again.text  # Abschnitt Zählerrückgänge
+        assert len(index.get_deleted_counts("sensor.pytest_spike", base, now.timestamp())) == 3
+    finally:
+        index.undo_all_deleted("sensor.pytest_spike")
         index.set_counter_decrease_snapshot([])

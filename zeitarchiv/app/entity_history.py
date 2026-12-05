@@ -59,6 +59,7 @@ SOURCE_LABELS = {
     "repetitions": N_("Wiederholungen"),
     "counter_bulk": N_("Zählerrückgänge · Sammelaktion"),
     "counter_rule": N_("Zählerrückgänge · Regel"),
+    "counter_spike": N_("Zählerrückgänge · Spitze davor"),
     "duplicates_auto": N_("Duplikate · Automatik"),
 }
 

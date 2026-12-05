@@ -106,6 +106,28 @@ def mark_entity_returning(
     return len(timestamps)
 
 
+def mark_spike(data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, ts: float, now: datetime | None = None) -> int:
+    """Markiert die zu hohen Werte vor dem Rückgang ``ts`` („Spitze davor“), nie den Rückgang selbst. Danach
+    verschwindet der Rückgang von allein, weil markierte Werte nicht mehr gelesen werden. Die Einordnung wird dafür
+    neu gerechnet (mit demselben Vorlauf wie die Anzeige): Ist ``ts`` inzwischen keine Spitze mehr, bleibt alles,
+    wie es ist. Liefert die Anzahl markierter Werte."""
+    now = now or datetime.now(tz)
+    decreases = cleanup.classify_counter_decreases(
+        cleanup.iter_raw_rows(
+            data_dir, index, entity_id, ts - _LOOKBACK_SECONDS,
+            min(ts + _LOOKAHEAD_SECONDS, now.timestamp()), tz, now=now,
+        ),
+        tz,
+    )
+    item = next((item for item in decreases if item["ts"] == ts), None)
+    if item is None or item["returns"] is True or not item["spike_marks"]:
+        return 0
+    before = index.get_counter_decrease_snapshot()
+    cleanup.soft_delete(index, entity_id, item["spike_marks"], source="counter_spike")
+    refresh_snapshot(data_dir, index, tz, before, {entity_id})
+    return len(item["spike_marks"])
+
+
 def undo_batch(
     data_dir: Path, index: Index, tz: ZoneInfo, batch_at: float, entity_ids: list[str], entity_lock=None
 ) -> int:
@@ -228,6 +250,7 @@ def verdict_details_for_rows(
         item["ts"]: {
             "returns": item["returns"], "spike": item.get("level_before") is not None and item["returns"] is not True,
             "long_high": item.get("high_since") is not None and item["returns"] is not True,
+            "spike_count": len(item.get("spike_marks") or []),
             "high_date": high_since_date(item, tz),
             "note": followup_note(item, entity),
         }
