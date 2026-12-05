@@ -363,3 +363,26 @@ def test_preview_of_a_zip_shows_its_first_file_and_keeps_the_bom_out_of_the_text
 def test_preview_rejects_what_the_download_rejects(client) -> None:
     assert client.post("/export/preview", data={"entity_id": ["sensor.a"], "sep": "comma", "decimal": "comma"}).status_code == 400
     assert client.post("/export/preview", data={"entity_id": ["sensor.a", "sensor.b"], "layout": "wide"}).status_code == 400
+
+
+def test_estimate_over_the_whole_history_takes_the_rows_from_the_index(client, monkeypatch) -> None:
+    """Umfasst der Zeitraum die ganze Historie, öffnet die Schätzung keine Monatsdatei."""
+    def no_files(*args, **kwargs):
+        raise AssertionError("Monatsdatei gelesen")
+
+    monkeypatch.setattr(export_data, "_month_rows", no_files)
+    for period in ({}, {"start": "2019-01-01", "end": "2020-12-31"}):
+        body = client.post("/export/estimate", json={"entity_ids": ["sensor.a", "sensor.b"], **period}).json()
+        by_id = {f["entity_id"]: f["rows"] for f in body["files"]}
+        assert by_id["sensor.a"]["raw"] == 5 and by_id["sensor.b"]["raw"] == 3
+        assert by_id["sensor.a"]["day"] <= 5
+
+
+def test_zip_preview_checks_and_estimates_only_the_first_file(client, monkeypatch) -> None:
+    seen = []
+    real = export_data.estimate_rows
+    monkeypatch.setattr(export_data, "estimate_rows", lambda data_dir, entity, *a, **k: seen.append(entity["entity_id"]) or real(data_dir, entity, *a, **k))
+    body = client.post("/export/preview", data={
+        "entity_id": ["sensor.a", "sensor.b"], "start": "2020-01-01", "end": "2020-01-31", "unix": "0",
+    }).json()
+    assert body["file"] == "sensor.a_2020-01.csv" and seen == ["sensor.a"]

@@ -136,6 +136,15 @@ def estimate_raw_rows(
     return math.ceil(total)
 
 
+def _indexed_rows(entity) -> int | None:
+    """Rohwerte laut Index (ohne zur Löschung markierte), wenn der Zeitraum die ganze Historie umfasst.
+    Spart je Monat das Öffnen einer Parquet-Datei: "Alles" über 178 Entitäten las sonst ~4.000 Dateien."""
+    try:
+        return max(0, int(entity["row_count"] or 0) - int(entity["deleted_count"] or 0))
+    except (KeyError, IndexError):
+        return None
+
+
 def estimate_rows(
     data_dir: Path, entity, start_ts: float | None, end_ts: float | None, tz: ZoneInfo,
     now: datetime | None = None,
@@ -145,7 +154,9 @@ def estimate_rows(
     window = entity_window(entity, start_ts, end_ts)
     if window is None:
         return dict.fromkeys(RESOLUTIONS, 0)
-    raw = estimate_raw_rows(data_dir, entity["entity_id"], window, tz, now)
+    raw = _indexed_rows(entity) if window == entity_window(entity, None, None) else None
+    if raw is None:
+        raw = estimate_raw_rows(data_dir, entity["entity_id"], window, tz, now)
     span = window[1] - window[0]
     result = {"raw": raw}
     for name, seconds in _BUCKET_SECONDS.items():

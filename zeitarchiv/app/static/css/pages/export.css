@@ -161,3 +161,12 @@
   .export-nav .btn[hidden]{display:none;}
   .export-step[hidden],.export-free[hidden],.export-months[hidden],.export-yearstep[hidden],.export-years[hidden]{display:none;}
   @media (pointer:coarse){.export-steps button{min-height:24px;}}
+
+  /* Breite Darstellung: alle zwölf Monate (bzw. Jahre) in einer Reihe, in Schritt 4 Vorschau und
+     Zusammenfassung neben den Optionen statt darunter. */
+  @media (min-width:1200px){
+    :root[data-page-layout="wide"] .export-months{grid-template-columns:repeat(12,minmax(0,1fr));}
+    :root[data-page-layout="wide"] #export-step-4{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 32px;align-items:start;}
+    :root[data-page-layout="wide"] #export-step-4[hidden]{display:none;}
+    :root[data-page-layout="wide"] #export-step-4 > :not(.export-opts):not(.export-side){grid-column:1 / -1;}
+  }

@@ -366,7 +366,10 @@ def create_export_router(deps: ExportDependencies) -> APIRouter:
         """Die ersten Zeilen der Datei, die der Download liefern würde (bei einem ZIP die der ersten Datei),
         für die Vorschau in Schritt 4. Dieselben Prüfungen wie beim Download, Fehler als Statuscode."""
         fmt = format_or_400(layout, sep, decimal, bom, time, unix)
-        plan = download_plan(entity_id, start, end, resolution, fmt)
+        # Je Entität eine Datei: Die Vorschau zeigt nur die erste, also nur diese prüfen und schätzen —
+        # sonst las jede Option in Schritt 4 die Monatsdateien aller gewählten Entitäten. Ob eine andere
+        # Datei zu groß ist, weiß der Assistent schon aus /export/estimate.
+        plan = download_plan(entity_id[:1] if layout == "per_entity" else entity_id, start, end, resolution, fmt)
         lines: list[str] = []
         chunks = plan.sample()
         try:

@@ -5,7 +5,7 @@
 {% endblock %}
 {% block content %}
   
-  <div class="page">
+  <div class="page page-wide">
     <h1>{{ _("CSV-Export") }}</h1>
     <p class="sub">{{ _("In vier Schritten zur Datei: Entitäten wählen, Zeitraum, Auflösung, Form und Download. Eine Entität ergibt eine CSV, mehrere ein ZIP mit je einer CSV oder eine gemeinsame Datei.") }}</p>
 
@@ -193,12 +193,15 @@ Dach     00:00  17.2</pre>
           </div>
         </div>
 
-        <div class="export-preview" id="export-preview" hidden>
-          <div class="export-preview-cap" id="export-preview-cap"></div>
-          <pre id="export-preview-text"></pre>
-        </div>
+        {# Vorschau und Zusammenfassung als eigene Spalte: in der breiten Darstellung neben den Optionen. #}
+        <div class="export-side">
+          <div class="export-preview" id="export-preview" hidden>
+            <div class="export-preview-cap" id="export-preview-cap"></div>
+            <pre id="export-preview-text"></pre>
+          </div>
 
-        <dl class="export-summary" id="export-summary"></dl>
+          <dl class="export-summary" id="export-summary"></dl>
+        </div>
       </section>
 
       <div class="export-foot">
