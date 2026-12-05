@@ -397,3 +397,15 @@ def test_disabled_row_download_keeps_its_title_and_year_arrows_center_only_in_th
     assert ".export-dt span.btn.dl[aria-disabled=true]{opacity:.4;cursor:not-allowed;}" in css
     wide = css[css.index('@media (min-width:1200px){\n    :root[data-page-layout="wide"] .export-months'):]
     assert ':root[data-page-layout="wide"] .export-yearstep{justify-content:center;gap:24px;}' in wide
+
+
+def test_select_column_stays_narrow_because_the_entity_column_takes_the_rest() -> None:
+    """Bei table-layout:fixed verteilt der Browser die Breite, die die Prozente offenlassen, auf alle Spalten —
+    ohne eine Spalte ohne Breite wurde die Checkbox-Spalte 83 statt 44 px breit."""
+    import re
+
+    from _paths import PAGE_CSS
+
+    css = (PAGE_CSS / "export.css").read_text(encoding="utf-8")
+    assert ".col-select{width:44px;}" in css
+    assert not re.search(r"\.col-entity\{width", css)

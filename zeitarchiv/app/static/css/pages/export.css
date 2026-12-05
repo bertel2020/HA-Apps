@@ -11,7 +11,8 @@
      einer Tabelle, die sich am längsten Entitätsnamen ausrichtet. */
   table.export-dt{table-layout:fixed;min-width:760px;}
   .col-select{width:44px;}
-  .col-entity{width:38%;}   /* Name+ID gekürzt mit Tooltip statt volle Breite */
+  /* Entität ohne Breite: Sie bekommt den Rest. Mit 38 % summierten sich die Prozente auf 91 %, und der feste
+     Layout-Algorithmus verteilte die übrigen 9 % auf alle Spalten, auch auf die Checkbox (83 statt 44 px). */
   .col-type{width:15%;}     /* Badge "Standard"/"Schalter" ≈ 68px + Puffer */
   .col-unit{width:11%;}     /* Header "Einheit" ≈ 39px + Puffer */
   .col-rows{width:13%;}   /* Header "Datensätze" ≈ 63px + Puffer */
