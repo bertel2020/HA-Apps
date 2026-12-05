@@ -2309,6 +2309,21 @@ _GROWTH_RANGE_SINCE_SECONDS = {"day": 86400, "month": 30 * 86400, "year": 365 * 
 _GROWTH_RANGE_OPTIONS = [("day", N_("Tag")), ("month", N_("Monat")), ("year", N_("Jahr")), ("all", N_("Gesamt"))]
 
 
+#: Zeiträume, für die der Wachstumschart einen Punkt je Tag statt je Stunde
+#: bekommt: ein Jahr wären sonst ~8.760 Punkte, "Gesamt" wächst unbegrenzt —
+#: mehr, als der Chart in seiner Breite überhaupt auflösen kann.
+_GROWTH_RANGE_DAILY = {"year", "all"}
+
+
+def _last_snapshot_per_day(snapshots: list[dict]) -> list[dict]:
+    """Je Kalendertag (Serverzone) der letzte Schnappschuss. Der jüngste Punkt
+    bleibt dadurch immer erhalten, die Linie endet am aktuellen Stand."""
+    by_day: dict = {}
+    for snapshot in snapshots:
+        by_day[datetime.fromtimestamp(snapshot["ts"], TZ).date()] = snapshot
+    return list(by_day.values())
+
+
 @app.get("/api/stats-snapshots")
 def api_stats_snapshots(range: str = "month") -> dict:
     if range not in _GROWTH_RANGE_SINCE_SECONDS:
@@ -2316,6 +2331,8 @@ def api_stats_snapshots(range: str = "month") -> dict:
     seconds = _GROWTH_RANGE_SINCE_SECONDS[range]
     since_ts = 0.0 if seconds is None else time.time() - seconds
     snapshots = index.get_stats_snapshots(since_ts)
+    if range in _GROWTH_RANGE_DAILY:
+        snapshots = _last_snapshot_per_day(snapshots)
     return {
         "points": [
             {"ts": s["ts"], "total_rows": s["total_rows"], "total_size_bytes": s["total_size_bytes"]}
@@ -2324,7 +2341,7 @@ def api_stats_snapshots(range: str = "month") -> dict:
     }
 
 
-def _storage_breakdown() -> list[dict]:
+def _storage_breakdown(overview: dict | None = None) -> list[dict]:
     """Speicherbedarf nach Kategorie — für "archive" die bereits inkrementell
     im Index gepflegte Summe (siehe Index.add_size_bytes(), aktualisiert bei
     Rotation/Import/Retention/Purge) statt eines vollständigen Dateisystem-
@@ -2337,15 +2354,24 @@ def _storage_breakdown() -> list[dict]:
     (Konzept "Restore-Rollbacks", 22.09.2026) — die liegen als volle Kopien
     von BACKUP_ENTRIES direkt unter DATA_DIR, nicht unter backups/, würden
     sonst aber unsichtbar Speicherplatz belegen, den diese Aufschlüsselung
-    eigentlich vollständig erklären soll."""
+    eigentlich vollständig erklären soll.
+
+    "rollup" und "hot" kommen aus dem stündlichen Cache des Wartungsplaners
+    (BackgroundService.cached_rollup_hot_sizes) statt aus einem Walk je Aufruf:
+    derselbe Stand wie die Kachel "Größe", die Summe beider Stellen passt damit
+    zusammen. `overview` erspart dem Aufrufer, der ihn schon hat, eine zweite
+    Abfrage."""
+    if overview is None:
+        overview = index.get_overview()
+    rollup_bytes, hot_bytes = _background.cached_rollup_hot_sizes()
     index_path = DATA_DIR / "index.sqlite"
     rollback_bytes = sum(
         row["size_bytes"] for row in backup.list_restore_rollback_details(DATA_DIR)
     )
     return [
-        {"key": "archive", "label": tr("Archiv"), "bytes": index.get_overview()["total_size_bytes"]},
-        {"key": "rollup", "label": "Rollups", "bytes": dir_size(DATA_DIR / "rollup")},
-        {"key": "hot", "label": tr("Laufender Monat (Hot Buffer)"), "bytes": dir_size(DATA_DIR / "hot")},
+        {"key": "archive", "label": tr("Archiv"), "bytes": overview["total_size_bytes"]},
+        {"key": "rollup", "label": "Rollups", "bytes": rollup_bytes},
+        {"key": "hot", "label": tr("Laufender Monat (Hot Buffer)"), "bytes": hot_bytes},
         {"key": "index", "label": tr("Index"), "bytes": index_path.stat().st_size if index_path.exists() else 0},
         {"key": "backups", "label": "Backups", "bytes": dir_size(DATA_DIR / "backups") + rollback_bytes},
         {"key": "reports", "label": tr("Import-Reports"), "bytes": dir_size(DATA_DIR / "reports")},
@@ -2364,7 +2390,7 @@ def _index_optimization_state() -> dict:
 def _diagnostics_payload() -> dict:
     """Bereinigte App-Diagnose ohne Token, Messwerte oder Entitäts-IDs."""
     overview = index.get_overview()
-    storage = _storage_breakdown()
+    storage = _storage_breakdown(overview)
     audit = _background.storage_reconcile_last or {}
     return {
         "format": "zeitarchiv-diagnostics",
@@ -2497,7 +2523,7 @@ def statistik_view(request: Request) -> HTMLResponse:
         {"ts": s["ts"], "total_rows": s["total_rows"], "total_size_bytes": s["total_size_bytes"]}
         for s in snapshots
     ]
-    storage_breakdown_raw = _storage_breakdown()
+    storage_breakdown_raw = _storage_breakdown(overview)
     index_optimization = _index_optimization_state()
     storage_total_bytes = sum(row["bytes"] for row in storage_breakdown_raw)
     storage_breakdown = [
@@ -2532,9 +2558,9 @@ def statistik_view(request: Request) -> HTMLResponse:
             "entity_count": overview["entity_count"],
             "total_rows": format_int(overview['total_rows']),
             # Derselbe Wert wie die "Größe"-Kachel auf der Übersicht (Archiv +
-            # gecachte Rollups/Hot Buffer) — nicht der aus storage_breakdown_raw
-            # frisch gewalkte Wert, sonst könnten beide Seiten je nach letztem
-            # Cache-Refresh unterschiedliche Zahlen zeigen.
+            # gecachte Rollups/Hot Buffer). storage_breakdown_raw liest seit
+            # 2026-12-05 denselben Cache, die Zeilen Archiv + Rollups + Hot
+            # Buffer ergeben also genau diese Summe.
             "total_size": format_size(overview["total_size_bytes"] + _background.rollup_hot_size_cached),
             "chart_count": index.count_saved_charts(),
             "table_count": index.count_saved_tables(),
@@ -5939,4 +5965,5 @@ app.include_router(create_housekeeping_router(HousekeepingDependencies(
     storage_reconcile_last=lambda: _background.storage_reconcile_last,
     run_backup=_background.run_backup,
     backup_progress=_background.backup_progress, backups_dir=BACKUPS_DIR,
+    rows_fragment=_rows_fragment, rows_form_common=_rows_form_common,
 )))

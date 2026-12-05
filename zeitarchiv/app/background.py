@@ -268,6 +268,12 @@ class BackgroundService:
         # Seitenaufruf, hier mit stündlichem statt 5-minütigem Takt (Nutzerwunsch
         # 2026-09-22 — die Kachel muss nicht sekundengenau sein).
         self.rollup_hot_size_cached = 0
+        # Dieselben beiden Walks getrennt gehalten: die Speicheraufschlüsselung
+        # der Statistik-Seite zeigt Rollups und Hot Buffer als eigene Zeilen und
+        # liest sie von hier, statt bei jedem Aufruf selbst zu walken
+        # (rollup/ hatte auf der Testinstanz 9.638 Dateien, ~490 ms kalt).
+        self.rollup_size_cached = 0
+        self.hot_size_cached = 0
         self._rollup_hot_size_last_refresh = 0.0
 
         # Zeitpunkt des letzten (versuchten) Wartungsplaner-Durchlaufs — unabhängig
@@ -603,8 +609,18 @@ class BackgroundService:
         now = time.time()
         if not force and now - self._rollup_hot_size_last_refresh < self._ROLLUP_HOT_SIZE_MAX_AGE_SECONDS:
             return
-        self.rollup_hot_size_cached = dir_size(self.data_dir / "rollup") + dir_size(self.data_dir / "hot")
+        self.rollup_size_cached = dir_size(self.data_dir / "rollup")
+        self.hot_size_cached = dir_size(self.data_dir / "hot")
+        self.rollup_hot_size_cached = self.rollup_size_cached + self.hot_size_cached
         self._rollup_hot_size_last_refresh = now
+
+    def cached_rollup_hot_sizes(self) -> tuple[int, int]:
+        """(Rollups, Hot Buffer) in Bytes aus dem stündlichen Cache. Vor dem
+        ersten Lauf des Wartungsplaners (direkt nach dem Start) wird einmal
+        gemessen, damit die Aufschlüsselung nicht 0 B zeigt."""
+        if not self._rollup_hot_size_last_refresh:
+            self._refresh_rollup_hot_size_if_stale(force=True)
+        return self.rollup_size_cached, self.hot_size_cached
 
     def _empty_purge_preview(self) -> dict:
         return {
