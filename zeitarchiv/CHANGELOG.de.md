@@ -23,6 +23,10 @@
   - Passende Zahlen- und Datumsformate (1.234,5 · 07/10/2026); „Automatisch“ übernimmt Sprache und Format aus dem Browser
   - Mehrzahl nach der Regel der Sprache, etwa französisch „0 entité“
 
+- **Tabellen**: Anzeige „Dauer (hh:mm)“ für Zeilen in Stunden
+  - Stunden laufen über 24 weiter, statt in Tage umgerechnet zu werden, etwa „36:15“ statt „01 12:15“
+  - Wählbar neben „Dauer (TT hh:mm)“ in den Zeilen-Optionen unter „Anzeige“
+
 ## 1.62.0 - 2026-12-05
 
 ### Neu

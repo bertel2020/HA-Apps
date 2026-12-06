@@ -23,6 +23,10 @@
   - Matching number and date formats (1.234,5 · 07/10/2026); "Automatic" picks language and format from the browser
   - Plural forms follow the language, e.g. French "0 entité"
 
+- **Tables**: display "Duration (hh:mm)" for rows in hours
+  - Hours keep counting past 24 instead of turning into days, e.g. "36:15" instead of "01 12:15"
+  - Selectable next to "Duration (DD hh:mm)" in the row options under "Display"
+
 ## 1.62.0 - 2026-12-05
 
 ### New

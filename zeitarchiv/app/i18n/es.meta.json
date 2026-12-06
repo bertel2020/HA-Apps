@@ -4712,9 +4712,9 @@
       "status": "machine",
       "source": "66a2a179ee89"
     },
-    "Stunden als Tage, Stunden und Minuten anzeigen (nur bei Einheit h)": {
+    "Stunden als Dauer anzeigen (nur bei Einheit h)": {
       "status": "machine",
-      "source": "f5b61c503dc9"
+      "source": "ba18380c0438"
     },
     "Anzeige": {
       "status": "machine",
@@ -4723,6 +4723,10 @@
     "Dauer (TT hh:mm)": {
       "status": "machine",
       "source": "249054ab7081"
+    },
+    "Dauer (hh:mm)": {
+      "status": "machine",
+      "source": "1fa81192e9a0"
     },
     "Zeile nach oben": {
       "status": "machine",

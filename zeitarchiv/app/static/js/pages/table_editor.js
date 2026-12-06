@@ -361,7 +361,7 @@
         // Der Menü-Button selbst wird aktiv, sobald irgendeine enthaltene
         // Option an ist — sonst müsste man das Menü öffnen, um das zu sehen.
         rowOptionsActive(row) {
-          return !!(row.bold || row.show_label || row.accent || row.percent_of_total || row.hide_if_empty || row.hide_line || (row.sum_mode && row.sum_mode !== 'auto') || row.display_format === 'duration');
+          return !!(row.bold || row.show_label || row.accent || row.percent_of_total || row.hide_if_empty || row.hide_line || (row.sum_mode && row.sum_mode !== 'auto') || TableCompute.isDurationFormat(row.display_format));
         },
 
         // Manuelle Spaltenbreite (col.width/style.label_col_width, per
@@ -774,7 +774,7 @@
         },
         // Dauerformat nur anbieten, wenn die Zeile Stunden liefert (oder schon darauf steht, damit man es zurücksetzen kann).
         canShowDuration(row) {
-          if (row.display_format === 'duration') return true;
+          if (TableCompute.isDurationFormat(row.display_format)) return true;
           return this.columns.some(col => {
             const cell = this.values[col.uid] && this.values[col.uid][row.uid];
             return !!cell && cell.value != null && cell.unit === 'h';
@@ -1085,7 +1085,7 @@
               percent_of_total: (r.row_type === 'entity' || r.row_type === 'group') ? !!r.percent_of_total : false,
               hide_if_empty: (r.row_type === 'entity' || r.row_type === 'group') ? !!r.hide_if_empty : false,
               sum_mode: (r.row_type === 'entity' || r.row_type === 'group' || r.row_type === 'formula') ? (r.sum_mode || 'auto') : 'auto',
-              display_format: (r.row_type === 'entity' || r.row_type === 'group' || r.row_type === 'formula') ? (r.display_format === 'duration' ? 'duration' : 'auto') : 'auto',
+              display_format: (r.row_type === 'entity' || r.row_type === 'group' || r.row_type === 'formula') ? (TableCompute.isDurationFormat(r.display_format) ? r.display_format : 'auto') : 'auto',
             })),
             style: this.style,
           };
