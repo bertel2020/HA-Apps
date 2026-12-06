@@ -18,6 +18,7 @@ SCRIPT = r"""
 const fs = require('fs');
 global.window = {NumberFormat: {fmt: (v, d) => d == null ? String(v) : v.toFixed(d), DECIMAL_SEP: '.'}};
 global.t = s => s;
+global.t.n = (one, other, n) => (n === 1 ? one : other);
 global.document = {documentElement: {lang: 'de'}};
 require('vm').runInThisContext(fs.readFileSync(process.argv[1], 'utf8'));
 const TC = window.TableCompute;

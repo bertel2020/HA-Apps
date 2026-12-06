@@ -4692,8 +4692,11 @@
     "14 Tage": "14 days",
     "Etage einblenden": "Show floor",
     "Etage ausblenden": "Hide floor",
-    "1 Raum": "1 room",
-    "{count} Räume": "{count} rooms",
+    "{count} Raum": {
+      "source_other": "{count} Räume",
+      "one": "{count} room",
+      "other": "{count} rooms"
+    },
     "Fixierung aufheben und das Dashboard bearbeiten?": "Unlock this dashboard and edit it?",
     "Aufheben der Fixierung fehlgeschlagen.": "Unlocking failed.",
     "In der Auflösung „Voll“ bekommt jeder Stapel eine eigene Kategorie. Lege dazu Stapel an.": "At resolution “Full” every stack gets its own category. Add stacks for this.",
@@ -5272,8 +5275,11 @@
       "other": "{count} changes"
     },
     "Neuer Zustand": "New state",
-    "1 Beginn": "1 start",
-    "{count} Beginne": "{count} starts",
+    "{count} Beginn": {
+      "source_other": "{count} Beginne",
+      "one": "{count} start",
+      "other": "{count} starts"
+    },
     "Ein Klick auf einen Balken öffnet diesen Zeitraum.": "Click a bar to open that period.",
     "Anteile des gewählten Zeitraums.": "Shares of the selected period.",
     "Dunkler heißt: öfter in diesem Zustand. Blasse Zellen haben weniger als 3 Beobachtungen.": "Darker means more often in this state. Pale cells have fewer than 3 observations.",

@@ -17754,13 +17754,9 @@
       "status": "machine",
       "source": "b69ca3911638"
     },
-    "1 Raum": {
+    "{count} Raum": {
       "status": "machine",
-      "source": "31049710937f"
-    },
-    "{count} Räume": {
-      "status": "machine",
-      "source": "1676f6904154"
+      "source": "fcf875f9e457"
     },
     "Fixierung aufheben und das Dashboard bearbeiten?": {
       "status": "machine",
@@ -19994,13 +19990,9 @@
       "status": "machine",
       "source": "856f1b56f712"
     },
-    "1 Beginn": {
+    "{count} Beginn": {
       "status": "machine",
-      "source": "3b7ce2533e50"
-    },
-    "{count} Beginne": {
-      "status": "machine",
-      "source": "d8518a00a0ad"
+      "source": "1dfa5482d876"
     },
     "Ein Klick auf einen Balken öffnet diesen Zeitraum.": {
       "status": "machine",

@@ -155,6 +155,7 @@ const read = (n) => fs.readFileSync(D + '/' + n, 'utf8');
 const win = {ZA_FORMAT: 'de'};
 const doc = {documentElement: {dataset: {tz: 'Europe/Berlin', format: 'de'}, lang: 'de'}, body: {}};
 const t = (value, values) => (values ? value.replace(/\{(\w+)\}/g, (m, k) => (k in values ? values[k] : m)) : value);
+t.n = (one, other, n, values) => t(n === 1 ? one : other, {count: n, ...(values || {})});
 const run = (file, names, values) => new Function(...names, read(file))(...values);
 run('number-format.js', ['window', 'document'], [win, doc]);
 run('server-time.js', ['window', 'document'], [win, doc]);

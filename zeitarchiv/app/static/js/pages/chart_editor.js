@@ -957,8 +957,8 @@
           const isDuration = this.isDurationSeries(s);
           const formatted = value => {
             if (isDuration) return NumberFormat.fmtDuration(value);
-            // Einschaltungen (Zähler-Serie eines Schalters) stehen bei genau einem Wert im Singular.
-            const unit = s.source_type === 'switch' && value === 1 ? t('Einschaltung') : s.unit;
+            // Einschaltungen (Zähler-Serie eines Schalters): Einheit nach der Pluralregel der Sprache.
+            const unit = s.source_type === 'switch' ? t.n('Einschaltung', 'Einschaltungen', value) : s.unit;
             return `${fmtNum(value, this.effectiveDecimals(s))}${unit ? ' ' + unit : ''}`;
           };
           // Summe bei Zählern sinnvoll — Bucket-Werte sind dort bereits

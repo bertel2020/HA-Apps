@@ -18,6 +18,7 @@ global.window = {NumberFormat: {fmt: (v, d) => d == null ? String(v) : v.toFixed
   fmtDuration: s => { const t = Math.round(s), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60);
     return h > 0 ? (m > 0 ? `${h}h ${m}m` : `${h}h`) : (m > 0 ? `${m}m` : `${t % 60}s`); }}};
 global.t = s => s;
+global.t.n = (one, other, n) => (n === 1 ? one : other);
 global.document = {documentElement: {lang: 'de'}};
 require('vm').runInThisContext(fs.readFileSync(process.argv[1], 'utf8'));
 const TC = window.TableCompute;
