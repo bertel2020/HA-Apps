@@ -405,14 +405,14 @@
           <td>{{ item.name }}{% if spez %}<span class="cell-sub">{{ _("{kwp} kWp", kwp=(spez.kwp | format_value(1))) }}</span>{% endif %}</td>
           <td>{{ item.value | format_value(1) }}</td>
           <td>{{ share_cell((item.value / erz_total * 100) if erz_total > 0 else none, "--energy-solar") }}</td>
-          {% if erzeuger_spez %}<td>{% if spez %}{{ spez.value | format_value(1) }}{% if spez.prev is not none %}<span class="cell-sub">{{ _("{period}: {value}", period=comparisons[-1].label, value=(spez.prev | format_value(1))) }}</span>{% endif %}{% else %}–{% endif %}</td>{% else %}<td class="placeholder-col"></td>{% endif %}
+          {% if erzeuger_spez %}<td>{% if spez %}{{ spez.value | format_value(1) }}{% if spez.prev is not none %}<span class="cell-sub" title="{{ comparisons[-1].label }}">{{ _("Vj. {value}", value=(spez.prev | format_value(1))) }}</span>{% endif %}{% else %}–{% endif %}</td>{% else %}<td class="placeholder-col"></td>{% endif %}
         </tr>
         {% endfor %}
         <tr class="total">
           <td>{{ _("Gesamt") }}{% if erzeuger_spez and erzeuger_spez.total %}<span class="cell-sub">{{ _("{kwp} kWp", kwp=(erzeuger_spez.total.kwp | format_value(1))) }}</span>{% endif %}</td>
           <td>{{ erz_total | format_value(1) }}</td>
           <td>100 %</td>
-          {% if erzeuger_spez %}<td>{% if erzeuger_spez.total %}{{ erzeuger_spez.total.value | format_value(1) }}{% if erzeuger_spez.total.prev is not none %}<span class="cell-sub">{{ _("{period}: {value}", period=comparisons[-1].label, value=(erzeuger_spez.total.prev | format_value(1))) }}</span>{% endif %}{% endif %}</td>{% else %}<td class="placeholder-col"></td>{% endif %}
+          {% if erzeuger_spez %}<td>{% if erzeuger_spez.total %}{{ erzeuger_spez.total.value | format_value(1) }}{% if erzeuger_spez.total.prev is not none %}<span class="cell-sub" title="{{ comparisons[-1].label }}">{{ _("Vj. {value}", value=(erzeuger_spez.total.prev | format_value(1))) }}</span>{% endif %}{% endif %}</td>{% else %}<td class="placeholder-col"></td>{% endif %}
         </tr>
       </tbody>
     </table>

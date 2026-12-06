@@ -169,14 +169,16 @@
   .edash-period-nav-pick{border:none;background:none;padding:2px 6px;border-radius:6px;font:inherit;color:inherit;cursor:pointer;}
   .edash-period-nav-pick:hover{color:var(--ink);background:var(--surface-alt);}
   @media(max-width:560px){
-    .edash-period-controls{flex:1 1 100%;justify-content:center;}
-    /* Navigation auf eigener, zentrierter Zeile — der Zustand vor 0.87.0.
-       Dazwischen nahm sie nur die Breite ihres Inhalts und gab die
-       Mindestbreite des Labels auf, damit der Bericht-Knopf daneben passte
-       statt allein in einer dritten Zeile zu stehen. Seit der Knopf unter
-       700px gar nicht mehr angeboten wird (siehe .edash-report-btn), gibt es
-       nichts mehr, wofür Platz zu schaffen wäre. */
-    .edash-period-nav{flex:1 1 100%;justify-content:center;}
+    /* Als Raster: Auswahl oben über die ganze Zeile, darunter Navigation und
+       Bericht-Knopf nebeneinander. Im Fluss stand der Knopf allein in einer
+       dritten Zeile, und ohne feste Zeilen rutschte die Navigation neben die
+       Auswahl. Das Label gibt dafür seine Mindestbreite (210 px) auf und bricht
+       bei langen Übersetzungen um, statt den Knopf zu verdrängen. */
+    .edash-period-controls{flex:1 1 100%;display:grid;grid-template-columns:minmax(0,1fr) auto;
+      justify-items:center;align-items:center;gap:10px 8px;}
+    .edash-period-pills{grid-column:1 / -1;}
+    .edash-period-nav{min-width:0;}
+    .edash-period-nav-label{min-width:0;}
   }
   /* Energiebericht-Link (ROADMAP.md 1.7) — dieselbe kleine Quadrat-Button-
      Optik wie die ‹/›-Pfeile in .edash-period-nav nebenan, aber ein <a> statt
@@ -191,18 +193,6 @@
     cursor:pointer;text-decoration:none;
   }
   .edash-report-btn:hover{color:var(--accent-line);border-color:var(--accent-line);}
-  /* Unter 700px gar nicht erst anbieten. Der Bericht ist eine eigenständige,
-     druckoptimierte Seite ohne mobiles Layout — sein Kennzahlen-Raster steht
-     auf repeat(3,1fr), und 1fr kann nicht unter den Inhalt schrumpfen:
-     gemessen laufen bei 375px 299px aus dem Fenster, bei 640px noch 14px, ab
-     674px passt es. Ein Knopf, der auf dem Telefon in eine Seite führt, die
-     dort nicht funktioniert, ist die schlechtere Antwort als kein Knopf —
-     700px, weil es ein bestehender Breakpoint dieser App ist und über der
-     gemessenen Grenze liegt. Fällt weg, sobald der Bericht ein mobiles
-     Layout bekommt. */
-  @media (max-width:700px){
-    .edash-report-btn{display:none;}
-  }
 
   /* Autarkiegrad/Eigenverbrauchsquote/Speicher-SOC als Ring-Gauges — SVG-
      Technik (Kreis + zweiter Kreis mit stroke-dasharray/-dashoffset als

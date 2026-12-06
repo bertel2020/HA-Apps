@@ -4729,7 +4729,7 @@
     "kWh/kWp": "kWh/kWc",
     "unvollständig": "incomplet",
     "{kwp} kWp": "{kwp} kWc",
-    "{period}: {value}": "{period} : {value}"
+    "Vj. {value}": "N-1 : {value}"
   },
   "js": {
     "Anzahl": "Nombre",

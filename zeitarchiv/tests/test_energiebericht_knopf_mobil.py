@@ -1,11 +1,11 @@
-"""Der Bericht-Knopf wird auf dem Telefon nicht angeboten.
+"""Der Bericht-Knopf wird auch auf dem Telefon angeboten.
 
-Der Energiebericht ist eine eigenständige, druckoptimierte Seite ohne mobiles
-Layout — sein Kennzahlen-Raster steht auf `repeat(3, 1fr)`, und `1fr` kann
-nicht unter den Inhalt schrumpfen. Gemessen laufen bei 375px 299px aus dem
-Fenster, bei 640px noch 14px; ab 674px passt es. Ein Knopf, der auf dem Telefon
-in eine Seite führt, die dort nicht funktioniert, ist die schlechtere Antwort
-als kein Knopf.
+Bis Dezember 2026 war er unter 700px ausgeblendet: Der Energiebericht hatte kein
+mobiles Layout, bei 375px liefen 299px aus dem Fenster. Seit der Bericht auf
+dem Handy zweispaltige Kennzahlen und untereinander stehende Karten hat
+(gemessen: 375px Seite in 375px Fenster, ebenso bei 640 und 660px), führt der
+Knopf in eine Seite, die dort funktioniert. Diese Tests halten beide Seiten
+fest: der Knopf bleibt sichtbar, und der Bericht behält sein Handy-Layout.
 """
 
 from __future__ import annotations
@@ -13,17 +13,32 @@ from __future__ import annotations
 from _paths import APP
 
 
-def test_the_report_button_is_hidden_below_the_width_the_report_needs() -> None:
-    css = (APP / "static/css/pages/energiedashboard.css").read_text(encoding="utf-8")
-    mobil = css[css.index("  @media (max-width:700px){"):]
-    assert ".edash-report-btn{display:none;}" in mobil[: mobil.index("}\n  }") + 5]
+def _css(name: str) -> str:
+    return (APP / f"static/css/pages/{name}").read_text(encoding="utf-8")
 
 
-def test_the_report_itself_still_has_no_mobile_layout() -> None:
-    """Sichert die Begründung ab: fällt die Ausnahme oben irgendwann weg, weil
-    der Bericht ein mobiles Layout bekommt, schlägt dieser Test zuerst fehl und
-    erinnert daran, den Knopf wieder freizugeben."""
-    css = (APP / "static/css/pages/energiedashboard_report.css").read_text(encoding="utf-8")
-    medien = [z.strip() for z in css.splitlines() if z.strip().startswith("@media")]
-    assert medien == ["@media print{"], medien
-    assert "grid-template-columns:repeat(3,minmax(0,1fr))" in css.replace(" ", "")
+def test_the_report_button_is_not_hidden_on_small_screens() -> None:
+    css = _css("energiedashboard.css").replace(" ", "")
+    assert ".edash-report-btn{display:none;}" not in css
+
+
+def test_on_a_phone_navigation_and_report_button_share_one_row() -> None:
+    """Im Fluss stand der Knopf allein in einer dritten Zeile; das Raster setzt
+    die Auswahl über die ganze Zeile und Navigation + Knopf darunter."""
+    css = _css("energiedashboard.css")
+    start = css.rindex("@media(max-width:560px){", 0, css.index(".edash-period-pills{grid-column"))
+    mobil = css[start:]
+    mobil = mobil[: mobil.index("\n  }\n")]
+    assert "display:grid;grid-template-columns:minmax(0,1fr) auto;" in mobil
+    assert ".edash-period-pills{grid-column:1 / -1;}" in mobil
+    assert ".edash-period-nav-label{min-width:0;}" in mobil
+
+
+def test_the_report_keeps_its_phone_layout() -> None:
+    css = _css("energiedashboard_report.css")
+    assert "@media (max-width:640px){.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));}" in css
+    # Muss hinter der Grundregel stehen, sonst gewinnt "1fr 1fr" und die Seite
+    # wird bei 375px 639px breit.
+    base = css.index(".two-col{display:grid;grid-template-columns:1fr 1fr;")
+    mobile = css.index("@media (max-width:640px){.two-col{grid-template-columns:minmax(0,1fr);}}")
+    assert mobile > base
