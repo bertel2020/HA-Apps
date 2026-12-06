@@ -1118,14 +1118,19 @@
       }),
     };
     const font = scaledFont(12);
+    const room = Math.max(width - 16, 120);
     let legendRows = 1;
     let used = 0;
     option.series.forEach((entry) => {
       const item = 12 + 5 + String(entry.name).length * font * 0.58 + 10;
-      if (used && used + item > Math.max(width - 16, 120)) { legendRows += 1; used = 0; }
+      if (used && used + item > room) { legendRows += 1; used = 0; }
       used += item;
     });
-    option.grid.top = Math.max(36, legendRows * (font + 10) + 14);
+    // Die Einheit „kWh“ steht links über der Achse (nameGap 15 plus Texthöhe). Reicht die mittig gesetzte Legende bis an den linken
+    // Rand (umgebrochen oder fast so breit wie das Diagramm), braucht sie eine eigene Zeile darunter, sonst liegt sie auf der Legende.
+    const nameWidth = String(option.yAxis.name).length * scaledFont(12) * 0.58 + 16;
+    const reachesLeft = legendRows > 1 || (width - used) / 2 < nameWidth;
+    option.grid.top = Math.max(36, legendRows * (font + 10) + 14) + (reachesLeft ? font + 16 : 0);
     return option;
   }
 
