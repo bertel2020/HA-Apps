@@ -209,6 +209,7 @@
       if (!hiddenSet) { hiddenSet = new Set(); legendHidden.set(chartId, hiddenSet); }
       if (hiddenSet.has(seriesName)) hiddenSet.delete(seriesName); else hiddenSet.add(seriesName);
       item.classList.toggle('inactive', hiddenSet.has(seriesName));
+      item.setAttribute('aria-pressed', String(!hiddenSet.has(seriesName)));
       // Begleitserien (Vorjahr/Vorperiode, gleitender Ø) folgen der Hauptserie.
       const type = hiddenSet.has(seriesName) ? 'legendUnSelect' : 'legendSelect';
       const companions = (chart.getOption().series || [])

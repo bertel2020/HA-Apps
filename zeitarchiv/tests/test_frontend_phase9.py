@@ -336,5 +336,5 @@ def test_the_warning_badge_uses_the_theme_variables() -> None:
 @pytest.mark.skipif(not CARD.exists(), reason="Karte der Integration liegt nicht neben diesem Baum")
 def test_the_card_ignores_keys_of_its_legend_and_does_not_draw_after_removal() -> None:
     card = _source(CARD)
-    assert "if (event.target !== card) return;" in card
+    assert "if (!this._actionTarget || event.target !== this._actionTarget) return;" in card
     assert card.count("if (!this.isConnected) return;") >= 2
