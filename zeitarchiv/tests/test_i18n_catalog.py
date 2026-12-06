@@ -57,6 +57,34 @@ def test_a_homograph_is_read_in_the_display_language() -> None:
     assert i18n._retranslate("Di", "de") == "Di"  # noqa: SLF001  Dienstag bleibt Dienstag
 
 
+# Kurze Labels, die bewusst länger bleiben als die Regel erlaubt: das Englische ist ungewöhnlich knapp,
+# eine kürzere Fassung wäre unklar oder fachlich falsch.
+_LONG_ON_PURPOSE = {
+    ("fr", "app", "E-Auto"), ("es", "app", "E-Auto"), ("pt", "app", "E-Auto"),  # „EV“; ausgeschrieben üblich
+    ("es", "app", "Sicherung"), ("pt", "app", "Sicherung"),  # „copia/cópia de seguridad/segurança“ ist der feste Begriff
+    ("es", "app", "Aus"), ("es", "js", "Aus"), ("es", "js", "aus"),  # Gegenstück zu „Activado“
+    ("pt", "js", "stürmischer Wind"), ("pt", "js", "schwerer Sturm"),  # Beaufort-Bezeichnungen
+    ("pt", "js", "Heiß"),  # „Quente“ ist schon „Warm“
+}
+
+
+def test_short_labels_stay_short_enough_for_the_layout() -> None:
+    """Kurze Labels (englisch bis 20 Zeichen) dürfen höchstens 1,6-mal so lang sein wie Englisch plus
+    6 Zeichen; sonst sprengen sie Knöpfe, Reiter und Tabellenköpfe (Roadmap 1.53, Phase 5)."""
+    reference = catalog.load("en")
+    too_long = []
+    for lang in (code for code in locales.LOCALES if code not in ("de", "en") and catalog.catalog_path(code).exists()):
+        translated = catalog.load(lang)
+        for section in ("app", "js"):
+            for key, entry in translated[section].items():
+                if (lang, section, key) in _LONG_ON_PURPOSE:
+                    continue
+                for english, text in zip(catalog._forms(reference[section][key]), catalog._forms(entry)):  # noqa: SLF001
+                    if len(english) <= 20 and len(text) > 1.6 * len(english) + 6:
+                        too_long.append((lang, section, key, text))
+    assert not too_long, too_long[:20]
+
+
 def test_the_glossary_has_every_language_for_every_term() -> None:
     for term, forms in catalog.load_glossary().items():
         assert set(forms) == {code for code in locales.LOCALES if code != "de"}, term

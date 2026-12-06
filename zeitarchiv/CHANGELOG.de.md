@@ -10,6 +10,15 @@
 >
 > 🇬🇧 [English version](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.md)
 
+## Unreleased
+
+### Neu
+
+- **Sprachen**: Französisch, Spanisch und Portugiesisch (Portugal) als Beta
+  - Maschinell übersetzt und in der Sprachauswahl mit „(Beta)“ gekennzeichnet; fehlende Texte erscheinen auf Englisch
+  - Passende Zahlen- und Datumsformate (1.234,5 · 07/10/2026); „Automatisch“ übernimmt Sprache und Format aus dem Browser
+  - Mehrzahl nach der Regel der Sprache, etwa französisch „0 entité“
+
 ## 1.62.0 - 2026-12-05
 
 ### Neu

@@ -43,7 +43,7 @@ from markupsafe import Markup
 from .. import currency, formats, locales
 
 SOURCE_LANGUAGE = locales.SOURCE_LANGUAGE
-LANGUAGES = {code: locale.name for code, locale in locales.RELEASED.items()}
+LANGUAGES = {code: locale.label for code, locale in locales.RELEASED.items()}
 # Reihenfolge der Auswahl; "auto" ist keine Sprache, sondern die Regel.
 LANGUAGE_CHOICES = {"auto": "Automatisch (Browser)", **LANGUAGES}
 SETTING_KEY = "language"

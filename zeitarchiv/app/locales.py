@@ -46,6 +46,12 @@ class Locale:
     fallback: tuple[str, ...]
     """Kataloge, die nach dem eigenen gefragt werden; Deutsch (der Schlüssel selbst) kommt immer zuletzt."""
     released: bool
+    beta: bool = False
+    """Maschinell übersetzt, ohne muttersprachliche Prüfung: die Auswahl zeigt „(Beta)“ hinter dem Namen."""
+
+    @property
+    def label(self) -> str:
+        return f"{self.name} (Beta)" if self.beta else self.name
 
 
 LOCALES: dict[str, Locale] = {
@@ -53,9 +59,9 @@ LOCALES: dict[str, Locale] = {
     for locale in (
         Locale("de", "Deutsch", "de-DE", "one_if_exactly_one", (), True),
         Locale("en", "English", "en-GB", "one_if_exactly_one", (), True),
-        Locale("fr", "Français", "fr-FR", "one_below_two", ("en",), False),
-        Locale("es", "Español", "es-ES", "one_if_exactly_one", ("en",), False),
-        Locale("pt", "Português", "pt-PT", "one_if_exactly_one", ("en",), False),
+        Locale("fr", "Français", "fr-FR", "one_below_two", ("en",), True, beta=True),
+        Locale("es", "Español", "es-ES", "one_if_exactly_one", ("en",), True, beta=True),
+        Locale("pt", "Português", "pt-PT", "one_if_exactly_one", ("en",), True, beta=True),
     )
 }
 

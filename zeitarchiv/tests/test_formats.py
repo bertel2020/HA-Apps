@@ -43,8 +43,8 @@ def locale():
         # auto: nur Sprache → britisch, weil Tag vor Monat und 24-Stunden-Uhr zum Rest der App passen
         ("auto", "en", "en", "en-GB"),
         # auto: unbekannte Sprache im Header → nach Oberflächensprache
-        ("auto", "fr-FR,fr;q=0.9", "en", "en-GB"),
-        ("auto", "fr-FR", "de", "de-DE"),
+        ("auto", "nl-NL,nl;q=0.9", "en", "en-GB"),
+        ("auto", "nl-NL", "de", "de-DE"),
         ("auto", "", "de", "de-DE"),
         (None, "en-US", "en", "en-US"),
         ("unbekannt", "en-GB", "en", "en-GB"),
@@ -60,19 +60,20 @@ def test_every_choice_is_a_known_format_or_auto() -> None:
 
 @pytest.fixture
 def released(monkeypatch):
-    """Gibt Sprachen für die Dauer eines Tests frei (fr/es/pt sind angelegt, aber noch nicht wählbar)."""
+    """Setzt die Freigabe für die Dauer eines Tests: genau die genannten Sprachen (dazu de/en) sind wählbar."""
     import dataclasses
 
     from app import locales
 
     def use(*codes: str) -> None:
-        patched = {code: dataclasses.replace(loc, released=loc.released or code in codes) for code, loc in locales.LOCALES.items()}
+        patched = {code: dataclasses.replace(loc, released=code in ("de", "en", *codes)) for code, loc in locales.LOCALES.items()}
         monkeypatch.setattr(locales, "LOCALES", patched)
 
     return use
 
 
-def test_formats_of_unreleased_languages_are_neither_offered_nor_picked() -> None:
+def test_formats_of_unreleased_languages_are_neither_offered_nor_picked(released) -> None:
+    released()
     for name in ("fr-FR", "es-ES", "pt-PT"):
         assert not formats.available(name)
         assert name not in formats.format_choices()
@@ -182,7 +183,7 @@ def test_a_fixed_format_overrides_the_browser(client, auto_again) -> None:
 
 
 def test_unknown_format_is_rejected(client) -> None:
-    assert client.post("/settings/regional-format", data={"regional_format": "fr-FR"}).status_code == 400
+    assert client.post("/settings/regional-format", data={"regional_format": "nl-NL"}).status_code == 400
 
 
 def test_settings_page_offers_the_format_choice(client, auto_again) -> None:

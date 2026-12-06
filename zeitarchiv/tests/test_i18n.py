@@ -144,7 +144,8 @@ def test_only_released_languages_are_selectable() -> None:
     from app import locales
 
     assert set(i18n.LANGUAGES) == {code for code, locale in locales.LOCALES.items() if locale.released}
-    assert "fr" not in i18n.LANGUAGES and "fr" not in i18n.LANGUAGE_CHOICES
+    # Maschinell übersetzte Sprachen tragen „(Beta)“ in der Auswahl; Deutsch und Englisch nicht.
+    assert i18n.LANGUAGES["fr"] == "Français (Beta)" and i18n.LANGUAGES["en"] == "English"
 
 
 def test_javascript_knows_the_same_plural_rules() -> None:
@@ -162,8 +163,8 @@ def test_retranslate_finds_stored_plural_texts_in_both_directions() -> None:
 
 
 @pytest.mark.parametrize("header,expected", [
-    ("", "de"), ("en-US,en;q=0.9", "en"), ("fr-FR,fr;q=0.9,en;q=0.8", "en"),
-    ("de-DE,de;q=0.9", "de"), ("fr", "de"), ("EN", "en"),
+    ("", "de"), ("en-US,en;q=0.9", "en"), ("nl-NL,nl;q=0.9,en;q=0.8", "en"),
+    ("de-DE,de;q=0.9", "de"), ("nl", "de"), ("EN", "en"), ("fr-CA,fr;q=0.9", "fr"), ("pt-BR", "pt"),
 ])
 def test_accept_language_picks_the_first_supported_language(header: str, expected: str) -> None:
     assert i18n.from_accept_language(header) == expected
@@ -446,7 +447,8 @@ def test_setting_english_translates_pages_and_ships_the_script_catalog(client, g
 def test_automatic_language_follows_the_browser(client, german_again) -> None:
     client.post("/settings/language", data={"language": "auto"})
     assert '<html lang="en"' in client.get("/uebersicht", headers={"Accept-Language": "en-US,en;q=0.9"}).text
-    assert '<html lang="de"' in client.get("/uebersicht", headers={"Accept-Language": "fr-FR"}).text
+    assert '<html lang="de"' in client.get("/uebersicht", headers={"Accept-Language": "nl-NL"}).text
+    assert '<html lang="fr"' in client.get("/uebersicht", headers={"Accept-Language": "fr-FR"}).text
 
 
 def test_unknown_language_is_rejected(client) -> None:

@@ -2738,6 +2738,9 @@ button.entity-tab{background:none;border:0;cursor:pointer;font-family:inherit;}
   /* Vier Kennzahl-Knöpfe passen nicht nebeneinander: die Gruppe scrollt waagerecht, statt einen Knopf abzuschneiden. */
   .wt-seg{max-width:100%;overflow-x:auto;}
   .wt-seg button{white-space:nowrap;}
+  /* Der rechte Block der Steuerleiste darf schmaler als sein Inhalt werden, sonst ragt die Gruppe trotz Scrollen
+     über den Rand (französisch „Soutirage du réseau“ im Reiter Langzeit). */
+  .wt-controls-end{max-width:100%;min-width:0;}
   /* Zeitraum-Auswahl über den Vergleichsdiagrammen: die Knöpfe brechen um, statt über den Kartenrand zu ragen. */
   .wt-controls .wt-yr{display:block;max-width:100%;}
   .wt-controls .wt-yr .wt-seg{display:flex;flex-wrap:wrap;max-width:100%;overflow:visible;}

@@ -105,7 +105,7 @@ def test_a_script_without_a_header_does_not_overwrite_the_remembered_language(ba
     language(None)
     index = _Index(language="auto", language_last_seen="en")
     i18n._remember_language(index, "auto", "")
-    i18n._remember_language(index, "auto", "fr-FR")
+    i18n._remember_language(index, "auto", "nl-NL")
     assert index.settings["language_last_seen"] == "en"
 
 

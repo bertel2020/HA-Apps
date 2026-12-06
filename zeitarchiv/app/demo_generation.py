@@ -21,6 +21,7 @@ import contextvars
 import math
 import random
 import re
+import unicodedata
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 import bisect
@@ -1889,7 +1890,9 @@ def localized_id(entity_id: str, language: str = SOURCE_LANGUAGE) -> str:
         return entity_id
     domain = entity_id.split(".", 1)[0]
     name = next(e.friendly_name for e in DEMO_ENTITIES if e.entity_id == entity_id)
-    slug = re.sub(r"[^a-z0-9]+", "_", translate(name, language).lower()).strip("_")
+    # Akzente abbauen statt verwerfen: „Démo Réfrigérateur“ → demo_refrigerateur, nicht d_mo_r_frig_rateur.
+    plain = "".join(c for c in unicodedata.normalize("NFKD", translate(name, language)) if not unicodedata.combining(c))
+    slug = re.sub(r"[^a-z0-9]+", "_", plain.lower()).strip("_")
     return f"{domain}.{slug}"
 
 
