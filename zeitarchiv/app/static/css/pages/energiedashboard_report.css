@@ -159,6 +159,8 @@
   .kpi-deltas{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 8px;margin-top:6px;}
   .kpi-deltas .kpi-delta{margin-top:0;}
   .kpi-delta-key{font-family:var(--font-mono);font-size:calc(10.5px * var(--font-scale, 1));color:var(--ink-faint);white-space:nowrap;}
+  /* Auf dem Handy reicht die halbe Kachel nicht für Name und Pille nebeneinander: untereinander. */
+  @media (max-width:640px){.kpi-deltas{grid-template-columns:minmax(0,1fr);gap:1px 0;} .kpi-deltas .kpi-delta + .kpi-delta-key{margin-top:5px;}}
   /* Kleine Zusatzzeile in Tabellenzellen (kWp, Vorjahreswert). */
   .cell-sub{display:block;font-family:var(--font-mono);font-size:calc(10px * var(--font-scale, 1));font-weight:400;color:var(--ink-faint);}
   .kpi-meter{height:5px;border-radius:3px;background:var(--border);margin-top:7px;overflow:hidden;}
@@ -187,6 +189,8 @@
     -webkit-print-color-adjust:exact;print-color-adjust:exact;}
 
   .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  /* Kosten und CO₂ auf dem Handy untereinander: nebeneinander schoben die Zeilen die Seite auf 640 px Breite. */
+  @media (max-width:640px){.two-col{grid-template-columns:minmax(0,1fr);}}
   .stat-card{border:1px solid var(--border);border-radius:10px;padding:14px 16px;}
   .stat-card .stat-title{font-size:calc(12.5px * var(--font-scale, 1));font-weight:600;margin-bottom:8px;}
   .stat-line{display:flex;justify-content:space-between;gap:10px;font-size:calc(12.5px * var(--font-scale, 1));color:var(--ink-muted);padding:3px 0;}
@@ -309,7 +313,9 @@
     body{background:#fff;padding:0;}
     .toolbar{display:none;}
     /* Seitenränder kommen aus @page (print_page_css(), mit eigener Kopf-/Fußzeile). */
-    .page{box-shadow:none;border:none;border-radius:0;max-width:none;padding:0;}
+    /* Mit dem Selektor des dunklen Schattens oben, sonst gewinnt der und zeichnet im Ausdruck
+       Schattenkanten neben und unter die Seite. */
+    .page, :root:not([data-theme="light"]) .page{box-shadow:none;border:none;border-radius:0;max-width:none;padding:0;}
     /* Verhindert, dass eine Karte/Kachel oder eine einzelne Tabellenzeile
        mittendrin über zwei Druckseiten reißt — betrifft nur kleine,
        garantiert Seiten-große Blöcke (Karten, Zeilen); ein zu langes

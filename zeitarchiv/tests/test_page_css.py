@@ -24,9 +24,21 @@ import re
 
 from _paths import PAGE_CSS, TEMPLATES, template_text
 
-#: Nur `statistik_index.html` darf noch inline stylen — dort hängen drei
-#: Spaltenbreiten an `index_sizes_available` und müssen gerendert werden.
-JINJA_INLINE = {"statistik_index.html"}
+#: Nur diese Seiten dürfen noch inline stylen, weil Jinja die Regeln rendern muss:
+#: `statistik_index.html` — drei Spaltenbreiten hängen an `index_sizes_available`;
+#: Energiebericht und Ladebeleg — die Druck-Kopf-/Fußzeile (`@page`-Randboxen,
+#: `print_page_css()`) trägt Titel und Zeitraum als CSS-String.
+JINJA_INLINE = {
+    "statistik_index.html",
+    "_energiedashboard_report.html",
+    "_energiedashboard_ladebeleg.html",
+}
+
+#: Seiten, die bewusst die Datei einer anderen Seite verlinken: Der Ladebeleg ist
+#: ein Druckblatt im Seitenrahmen des Energieberichts. Eine Kopie liefe auseinander,
+#: `@import` ginge am Cache-Buster vorbei (immutable), und nach app.css gehört der
+#: Bericht nicht, weil ihn sonst jede Seite mitlädt.
+SHARED_PAGE_CSS = {"_energiedashboard_ladebeleg.html": "energiedashboard_report.css"}
 
 LINK = re.compile(
     r'<link rel="stylesheet" href="\{\{ asset\(\'css/pages/'
@@ -67,6 +79,16 @@ def test_the_one_inline_exception_holds_only_what_jinja_has_to_render() -> None:
         )
 
 
+def test_the_print_header_exception_holds_nothing_but_the_rendered_rules() -> None:
+    for name in ("_energiedashboard_report.html", "_energiedashboard_ladebeleg.html"):
+        source = template_text(name)
+        assert source.count("<style>") == 1, name
+        block = source[source.index("<style>") : source.index("</style>") + len("</style>")]
+        assert block == "<style>{{ print_css | safe }}</style>", (
+            f"{name}: feste Regeln gehören nach css/pages/, inline nur print_css"
+        )
+
+
 def test_every_page_links_a_file_that_exists_and_is_named_after_it() -> None:
     for name, source in _pages().items():
         match = LINK.search(source)
@@ -75,7 +97,7 @@ def test_every_page_links_a_file_that_exists_and_is_named_after_it() -> None:
             # auch keinen leeren page_css-Block mitschleppen.
             assert "css/pages/" not in source, f"{name}: kaputter Verweis"
             continue
-        expected = name.removesuffix(".html").lstrip("_") + ".css"
+        expected = SHARED_PAGE_CSS.get(name, name.removesuffix(".html").lstrip("_") + ".css")
         assert match.group("file") == expected, (
             f"{name} verlinkt {match.group('file')}, erwartet wird {expected}"
         )
@@ -91,6 +113,8 @@ def test_no_lifted_stylesheet_is_orphaned_or_shared() -> None:
     referenced: dict[str, list[str]] = {}
     for name, source in _pages().items():
         for file in LINK.findall(source):
+            if SHARED_PAGE_CSS.get(name) == file:
+                continue
             referenced.setdefault(file, []).append(name)
     on_disk = {path.name for path in PAGE_CSS.glob("*.css")}
     assert on_disk == set(referenced), (

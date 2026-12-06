@@ -18,6 +18,18 @@
   - Selectable in the settings and picked up automatically when Home Assistant is set to PLN
   - Fixed prices in gr/kWh, standing charge in zł/month; price entities in gr/kWh are recognised
 
+- **Energy report**: clearer, with selectable sections
+  - Key figures as tiles showing the change against the comparison, self-sufficiency and self-consumption with fill bars; tables with share bars
+  - Compare with "Previous month", "Same month last year" or "Both"; if the comparison month was only partly recorded, a note replaces a misleading percentage
+  - Charts with axes, grid lines and a more distinct comparison period
+  - Producer table with specific yield (kWh/kWp) from the system size
+  - New setup card "Energy report": switch "Summary", "Day calendar", "Storage in detail" (full cycles, state of charge, days full/empty) and further sections on or off
+  - Printouts always use the light design, with title and "Page x of y" in header and footer (Chrome and Edge); also readable on a phone
+
+- **Energy**: "Charging receipt" per wallbox or consumer
+  - One-month printable sheet with charging per day, amount, "Supplied by"/"Charged by" and a signature line
+  - Fixed price per kWh or the grid price from the cost analysis; set up in the consumer dialog under "Create charging receipt"
+
 - **Languages**: French, Spanish, Portuguese (Portugal) and Polish as a beta
   - Machine-translated and marked "(Beta)" in the language selection; English fills any gaps
   - Matching number and date formats (1.234,5 · 07/10/2026, Polish 07.10.2026); "Automatic" picks language and format from the browser
