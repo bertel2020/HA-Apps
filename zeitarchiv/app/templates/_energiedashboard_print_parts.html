@@ -1,0 +1,36 @@
+{# Gemeinsame Bausteine der Druckblätter (Energiebericht, Ladebeleg). #}
+
+{% macro report_mark() %}
+    <div class="mark">
+      <svg width="48" height="48" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="{{ _('Zeitarchiv-Logo') }}">
+        <rect width="64" height="64" rx="16" fill="#12251E"/>
+        <path d="M41.1 15.4H14.6a4 4 0 0 0-4 4v29.8a4 4 0 0 0 4 4h33a4 4 0 0 0 4-4V21.5" fill="none" stroke="#50C7B9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="16.4" y="40.6" width="7.5" height="8.8" rx="1.5" fill="#EEA05A"/>
+        <rect x="27.1" y="35.2" width="7.8" height="14.2" rx="1.5" fill="#EEA05A"/>
+        <rect x="37.9" y="28.1" width="7.7" height="21.3" rx="1.5" fill="#EEA05A"/>
+        <path d="M17.5 36.4Q36 25.5 53.4 11.5" fill="none" stroke="#50C7B9" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="53.4" cy="11.5" r="3.4" fill="#50C7B9"/>
+      </svg>
+      <span class="mark-name">{{ _("ZEITARCHIV") }}</span>
+    </div>
+{% endmacro %}
+
+{% macro print_light_script() %}
+{# Gedruckt wird immer das helle Design des aktiven Farbschemas: aus dem dunklen
+   Design ließe der Browser die dunklen Flächen weg und druckte die helle
+   Schrift auf Weiß (hellgraue Kennzahlen im Ausdruck). #}
+<script>
+  (() => {
+    const root = document.documentElement;
+    let previousMode = null;
+    window.addEventListener('beforeprint', () => {
+      previousMode = root.getAttribute('data-color-mode');
+      root.setAttribute('data-color-mode', 'light');
+    });
+    window.addEventListener('afterprint', () => {
+      if (previousMode === null) root.removeAttribute('data-color-mode');
+      else root.setAttribute('data-color-mode', previousMode);
+    });
+  })();
+</script>
+{% endmacro %}

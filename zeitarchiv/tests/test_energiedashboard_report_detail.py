@@ -439,3 +439,112 @@ def test_bar_chart_achse_endet_auf_rundem_teilstrich() -> None:
     assert geometry["bars"][0]["current"]["backing_y"] == pytest.approx(ed._CHART_TOP_PAD)  # noqa: SLF001
     assert ed._nice_axis_step(0.0) == 0.0  # noqa: SLF001
     assert ed._nice_axis_step(757.6) == 200.0  # noqa: SLF001
+
+
+class _IndexStub:
+    def __init__(self, first_ts: dict[str, float | None]) -> None:
+        self.first_ts = first_ts
+
+    def get_entity(self, entity_id: str):
+        return {"first_ts": self.first_ts[entity_id]} if entity_id in self.first_ts else None
+
+
+def _coverage_service(first_ts: dict[str, float | None]):
+    return ed.EnergieDashboardService(
+        ed.EnergieDashboardDependencies(
+            data_dir=Path("."), index=_IndexStub(first_ts), tz=TZ, templates=None, app_root_context=None,
+        )
+    )
+
+
+def test_vorperiode_mit_spaetem_archivbeginn_ist_unvollstaendig() -> None:
+    """Energiebericht März 2024 (offset=-1 bei NOW 15.4.): Vorperiode ist der Februar mit 29 Tagen.
+    Beginnt das Archiv einer Rolle am 22.2., sind nur 8 Tage erfasst — der Vergleich wird ausgeblendet.
+    Eine Rolle ganz ohne Daten zählt nicht (sie fehlt in beiden Perioden gleich)."""
+    config = {"netzbezug": "sensor.netz", "einspeisung": "sensor.ein", "erzeuger": [{"entity_id": "sensor.pv"}]}
+    spaet = _dt.datetime(2024, 2, 22, tzinfo=TZ).timestamp()
+    frueh = _dt.datetime(2023, 1, 1, tzinfo=TZ).timestamp()
+    result = _coverage_service({"sensor.netz": frueh, "sensor.pv": spaet, "sensor.ein": None}) \
+        ._comparison_coverage(config, "month", -1, NOW)  # noqa: SLF001
+    assert not result["complete"]
+    assert (result["covered_days"], result["total_days"]) == (8, 29)
+    assert result["first_day"] == _dt.date(2024, 2, 22)
+
+    voll = _coverage_service({"sensor.netz": frueh, "sensor.pv": frueh, "sensor.ein": None}) \
+        ._comparison_coverage(config, "month", -1, NOW)  # noqa: SLF001
+    assert voll["complete"]
+    assert voll["covered_days"] == voll["total_days"] == 29
+
+
+def test_tageskalender_markiert_rekordtage_und_laesst_zukunft_leer(monkeypatch) -> None:
+    """Monatsbericht April 2024 bei NOW 15.4.: 30 Felder, der 1.4. ist ein Montag (kein Vorlauf).
+    Stromertrag: höchster Tag stärkster, niedrigster schwächster; Verbrauch umgekehrt. Tage nach
+    heute sind 'future' ohne Wert, ein Tag ohne Bucket bleibt None."""
+    def ts(day: int) -> float:
+        return _dt.datetime(2024, 4, day, tzinfo=TZ).timestamp()
+
+    erzeugung = {ts(d): 10.0 + d for d in range(1, 16) if d != 5}
+    verbrauch = {ts(d): 40.0 + d for d in range(1, 16)}
+    service = _coverage_service({})
+    monkeypatch.setattr(service, "_detail_bucket_series",
+                        lambda *a, **k: {"erzeugung": erzeugung, "verbrauch": verbrauch})
+    config = {"erzeuger": [{"entity_id": "sensor.pv"}]}
+    cals = service._report_day_calendar(config, 0, NOW, None)  # noqa: SLF001
+    solar, use = cals
+    assert solar["lead"] == 0 and len(solar["cells"]) == 30
+    assert solar["cells"][14]["best"] and solar["cells"][0]["worst"]
+    assert solar["cells"][4]["value"] is None and not solar["cells"][4]["future"]
+    assert solar["cells"][15]["future"] and solar["cells"][15]["value"] is None
+    assert use["cells"][0]["best"] and use["cells"][14]["worst"]
+    assert solar["cells"][0]["t"] == 0.0 and solar["cells"][14]["t"] == 1.0
+    # Ohne Erzeuger kein Stromertrag-Kalender.
+    assert [c["label"] for c in service._report_day_calendar({}, 0, NOW, None)] == ["Verbrauch"]  # noqa: SLF001
+
+
+def test_bericht_abschnitte_haben_vorgaben() -> None:
+    config = ed._empty_config()  # noqa: SLF001
+    assert config["bericht_tageskalender"] is False
+    assert all(config[k] for k in ("bericht_kurzfazit", "bericht_detail", "bericht_rekordtage", "bericht_auffaelligkeiten"))
+
+
+def test_ladebeleg_eingabe_wird_geprueft() -> None:
+    assert ed._parse_ladebeleg("") is None  # noqa: SLF001
+    assert ed._parse_ladebeleg("kein json") is None  # noqa: SLF001
+    beleg = ed._parse_ladebeleg('{"abgabe": " Rainer ", "empfaenger": "Joanna", "preisregel": "fixed", "preis_ct": "30,5"}')  # noqa: SLF001
+    assert beleg == {"abgabe": "Rainer", "empfaenger": "Joanna", "preisregel": "fixed", "preis_fest": 0.305}
+    # Unbekannte Preisregel fällt auf „fixed“ zurück, ein negativer Preis gilt als nicht eingetragen.
+    beleg = ed._parse_ladebeleg('{"preisregel": "mischpreis", "preis_ct": "-3"}')  # noqa: SLF001
+    assert beleg["preisregel"] == "fixed" and beleg["preis_fest"] is None
+
+
+def test_ladebeleg_fester_preis_rechnet_je_tag(monkeypatch) -> None:
+    """Fester Preis: Betrag je Ladetag = kWh × Preis; Tage unter 0,05 kWh (Standby) fehlen auf dem Beleg."""
+    def ts(day: int) -> float:
+        return _dt.datetime(2024, 3, day, tzinfo=TZ).timestamp()
+
+    service = _coverage_service({})
+    monkeypatch.setattr(service, "_entity_series", lambda *a, **k: ({ts(2): 21.4, ts(3): 0.01, ts(9): 18.6}, False))
+    row = {"entity_id": "sensor.wallbox", "ladebeleg": {"preisregel": "fixed", "preis_fest": 0.30}}
+    data = service.ladebeleg_data({}, row, -1, NOW, None)
+    assert [d["kwh"] for d in data["days"]] == [21.4, 18.6]
+    assert [d["amount"] for d in data["days"]] == [6.42, 5.58]
+    assert data["total_kwh"] == 40.0 and data["amount"] == 12.0 and data["price"] == 0.30
+
+
+def test_speicher_tage_voll_und_leer_zaehlen_einmal(monkeypatch) -> None:
+    """Ein Tag, der 98 % erreicht, zählt als voll, auch wenn er nachts bis zur unteren Grenze lief;
+    leer heißt Tagesminimum höchstens 2 Punkte über dem Monatsminimum."""
+    points = [
+        {"ts": 1.0, "value": 60.0, "min": 10.0, "max": 100.0},   # voll
+        {"ts": 2.0, "value": 20.0, "min": 11.0, "max": 40.0},    # leer (11 ≤ 10 + 2)
+        {"ts": 3.0, "value": 50.0, "min": 30.0, "max": 70.0},    # dazwischen
+        {"ts": 4.0, "value": None, "min": None, "max": None},    # keine Daten
+    ]
+    monkeypatch.setattr(ed.query_mod, "query_series", lambda *a, **k: {"points": points})
+    service = _coverage_service({})
+    monkeypatch.setattr(service, "_storage_capacity", lambda config: 12.0)
+    config = {"speicher": [{"entladen_entity_id": "sensor.ent", "soc_entity_id": "sensor.soc"}]}
+    detail = service._report_storage_detail(config, {"speicher_entladen": 270.0}, "month", -1, NOW, None)  # noqa: SLF001
+    assert detail["cycles"] == 22.5
+    soc = detail["soc"]
+    assert (soc["full"], soc["empty"], soc["between"], soc["days"], soc["points"]) == (1, 1, 1, 3, 4)

@@ -14,6 +14,20 @@
   .toolbar{max-width:760px;margin:0 auto 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;}
   .toolbar a{font-size:calc(12.5px * var(--font-scale, 1));color:var(--ink-muted);text-decoration:none;}
   .toolbar a:hover{color:var(--ink);text-decoration:underline;}
+  .toolbar .toolbar-secondary{margin-left:auto;}
+  .toolbar-links{justify-content:flex-start;flex-wrap:wrap;gap:6px 14px;margin-top:-8px;font-size:calc(12.5px * var(--font-scale, 1));color:var(--ink-faint);}
+  .toolbar-steps{display:inline-flex;gap:4px;}
+  .toolbar-steps a{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:7px;border:1px solid var(--border-strong);font-size:16px;}
+  /* Ladebeleg */
+  .receipt-parties{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:24px;font-size:calc(13.5px * var(--font-scale, 1));}
+  .receipt-parties>div{border:1px solid var(--border);border-radius:10px;padding:10px 14px;}
+  .receipt-parties small{display:block;font-family:var(--font-mono);font-size:calc(10px * var(--font-scale, 1));letter-spacing:.05em;text-transform:uppercase;color:var(--ink-faint);}
+  .receipt-total{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:12px 16px;border-radius:10px;
+    background:var(--surface-alt);font-weight:600;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .receipt-total b{font-family:var(--font-mono);font-size:calc(20px * var(--font-scale, 1));}
+  .receipt-note{font-size:calc(12px * var(--font-scale, 1));color:var(--ink-muted);margin:8px 0 0;}
+  .receipt-sign{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:56px;font-size:calc(11px * var(--font-scale, 1));color:var(--ink-faint);}
+  .receipt-sign>div{border-top:1px solid var(--ink);padding-top:4px;}
   .btn{
     display:inline-flex;align-items:center;gap:7px;font-family:var(--font-display);font-size:calc(13px * var(--font-scale, 1));
     font-weight:600;padding:8px 16px;border-radius:8px;border:1px solid var(--border-strong);
@@ -76,6 +90,63 @@
   .kpi-grid .kpi-delta-num{display:inline-block;padding:1px 7px;border-radius:99px;
     background:color-mix(in srgb, currentColor 13%, transparent);}
   .kpi-grid .kpi-delta-cmp{display:block;margin-top:2px;color:var(--ink-faint);font-size:calc(10.5px * var(--font-scale, 1));}
+  .kpi-grid .kpi-delta-num.is-na{color:var(--ink-faint);background:var(--surface-alt);}
+  .compare-note{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:10px 14px;border-radius:10px;
+    background:var(--warning-soft);font-size:calc(12.5px * var(--font-scale, 1));color:var(--ink);}
+  .compare-note-icon{flex:none;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--warning);
+    color:var(--warning);font:600 11px/13px var(--font-mono);text-align:center;margin-top:1px;}
+  .compare-note-days{display:flex;flex-wrap:wrap;gap:2px;margin-top:7px;}
+  .compare-note-days i{width:6px;height:10px;border-radius:1.5px;background:var(--border-strong);}
+  .compare-note-days i.on{background:var(--warning);}
+  /* Speicher ausführlich */
+  .bat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--border);
+    border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+  .bat-row>div{background:var(--surface);padding:10px 12px;min-width:0;}
+  .bat-val{font-family:var(--font-mono);font-size:calc(17px * var(--font-scale, 1));font-weight:600;margin-top:2px;white-space:nowrap;}
+  .bat-sub{font-family:var(--font-mono);font-size:calc(10.5px * var(--font-scale, 1));color:var(--ink-faint);}
+  .soc{margin-top:14px;}
+  .soc-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;font-size:calc(12.5px * var(--font-scale, 1));margin-bottom:6px;}
+  .soc-head span{font-family:var(--font-mono);font-size:calc(10.5px * var(--font-scale, 1));color:var(--ink-faint);}
+  .soc-plot{display:grid;grid-template-columns:auto 1fr;column-gap:6px;}
+  .soc-axis{position:relative;height:90px;min-width:30px;font-family:var(--font-mono);font-size:calc(9.5px * var(--font-scale, 1));color:var(--ink-faint);}
+  .soc-axis span{position:absolute;right:0;transform:translateY(-50%);white-space:nowrap;}
+  .soc-svg{width:100%;height:90px;display:block;}
+  .soc-svg .grid-line{stroke:var(--border);stroke-width:1;vector-effect:non-scaling-stroke;}
+  .soc-band{fill:var(--energy-battery-out);fill-opacity:.25;}
+  .soc-line{fill:none;stroke:var(--energy-battery-out);stroke-width:1.6;vector-effect:non-scaling-stroke;}
+  .soc-days{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:calc(12px * var(--font-scale, 1));color:var(--ink-muted);}
+  .soc-days span{display:inline-flex;align-items:center;gap:6px;}
+  .soc-days i{width:10px;height:10px;border-radius:3px;background:var(--border-strong);}
+  .soc-days i.is-full, .soc-days-bar .is-full{background:var(--energy-battery-out);}
+  .soc-days i.is-empty, .soc-days-bar .is-empty{background:var(--energy-battery-in);}
+  .soc-days-bar{display:flex;height:8px;border-radius:4px;overflow:hidden;margin-top:6px;background:var(--border-strong);}
+  .soc-days-bar span{background:var(--border-strong);}
+  /* Tageskalender: Farbtiefe über --t (0–100 %) zwischen Kartenfläche und Kennzahlfarbe. */
+  .day-cals{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px 24px;}
+  .day-cal{min-width:0;}
+  .day-cal-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px;font-size:calc(12.5px * var(--font-scale, 1));}
+  .day-cal-head span{font-family:var(--font-mono);font-size:calc(10.5px * var(--font-scale, 1));color:var(--ink-faint);}
+  .day-cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;}
+  .day-cal-wd{font-family:var(--font-mono);font-size:calc(9.5px * var(--font-scale, 1));color:var(--ink-faint);text-align:center;}
+  .day-cal-cell{aspect-ratio:1/1;border-radius:4px;display:flex;flex-direction:column;justify-content:space-between;padding:2px 3px;min-width:0;
+    background:color-mix(in srgb, var(--cal-color) var(--t, 0%), var(--surface-alt));color:var(--ink);font-family:var(--font-mono);}
+  .day-cal-cell .d{font-size:calc(8.5px * var(--font-scale, 1));line-height:1;opacity:.75;}
+  .day-cal-cell .v{font-size:calc(9.5px * var(--font-scale, 1));line-height:1;text-align:right;font-weight:600;}
+  .day-cal-cell.is-strong{color:#fff;}
+  .day-cal-cell.is-empty{background:repeating-linear-gradient(45deg, var(--border) 0 3px, var(--surface) 3px 6px);}
+  .day-cal-cell.is-future{background:transparent;border:1px dashed var(--border);color:var(--ink-faint);}
+  .day-cal-cell.is-best{outline:2px solid var(--positive);outline-offset:1px;}
+  .day-cal-cell.is-worst{outline:2px solid var(--danger);outline-offset:1px;}
+  .day-cal-scale{display:flex;align-items:center;gap:6px;margin-top:8px;font-family:var(--font-mono);font-size:calc(10px * var(--font-scale, 1));color:var(--ink-faint);}
+  .day-cal-scale .ramp{flex:1;height:6px;border-radius:3px;background:linear-gradient(90deg, var(--surface-alt), var(--cal-color));}
+  .day-cal-keys{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:calc(11.5px * var(--font-scale, 1));color:var(--ink-muted);}
+  .day-cal-keys span{display:inline-flex;align-items:center;gap:6px;}
+  .day-cal-keys i{width:10px;height:10px;border-radius:3px;display:inline-block;}
+  .day-cal-keys .k-best{outline:2px solid var(--positive);outline-offset:-2px;}
+  .day-cal-keys .k-worst{outline:2px solid var(--danger);outline-offset:-2px;}
+  .day-cal-keys .k-empty{background:repeating-linear-gradient(45deg, var(--border) 0 3px, var(--surface) 3px 6px);
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .day-cal, .day-cals{break-inside:avoid;}
   .kpi-meter{height:5px;border-radius:3px;background:var(--border);margin-top:7px;overflow:hidden;}
   .kpi-meter i{display:block;height:100%;border-radius:3px;}
   /* Kurzfazit unter dem Kopf */
@@ -92,7 +163,7 @@
   /* Der Dokument-Innenabstand (52 px je Seite) ließ auf dem Handy kaum Platz für die Kacheln. */
   @media (max-width:480px){body{padding-left:10px;padding-right:10px;} .page{padding:28px 18px 24px;}}
   /* Flächen, die beim Drucken ohne "Hintergrundgrafiken" sonst wegfallen. */
-  .kpi-accent, .kpi-grid .kpi-delta-num, .kpi-meter, .kpi-meter i, .report-summary, .share-track, .share-track i{
+  .bat-row, .soc-days i, .soc-days-bar, .soc-days-bar span, .day-cal-cell, .day-cal-scale .ramp, .compare-note, .compare-note-days i, .kpi-accent, .kpi-grid .kpi-delta-num, .kpi-meter, .kpi-meter i, .report-summary, .share-track, .share-track i{
     -webkit-print-color-adjust:exact;print-color-adjust:exact;}
 
   .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;}

@@ -10216,6 +10216,178 @@
       "status": "machine",
       "source": "cc5f86a2c1e0"
     },
+    "{compare_label} unvollständig": {
+      "status": "machine",
+      "source": "92fe155d7a36"
+    },
+    "Für {period} liegen noch keine Daten vor. Die Vergleiche sind deshalb ausgeblendet.": {
+      "status": "machine",
+      "source": "bf6cbd3a046a"
+    },
+    "{period} ist erst ab dem {date} aufgezeichnet ({covered} von {total} Tagen). Die Vergleiche sind deshalb ausgeblendet.": {
+      "status": "machine",
+      "source": "a787586589cf"
+    },
+    "(unvollständig)": {
+      "status": "machine",
+      "source": "1b429aaf076e"
+    },
+    "Abschnitte anpassen": {
+      "status": "machine",
+      "source": "1674e05c00d6"
+    },
+    "Abschnitte im druckbaren Monats- und Jahresbericht. Der Tageskalender erscheint nur im Monatsbericht. Verbraucheranteile und Kosten folgen den Kacheln oben.": {
+      "status": "machine",
+      "source": "5f3a03227230"
+    },
+    "Kurzfazit": {
+      "status": "machine",
+      "source": "e9e43f9d310e"
+    },
+    "Tageskalender": {
+      "status": "machine",
+      "source": "57bb325b882e"
+    },
+    "Tagesverlauf {period}": {
+      "status": "machine",
+      "source": "436f5e90dece"
+    },
+    "kWh/Tag": {
+      "status": "machine",
+      "source": "b13d0245ea46"
+    },
+    "keine Daten": {
+      "status": "machine",
+      "source": "30d1f288a07c"
+    },
+    "schwächster Tag": {
+      "status": "machine",
+      "source": "50b1a56e98b9"
+    },
+    "stärkster Tag": {
+      "status": "machine",
+      "source": "77573e901cf9"
+    },
+    "Speicher ausführlich": {
+      "status": "machine",
+      "source": "36cd47404adf"
+    },
+    "Tagesspanne und Tagesmittel": {
+      "status": "machine",
+      "source": "ad4d86b05c91"
+    },
+    "Vollzyklen": {
+      "status": "machine",
+      "source": "15ea9f165964"
+    },
+    "bei {capacity} kWh": {
+      "status": "machine",
+      "source": "6bf594c9c9fe"
+    },
+    "&larr; Zurück zum Energiebericht": {
+      "status": "machine",
+      "source": "f37b8cafa5fa"
+    },
+    "Abgegeben von": {
+      "status": "machine",
+      "source": "28c93e334241"
+    },
+    "Betrag": {
+      "status": "machine",
+      "source": "da664cabe194"
+    },
+    "Betrag {period}": {
+      "status": "machine",
+      "source": "70a4c08503a6"
+    },
+    "Bewertet mit dem Netzbezugspreis aus „Kosten“, auch dynamisch je Stunde.": {
+      "status": "machine",
+      "source": "2bda7946add9"
+    },
+    "Fester Preis": {
+      "status": "machine",
+      "source": "6dd214158e31"
+    },
+    "Fester Preis ({unit})": {
+      "status": "machine",
+      "source": "45bcf478a886"
+    },
+    "Für den Netzbezugspreis fehlt ein Preis unter „Kosten“ im Setup.": {
+      "status": "machine",
+      "source": "0e2827cca74b"
+    },
+    "Geladen von": {
+      "status": "machine",
+      "source": "273248edf138"
+    },
+    "In diesem Monat wurde nicht geladen.": {
+      "status": "machine",
+      "source": "d78675e50850"
+    },
+    "Kein Ladebeleg für diesen Verbraucher eingerichtet": {
+      "status": "machine",
+      "source": "eaab30d85f46"
+    },
+    "Kein fester Preis eingetragen (Setup → Verbraucher).": {
+      "status": "machine",
+      "source": "ec346288a4cf"
+    },
+    "Ladebeleg": {
+      "status": "machine",
+      "source": "201af7869047"
+    },
+    "Ladebeleg erstellen": {
+      "status": "machine",
+      "source": "98c0142cfa35"
+    },
+    "Ladebeleg — {name}, {period}": {
+      "status": "machine",
+      "source": "76e219b3f8e1"
+    },
+    "Ladebelege:": {
+      "status": "machine",
+      "source": "2b0c52efbc51"
+    },
+    "Ladungen": {
+      "status": "machine",
+      "source": "077b145b0275"
+    },
+    "Monatlicher Beleg über die geladene Energie und den Betrag, z. B. für eine Wallbox, an der Nachbarn laden. Aufrufbar aus dem Energiebericht eines Monats.": {
+      "status": "machine",
+      "source": "f05c34430b85"
+    },
+    "Netzbezugspreis": {
+      "status": "machine",
+      "source": "def348faa37c"
+    },
+    "Ort, Datum": {
+      "status": "machine",
+      "source": "b49a25256263"
+    },
+    "Preis: Netzbezugspreis aus der Kostenanalyse, im Mittel {price} je kWh.": {
+      "status": "machine",
+      "source": "c08a3c60ee16"
+    },
+    "Preis: fest {price} je kWh.": {
+      "status": "machine",
+      "source": "6ed19f607421"
+    },
+    "Unterschrift": {
+      "status": "machine",
+      "source": "e891c11ca12b"
+    },
+    "voll an {count} Tag": {
+      "status": "machine",
+      "source": "724c74e9efd2"
+    },
+    "leer an {count} Tag (≤ {floor} %)": {
+      "status": "machine",
+      "source": "d067f7db4f8e"
+    },
+    "dazwischen {count} Tag": {
+      "status": "machine",
+      "source": "3ce7d5f84e98"
+    },
     "{v1} {delta} Pkt.": {
       "status": "machine",
       "source": "30e859d1b2d6"

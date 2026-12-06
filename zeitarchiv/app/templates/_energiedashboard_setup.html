@@ -218,7 +218,16 @@
   speicher: ({{ (config.speicher or []) | tojson }}).map((row, i) => ({
     ...row, capacity_kwh: row.capacity_kwh != null ? NumberFormat.fmt(row.capacity_kwh) : "", _key: "sp" + i,
   })),
-  verbraucher: ({{ (config.verbraucher or []) | tojson }}).map((row, i) => ({...row, _key: "v" + i})),
+  // Ladebeleg flach am Zeilenobjekt (beleg_*), weil draftRow eine flache Kopie ist: ein
+  // verschachteltes Objekt würde schon beim Tippen im Dialog die Zeile selbst ändern.
+  verbraucher: ({{ (config.verbraucher or []) | tojson }}).map((row, i) => ({
+    ...row, _key: "v" + i,
+    beleg: !!row.ladebeleg,
+    beleg_abgabe: row.ladebeleg?.abgabe || "",
+    beleg_empfaenger: row.ladebeleg?.empfaenger || "",
+    beleg_preisregel: row.ladebeleg?.preisregel || "fixed",
+    beleg_preis_ct: row.ladebeleg?.preis_fest != null ? String(Math.round(row.ladebeleg.preis_fest * 10000) / 100) : "",
+  })),
   // Eigenständige, per Namen referenzierte Gruppen-Liste (siehe group-picker.js) —
   // bleibt bestehen, auch wenn gerade kein Verbraucher sie trägt (genau wie
   // Tags/Labels in Home Assistant unabhängig vom einzelnen Gerät existieren).
@@ -386,7 +395,8 @@
   },
   addVerbraucher() {
     const key = "v" + Date.now() + Math.random();
-    const row = {entity_id: "", name: "", gruppe: "", parent: "", _key: key};
+    const row = {entity_id: "", name: "", gruppe: "", parent: "", _key: key,
+                 beleg: false, beleg_abgabe: "", beleg_empfaenger: "", beleg_preisregel: "fixed", beleg_preis_ct: ""};
     this.verbraucher.push(row);
     this.draftRow = {...row};
     this.activePopup = key;
@@ -511,6 +521,21 @@
         </div>
         <p class="hint hint-status" x-show="!on" x-cloak>{{ _("Gilt nur, solange die Kachel „Verbraucheranteile“ oben sichtbar ist.") }}</p>
         {% call hint_body() %}{{ _("Verbraucher mit zugewiesener Gruppe (siehe unten) erscheinen dann unter einer gemeinsamen Summenzeile, die sich zuklappen lässt. Geräte hinter einem Zwischenzähler gehören zur Gruppe des Zählers. Geräte ohne Gruppe bleiben unverändert einzeln aufgeführt.") }}{% endcall %}
+      </div>
+      {# Abschnitte des Energieberichts. Verbraucheranteile und Kosten folgen weiter den Kachel-
+         Schaltern oben; hier nur, was es ausschließlich im Bericht gibt. Ziel des Links
+         „Abschnitte anpassen“ in der Werkzeugleiste des Berichts. #}
+      <div class="field" id="edash-bericht" style="margin-bottom:0;margin-top:14px;">
+        <label>{{ _("Energiebericht") }} {{ hint_button(_('Energiebericht')) }}</label>
+        <div class="edash-toggle-list">
+          <label class="filter-chip"><input type="checkbox" name="bericht_kurzfazit" {% if config.bericht_kurzfazit %}checked{% endif %}><span>{{ _("Kurzfazit") }}</span></label>
+          <label class="filter-chip"><input type="checkbox" name="bericht_detail" {% if config.bericht_detail %}checked{% endif %}><span>{{ _("Erzeugung &amp; Verbrauch im Detail") }}</span></label>
+          <label class="filter-chip"><input type="checkbox" name="bericht_tageskalender" {% if config.bericht_tageskalender %}checked{% endif %}><span>{{ _("Tageskalender") }}</span></label>
+          <label class="filter-chip"><input type="checkbox" name="bericht_rekordtage" {% if config.bericht_rekordtage %}checked{% endif %}><span>{{ _("Stärkster &amp; schwächster Tag") }}</span></label>
+          <label class="filter-chip"><input type="checkbox" name="bericht_auffaelligkeiten" {% if config.bericht_auffaelligkeiten %}checked{% endif %}><span>{{ _("Auffälligkeiten") }}</span></label>
+          <label class="filter-chip"><input type="checkbox" name="bericht_speicher_detail" {% if config.bericht_speicher_detail %}checked{% endif %}><span>{{ _("Speicher ausführlich") }}</span></label>
+        </div>
+        {% call hint_body() %}{{ _("Abschnitte im druckbaren Monats- und Jahresbericht. Der Tageskalender erscheint nur im Monatsbericht. Verbraucheranteile und Kosten folgen den Kacheln oben.") }}{% endcall %}
       </div>
     </section>
 
@@ -833,6 +858,29 @@
                       {{ group_field('verbraucher_gruppe_draft', 'draftRow.gruppe', "(name) => { draftRow.gruppe = name; }") }}
                       {% call hint_body() %}{{ _("Optional — fasst mehrere Verbraucher im Energiefluss zu einem gemeinsamen Knoten zusammen.") }}{% endcall %}
                     </div>
+                    {# Ladebeleg: druckbares Monatsblatt für diesen Verbraucher (z. B. eine Wallbox, an der jemand anderes lädt). #}
+                    <div class="field">
+                      <label>{{ _("Ladebeleg") }} {{ hint_button(_('Ladebeleg')) }}</label>
+                      <div class="edash-toggle-list">
+                        <label class="filter-chip"><input type="checkbox" x-model="draftRow.beleg"><span>{{ _("Ladebeleg erstellen") }}</span></label>
+                      </div>
+                      {% call hint_body() %}{{ _("Monatlicher Beleg über die geladene Energie und den Betrag, z. B. für eine Wallbox, an der Nachbarn laden. Aufrufbar aus dem Energiebericht eines Monats.") }}{% endcall %}
+                    </div>
+                    <template x-if="draftRow.beleg">
+                      <div class="edash-dialog-fields">
+                        <div class="field"><label>{{ _("Abgegeben von") }}</label><input type="text" x-model="draftRow.beleg_abgabe" maxlength="60"></div>
+                        <div class="field"><label>{{ _("Geladen von") }}</label><input type="text" x-model="draftRow.beleg_empfaenger" maxlength="60"></div>
+                        <div class="field">
+                          <label>{{ _("Preis") }}</label>
+                          <div class="edash-toggle-list">
+                            <label class="filter-chip"><input type="radio" value="fixed" x-model="draftRow.beleg_preisregel"><span>{{ _("Fester Preis") }}</span></label>
+                            <label class="filter-chip"><input type="radio" value="grid" x-model="draftRow.beleg_preisregel"><span>{{ _("Netzbezugspreis") }}</span></label>
+                          </div>
+                        </div>
+                        <div class="field" x-show="draftRow.beleg_preisregel === 'fixed'"><label>{{ _("Fester Preis ({unit})", unit=currency_subunit_short ~ "/kWh") }}</label><input type="text" inputmode="decimal" x-model="draftRow.beleg_preis_ct" placeholder="30"></div>
+                        <p class="hint hint-status" x-show="draftRow.beleg_preisregel === 'grid'">{{ _("Bewertet mit dem Netzbezugspreis aus „Kosten“, auch dynamisch je Stunde.") }}</p>
+                      </div>
+                    </template>
                   </div>
                   <div class="edash-dialog-footer" style="justify-content:space-between;">
                     <button type="button" class="btn btn-danger" @click="removeRow(verbraucher, idx, row, t('Verbraucher'))">{{ _("Verbraucher entfernen") }}</button>
@@ -854,6 +902,7 @@
           <input type="hidden" name="verbraucher_entity_id" :value="row.entity_id">
           <input type="hidden" name="verbraucher_gruppe" :value="row.gruppe">
           <input type="hidden" name="verbraucher_parent" :value="row.parent || ''">
+          <input type="hidden" name="verbraucher_beleg" :value="row.beleg ? JSON.stringify({abgabe: row.beleg_abgabe, empfaenger: row.beleg_empfaenger, preisregel: row.beleg_preisregel, preis_ct: row.beleg_preis_ct}) : ''">
         </span>
       </template>
       <template x-for="(g, gi) in gruppen" :key="'hidden-' + gi + '-' + g">

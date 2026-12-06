@@ -14,12 +14,20 @@
      align-items:center statt flex-start, damit "Energiebericht" auf
      derselben Höhe wie das (jetzt größere) Logo sitzt, nicht darunter. #}
 {% block topnav %}{% endblock %}
+{% from "_energiedashboard_print_parts.html" import report_mark, print_light_script with context %}
 {% block content %}
 {# invert: true für Kennzahlen, bei denen weniger besser ist (Netzbezug,
    Verbrauch) — die Pfeilrichtung folgt weiterhin dem reinen Vorzeichen,
    nur die Farbe (up=grün/down=rot) richtet sich nach Günstigkeit. #}
+{# Vorperiode nur teilweise archiviert: graue Pille statt Prozentzahl (Hinweis unter den Kacheln). #}
+{% macro compare_na() -%}
+  <div class="kpi-delta"><span class="kpi-delta-num is-na">{{ _("{compare_label} unvollständig", compare_label=compare_label) }}</span></div>
+{%- endmacro %}
+
 {% macro kpi_delta(compare, invert=false) %}
-  {%- if compare and compare.pct is not none -%}
+  {%- if not compare_coverage.complete -%}
+    {{ compare_na() }}
+  {%- elif compare and compare.pct is not none -%}
     {%- set favorable = (compare.pct >= 0) != invert -%}
     <div class="kpi-delta {{ 'up' if favorable else 'down' }}"><span class="kpi-delta-num">{{ '▲' if compare.pct >= 0 else '▼' }} {{ compare.pct | abs | format_value(1) }} %</span> <span class="kpi-delta-cmp">{{ _("ggü. {compare_label}", compare_label=compare_label) }}</span></div>
   {%- elif compare and compare.abs is not none -%}
@@ -85,7 +93,7 @@
       </div>
     </div>
     <div class="detail-period-key">
-      <span class="legend-item"><span class="swatch swatch-period previous"></span>{{ _("links: {label}", label=compare_label) }}</span>
+      <span class="legend-item"><span class="swatch swatch-period previous"></span>{{ _("links: {label}", label=compare_label) }}{% if not compare_coverage.complete %} {{ _("(unvollständig)") }}{% endif %}</span>
       <span class="legend-item"><span class="swatch swatch-period"></span>{{ _("rechts: {label}", label=period_title) }}</span>
     </div>
   </div>
@@ -97,6 +105,7 @@
      readInitialRangeOffset(), siehe energiedashboard.js), statt auf die
      Standardansicht ('Tag', heute) zurückzufallen. #}
   <a href="{{ app_root }}/energiedashboard?range={{ range }}&offset={{ offset }}">{{ _("&larr; Zurück zum Energiedashboard") }}</a>
+  <a class="toolbar-secondary" href="{{ app_root }}/energiedashboard/setup#edash-bericht">{{ _("Abschnitte anpassen") }}</a>
   <button class="btn primary" onclick="window.print()">
     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <polyline points="6,9 6,2 18,2 18,9"/>
@@ -107,24 +116,20 @@
   </button>
 </div>
 
+{% if ladebelege %}
+<div class="toolbar toolbar-links">
+  <span>{{ _("Ladebelege:") }}</span>
+  {% for b in ladebelege %}<a href="{{ app_root }}/energiedashboard/ladebeleg?entity_id={{ b.entity_id | urlencode }}&offset={{ offset }}">{{ b.name }}</a>{% endfor %}
+</div>
+{% endif %}
+
 <div class="page">
   <div class="report-head">
     {# Dasselbe Logo wie im Topnav (_topnav.html) — Inline-SVG statt
        Bilddatei, es gibt kein Logo/Icon unter app/static (icon.png/logo.png
        am Repo-Root sind reine Add-on-Store-Metadaten, vom laufenden Server
        nicht ausgeliefert). #}
-    <div class="mark">
-      <svg width="48" height="48" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="{{ _('Zeitarchiv-Logo') }}">
-        <rect width="64" height="64" rx="16" fill="#12251E"/>
-        <path d="M41.1 15.4H14.6a4 4 0 0 0-4 4v29.8a4 4 0 0 0 4 4h33a4 4 0 0 0 4-4V21.5" fill="none" stroke="#50C7B9" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-        <rect x="16.4" y="40.6" width="7.5" height="8.8" rx="1.5" fill="#EEA05A"/>
-        <rect x="27.1" y="35.2" width="7.8" height="14.2" rx="1.5" fill="#EEA05A"/>
-        <rect x="37.9" y="28.1" width="7.7" height="21.3" rx="1.5" fill="#EEA05A"/>
-        <path d="M17.5 36.4Q36 25.5 53.4 11.5" fill="none" stroke="#50C7B9" stroke-width="1.8" stroke-linecap="round"/>
-        <circle cx="53.4" cy="11.5" r="3.4" fill="#50C7B9"/>
-      </svg>
-      <span class="mark-name">{{ _("ZEITARCHIV") }}</span>
-    </div>
+    {{ report_mark() }}
     <div class="report-head-title">
       <h1>{{ _("Energiebericht") }}</h1>
       <div class="period">{{ period_title }} &middot; {{ period_range_text }}</div>
@@ -135,7 +140,7 @@
      Was nicht eingerichtet ist (keine Preise, kein CO₂-Faktor), fällt weg. #}
   {% set show_cost_summary = config.show_kostenanalyse and current.kpi.net_cost is not none %}
   {% set show_co2_summary = config.show_kostenanalyse and current.kpi.co2_ausstoss is not none and current.kpi.co2_vermieden is not none %}
-  {% if current.kpi.autarkie is not none or show_cost_summary or show_co2_summary %}
+  {% if config.bericht_kurzfazit and (current.kpi.autarkie is not none or show_cost_summary or show_co2_summary) %}
   <div class="report-summary">
     {% if current.kpi.autarkie is not none %}<span>{{ _("Autarkie") }} <b>{{ current.kpi.autarkie | format_value(0) }} %</b></span>{% endif %}
     {% if show_cost_summary %}<span>{{ _("Saldo &#8213; {v1}", v1=(_("gespart") if current.kpi.net_cost < 0 else _("Kosten"))) }} <b>{{ '+' if current.kpi.net_cost < 0 else '' }}{{ (current.kpi.net_cost * -1) | format_money if current.kpi.net_cost < 0 else current.kpi.net_cost | format_money }}</b></span>{% endif %}
@@ -191,7 +196,9 @@
         </div>
         <div class="kpi-value">{{ current.kpi.autarkie | format_value(0) }} %</div>
         {{ kpi_meter(current.kpi.autarkie, "--chart-1") }}
-        {%- if autarkie_delta_pkt is not none %}
+        {%- if not compare_coverage.complete %}
+        {{ compare_na() }}
+        {%- elif autarkie_delta_pkt is not none %}
         <div class="kpi-delta {{ 'up' if autarkie_delta_pkt >= 0 else 'down' }}"><span class="kpi-delta-num">{{ _("{v1} {delta} Pkt.", v1=('▲' if autarkie_delta_pkt >= 0 else '▼'), delta=(autarkie_delta_pkt | abs | format_value(1))) }}</span> <span class="kpi-delta-cmp">{{ _("ggü. {compare_label}", compare_label=compare_label) }}</span></div>
         {%- endif %}
       </div>
@@ -205,12 +212,29 @@
         </div>
         <div class="kpi-value">{{ current.kpi.eigenverbrauch | format_value(0) }} %</div>
         {{ kpi_meter(current.kpi.eigenverbrauch, "--energy-solar") }}
-        {%- if eigenverbrauch_delta_pkt is not none %}
+        {%- if not compare_coverage.complete %}
+        {{ compare_na() }}
+        {%- elif eigenverbrauch_delta_pkt is not none %}
         <div class="kpi-delta {{ 'up' if eigenverbrauch_delta_pkt >= 0 else 'down' }}"><span class="kpi-delta-num">{{ _("{v1} {delta} Pkt.", v1=('▲' if eigenverbrauch_delta_pkt >= 0 else '▼'), delta=(eigenverbrauch_delta_pkt | abs | format_value(1))) }}</span> <span class="kpi-delta-cmp">{{ _("ggü. {compare_label}", compare_label=compare_label) }}</span></div>
         {%- endif %}
       </div>
       {% endif %}
     </div>
+    {% if not compare_coverage.complete %}
+    <div class="compare-note">
+      <span class="compare-note-icon" aria-hidden="true">i</span>
+      <div>
+        {% if compare_coverage.covered_days == 0 %}
+        {{ _("Für {period} liegen noch keine Daten vor. Die Vergleiche sind deshalb ausgeblendet.", period=compare_coverage.period_title) }}
+        {% else %}
+        {{ _("{period} ist erst ab dem {date} aufgezeichnet ({covered} von {total} Tagen). Die Vergleiche sind deshalb ausgeblendet.", period=compare_coverage.period_title, date=compare_coverage.first_day_label, covered=compare_coverage.covered_days, total=compare_coverage.total_days) }}
+        {% endif %}
+        {% if compare_coverage.day_strip %}
+        <div class="compare-note-days" aria-hidden="true">{% for on in compare_coverage.day_strip %}<i{% if on %} class="on"{% endif %}></i>{% endfor %}</div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
   </div>
 
   {% if detail_charts %}
@@ -227,6 +251,35 @@
       <span class="section-title-icon"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="17" height="10" rx="2.5" fill="none" stroke="var(--energy-battery-in)" stroke-width="2"/><rect x="20" y="10" width="2.5" height="4" rx="1" fill="var(--energy-battery-in)"/><rect x="4.5" y="9.5" width="9" height="5" rx="1" fill="var(--energy-battery-in)" opacity=".6"/></svg></span>
       {{ _("Speicher") }}
     </div>
+    {% if storage_detail %}
+    {# Speicher ausführlich (Option im Setup): Kennzahlen als Reihe, Ladezustand je Tag, Tage voll/leer. #}
+    <div class="bat-row">
+      {% if current.kpi.speicher_laden is not none %}<div><div class="kpi-label">{{ _("Ladung") }}</div><div class="bat-val">{{ _("{speicher_laden} kWh", speicher_laden=(current.kpi.speicher_laden | format_value(1))) }}</div></div>{% endif %}
+      <div><div class="kpi-label">{{ _("Entladung") }}</div><div class="bat-val">{{ _("{speicher_entladen} kWh", speicher_entladen=(current.kpi.speicher_entladen | format_value(1))) }}</div></div>
+      {% if storage_detail.cycles is not none %}<div><div class="kpi-label">{{ _("Vollzyklen") }}</div><div class="bat-val">{{ storage_detail.cycles | format_value(1) }}</div><div class="bat-sub">{{ _("bei {capacity} kWh", capacity=(storage_detail.capacity | format_value(1))) }}</div></div>{% endif %}
+      {% if current.kpi.speicher_efficiency is not none %}<div><div class="kpi-label">{{ _("Wirkungsgrad") }}</div><div class="bat-val">{{ current.kpi.speicher_efficiency | format_value(0) }} %</div></div>{% endif %}
+    </div>
+    {% if storage_detail.soc %}
+    {% set soc = storage_detail.soc %}
+    <div class="soc">
+      <div class="soc-head"><b>{{ _("Ladezustand") }}</b><span>{{ _("Tagesspanne und Tagesmittel") }}{% if current.kpi.speicher_soc is not none %} · Ø {{ current.kpi.speicher_soc | format_value(0) }} %{% endif %}</span></div>
+      <div class="soc-plot">
+        <div class="soc-axis" aria-hidden="true"><span style="top:4%;">100 %</span><span style="top:50%;">50</span><span style="top:96%;">0</span></div>
+        <svg class="soc-svg" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
+          {% for gy in soc.grid_y %}<line class="grid-line" x1="0" x2="300" y1="{{ gy }}" y2="{{ gy }}"/>{% endfor %}
+          <polygon class="soc-band" points="{{ soc.band }}"/>
+          <polyline class="soc-line" points="{{ soc.line }}"/>
+        </svg>
+      </div>
+      <div class="soc-days">
+        <span><i class="is-full"></i>{{ _n("voll an {count} Tag", "voll an {count} Tagen", soc.full, count=soc.full) }}</span>
+        <span><i class="is-empty"></i>{{ _n("leer an {count} Tag (≤ {floor} %)", "leer an {count} Tagen (≤ {floor} %)", soc.empty, count=soc.empty, floor=((soc.floor + 2) | format_value(0))) }}</span>
+        <span><i></i>{{ _n("dazwischen {count} Tag", "dazwischen {count} Tage", soc.between, count=soc.between) }}</span>
+      </div>
+      <div class="soc-days-bar" aria-hidden="true"><span class="is-full" style="flex:{{ soc.full }};"></span><span style="flex:{{ soc.between }};"></span><span class="is-empty" style="flex:{{ soc.empty }};"></span></div>
+    </div>
+    {% endif %}
+    {% else %}
     <div class="stat-card">
       {% if current.kpi.speicher_laden is not none %}
       <div class="stat-line"><span>{{ _("Ladung") }}</span><strong>{{ _("{speicher_laden} kWh", speicher_laden=(current.kpi.speicher_laden | format_value(1))) }}</strong></div>
@@ -244,6 +297,7 @@
       <div class="stat-line"><span>{{ _("Wirkungsgrad") }}</span><strong>{{ current.kpi.speicher_efficiency | format_value(0) }} %</strong></div>
       {% endif %}
     </div>
+    {% endif %}
   </div>
   {% endif %}
 
@@ -403,6 +457,36 @@
   </div>
   {% endif %}
 
+  {% if day_calendar %}
+  {# Tageskalender (Option im Setup, Feld „Energiebericht“): Farbtiefe = Tageswert zwischen
+     kleinstem und größtem Wert des Monats, siehe _report_day_calendar(). #}
+  <div class="section">
+    <div class="section-title">{{ _("Tagesverlauf {period}", period=period_title) }}</div>
+    <div class="day-cals">
+      {% for cal in day_calendar %}
+      <div class="day-cal" style="--cal-color:var({{ cal.color }});">
+        <div class="day-cal-head"><b>{{ cal.label }}</b><span>{{ _("kWh/Tag") }}</span></div>
+        <div class="day-cal-grid">
+          {% for wd in [_("Mo"), _("Di"), _("Mi"), _("Do"), _("Fr"), _("Sa"), _("So")] %}<div class="day-cal-wd">{{ wd }}</div>{% endfor %}
+          {% for _i in range(cal.lead) %}<div></div>{% endfor %}
+          {% for c in cal.cells %}
+          <div class="day-cal-cell{% if c.future %} is-future{% elif c.value is none %} is-empty{% elif c.t > 0.6 %} is-strong{% endif %}{% if c.best %} is-best{% endif %}{% if c.worst %} is-worst{% endif %}"{% if c.value is not none %} style="--t:{{ (c.t * 100) | round(1) }}%;"{% endif %}>
+            <span class="d">{{ c.day }}</span><span class="v">{{ c.value | format_value(0) if c.value is not none else "" }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="day-cal-scale"><span>{{ cal.low | format_value(0) }}</span><span class="ramp"></span><span>{{ cal.high | format_value(0) }}</span></div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="day-cal-keys">
+      <span><i class="k-best"></i>{{ _("stärkster Tag") }}</span>
+      <span><i class="k-worst"></i>{{ _("schwächster Tag") }}</span>
+      <span><i class="k-empty"></i>{{ _("keine Daten") }}</span>
+    </div>
+  </div>
+  {% endif %}
+
   {% if staerkster_schwaechster %}
   <div class="section">
     <div class="section-title">{{ _("Stärkster &amp; schwächster Tag") }}</div>
@@ -456,6 +540,7 @@
   </div>
   {% endif %}
 
+  {% if config.bericht_auffaelligkeiten %}
   <div class="section" style="margin-bottom:0;">
     <div class="section-title">{{ _("Auffälligkeiten im Jahresverlauf") if range == "year" else _("Auffälligkeiten") }}</div>
     {% if anomalien_report %}
@@ -471,6 +556,7 @@
     <div class="quality-plausible-line"><span class="dot"></span> {{ _("Keine Auffälligkeiten in diesem Zeitraum.") }}</div>
     {% endif %}
   </div>
+  {% endif %}
 
 
   <div class="report-foot">
@@ -478,21 +564,5 @@
     <span>{{ _("Erstellt am {day}. {v1} {year}", day=generated_at.day, v1=(month_names[generated_at.month - 1]), year=generated_at.year) }}</span>
   </div>
 </div>
-{# Gedruckt wird immer das helle Design des aktiven Farbschemas: aus dem dunklen
-   Design ließe der Browser die dunklen Flächen weg und druckte die helle
-   Schrift auf Weiß (hellgraue Kennzahlen im Ausdruck). #}
-<script>
-  (() => {
-    const root = document.documentElement;
-    let previousMode = null;
-    window.addEventListener('beforeprint', () => {
-      previousMode = root.getAttribute('data-color-mode');
-      root.setAttribute('data-color-mode', 'light');
-    });
-    window.addEventListener('afterprint', () => {
-      if (previousMode === null) root.removeAttribute('data-color-mode');
-      else root.setAttribute('data-color-mode', previousMode);
-    });
-  })();
-</script>
+{{ print_light_script() }}
 {% endblock %}

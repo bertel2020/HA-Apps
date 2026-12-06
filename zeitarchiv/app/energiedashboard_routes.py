@@ -131,6 +131,10 @@ RESET_CHECK_MAX_ROWS = 20_000
 # Mindestanteil des Zeitraums mit archivierten Werten, ab dem die Speicher-
 # Wirkungsgrad-Prüfung (ohne SOC-Sensor) in Monat/Jahr aussagekräftig ist.
 STORAGE_CHECK_MIN_COVERAGE = 0.9
+# Energiebericht: unter diesem Anteil archivierter Zeit in der Vorperiode werden
+# die "ggü. Vormonat/Vorjahr"-Vergleiche ausgeblendet. Beginnt das Archiv mitten
+# im Vormonat, verglich der Bericht sonst z. B. 30 gegen 10 Tage ("+2.128 %").
+COMPARE_MIN_COVERAGE = 0.9
 
 # Sparkline-Verfeinerung für die noch laufende Periode (siehe _entity_series):
 # "Monat" bucketet auf Tagesebene, "Jahr" auf Monatsebene — der jeweils
@@ -291,6 +295,17 @@ def _empty_config() -> dict:
         # _load_config() automatisch diesen False-Default — die Legende
         # erscheint also erst, wenn man sie hier einschaltet.
         "show_sankey_legende": False,
+        # Abschnitte des Energieberichts (Feld „Energiebericht“ im Setup). Verbraucheranteile und
+        # Kosten hängen weiter an den Kachel-Schaltern oben. Der Tageskalender ist neu und per
+        # Default aus; die übrigen gab es schon, sie bleiben für bestehende Installationen an.
+        "bericht_kurzfazit": True,
+        "bericht_detail": True,
+        "bericht_tageskalender": False,
+        "bericht_rekordtage": True,
+        "bericht_auffaelligkeiten": True,
+        # Speicher ausführlich (Vollzyklen, Ladezustand im Monat, Tage voll/leer) statt der vier
+        # Textzeilen — neu, deshalb per Default aus.
+        "bericht_speicher_detail": False,
         # Schwellenwert für die Verbraucher-Auffälligkeiten-Markierung (siehe
         # ANOMALIE_SCHWELLE_LABELS) — "50" (Default an, +50 %) statt "off",
         # analog zu den übrigen Kacheln, die ebenfalls per Default sichtbar
@@ -303,6 +318,31 @@ def _empty_config() -> dict:
         # sichtbar, auch für Configs aus älteren Versionen.
         "langzeit_ausblenden": [],
         "col_highlight": DEFAULT_COL_HIGHLIGHT,
+    }
+
+
+LADEBELEG_PREISREGELN = ("fixed", "grid")
+
+
+def _parse_ladebeleg(raw: str) -> dict | None:
+    """Ladebeleg-Angaben eines Verbrauchers aus dem Setup (ein JSON je Zeile, leer = kein Beleg).
+    Preisregel „fixed“ (fester Preis) braucht einen Preis ≥ 0 (Eingabe in Cent, gespeichert in Euro wie die
+    übrigen Preise); „grid“ bewertet mit dem Netzbezugspreis der Kostenanalyse."""
+    if not raw or not raw.strip():
+        return None
+    try:
+        data = json.loads(raw)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(data, dict):
+        return None
+    preisregel = data.get("preisregel") if data.get("preisregel") in LADEBELEG_PREISREGELN else "fixed"
+    preis_ct = _parse_float(str(data.get("preis_ct") or ""))
+    return {
+        "abgabe": str(data.get("abgabe") or "").strip()[:60],
+        "empfaenger": str(data.get("empfaenger") or "").strip()[:60],
+        "preisregel": preisregel,
+        "preis_fest": round(preis_ct / 100, 4) if preis_ct is not None and preis_ct >= 0 else None,
     }
 
 
@@ -1221,6 +1261,145 @@ class EnergieDashboardService:
             rows.append({"label": label, "role": role, "unit": "%", "decimals": 0, "is_pkt": True, **result})
         return rows
 
+    def ladebeleg_data(
+        self, config: dict, row: dict, offset: int, now: datetime, read_cache: query_mod.QueryReadCache,
+    ) -> dict:
+        """Ladebeleg eines Verbrauchers für einen Kalendermonat: Tage mit Ladung (kWh je Tag) und
+        Betrag. Fester Preis: kWh × Preis je Tag. Netzbezugspreis: dieselben Kosten wie die
+        Verbraucheranteile des Energieberichts (bucket- bzw. stundengenau, auch dynamisch); je Tag
+        steht dann nur die Energie, der Betrag gilt für den Monat."""
+        tz = self.deps.tz
+        beleg = row["ladebeleg"]
+        series, _stale = self._entity_series(row["entity_id"], "month", offset, now, read_cache, refine=False)
+        days = [
+            {"date": datetime.fromtimestamp(ts, tz).date(), "kwh": round(value, 2)}
+            for ts, value in sorted(series.items()) if value is not None and value >= 0.05
+        ]
+        total_kwh = round(sum(d["kwh"] for d in days), 2)
+        price = None
+        amount = None
+        if beleg["preisregel"] == "fixed" and beleg.get("preis_fest") is not None:
+            price = beleg["preis_fest"]
+            for d in days:
+                d["amount"] = round(d["kwh"] * price, 2)
+            amount = round(sum(d["amount"] for d in days), 2)
+        elif beleg["preisregel"] == "grid":
+            flow = self.compute_flow(config, "month", offset, read_cache=read_cache)
+            item = next(
+                (v for v in flow.get("verbraucher_breakdown") or [] if v.get("entity_id") == row["entity_id"]), None,
+            )
+            if item is not None and item.get("kosten") is not None:
+                amount = item["kosten"]
+                price = round(amount / total_kwh, 4) if total_kwh > 0 else None
+        return {"days": days, "total_kwh": total_kwh, "price": price, "amount": amount}
+
+    def _report_storage_detail(
+        self, config: dict, kpi: dict, range_key: str, offset: int, now: datetime,
+        read_cache: query_mod.QueryReadCache,
+    ) -> dict | None:
+        """Speicher ausführlich für den Energiebericht: Vollzyklen (Entladung ÷ Kapazität) und im
+        Monatsbericht der Ladezustand je Tag (min/Mittel/max) samt Tagen „voll“ (Tagesmaximum
+        ≥ 98 %) und „leer“ (Tagesminimum höchstens 2 Punkte über dem Monatsminimum, also an der
+        unteren Grenze, die je Anlage verschieden ist). Der Verlauf nur bei genau einer
+        Ladezustand-Entität: mehrere Speicher in einem Diagramm wären nicht eindeutig."""
+        capacity = self._storage_capacity(config)
+        entladen = kpi.get("speicher_entladen")
+        detail: dict = {
+            "capacity": capacity,
+            "cycles": round(entladen / capacity, 1) if capacity and entladen is not None else None,
+            "soc": None,
+        }
+        soc_ids = [sp["soc_entity_id"] for sp in config.get("speicher") or [] if sp.get("soc_entity_id")]
+        if range_key == "month" and len(soc_ids) == 1:
+            points = query_mod.query_series(
+                self.deps.data_dir, self.deps.index, soc_ids[0], "month", self.deps.tz, now,
+                offset=offset, read_cache=read_cache,
+            )["points"]
+            days = [
+                {
+                    "mean": p["value"],
+                    "min": p["min"] if p.get("min") is not None else p["value"],
+                    "max": p["max"] if p.get("max") is not None else p["value"],
+                }
+                for p in points if p.get("value") is not None
+            ]
+            if days:
+                floor = min(d["min"] for d in days)
+                # Jeder Tag zählt einmal: wer 98 % erreicht, ist „voll“, auch wenn er nachts leer lief.
+                full = sum(1 for d in days if d["max"] >= 98)
+                empty = sum(1 for d in days if d["max"] < 98 and d["min"] <= floor + 2)
+                n = len(points)
+
+                def y(v: float) -> float:
+                    return round(100 - max(0.0, min(100.0, v)) * 0.92 - 4, 2)
+
+                def x(i: int) -> float:
+                    return round((i + 0.5) * 300 / n, 2)
+
+                indexed = [(i, p) for i, p in enumerate(points) if p.get("value") is not None]
+                band_top = [f"{x(i)},{y(p['max'] if p.get('max') is not None else p['value'])}" for i, p in indexed]
+                band_bottom = [f"{x(i)},{y(p['min'] if p.get('min') is not None else p['value'])}" for i, p in reversed(indexed)]
+                detail["soc"] = {
+                    "band": " ".join(band_top + band_bottom),
+                    "line": " ".join(f"{x(i)},{y(p['value'])}" for i, p in indexed),
+                    "grid_y": [y(50), y(100)],
+                    "full": full, "empty": empty, "between": max(0, len(days) - full - empty),
+                    "floor": floor, "days": len(days), "points": n,
+                }
+        if detail["cycles"] is None and detail["soc"] is None:
+            return None
+        return detail
+
+    def _report_day_calendar(
+        self, config: dict, offset: int, now: datetime, read_cache: query_mod.QueryReadCache,
+    ) -> list[dict]:
+        """Tageskalender des Monatsberichts: je Kennzahl (Stromertrag, Verbrauch) ein
+        Monatsraster Mo–So mit dem Tageswert. ``t`` (0–1) steuert die Farbtiefe zwischen
+        kleinstem und größtem Tageswert des Monats; der stärkste und schwächste Tag
+        wird markiert (beim Verbrauch ist der niedrigste der stärkste). Tage ohne
+        Daten bleiben ``None``, Tage nach heute bekommen ``future``."""
+        tz = self.deps.tz
+        series = self._detail_bucket_series(config, "month", offset, now, read_cache)
+        window_start, _we, _ne = query_mod._window(  # noqa: SLF001 — siehe Modul-Docstring
+            "month", now.astimezone(tz), offset,
+        )
+        first = window_start.date()
+        days_in_month = calendar.monthrange(first.year, first.month)[1]
+        today = now.astimezone(tz).date()
+        calendars = []
+        for label, role, lower_is_better, color in (
+            (tr("Stromertrag"), "erzeugung", False, "--energy-solar"),
+            (tr("Verbrauch"), "verbrauch", True, "--chart-7"),
+        ):
+            if role == "erzeugung" and not any(e.get("entity_id") for e in config.get("erzeuger") or []):
+                continue
+            by_day = {
+                datetime.fromtimestamp(ts, tz).date(): value for ts, value in series.get(role, {}).items()
+            }
+            values = [v for d, v in by_day.items() if d.month == first.month and d <= today]
+            if not values:
+                continue
+            low, high = min(values), max(values)
+            best = min(values) if lower_is_better else max(values)
+            worst = max(values) if lower_is_better else min(values)
+            cells = []
+            for day in range(1, days_in_month + 1):
+                date = first.replace(day=day)
+                value = by_day.get(date) if date <= today else None
+                cells.append({
+                    "day": day,
+                    "value": value,
+                    "future": date > today,
+                    "t": round((value - low) / (high - low), 3) if value is not None and high > low else (1.0 if value is not None else 0.0),
+                    "best": value is not None and value == best and best != worst,
+                    "worst": value is not None and value == worst and best != worst,
+                })
+            calendars.append({
+                "label": label, "color": color, "low": low, "high": high,
+                "lead": first.weekday(), "cells": cells,
+            })
+        return calendars
+
     @staticmethod
     def _sparkline(series: dict[float, float]) -> list[float]:
         """Kumulierte Bucket-Werte statt der einzelnen Bucket-Deltas: die
@@ -1377,6 +1556,44 @@ class EnergieDashboardService:
                     break
                 previous_value = value
         return reset_hits, fully_checked
+
+    def _comparison_coverage(
+        self, config: dict, range_key: str, offset: int, now: datetime,
+    ) -> dict:
+        """Abdeckung der Vorperiode, mit der der Energiebericht vergleicht: dasselbe
+        Fenster wie compute_period_comparison() (rollierend nur für die laufende
+        Periode). Maßgeblich ist die Entität, deren Archiv am spätesten beginnt —
+        ihre Lücke verzerrt Erzeugung/Netzbezug/Verbrauch/Einspeisung.
+
+        Rollen ohne jeden archivierten Wert zählen nicht: sie fehlen in beiden
+        Perioden gleich und machen den Vergleich nicht schief. Verbraucher
+        ebenso nicht, die Kennzahlen-Kacheln rechnen ohne sie."""
+        entity_ids = [config.get("netzbezug"), config.get("einspeisung")]
+        entity_ids += [e.get("entity_id") for e in config.get("erzeuger") or []]
+        for sp in config.get("speicher") or []:
+            entity_ids += [sp.get("laden_entity_id"), sp.get("entladen_entity_id")]
+        window_start, window_end, _natural_end = query_mod._window(  # noqa: SLF001 — siehe Modul-Docstring
+            range_key, now.astimezone(self.deps.tz), offset - 1, continuous=(offset == 0),
+        )
+        start_ts, end_ts = window_start.timestamp(), window_end.timestamp()
+        latest_first = start_ts
+        for entity_id in filter(None, entity_ids):
+            entity = self.deps.index.get_entity(entity_id)
+            first_ts = entity["first_ts"] if entity is not None else None
+            if first_ts is not None:
+                latest_first = max(latest_first, first_ts)
+        coverage = 1.0 if end_ts <= start_ts else max(0.0, (end_ts - min(latest_first, end_ts)) / (end_ts - start_ts))
+        first_day = datetime.fromtimestamp(min(latest_first, end_ts), self.deps.tz).date()
+        total_days = (window_end.date() - window_start.date()).days
+        covered_days = max(0, (window_end.date() - first_day).days)
+        return {
+            "complete": coverage >= COMPARE_MIN_COVERAGE,
+            "coverage": coverage,
+            "window_start": window_start,
+            "first_day": first_day,
+            "total_days": total_days,
+            "covered_days": covered_days,
+        }
 
     def _storage_coverage(
         self, entity_ids: list[str], window_start: datetime, window_end: datetime, now: datetime,
@@ -3790,6 +4007,7 @@ class EnergieDashboardService:
             speicher_capacity_kwh: list[str] = Form([]),
             speicher_capacity_entity_id: list[str] = Form([]),
             verbraucher_entity_id: list[str] = Form([]),
+            verbraucher_beleg: list[str] = Form([]),
             verbraucher_name: list[str] = Form([]),
             verbraucher_gruppe: list[str] = Form([]),
             verbraucher_parent: list[str] = Form([]),
@@ -3814,6 +4032,12 @@ class EnergieDashboardService:
             show_tageslastprofil: str = Form(""),
             show_bilanz_datenqualitaet: str = Form(""),
             show_sankey_legende: str = Form(""),
+            bericht_kurzfazit: str = Form(""),
+            bericht_detail: str = Form(""),
+            bericht_tageskalender: str = Form(""),
+            bericht_rekordtage: str = Form(""),
+            bericht_auffaelligkeiten: str = Form(""),
+            bericht_speicher_detail: str = Form(""),
             verbraucheranteile_gruppieren: str = Form(""),
             anomalie_schwelle: str = Form("50"),
             kt_autark: str = Form(""),
@@ -3850,6 +4074,7 @@ class EnergieDashboardService:
             def pairs(
                 entity_ids: list[str], names: list[str], gruppen: list[str] | None = None,
                 parents: list[str] | None = None, kwps: list[str] | None = None,
+                belege: list[str] | None = None,
             ) -> list[dict]:
                 # Reihen ohne gewählte Entität (z. B. eine per "+ hinzufügen"
                 # angelegte, dann leer gelassene Zeile) werden stillschweigend
@@ -3880,6 +4105,10 @@ class EnergieDashboardService:
                         if parent:
                             row["parent"] = parent
                             row["gruppe"] = None
+                    if belege is not None:
+                        beleg = _parse_ladebeleg(belege[idx] if idx < len(belege) else "")
+                        if beleg:
+                            row["ladebeleg"] = beleg
                     rows.append(row)
                 return rows
 
@@ -3984,7 +4213,9 @@ class EnergieDashboardService:
                     "morgen_entity_id": prognose_morgen_entity_id.strip() or None,
                 }
 
-            verbraucher_rows = pairs(verbraucher_entity_id, verbraucher_name, verbraucher_gruppe, verbraucher_parent)
+            verbraucher_rows = pairs(
+                verbraucher_entity_id, verbraucher_name, verbraucher_gruppe, verbraucher_parent, belege=verbraucher_beleg,
+            )
             _check_cascade(verbraucher_rows)
             config = {
                 "hub_name": hub_name.strip() or None,
@@ -4011,6 +4242,12 @@ class EnergieDashboardService:
                 "show_tageslastprofil": show_tageslastprofil == "on",
                 "show_bilanz_datenqualitaet": show_bilanz_datenqualitaet == "on",
                 "show_sankey_legende": show_sankey_legende == "on",
+                "bericht_kurzfazit": bericht_kurzfazit == "on",
+                "bericht_detail": bericht_detail == "on",
+                "bericht_tageskalender": bericht_tageskalender == "on",
+                "bericht_rekordtage": bericht_rekordtage == "on",
+                "bericht_auffaelligkeiten": bericht_auffaelligkeiten == "on",
+                "bericht_speicher_detail": bericht_speicher_detail == "on",
                 "verbraucheranteile_gruppieren": verbraucheranteile_gruppieren == "on",
                 "anomalie_schwelle": anomalie_schwelle,
                 "kenntage": kenntage,
@@ -4065,6 +4302,48 @@ class EnergieDashboardService:
                 raise HTTPException(status_code=409, detail=tr("Noch nicht eingerichtet"))
             return self.compute_tile(config, kpi, range, offset)
 
+        @router.get("/energiedashboard/ladebeleg", response_class=HTMLResponse)
+        def energiedashboard_ladebeleg(request: Request, entity_id: str = Query(...), offset: int = Query(0)):
+            # Druckblatt wie der Energiebericht (eigene Seite ohne App-Rahmen), immer ein Kalendermonat.
+            config = _load_config(deps.index)
+            if not _is_configured(config):
+                raise HTTPException(status_code=409, detail=tr("Noch nicht eingerichtet"))
+            row = next(
+                (v for v in config.get("verbraucher") or [] if v.get("entity_id") == entity_id and v.get("ladebeleg")), None,
+            )
+            if row is None:
+                raise HTTPException(status_code=404, detail=tr("Kein Ladebeleg für diesen Verbraucher eingerichtet"))
+            offset = min(offset, 0)
+            now = datetime.now(self.deps.tz)
+            read_cache = query_mod.QueryReadCache()
+            data = self.ladebeleg_data(config, row, offset, now, read_cache)
+            window_start, window_end, natural_end = query_mod._window(  # noqa: SLF001 — siehe Modul-Docstring
+                "month", now.astimezone(self.deps.tz), offset,
+            )
+            display_end = window_end if offset == 0 else natural_end - timedelta(days=1)
+            month_name = tr(_MONTH_NAMES_DE[window_start.month - 1])
+            return deps.templates.TemplateResponse(
+                request, "_energiedashboard_ladebeleg.html",
+                {
+                    "row": row,
+                    "beleg": row["ladebeleg"],
+                    "name": self._display_name(row["entity_id"], row.get("name", "")),
+                    "offset": offset,
+                    "period_title": f"{month_name} {window_start.year}",
+                    "period_range_text": tr(
+                        "1.–{day}. {month} {year}", day=display_end.day, month=month_name, year=window_start.year,
+                    ),
+                    "day_labels": {
+                        d["date"]: formats.day_month_label(d["date"].day, tr(_MONTH_NAMES_DE[d["date"].month - 1])[:3])
+                        for d in data["days"]
+                    },
+                    **data,
+                    "generated_at": now,
+                    "month_names": [tr(name) for name in _MONTH_NAMES_DE],
+                    **deps.app_root_context(request),
+                },
+            )
+
         @router.get("/energiedashboard/report", response_class=HTMLResponse)
         def energiedashboard_report(request: Request, range: str = "year", offset: int = 0) -> HTMLResponse:  # noqa: A002
             # Eigenständige, druckoptimierte Seite (kein Ingress-Rahmen/Topnav,
@@ -4099,6 +4378,23 @@ class EnergieDashboardService:
                 round(eigenverbrauch_cur - eigenverbrauch_prev, 1)
                 if eigenverbrauch_cur is not None and eigenverbrauch_prev is not None else None
             )
+            # Vorperiode nur teilweise archiviert → Vergleiche ausblenden, Hinweis
+            # statt Prozentzahl (siehe COMPARE_MIN_COVERAGE).
+            compare_coverage = self._comparison_coverage(config, range, offset, now)
+            if not compare_coverage["complete"]:
+                prev_start = compare_coverage["window_start"]
+                compare_coverage["period_title"] = (
+                    tr("Jahr {year}", year=prev_start.year) if range == "year"
+                    else f"{tr(_MONTH_NAMES_DE[prev_start.month - 1])} {prev_start.year}"
+                )
+                compare_coverage["first_day_label"] = formats.format_date(
+                    datetime.combine(compare_coverage["first_day"], datetime.min.time()),
+                )
+                # Tagesstreifen nur im Monatsbericht (ein Jahr hätte 365 Striche).
+                compare_coverage["day_strip"] = [
+                    (prev_start.date() + timedelta(days=i)) >= compare_coverage["first_day"]
+                    for i in range(compare_coverage["total_days"])
+                ] if range == "month" else []
             window_start, window_end, natural_end = query_mod._window(  # noqa: SLF001 — siehe Modul-Docstring
                 range, now.astimezone(self.deps.tz), offset,
             )
@@ -4131,8 +4427,18 @@ class EnergieDashboardService:
                 )
                 monatsverlauf = []
                 anomalien_report = [{"month": None, **a} for a in (current.get("anomalien") or [])]
-            detail_charts = self._report_detail_charts(config, range, offset, now, read_cache)
-            staerkster_schwaechster = [
+            detail_charts = (
+                self._report_detail_charts(config, range, offset, now, read_cache) if config["bericht_detail"] else None
+            )
+            storage_detail = (
+                self._report_storage_detail(config, current["kpi"], range, offset, now, read_cache)
+                if config["bericht_speicher_detail"] and current["kpi"].get("speicher_entladen") is not None else None
+            )
+            day_calendar = (
+                self._report_day_calendar(config, offset, now, read_cache)
+                if range == "month" and config["bericht_tageskalender"] else []
+            )
+            staerkster_schwaechster = [] if not config["bericht_rekordtage"] else [
                 row for row in self._staerkster_schwaechster_tag(config, range, offset, now, read_cache)
                 # Autarkie/Eigenverbrauch nur, wenn die KPI-Kachel selbst
                 # existiert (dieselbe Bedingung wie im KPI-Grid) — ein
@@ -4152,11 +4458,19 @@ class EnergieDashboardService:
                     "current": current,
                     "kpi_compare": kpi_compare,
                     "compare_label": COMPARE_LABELS[range],
+                    "compare_coverage": compare_coverage,
                     "autarkie_delta_pkt": autarkie_delta_pkt,
                     "eigenverbrauch_delta_pkt": eigenverbrauch_delta_pkt,
                     "monatsverlauf": monatsverlauf,
                     "anomalien_report": anomalien_report,
                     "detail_charts": detail_charts,
+                    "day_calendar": day_calendar,
+                    "storage_detail": storage_detail,
+                    # Ladebelege nur im Monatsbericht verlinken (ein Beleg gilt immer für einen Monat).
+                    "ladebelege": [
+                        {"entity_id": v["entity_id"], "name": self._display_name(v["entity_id"], v.get("name", ""))}
+                        for v in config.get("verbraucher") or [] if v.get("ladebeleg")
+                    ] if range == "month" else [],
                     "staerkster_schwaechster": staerkster_schwaechster,
                     "generated_at": now,
                     "month_names": [tr(name) for name in _MONTH_NAMES_DE],
