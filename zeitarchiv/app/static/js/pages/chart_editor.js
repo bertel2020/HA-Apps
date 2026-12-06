@@ -1028,7 +1028,7 @@
             swatch: row.swatch,
             duration: NumberFormat.fmtDuration(row.seconds),
             share: StateEntities.fmtShare(row.share),
-            entries: row.entries.toLocaleString(window.ZA_FORMAT),
+            entries: row.entries.toLocaleString(window.ZA_NUMBER_FORMAT),
           })));
         },
         // Dauer und Anteil je Zustand einer Zustands-Serie im Zeitraum — für die

@@ -21,6 +21,8 @@
     // Jede Datumsformatierung in dieser Datei läuft über Intl mit dieser einen Konstante;
     // das Format kommt aus der Einstellung (window.ZA_FORMAT, siehe i18n.js).
     const LOCALE = window.ZA_FORMAT;
+    // Zahlen dagegen über die Zahlen-Locale (für fr/es/pt de-DE, siehe i18n.js).
+    const NUMBER_LOCALE = window.ZA_NUMBER_FORMAT;
 
     // Dieselbe Optionen-Menü-Auswahl (Dynamische Y-Achse/Statistik in
     // Legende) wie chart_editor.html, hier nur mit einem einzelnen
@@ -709,7 +711,7 @@ function selectBrush() {
             return t('Kurze Schaltvorgänge sind schmaler als ein Bildpunkt — {geste}.', {geste});
           }
           const einzeln = this.points.length === 1;
-          const punkte = t.n('{count} Datenpunkt', '{count} Datenpunkte', this.points.length, {count: this.points.length.toLocaleString(LOCALE)});
+          const punkte = t.n('{count} Datenpunkt', '{count} Datenpunkte', this.points.length, {count: this.points.length.toLocaleString(NUMBER_LOCALE)});
           if (this.zoomAvailable) return t('{punkte} — {geste}.', {punkte, geste});
           // "alle einzeln sichtbar" passt nicht zu einem einzelnen Punkt, und
           // den gibt es wirklich: eine Stundenansicht einer selten meldenden
@@ -912,14 +914,14 @@ function selectBrush() {
         },
         toggleLogDay(key, open) { this.stateLogDays = {...this.stateLogDays, [key]: !open}; },
         get stateLogTitle() {
-          const count = this.stateLogRows.length.toLocaleString(LOCALE);
+          const count = this.stateLogRows.length.toLocaleString(NUMBER_LOCALE);
           return this.zoomRange
             ? t('Wechsel-Protokoll · {count} im Ausschnitt', {count})
             : t('Wechsel-Protokoll · {count}', {count});
         },
         get stateKpiText() {
           const sum = this.stateSummary;
-          const parts = [t.n('{count} Wechsel', '{count} Wechsel', sum.changes, {count: sum.changes.toLocaleString(LOCALE)})];
+          const parts = [t.n('{count} Wechsel', '{count} Wechsel', sum.changes, {count: sum.changes.toLocaleString(NUMBER_LOCALE)})];
           if (sum.longest) {
             parts.push(t('längster Abschnitt {dauer} ({zustand})', {
               dauer: NumberFormat.fmtDuration(sum.longest.seconds), zustand: this.stateLabel(sum.longest.idx),

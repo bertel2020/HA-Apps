@@ -55,7 +55,54 @@ def test_the_format_follows_the_setting_then_the_browser_then_the_language(setti
 
 
 def test_every_choice_is_a_known_format_or_auto() -> None:
-    assert set(formats.FORMAT_CHOICES) == {"auto", *formats.FORMATS}
+    assert set(formats.format_choices()) == {"auto", *(name for name in formats.FORMATS if formats.available(name))}
+
+
+@pytest.fixture
+def released(monkeypatch):
+    """Gibt Sprachen für die Dauer eines Tests frei (fr/es/pt sind angelegt, aber noch nicht wählbar)."""
+    import dataclasses
+
+    from app import locales
+
+    def use(*codes: str) -> None:
+        patched = {code: dataclasses.replace(loc, released=loc.released or code in codes) for code, loc in locales.LOCALES.items()}
+        monkeypatch.setattr(locales, "LOCALES", patched)
+
+    return use
+
+
+def test_formats_of_unreleased_languages_are_neither_offered_nor_picked() -> None:
+    for name in ("fr-FR", "es-ES", "pt-PT"):
+        assert not formats.available(name)
+        assert name not in formats.format_choices()
+        assert formats.resolve_format(name, "", "de") == "de-DE"
+    assert formats.resolve_format("auto", "fr-FR,fr;q=0.9", "en") == "en-GB"
+    assert formats.resolve_format("auto", "pt", "de") == "de-DE"
+
+
+@pytest.mark.parametrize(
+    ("header", "language", "expected"),
+    [("fr-FR,fr;q=0.9", "de", "fr-FR"), ("fr-CA", "de", "fr-FR"), ("es", "en", "es-ES"), ("pt-PT", "de", "pt-PT"),
+     ("", "fr", "fr-FR")],
+)
+def test_a_released_language_brings_its_format(released, header, language, expected) -> None:
+    released("fr", "es", "pt")
+    assert formats.resolve_format("auto", header, language) == expected
+    assert expected in formats.format_choices()
+
+
+@pytest.mark.parametrize("name", ["fr-FR", "es-ES", "pt-PT"])
+def test_romance_formats_group_with_a_dot_and_write_the_day_first(locale, name) -> None:
+    locale(name)
+    assert format_int(5570121) == "5.570.121"
+    assert format_int(1234) == "1.234"
+    assert format_value(1234.5) == "1.234,5"
+    assert parse_localized_number(format_value(1234.5)) == 1234.5
+    assert formats.format_date(MOMENT) == "07/10/2026"
+    assert formats.format_day_month(MOMENT) == "07/10"
+    assert formats.format_clock(AFTERNOON) == "15:05"
+    assert formats.FORMATS[name]["intl_number"] == "de-DE"
 
 
 @pytest.mark.parametrize(
@@ -184,3 +231,13 @@ def test_the_error_text_of_the_setting_routes_follows_the_request_language(clien
     ):
         assert client.post(route, data={field: "xx"}, headers={"Accept-Language": "de"}).json()["detail"] == german
         assert client.post(route, data={field: "xx"}, headers={"Accept-Language": "en"}).json()["detail"] == english
+
+
+def test_the_page_tells_the_scripts_which_locale_writes_numbers(client, auto_again) -> None:
+    """Datum über ``data-format``, Zahlen über ``data-number-format``: für fr/es/pt ist das de-DE (siehe FORMATS)."""
+    html = client.get("/uebersicht", headers={"Accept-Language": "en-US"}).text
+    assert 'data-format="en-US"' in html and 'data-number-format="en-US"' in html
+    from _paths import APP
+
+    script = (APP / "static" / "js" / "number-format.js").read_text(encoding="utf-8")
+    assert "const LOCALE = (window.ZA_NUMBER_FORMAT || window.ZA_FORMAT);" in script

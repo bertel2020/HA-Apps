@@ -125,8 +125,8 @@ def selected_setting(raw: str | None) -> str:
 
 
 def position(locale: str | None = None) -> str:
-    """Symbol hinter dem Betrag im deutschen Format (``2,52 €``), davor im englischen (``€2.52``)."""
-    return "after" if (locale or formats.current_format.get()) == "de-DE" else "before"
+    """Symbol hinter dem Betrag (``2,52 €``) oder davor (``€2.52``) — je nach Format, nicht je Währung."""
+    return "after" if formats.FORMATS[locale or formats.current_format.get()]["currency_after"] else "before"
 
 
 def info(code: str | None = None, locale: str | None = None) -> dict[str, Any]:

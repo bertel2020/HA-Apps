@@ -107,7 +107,7 @@
       };
       const PRESETS = {standard: {sep: 'comma', decimal: 'point', bom: false}, german: {sep: 'semicolon', decimal: 'comma', bom: true}};
       const BUCKETS_PER_DAY = {minute: 1440, hour: 24, day: 1};
-      const number = n => Math.round(n).toLocaleString(window.ZA_FORMAT || undefined);
+      const number = n => Math.round(n).toLocaleString(window.ZA_NUMBER_FORMAT || undefined);
       const pad = n => String(n).padStart(2, '0');
       const day = text => { const [y, m, d] = text.split('-').map(Number); return new Date(y, m - 1, d); };
       const localDate = text => day(text).toLocaleDateString(window.ZA_FORMAT || undefined);

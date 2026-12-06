@@ -2,6 +2,10 @@
 // "Zahlen- und Datumsformat", sonst Browser) und trägt es als <html data-format> ein — dadurch
 // formatieren Server und Skripte immer gleich. Siehe app/formats.py.
 window.ZA_FORMAT = document.documentElement.dataset.format || 'de-DE';
+// Locale für Zahlen über Intl (toLocaleString): meist dieselbe wie ZA_FORMAT; für fr-FR/es-ES/pt-PT de-DE,
+// weil Intl dort andere Tausendertrenner nähme als der Server (siehe intl_number in app/formats.py).
+// Datumsangaben bleiben bei ZA_FORMAT.
+window.ZA_NUMBER_FORMAT = document.documentElement.dataset.numberFormat || window.ZA_FORMAT;
 // Währung der Oberfläche (EUR / GBP / USD / CHF): der Server löst sie pro Anfrage auf (Einstellung
 // "Währung", sonst Home Assistant) und trägt Symbol und Stellung als <html data-currency> (JSON) ein.
 // Siehe app/currency.py.

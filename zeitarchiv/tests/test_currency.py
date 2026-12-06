@@ -42,6 +42,16 @@ def test_the_symbol_stands_after_the_amount_in_german_and_before_it_in_english(m
     assert currency.format_money(2.516) == english
 
 
+@pytest.mark.parametrize("locale", ["fr-FR", "es-ES", "pt-PT"])
+def test_the_position_of_the_symbol_belongs_to_the_format_not_the_currency(money, locale) -> None:
+    money("EUR", locale)
+    assert currency.format_money(2.516) == "2,52 €"
+    assert currency.format_money(1234.5) == "1.234,50 €"
+    money("CHF", locale)
+    assert currency.format_money(2.516) == "2,52 CHF"
+    assert currency.info()["position"] == "after"
+
+
 def test_negative_amounts_carry_the_minus_in_front_of_everything(money) -> None:
     money("GBP", "en-GB")
     assert currency.format_money(-1234.5) == "-£1,234.50"

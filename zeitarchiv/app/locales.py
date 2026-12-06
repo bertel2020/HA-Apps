@@ -1,11 +1,13 @@
 """Zentrale Sprachliste (Roadmap 1.53): eine Stelle für alles, was je Sprache verschieden ist.
 
-Daraus leiten sich ab: die wählbaren Sprachen (``i18n.LANGUAGES``), die Pluralregel
+Daraus leiten sich ab: die wählbaren Sprachen (``i18n.LANGUAGES``), das Standardformat für einen
+Sprachcode ohne Region und die wählbaren Formate (``formats``), die Pluralregel
 (``i18n.translate_plural``, ``static/js/i18n.js``) und die Fallback-Kette, wenn einem Katalog ein
-Eintrag fehlt. ``format`` ist für Phase 1 (Zahlenformate) vorgemerkt; ``formats.py`` liest es noch nicht.
+Eintrag fehlt.
 
-Eine Sprache ist erst wählbar, wenn ``released`` gesetzt ist. Vorher ist sie hier nur angelegt, damit
-Pluralregel, Fallback-Kette und Tests sie schon kennen; in der Oberfläche taucht sie nicht auf.
+Eine Sprache ist erst wählbar, wenn ``released`` gesetzt ist; ihr Zahlen- und Datumsformat ebenso. Vorher
+ist sie hier nur angelegt, damit Pluralregel, Fallback-Kette, Format und Tests sie schon kennen; in der
+Oberfläche taucht sie nicht auf.
 """
 
 from __future__ import annotations

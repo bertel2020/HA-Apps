@@ -516,7 +516,7 @@
                   <td class="legend-name-col"><span class="dot state-dot" :style="stateSwatch(row.idx)"></span> <span x-text="stateLabel(row.idx)"></span></td>
                   <td x-text="fmtStateDuration(row.seconds)"></td>
                   <td x-text="stateShare(row)"></td>
-                  <td x-text="row.entries.toLocaleString(window.ZA_FORMAT)"></td>
+                  <td x-text="row.entries.toLocaleString(window.ZA_NUMBER_FORMAT)"></td>
                 </tr>
               </template>
             </tbody>

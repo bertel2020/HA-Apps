@@ -72,7 +72,7 @@
    x-data='{ v: null, tpl: {{ _("{wert} {subunit}/kWh sind nur {euro} {symbol}/kWh. Gemeint war vielleicht {vorschlag} {subunit}/kWh (= {wert} {symbol}/kWh)?", wert="{wert}", subunit=currency_subunit_short, euro="{euro}", symbol=currency_info.symbol, vorschlag="{vorschlag}") | tojson }},
             read() { const s = document.getElementById("{{ real_id }}").value; this.v = s === "" ? null : NumberFormat.parse(s); },
             get low() { return !{{ entity_expr }} && this.v !== null && this.v > 0 && this.v < 1; },
-            num(x) { return Number(x.toPrecision(6)).toLocaleString(window.ZA_FORMAT, { maximumFractionDigits: 8 }); },
+            num(x) { return Number(x.toPrecision(6)).toLocaleString(window.ZA_NUMBER_FORMAT, { maximumFractionDigits: 8 }); },
             get msg() { return this.tpl.split("{wert}").join(this.num(this.v)).replace("{euro}", this.num(this.v / 100)).replace("{vorschlag}", this.num(this.v * 100)); },
             apply() { const el = document.getElementById("{{ real_id }}"); const shown = el.closest("dialog").querySelector(".edash-fixed-price-input"); const nv = this.num(this.v * 100); shown.value = nv; el.value = nv; this.read(); } }'
    x-init="read()" @input.window="read()" x-show="low">
