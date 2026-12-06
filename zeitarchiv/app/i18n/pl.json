@@ -1699,7 +1699,7 @@
     "Gesamter belegter Speicher": "Całkowite zajęte miejsce",
     "Größe wie in der Kachel „Größe“: Archiv + Rollups + Hot Buffer. Ältere Punkte enthalten nur das Archiv.": "Rozmiar jak na kafelku „Rozmiar”: archiwum + rollupy + hot bufor. Starsze punkty obejmują tylko archiwum.",
     "Noch nicht genug Verlaufsdaten &mdash; Zeitarchiv speichert unabhängig von Seitenaufrufen stündlich einen Schnappschuss (Entitäten, Datensätze, Größe). Sobald mehr als ein Schnappschuss vorliegt, erscheint hier der Wachstumsverlauf.": "Za mało danych historycznych &mdash; Zeitarchiv co godzinę zapisuje migawkę (encje, rekordy, rozmiar), niezależnie od wyświetleń strony. Gdy będzie więcej niż jedna migawka, pojawi się tutaj przebieg wzrostu.",
-    "Speichernutzung": "Wykorzystanie miejsca",
+    "Speichernutzung": "Wykorzystanie magazynu",
     "Optimierung empfohlen": "Zalecana optymalizacja",
     "Nach Typ": "Według typu",
     "Nach Auflösung": "Według rozdzielczości",
