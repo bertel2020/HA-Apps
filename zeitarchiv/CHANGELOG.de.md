@@ -26,9 +26,10 @@
   - Neue Setup-Karte „Energiebericht“: „Kurzfazit“, „Tageskalender“, „Speicher ausführlich“ (Vollzyklen, Ladezustand, Tage voll/leer) und weitere Abschnitte ein- und ausschalten
   - Ausdruck immer im hellen Design, mit Titel und „Seite x von y“ in Kopf- und Fußzeile (Chrome und Edge); auch auf dem Handy lesbar
 
-- **Energie**: „Ladebeleg“ je Wallbox oder Verbraucher
-  - Druckblatt für einen Monat mit den Ladungen je Tag, Betrag, „Abgegeben von“/„Geladen von“ und Unterschriftszeile
-  - Preis fest je kWh oder aus dem Netzbezugspreis der Kostenanalyse; einzurichten im Verbraucher-Dialog unter „Ladebeleg erstellen“
+- **Energie**: „Ladebericht“ je Wallbox oder Verbraucher
+  - Druckblatt für einen Monat mit der geladenen Energie je Tag
+  - Auf Wunsch mit Betrag (fester Preis je kWh oder Netzbezugspreis aus der Kostenanalyse); mit „Abgegeben von“/„Geladen von“ kommt eine Unterschriftszeile dazu
+  - Einzurichten im Verbraucher-Dialog unter „Ladebericht erstellen“
 
 - **Sprachen**: Französisch, Spanisch, Portugiesisch (Portugal), Polnisch, Niederländisch und Italienisch als Beta
   - Maschinell übersetzt und in der Sprachauswahl mit „(Beta)“ gekennzeichnet; fehlende Texte erscheinen auf Englisch

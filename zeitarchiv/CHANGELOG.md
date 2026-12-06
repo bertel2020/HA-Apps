@@ -26,9 +26,10 @@
   - New setup card "Energy report": switch "Summary", "Day calendar", "Storage in detail" (full cycles, state of charge, days full/empty) and further sections on or off
   - Printouts always use the light design, with title and "Page x of y" in header and footer (Chrome and Edge); also readable on a phone
 
-- **Energy**: "Charging receipt" per wallbox or consumer
-  - One-month printable sheet with charging per day, amount, "Supplied by"/"Charged by" and a signature line
-  - Fixed price per kWh or the grid price from the cost analysis; set up in the consumer dialog under "Create charging receipt"
+- **Energy**: "Charging report" per wallbox or consumer
+  - One-month printable sheet with the energy charged per day
+  - Optionally with an amount (fixed price per kWh or the grid price from the cost analysis); with "Supplied by"/"Charged by" a signature line is added
+  - Set up in the consumer dialog under "Create charging report"
 
 - **Languages**: French, Spanish, Portuguese (Portugal), Polish, Dutch and Italian as a beta
   - Machine-translated and marked "(Beta)" in the language selection; English fills any gaps

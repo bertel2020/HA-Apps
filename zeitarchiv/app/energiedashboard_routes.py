@@ -325,7 +325,7 @@ def _empty_config() -> dict:
     }
 
 
-LADEBELEG_PREISREGELN = ("fixed", "grid")
+LADEBELEG_PREISREGELN = ("fixed", "grid", "none")
 BERICHT_VERGLEICHE = ("vormonat", "vorjahr", "beide")
 
 
@@ -364,9 +364,10 @@ def print_page_css(footer_left: str, header_left: str, header_right: str) -> str
 
 
 def _parse_ladebeleg(raw: str) -> dict | None:
-    """Ladebeleg-Angaben eines Verbrauchers aus dem Setup (ein JSON je Zeile, leer = kein Beleg).
-    Preisregel „fixed“ (fester Preis) braucht einen Preis ≥ 0 (Eingabe in Cent, gespeichert in Euro wie die
-    übrigen Preise); „grid“ bewertet mit dem Netzbezugspreis der Kostenanalyse."""
+    """Ladebericht-Angaben eines Verbrauchers aus dem Setup (ein JSON je Zeile, leer = kein Bericht;
+    intern weiter „Ladebeleg“, damit gespeicherte Einstellungen gelten). Preisregel „fixed“ (fester
+    Preis) braucht einen Preis ≥ 0 (Eingabe in Cent, gespeichert in Euro wie die übrigen Preise);
+    „grid“ bewertet mit dem Netzbezugspreis der Kostenanalyse; „none“ zeigt nur die Energie."""
     if not raw or not raw.strip():
         return None
     try:
@@ -4492,9 +4493,9 @@ class EnergieDashboardService:
                         "1.–{day}. {month} {year}", day=display_end.day, month=month_name, year=window_start.year,
                     ),
                     "print_css": print_page_css(
-                        tr("Ladebeleg {name} · {period}", name=self._display_name(row["entity_id"], row.get("name", "")),
+                        tr("Ladebericht {name} · {period}", name=self._display_name(row["entity_id"], row.get("name", "")),
                            period=f"{month_name} {window_start.year}"),
-                        tr("Ladebeleg"), f"{month_name} {window_start.year}",
+                        tr("Ladebericht"), f"{month_name} {window_start.year}",
                     ),
                     "day_labels": {
                         d["date"]: formats.day_month_label(d["date"].day, tr(_MONTH_NAMES_DE[d["date"].month - 1])[:3])

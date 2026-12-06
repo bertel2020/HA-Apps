@@ -10333,29 +10333,9 @@
       "status": "machine",
       "source": "ec346288a4cf"
     },
-    "Ladebeleg": {
-      "status": "machine",
-      "source": "201af7869047"
-    },
-    "Ladebeleg erstellen": {
-      "status": "machine",
-      "source": "98c0142cfa35"
-    },
-    "Ladebeleg — {name}, {period}": {
-      "status": "machine",
-      "source": "76e219b3f8e1"
-    },
-    "Ladebeleg {name}": {
-      "status": "machine",
-      "source": "64e836165a63"
-    },
     "Ladungen": {
       "status": "machine",
       "source": "077b145b0275"
-    },
-    "Monatlicher Beleg über die geladene Energie und den Betrag, z. B. für eine Wallbox, an der Nachbarn laden. Aufrufbar aus dem Energiebericht eines Monats.": {
-      "status": "machine",
-      "source": "f05c34430b85"
     },
     "Netzbezugspreis": {
       "status": "machine",
@@ -17849,10 +17829,6 @@
       "status": "machine",
       "source": "1c474c5f5343"
     },
-    "Ladebeleg {name} · {period}": {
-      "status": "machine",
-      "source": "b3663018a115"
-    },
     "Vergleich im Energiebericht": {
       "status": "machine",
       "source": "f3f8707c321b"
@@ -17880,6 +17856,38 @@
     "Vj. {value}": {
       "status": "machine",
       "source": "7f8e32072ac9"
+    },
+    "Ladebericht {name} · {period}": {
+      "status": "machine",
+      "source": "0175488d68a6"
+    },
+    "Ladebericht {name}": {
+      "status": "machine",
+      "source": "6901cf5941a1"
+    },
+    "Ladebericht": {
+      "status": "machine",
+      "source": "52f97bf4e42d"
+    },
+    "Ladebericht erstellen": {
+      "status": "machine",
+      "source": "22f132f9523a"
+    },
+    "Monatliche Übersicht über die geladene Energie je Tag, auf Wunsch mit Betrag. Mit „Abgegeben von“ oder „Geladen von“ kommt eine Unterschriftszeile dazu, z. B. zum Abrechnen mit Nachbarn oder für einen Dienstwagen. Aufrufbar aus dem Energiebericht eines Monats.": {
+      "status": "machine",
+      "source": "ae730c4fad24"
+    },
+    "Ladebericht — {name}, {period}": {
+      "status": "machine",
+      "source": "8a91be9afd12"
+    },
+    "Geladen {period}": {
+      "status": "machine",
+      "source": "7bba88accc57"
+    },
+    "Ohne Betrag": {
+      "status": "machine",
+      "source": "b8a2ac49c8f7"
     }
   },
   "js": {

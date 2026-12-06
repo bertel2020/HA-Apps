@@ -874,13 +874,14 @@
                       {{ group_field('verbraucher_gruppe_draft', 'draftRow.gruppe', "(name) => { draftRow.gruppe = name; }") }}
                       {% call hint_body() %}{{ _("Optional — fasst mehrere Verbraucher im Energiefluss zu einem gemeinsamen Knoten zusammen.") }}{% endcall %}
                     </div>
-                    {# Ladebeleg: druckbares Monatsblatt für diesen Verbraucher (z. B. eine Wallbox, an der jemand anderes lädt). #}
+                    {# Ladebericht (intern „beleg“): druckbares Monatsblatt für diesen Verbraucher, z. B. eine Wallbox;
+                       Betrag und Unterschriftszeile nur bei Bedarf. #}
                     <div class="field">
-                      <label>{{ _("Ladebeleg") }} {{ hint_button(_('Ladebeleg')) }}</label>
+                      <label>{{ _("Ladebericht") }} {{ hint_button(_('Ladebericht')) }}</label>
                       <div class="edash-toggle-list">
-                        <label class="filter-chip"><input type="checkbox" x-model="draftRow.beleg"><span>{{ _("Ladebeleg erstellen") }}</span></label>
+                        <label class="filter-chip"><input type="checkbox" x-model="draftRow.beleg"><span>{{ _("Ladebericht erstellen") }}</span></label>
                       </div>
-                      {% call hint_body() %}{{ _("Monatlicher Beleg über die geladene Energie und den Betrag, z. B. für eine Wallbox, an der Nachbarn laden. Aufrufbar aus dem Energiebericht eines Monats.") }}{% endcall %}
+                      {% call hint_body() %}{{ _("Monatliche Übersicht über die geladene Energie je Tag, auf Wunsch mit Betrag. Mit „Abgegeben von“ oder „Geladen von“ kommt eine Unterschriftszeile dazu, z. B. zum Abrechnen mit Nachbarn oder für einen Dienstwagen. Aufrufbar aus dem Energiebericht eines Monats.") }}{% endcall %}
                     </div>
                     <template x-if="draftRow.beleg">
                       <div class="edash-dialog-fields">
@@ -891,6 +892,7 @@
                           <div class="edash-toggle-list">
                             <label class="filter-chip"><input type="radio" value="fixed" x-model="draftRow.beleg_preisregel"><span>{{ _("Fester Preis") }}</span></label>
                             <label class="filter-chip"><input type="radio" value="grid" x-model="draftRow.beleg_preisregel"><span>{{ _("Netzbezugspreis") }}</span></label>
+                            <label class="filter-chip"><input type="radio" value="none" x-model="draftRow.beleg_preisregel"><span>{{ _("Ohne Betrag") }}</span></label>
                           </div>
                         </div>
                         <div class="field" x-show="draftRow.beleg_preisregel === 'fixed'"><label>{{ _("Fester Preis ({unit})", unit=currency_subunit_short ~ "/kWh") }}</label><input type="text" inputmode="decimal" x-model="draftRow.beleg_preis_ct" placeholder="30"></div>

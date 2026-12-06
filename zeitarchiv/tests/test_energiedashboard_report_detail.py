@@ -534,6 +534,18 @@ def test_ladebeleg_fester_preis_rechnet_je_tag(monkeypatch) -> None:
     assert data["total_kwh"] == 40.0 and data["amount"] == 12.0 and data["price"] == 0.30
 
 
+def test_ladebericht_ohne_betrag_zeigt_nur_energie(monkeypatch) -> None:
+    """Preisregel „none“: reine Übersicht, weder Preis noch Betrag (auch nicht je Tag)."""
+    assert ed._parse_ladebeleg('{"preisregel": "none"}')["preisregel"] == "none"  # noqa: SLF001
+    service = _coverage_service({})
+    ts = _dt.datetime(2024, 3, 2, tzinfo=TZ).timestamp()
+    monkeypatch.setattr(service, "_entity_series", lambda *a, **k: ({ts: 21.4}, False))
+    row = {"entity_id": "sensor.wallbox", "ladebeleg": {"preisregel": "none", "preis_fest": 0.30}}
+    data = service.ladebeleg_data({}, row, -1, NOW, None)
+    assert data["total_kwh"] == 21.4 and data["amount"] is None and data["price"] is None
+    assert "amount" not in data["days"][0]
+
+
 def test_speicher_tage_voll_und_leer_zaehlen_einmal(monkeypatch) -> None:
     """Ein Tag, der 98 % erreicht, zählt als voll, auch wenn er nachts bis zur unteren Grenze lief;
     leer heißt Tagesminimum höchstens 2 Punkte über dem Monatsminimum."""

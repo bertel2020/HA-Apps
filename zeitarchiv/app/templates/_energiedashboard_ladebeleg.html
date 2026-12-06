@@ -1,12 +1,13 @@
 {% extends "base.html" %}
-{% block title %}{{ _("Ladebeleg — {name}, {period}", name=name, period=period_title) }}{% endblock %}
+{% block title %}{{ _("Ladebericht — {name}, {period}", name=name, period=period_title) }}{% endblock %}
 {% block page_css %}
 <link rel="stylesheet" href="{{ asset('css/pages/energiedashboard_report.css') }}">
 {# Eigene Kopf-/Fußzeile beim Drucken (Titel, „Seite x von y“), siehe print_page_css(). #}
 <style>{{ print_css | safe }}</style>
 {% endblock %}
-{# Druckblatt je Verbraucher mit Ladebeleg (Setup → Verbraucher → „Ladebeleg erstellen“), immer ein
-   Kalendermonat. Gleicher Seitenrahmen wie der Energiebericht, siehe dort. #}
+{# Ladebericht je Verbraucher (Setup → Verbraucher → „Ladebericht erstellen“; intern „Ladebeleg“), immer
+   ein Kalendermonat. Gleicher Seitenrahmen wie der Energiebericht, siehe dort. Betrag nur mit Preisregel,
+   Unterschriftszeile nur mit „Abgegeben von“/„Geladen von“: ohne beides ist es eine reine Übersicht. #}
 {% block topnav %}{% endblock %}
 {% from "_energiedashboard_print_parts.html" import report_mark, print_light_script with context %}
 {% block content %}
@@ -32,7 +33,7 @@
   <div class="report-head">
     {{ report_mark() }}
     <div class="report-head-title">
-      <h1>{{ _("Ladebeleg") }}</h1>
+      <h1>{{ _("Ladebericht") }}</h1>
       <div class="period">{{ name }} &middot; {{ period_range_text }}</div>
     </div>
   </div>
@@ -69,6 +70,12 @@
     {% endif %}
   </div>
 
+  {% if beleg.preisregel == "none" %}
+  <div class="receipt-total">
+    <span>{{ _("Geladen {period}", period=period_title) }}</span>
+    <b>{{ total_kwh | format_value(1) }} kWh</b>
+  </div>
+  {% else %}
   <div class="receipt-total">
     <span>{{ _("Betrag {period}", period=period_title) }}</span>
     <b>{{ amount | format_money if amount is not none else "–" }}</b>
@@ -82,11 +89,14 @@
       {{ _("Für den Netzbezugspreis fehlt ein Preis unter „Kosten“ im Setup.") }}
     {% endif %}
   </p>
+  {% endif %}
 
+  {% if beleg.abgabe or beleg.empfaenger %}
   <div class="receipt-sign">
     <div>{{ _("Ort, Datum") }}</div>
     <div>{{ _("Unterschrift") }}</div>
   </div>
+  {% endif %}
 
   <div class="report-foot">
     <span>{{ _("Zeitarchiv &middot; lokal erzeugt, keine Cloud-Übertragung") }}</span>
