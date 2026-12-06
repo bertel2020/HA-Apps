@@ -24,7 +24,8 @@
   - Diagramme mit Achsen, Rasterlinien und deutlicher unterscheidbarem Vergleichszeitraum
   - Erzeuger-Tabelle mit spezifischem Ertrag (kWh/kWp) aus der Anlagenleistung
   - Neue Setup-Karte „Energiebericht“: „Kurzfazit“, „Tageskalender“, „Speicher ausführlich“ (Vollzyklen, Ladezustand, Tage voll/leer) und weitere Abschnitte ein- und ausschalten
-  - Ausdruck immer im hellen Design, mit Titel und „Seite x von y“ in Kopf- und Fußzeile (Chrome und Edge); auch auf dem Handy lesbar
+  - Ausdruck immer im hellen Design, mit Titel und „Seite x von y“ in Kopf- und Fußzeile (Chrome und Edge)
+  - Auch auf dem Handy lesbar; der Knopf zum Bericht erscheint dort jetzt ebenfalls im Energiedashboard
 
 - **Energie**: „Ladebericht“ je Wallbox oder Verbraucher
   - Druckblatt für einen Monat mit der geladenen Energie je Tag

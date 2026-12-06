@@ -24,7 +24,8 @@
   - Charts with axes, grid lines and a more distinct comparison period
   - Producer table with specific yield (kWh/kWp) from the system size
   - New setup card "Energy report": switch "Summary", "Day calendar", "Storage in detail" (full cycles, state of charge, days full/empty) and further sections on or off
-  - Printouts always use the light design, with title and "Page x of y" in header and footer (Chrome and Edge); also readable on a phone
+  - Printouts always use the light design, with title and "Page x of y" in header and footer (Chrome and Edge)
+  - Also readable on a phone; the report button now shows up there in the energy dashboard too
 
 - **Energy**: "Charging report" per wallbox or consumer
   - One-month printable sheet with the energy charged per day
