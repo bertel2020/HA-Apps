@@ -42,6 +42,10 @@
   - Hours keep counting past 24 instead of turning into days, e.g. "36:15" instead of "01 12:15"
   - Selectable next to "Duration (DD hh:mm)" in the row options under "Display"
 
+### Fixed
+
+- **Charts**: legend entries tell screen readers whether a series is shown
+
 ## 1.62.0 - 2026-12-05
 
 ### New

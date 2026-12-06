@@ -42,6 +42,10 @@
   - Stunden laufen über 24 weiter, statt in Tage umgerechnet zu werden, etwa „36:15“ statt „01 12:15“
   - Wählbar neben „Dauer (TT hh:mm)“ in den Zeilen-Optionen unter „Anzeige“
 
+### Behoben
+
+- **Charts**: Legendeneinträge sagen Screenreadern, ob eine Serie zu sehen ist
+
 ## 1.62.0 - 2026-12-05
 
 ### Neu
