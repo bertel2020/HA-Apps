@@ -10992,6 +10992,10 @@
       "status": "machine",
       "source": "35dad26a36ff"
     },
+    "Polnischer Złoty (zł)": {
+      "status": "machine",
+      "source": "1d9327190cde"
+    },
     "Cent": {
       "status": "machine",
       "source": "0ae15258db5e"
@@ -11003,6 +11007,10 @@
     "Rappen": {
       "status": "machine",
       "source": "c94f8160f936"
+    },
+    "Grosz": {
+      "status": "machine",
+      "source": "1a10a37032fe"
     },
     "Ungültiges Format": {
       "status": "machine",

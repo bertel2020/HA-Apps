@@ -14,6 +14,10 @@
 
 ### New
 
+- **Energy**: Polish złoty (zł) as a currency
+  - Selectable in the settings and picked up automatically when Home Assistant is set to PLN
+  - Fixed prices in gr/kWh, standing charge in zł/month; price entities in gr/kWh are recognised
+
 - **Languages**: French, Spanish and Portuguese (Portugal) as a beta
   - Machine-translated and marked "(Beta)" in the language selection; English fills any gaps
   - Matching number and date formats (1.234,5 · 07/10/2026); "Automatic" picks language and format from the browser

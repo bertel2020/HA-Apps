@@ -1,4 +1,4 @@
-"""Währung (EUR, GBP, USD, CHF): Einstellung, Home-Assistant-Standard und Schreibweise der Beträge."""
+"""Währung (EUR, GBP, USD, CHF, PLN): Einstellung, Home-Assistant-Standard und Schreibweise der Beträge."""
 
 from __future__ import annotations
 
@@ -31,6 +31,7 @@ def money():
         ("GBP", "2,52 £", "£2.52"),
         ("USD", "2,52 $", "$2.52"),
         ("CHF", "2,52 CHF", "CHF 2.52"),
+        ("PLN", "2,52 zł", "zł 2.52"),
     ],
 )
 def test_the_symbol_stands_after_the_amount_in_german_and_before_it_in_english(money, code, german, english) -> None:
@@ -125,6 +126,24 @@ def test_unsupported_home_assistant_currencies_are_ignored(monkeypatch) -> None:
     assert currency._fetch_ha_currency() is None
 
 
+def test_polish_zloty_is_taken_from_home_assistant(monkeypatch) -> None:
+    """Issue 68: HA auf PLN fiel bisher auf EUR zurück („Ct/kWh“, „€/Monat“)."""
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self):
+            return json.dumps({"currency": "PLN"}).encode()
+
+    monkeypatch.setenv("SUPERVISOR_TOKEN", "x")
+    monkeypatch.setattr(currency.urllib.request, "urlopen", lambda *a, **k: Response())
+    assert currency._fetch_ha_currency() == "PLN"
+
+
 def test_without_a_supervisor_nothing_is_requested(monkeypatch) -> None:
     monkeypatch.delenv("SUPERVISOR_TOKEN", raising=False)
     assert currency._fetch_ha_currency() is None
@@ -180,6 +199,12 @@ def test_the_price_fields_name_the_subunit_of_the_currency(client, auto_again) -
     client.post("/settings/currency", data={"currency": "GBP"})
     html = client.get("/energiedashboard/setup", headers={"Accept-Language": "en"}).text
     assert "p/kWh" in html and "Ct/kWh" not in html
+
+
+def test_the_price_fields_name_grosz_and_zloty_for_pln(client, auto_again) -> None:
+    client.post("/settings/currency", data={"currency": "PLN"})
+    html = client.get("/energiedashboard/setup", headers={"Accept-Language": "en"}).text
+    assert "gr/kWh" in html and "zł/month" in html and "Ct/kWh" not in html
 
 
 def test_no_fixed_euro_sign_is_left_in_scripts_and_the_report() -> None:

@@ -55,7 +55,7 @@ logger = logging.getLogger(__name__)
 # Preis-Entitäten liefern meist Euro je kWh, manche (Tarif-Templates) Cent je kWh. Die Einheit
 # der Entität entscheidet; gerechnet wird intern immer in der Währung selbst.
 _CENT_PRICE_UNITS = frozenset({
-    "ct/kwh", "cent/kwh", "c/kwh", "¢/kwh", "p/kwh", "pence/kwh", "rp/kwh", "rappen/kwh", "öre/kwh",
+    "ct/kwh", "cent/kwh", "c/kwh", "¢/kwh", "p/kwh", "pence/kwh", "rp/kwh", "rappen/kwh", "öre/kwh", "gr/kwh", "grosz/kwh",
 })
 
 

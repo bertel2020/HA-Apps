@@ -1,13 +1,13 @@
 """Währung der Oberfläche — getrennt von Sprache und Zahlenformat.
 
-Vier Währungen: EUR, GBP, USD, CHF. Einstellung ``currency`` (``auto`` oder eine davon,
+Fünf Währungen: EUR, GBP, USD, CHF, PLN. Einstellung ``currency`` (``auto`` oder eine davon,
 Standard ``auto``). ``auto`` übernimmt die Währung aus der Home-Assistant-Konfiguration
 (``/core/api/config``); ohne Supervisor, ohne Antwort oder bei einer nicht unterstützten
 Währung bleibt es bei EUR.
 
 Eine Umstellung rechnet nichts um: Preise liegen ohne Währung als „Einheit je kWh“ vor.
 Die Einstellung ändert nur Symbol, Stellung und die Bezeichnung der Untereinheit
-(Cent, Pence, Rappen) — wer die Währung wechselt, trägt seine Preise neu ein.
+(Cent, Pence, Rappen, Grosz) — wer die Währung wechselt, trägt seine Preise neu ein.
 
 Symbol und Stellung löst der Server auf und gibt sie der Seite als ``<html data-currency>``
 mit (JSON); die Skripte lesen sie dort (``window.ZA_CURRENCY``, siehe ``static/js/i18n.js``),
@@ -46,6 +46,7 @@ CURRENCIES: dict[str, dict[str, Any]] = {
     "GBP": {"symbol": "£", "spaced": False, "short": "p", "subunit": "Pence"},
     "USD": {"symbol": "$", "spaced": False, "short": "¢", "subunit": "Cent"},
     "CHF": {"symbol": "CHF", "spaced": True, "short": "Rp", "subunit": "Rappen"},
+    "PLN": {"symbol": "zł", "spaced": True, "short": "gr", "subunit": "Grosz"},
 }
 
 CURRENCY_CHOICES = {
@@ -54,6 +55,7 @@ CURRENCY_CHOICES = {
     "GBP": "Pfund Sterling (£)",
     "USD": "US-Dollar ($)",
     "CHF": "Schweizer Franken (CHF)",
+    "PLN": "Polnischer Złoty (zł)",
 }
 
 # Währung der gerade bearbeiteten Anfrage (wie ``formats.current_format``).

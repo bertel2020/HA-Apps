@@ -398,9 +398,9 @@ def test_self_consumption_and_consumer_costs_fall_back_without_hourly_stage(monk
 def test_price_unit_scale_recognises_cent_units() -> None:
     from app.energiedashboard_routes import _price_unit_scale
 
-    for unit in ("ct/kWh", "Cent/kWh", "c/kWh", "¢/kWh", "p/kWh", "Rp/kWh", "ct / kWh", "ct./kWh"):
+    for unit in ("ct/kWh", "Cent/kWh", "c/kWh", "¢/kWh", "p/kWh", "Rp/kWh", "gr/kWh", "grosz/kWh", "ct / kWh", "ct./kWh"):
         assert _price_unit_scale(unit) == 0.01, unit
-    for unit in ("€/kWh", "EUR/kWh", "$/kWh", "g/kWh", "", None):
+    for unit in ("€/kWh", "EUR/kWh", "$/kWh", "PLN/kWh", "zł/kWh", "g/kWh", "", None):
         assert _price_unit_scale(unit) == 1.0, unit
 
 
