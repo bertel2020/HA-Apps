@@ -531,7 +531,6 @@
     "Fehler melden": "Comunicar um erro",
     "bertel2020": "bertel2020",
     "Energiebericht — {period_title}": "Relatório energético — {period_title}",
-    "&larr; Zurück zum Energiedashboard": "&larr; Voltar ao painel de energia",
     "Drucken / Als PDF speichern": "Imprimir / Guardar como PDF",
     "ZEITARCHIV": "ZEITARCHIV",
     "Energiebericht": "Relatório energético",
@@ -2699,6 +2698,7 @@
     "{period} ist erst ab dem {date} aufgezeichnet ({covered} von {total} Tagen). Die Vergleiche sind deshalb ausgeblendet.": "{period} só é registado desde {date} ({covered} de {total} dias), por isso as comparações estão ocultas.",
     "(unvollständig)": "(incompleto)",
     "Abschnitte anpassen": "Personalizar secções",
+    "Abschnitte": "Secções",
     "Abschnitte im druckbaren Monats- und Jahresbericht. Der Tageskalender erscheint nur im Monatsbericht. Verbraucheranteile und Kosten folgen den Kacheln oben.": "Secções do relatório mensal e anual imprimível. O calendário diário só aparece no relatório mensal. As quotas dos consumidores e os custos seguem os mosaicos acima.",
     "Kurzfazit": "Resumo",
     "Tageskalender": "Calendário diário",
@@ -2726,7 +2726,7 @@
     "Ladebeleg": "Comprovativo de carregamento",
     "Ladebeleg erstellen": "Criar comprovativo de carregamento",
     "Ladebeleg — {name}, {period}": "Comprovativo de carregamento — {name}, {period}",
-    "Ladebelege:": "Comprovativos de carregamento:",
+    "Ladebeleg {name}": "Comprovativo de carregamento {name}",
     "Ladungen": "Carregamentos",
     "Monatlicher Beleg über die geladene Energie und den Betrag, z. B. für eine Wallbox, an der Nachbarn laden. Aufrufbar aus dem Energiebericht eines Monats.": "Comprovativo mensal da energia carregada e do montante, p. ex. para um carregador onde carregam vizinhos. Aberto a partir do relatório energético de um mês.",
     "Netzbezugspreis": "Preço de consumo da rede",
@@ -4717,7 +4717,9 @@
       "source_other": "Für {count} Entitäten wird der Ausschluss aufgehoben. Archiviert werden sie danach, wenn sie auf einem Weg ausgewählt sind.",
       "one": "A exclusão é levantada para {count} entidade. Depois será arquivada se estiver selecionada de alguma forma.",
       "other": "A exclusão é levantada para {count} entidades. Depois serão arquivadas se estiverem selecionadas de alguma forma."
-    }
+    },
+    "&larr; Energiedashboard": "&larr; Painel de energia",
+    "Welche Abschnitte der druckbare Monats- und Jahresbericht enthält.": "Que secções contém o relatório mensal e anual imprimível."
   },
   "js": {
     "Anzahl": "Quantidade",

@@ -469,6 +469,9 @@ def test_vorperiode_mit_spaetem_archivbeginn_ist_unvollstaendig() -> None:
     assert not result["complete"]
     assert (result["covered_days"], result["total_days"]) == (8, 29)
     assert result["first_day"] == _dt.date(2024, 2, 22)
+    # Tagesstreifen: 29 Februartage, ab dem 22. erfasst. Früher in der Bericht-Route gebaut, wo der
+    # Query-Parameter `range` die eingebaute range() überdeckte (500 bei unvollständigem Vormonat).
+    assert len(result["day_strip"]) == 29 and sum(result["day_strip"]) == 8
 
     voll = _coverage_service({"sensor.netz": frueh, "sensor.pv": frueh, "sensor.ein": None}) \
         ._comparison_coverage(config, "month", -1, NOW)  # noqa: SLF001
@@ -535,10 +538,10 @@ def test_speicher_tage_voll_und_leer_zaehlen_einmal(monkeypatch) -> None:
     """Ein Tag, der 98 % erreicht, zählt als voll, auch wenn er nachts bis zur unteren Grenze lief;
     leer heißt Tagesminimum höchstens 2 Punkte über dem Monatsminimum."""
     points = [
-        {"ts": 1.0, "value": 60.0, "min": 10.0, "max": 100.0},   # voll
-        {"ts": 2.0, "value": 20.0, "min": 11.0, "max": 40.0},    # leer (11 ≤ 10 + 2)
-        {"ts": 3.0, "value": 50.0, "min": 30.0, "max": 70.0},    # dazwischen
-        {"ts": 4.0, "value": None, "min": None, "max": None},    # keine Daten
+        {"ts": _dt.datetime(2024, 3, 1, 12, tzinfo=TZ).timestamp(), "value": 60.0, "min": 10.0, "max": 100.0},   # voll
+        {"ts": _dt.datetime(2024, 3, 2, 12, tzinfo=TZ).timestamp(), "value": 20.0, "min": 11.0, "max": 40.0},    # leer (11 ≤ 10 + 2)
+        {"ts": _dt.datetime(2024, 3, 3, 12, tzinfo=TZ).timestamp(), "value": 50.0, "min": 30.0, "max": 70.0},    # dazwischen
+        {"ts": _dt.datetime(2024, 3, 4, 12, tzinfo=TZ).timestamp(), "value": None, "min": None, "max": None},    # keine Daten
     ]
     monkeypatch.setattr(ed.query_mod, "query_series", lambda *a, **k: {"points": points})
     service = _coverage_service({})
@@ -546,5 +549,20 @@ def test_speicher_tage_voll_und_leer_zaehlen_einmal(monkeypatch) -> None:
     config = {"speicher": [{"entladen_entity_id": "sensor.ent", "soc_entity_id": "sensor.soc"}]}
     detail = service._report_storage_detail(config, {"speicher_entladen": 270.0}, "month", -1, NOW, None)  # noqa: SLF001
     assert detail["cycles"] == 22.5
-    soc = detail["soc"]
+    (soc,) = detail["socs"]
+    assert soc["name"] == ""
     assert (soc["full"], soc["empty"], soc["between"], soc["days"], soc["points"]) == (1, 1, 1, 3, 4)
+
+
+def test_ladezustand_stunden_werden_zu_tagen() -> None:
+    """query_series liefert beim Monat Stunden-Buckets; der Bericht zählt aber Tage."""
+    def ts(day: int, hour: int) -> float:
+        return _dt.datetime(2024, 3, day, hour, tzinfo=TZ).timestamp()
+
+    points = [
+        {"ts": ts(1, 6), "value": 20.0, "min": 10.0, "max": 30.0},
+        {"ts": ts(1, 14), "value": 90.0, "min": 80.0, "max": 100.0},
+        {"ts": ts(2, 6), "value": None, "min": None, "max": None},
+    ]
+    days = ed.EnergieDashboardService._daily_soc_points(points, TZ)  # noqa: SLF001
+    assert [(d["value"], d["min"], d["max"]) for d in days] == [(55.0, 10.0, 100.0), (None, None, None)]

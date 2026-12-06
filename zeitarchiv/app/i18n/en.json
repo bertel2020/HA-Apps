@@ -531,7 +531,6 @@
     "Fehler melden": "Report a bug",
     "bertel2020": "bertel2020",
     "Energiebericht — {period_title}": "Energy report — {period_title}",
-    "&larr; Zurück zum Energiedashboard": "&larr; Back to the energy dashboard",
     "Drucken / Als PDF speichern": "Print / Save as PDF",
     "ZEITARCHIV": "ZEITARCHIV",
     "Energiebericht": "Energy report",
@@ -2699,6 +2698,7 @@
     "{period} ist erst ab dem {date} aufgezeichnet ({covered} von {total} Tagen). Die Vergleiche sind deshalb ausgeblendet.": "{period} has only been recorded since {date} ({covered} of {total} days), so comparisons are hidden.",
     "(unvollständig)": "(incomplete)",
     "Abschnitte anpassen": "Customize sections",
+    "Abschnitte": "Sections",
     "Abschnitte im druckbaren Monats- und Jahresbericht. Der Tageskalender erscheint nur im Monatsbericht. Verbraucheranteile und Kosten folgen den Kacheln oben.": "Sections of the printable monthly and yearly report. The day calendar only appears in the monthly report. Consumer shares and costs follow the tiles above.",
     "Kurzfazit": "Summary",
     "Tageskalender": "Day calendar",
@@ -2726,7 +2726,7 @@
     "Ladebeleg": "Charging receipt",
     "Ladebeleg erstellen": "Create charging receipt",
     "Ladebeleg — {name}, {period}": "Charging receipt — {name}, {period}",
-    "Ladebelege:": "Charging receipts:",
+    "Ladebeleg {name}": "Charging receipt {name}",
     "Ladungen": "Charges",
     "Monatlicher Beleg über die geladene Energie und den Betrag, z. B. für eine Wallbox, an der Nachbarn laden. Aufrufbar aus dem Energiebericht eines Monats.": "Monthly receipt for the energy charged and the amount, e.g. for a wallbox where neighbours charge. Opened from the energy report of a month.",
     "Netzbezugspreis": "Grid import price",
@@ -4717,7 +4717,9 @@
       "source_other": "Für {count} Entitäten wird der Ausschluss aufgehoben. Archiviert werden sie danach, wenn sie auf einem Weg ausgewählt sind.",
       "one": "The exclusion is lifted for {count} entity. It is archived afterwards if it is selected in some way.",
       "other": "The exclusion is lifted for {count} entities. They are archived afterwards if they are selected in some way."
-    }
+    },
+    "&larr; Energiedashboard": "&larr; Energy dashboard",
+    "Welche Abschnitte der druckbare Monats- und Jahresbericht enthält.": "Which sections the printable monthly and yearly report contains."
   },
   "js": {
     "Anzahl": "Count",

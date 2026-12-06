@@ -531,7 +531,6 @@
     "Fehler melden": "Signaler un bug",
     "bertel2020": "bertel2020",
     "Energiebericht — {period_title}": "Rapport énergétique — {period_title}",
-    "&larr; Zurück zum Energiedashboard": "&larr; Retour au tableau de bord énergie",
     "Drucken / Als PDF speichern": "Imprimer / Enregistrer en PDF",
     "ZEITARCHIV": "ZEITARCHIV",
     "Energiebericht": "Rapport énergétique",
@@ -2699,6 +2698,7 @@
     "{period} ist erst ab dem {date} aufgezeichnet ({covered} von {total} Tagen). Die Vergleiche sind deshalb ausgeblendet.": "{period} n’est enregistré que depuis le {date} ({covered} jours sur {total}), les comparaisons sont donc masquées.",
     "(unvollständig)": "(incomplet)",
     "Abschnitte anpassen": "Personnaliser les sections",
+    "Abschnitte": "Sections",
     "Abschnitte im druckbaren Monats- und Jahresbericht. Der Tageskalender erscheint nur im Monatsbericht. Verbraucheranteile und Kosten folgen den Kacheln oben.": "Sections du rapport mensuel et annuel imprimable. Le calendrier journalier n’apparaît que dans le rapport mensuel. Les parts des consommateurs et les coûts suivent les tuiles ci-dessus.",
     "Kurzfazit": "Résumé",
     "Tageskalender": "Calendrier journalier",
@@ -2726,7 +2726,7 @@
     "Ladebeleg": "Justificatif de recharge",
     "Ladebeleg erstellen": "Créer un justificatif de recharge",
     "Ladebeleg — {name}, {period}": "Justificatif de recharge — {name}, {period}",
-    "Ladebelege:": "Justificatifs de recharge :",
+    "Ladebeleg {name}": "Justificatif de recharge {name}",
     "Ladungen": "Recharges",
     "Monatlicher Beleg über die geladene Energie und den Betrag, z. B. für eine Wallbox, an der Nachbarn laden. Aufrufbar aus dem Energiebericht eines Monats.": "Justificatif mensuel de l’énergie rechargée et du montant, p. ex. pour une borne où rechargent des voisins. Accessible depuis le rapport énergétique d’un mois.",
     "Netzbezugspreis": "Prix de soutirage",
@@ -4717,7 +4717,9 @@
       "source_other": "Für {count} Entitäten wird der Ausschluss aufgehoben. Archiviert werden sie danach, wenn sie auf einem Weg ausgewählt sind.",
       "one": "L'exclusion est levée pour {count} entité. Elle sera ensuite archivée si elle est sélectionnée d'une manière ou d'une autre.",
       "other": "L'exclusion est levée pour {count} entités. Elles seront ensuite archivées si elles sont sélectionnées d'une manière ou d'une autre."
-    }
+    },
+    "&larr; Energiedashboard": "&larr; Tableau de bord énergie",
+    "Welche Abschnitte der druckbare Monats- und Jahresbericht enthält.": "Sections contenues dans le rapport mensuel et annuel imprimable."
   },
   "js": {
     "Anzahl": "Nombre",

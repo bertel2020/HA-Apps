@@ -7,12 +7,15 @@
 {% block content %}
   
   <div class="page page-wide">
-    <div id="energiedashboard-root"{% if assign_query %} hx-get="energiedashboard/setup?{{ assign_query }}" hx-trigger="load" hx-swap="innerHTML"{% endif %}>
+    <div id="energiedashboard-root"{% if assign_query or open_setup %} hx-get="energiedashboard/setup?{{ assign_query }}" hx-trigger="load" hx-swap="innerHTML"{% endif %}>
       {% include "_energiedashboard_view.html" %}
     </div>
   </div>
 
   <script src="{{ asset('vendor/htmx.min.js') }}"></script>
+  {% if open_setup == "bericht" %}
+  <script>document.addEventListener("htmx:afterSettle", () => document.getElementById("edash-bericht")?.scrollIntoView({block: "center"}), {once: true});</script>
+  {% endif %}
   <script src="{{ asset('vendor/echarts.min.js') }}"></script>
   <script src="{{ asset('js/number-format.js') }}"></script>
   <script src="{{ asset('js/dd-picker.js') }}"></script>

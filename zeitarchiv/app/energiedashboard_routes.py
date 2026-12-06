@@ -1300,55 +1300,91 @@ class EnergieDashboardService:
         """Speicher ausführlich für den Energiebericht: Vollzyklen (Entladung ÷ Kapazität) und im
         Monatsbericht der Ladezustand je Tag (min/Mittel/max) samt Tagen „voll“ (Tagesmaximum
         ≥ 98 %) und „leer“ (Tagesminimum höchstens 2 Punkte über dem Monatsminimum, also an der
-        unteren Grenze, die je Anlage verschieden ist). Der Verlauf nur bei genau einer
-        Ladezustand-Entität: mehrere Speicher in einem Diagramm wären nicht eindeutig."""
+        unteren Grenze, die je Anlage verschieden ist). Ein Verlauf je Speicher mit
+        Ladezustand-Entität, nicht gemittelt: zwei Speicher in einer Linie wären nicht lesbar."""
         capacity = self._storage_capacity(config)
         entladen = kpi.get("speicher_entladen")
         detail: dict = {
             "capacity": capacity,
             "cycles": round(entladen / capacity, 1) if capacity and entladen is not None else None,
-            "soc": None,
         }
-        soc_ids = [sp["soc_entity_id"] for sp in config.get("speicher") or [] if sp.get("soc_entity_id")]
-        if range_key == "month" and len(soc_ids) == 1:
+        socs = []
+        speicher_mit_soc = [sp for sp in config.get("speicher") or [] if sp.get("soc_entity_id")]
+        for sp in speicher_mit_soc if range_key == "month" else []:
             points = query_mod.query_series(
-                self.deps.data_dir, self.deps.index, soc_ids[0], "month", self.deps.tz, now,
+                self.deps.data_dir, self.deps.index, sp["soc_entity_id"], "month", self.deps.tz, now,
                 offset=offset, read_cache=read_cache,
             )["points"]
-            days = [
-                {
-                    "mean": p["value"],
-                    "min": p["min"] if p.get("min") is not None else p["value"],
-                    "max": p["max"] if p.get("max") is not None else p["value"],
-                }
-                for p in points if p.get("value") is not None
-            ]
-            if days:
-                floor = min(d["min"] for d in days)
-                # Jeder Tag zählt einmal: wer 98 % erreicht, ist „voll“, auch wenn er nachts leer lief.
-                full = sum(1 for d in days if d["max"] >= 98)
-                empty = sum(1 for d in days if d["max"] < 98 and d["min"] <= floor + 2)
-                n = len(points)
-
-                def y(v: float) -> float:
-                    return round(100 - max(0.0, min(100.0, v)) * 0.92 - 4, 2)
-
-                def x(i: int) -> float:
-                    return round((i + 0.5) * 300 / n, 2)
-
-                indexed = [(i, p) for i, p in enumerate(points) if p.get("value") is not None]
-                band_top = [f"{x(i)},{y(p['max'] if p.get('max') is not None else p['value'])}" for i, p in indexed]
-                band_bottom = [f"{x(i)},{y(p['min'] if p.get('min') is not None else p['value'])}" for i, p in reversed(indexed)]
-                detail["soc"] = {
-                    "band": " ".join(band_top + band_bottom),
-                    "line": " ".join(f"{x(i)},{y(p['value'])}" for i, p in indexed),
-                    "grid_y": [y(50), y(100)],
-                    "full": full, "empty": empty, "between": max(0, len(days) - full - empty),
-                    "floor": floor, "days": len(days), "points": n,
-                }
-        if detail["cycles"] is None and detail["soc"] is None:
+            soc = self._soc_month_summary(self._daily_soc_points(points, self.deps.tz))
+            if soc is not None:
+                # Name nur, wenn es mehrere Verläufe gibt; sonst reicht die Überschrift „Ladezustand“.
+                soc["name"] = (sp.get("name") or tr("Speicher")) if len(speicher_mit_soc) > 1 else ""
+                socs.append(soc)
+        detail["socs"] = socs
+        if detail["cycles"] is None and not detail["socs"]:
             return None
         return detail
+
+    @staticmethod
+    def _daily_soc_points(points: list[dict], tz: ZoneInfo) -> list[dict]:
+        """Ladezustand-Buckets (beim Monat stündlich) zu Tagen: Mittel der Bucket-Mittel, kleinstes
+        Minimum, größtes Maximum. Tage ohne Wert bleiben als Lücke (value None) erhalten, damit der
+        Verlauf die Kalenderposition behält."""
+        by_day: dict = {}
+        for p in points:
+            day = datetime.fromtimestamp(p["ts"], tz).date()
+            entry = by_day.setdefault(day, {"ts": p["ts"], "values": [], "mins": [], "maxs": []})
+            if p.get("value") is not None:
+                entry["values"].append(p["value"])
+                entry["mins"].append(p["min"] if p.get("min") is not None else p["value"])
+                entry["maxs"].append(p["max"] if p.get("max") is not None else p["value"])
+        return [
+            {
+                "ts": e["ts"],
+                "value": sum(e["values"]) / len(e["values"]) if e["values"] else None,
+                "min": min(e["mins"]) if e["mins"] else None,
+                "max": max(e["maxs"]) if e["maxs"] else None,
+            }
+            for _day, e in sorted(by_day.items())
+        ]
+
+    @staticmethod
+    def _soc_month_summary(points: list[dict]) -> dict | None:
+        """Ladezustand eines Monats aus den Tages-Buckets (Mittel, min, max): SVG-Koordinaten in
+        einer 300×100-viewBox sowie Tage voll/leer/dazwischen (siehe _report_storage_detail)."""
+        days = [
+            {
+                "mean": p["value"],
+                "min": p["min"] if p.get("min") is not None else p["value"],
+                "max": p["max"] if p.get("max") is not None else p["value"],
+            }
+            for p in points if p.get("value") is not None
+        ]
+        if not days:
+            return None
+        floor = min(d["min"] for d in days)
+        # Jeder Tag zählt einmal: wer 98 % erreicht, ist „voll“, auch wenn er nachts leer lief.
+        full = sum(1 for d in days if d["max"] >= 98)
+        empty = sum(1 for d in days if d["max"] < 98 and d["min"] <= floor + 2)
+        n = len(points)
+
+        def y(v: float) -> float:
+            return round(100 - max(0.0, min(100.0, v)) * 0.92 - 4, 2)
+
+        def x(i: int) -> float:
+            return round((i + 0.5) * 300 / n, 2)
+
+        indexed = [(i, p) for i, p in enumerate(points) if p.get("value") is not None]
+        band_top = [f"{x(i)},{y(p['max'] if p.get('max') is not None else p['value'])}" for i, p in indexed]
+        band_bottom = [f"{x(i)},{y(p['min'] if p.get('min') is not None else p['value'])}" for i, p in reversed(indexed)]
+        return {
+            "band": " ".join(band_top + band_bottom),
+            "line": " ".join(f"{x(i)},{y(p['value'])}" for i, p in indexed),
+            "mean": round(sum(d["mean"] for d in days) / len(days), 1),
+            "grid_y": [y(50), y(100)],
+            "full": full, "empty": empty, "between": max(0, len(days) - full - empty),
+            "floor": floor, "days": len(days), "points": n,
+        }
 
     def _report_day_calendar(
         self, config: dict, offset: int, now: datetime, read_cache: query_mod.QueryReadCache,
@@ -1396,7 +1432,9 @@ class EnergieDashboardService:
                 })
             calendars.append({
                 "label": label, "color": color, "low": low, "high": high,
-                "lead": first.weekday(), "cells": cells,
+                # Leere Felder vor dem 1. (Mo = 0) als Liste: im Bericht-Template überdeckt die
+                # Kontextvariable `range` die eingebaute range().
+                "lead": first.weekday(), "lead_cells": [None] * first.weekday(), "cells": cells,
             })
         return calendars
 
@@ -1586,7 +1624,13 @@ class EnergieDashboardService:
         first_day = datetime.fromtimestamp(min(latest_first, end_ts), self.deps.tz).date()
         total_days = (window_end.date() - window_start.date()).days
         covered_days = max(0, (window_end.date() - first_day).days)
+        # Tagesstreifen nur im Monatsbericht (ein Jahr hätte 365 Striche). Hier statt in der
+        # Bericht-Route berechnet: dort überdeckt der Query-Parameter `range` die eingebaute range().
+        day_strip = [
+            (window_start.date() + timedelta(days=i)) >= first_day for i in range(total_days)
+        ] if range_key == "month" else []
         return {
+            "day_strip": day_strip,
             "complete": coverage >= COMPARE_MIN_COVERAGE,
             "coverage": coverage,
             "window_start": window_start,
@@ -3901,12 +3945,15 @@ class EnergieDashboardService:
                 result.append({"month": tr(_MONTH_NAMES_DE[month - 1]), **anomaly})
         return result
 
-    def _page_context(self, request: Request, assign: list[str] | None = None) -> dict:
+    def _page_context(self, request: Request, assign: list[str] | None = None, setup: str = "") -> dict:
         config = _load_config(self.deps.index)
         options = {option["entity_id"]: option for option in self._entity_options()}
         valid = [value for value in (assign or [])[:MAX_ASSIGN] if apply_assignments(config, [value], options)[1]]
         return {
             "assign_query": urlencode([("assign", value) for value in valid]),
+            # ?setup=bericht (Link „Abschnitte anpassen“ im Energiebericht): Setup gleich öffnen und
+            # zum Feld „Energiebericht“ scrollen. /energiedashboard/setup allein ist nur ein Fragment.
+            "open_setup": setup if setup in ("bericht",) else "",
             "configured": _is_configured(config),
             "enabled": _is_enabled(self.deps.index),
             "config": config,
@@ -3920,9 +3967,11 @@ class EnergieDashboardService:
         deps = self.deps
 
         @router.get("/energiedashboard", response_class=HTMLResponse)
-        def energiedashboard_page(request: Request, assign: list[str] = Query(default=[])) -> HTMLResponse:
+        def energiedashboard_page(
+            request: Request, assign: list[str] = Query(default=[]), setup: str = Query(""),
+        ) -> HTMLResponse:
             return deps.templates.TemplateResponse(
-                request, "energiedashboard.html", self._page_context(request, assign)
+                request, "energiedashboard.html", self._page_context(request, assign, setup)
             )
 
         @router.post("/energiedashboard/enable")
@@ -4390,11 +4439,6 @@ class EnergieDashboardService:
                 compare_coverage["first_day_label"] = formats.format_date(
                     datetime.combine(compare_coverage["first_day"], datetime.min.time()),
                 )
-                # Tagesstreifen nur im Monatsbericht (ein Jahr hätte 365 Striche).
-                compare_coverage["day_strip"] = [
-                    (prev_start.date() + timedelta(days=i)) >= compare_coverage["first_day"]
-                    for i in range(compare_coverage["total_days"])
-                ] if range == "month" else []
             window_start, window_end, natural_end = query_mod._window(  # noqa: SLF001 — siehe Modul-Docstring
                 range, now.astimezone(self.deps.tz), offset,
             )

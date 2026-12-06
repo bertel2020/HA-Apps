@@ -531,7 +531,6 @@
     "Fehler melden": "Informar de un error",
     "bertel2020": "bertel2020",
     "Energiebericht — {period_title}": "Informe energético — {period_title}",
-    "&larr; Zurück zum Energiedashboard": "&larr; Volver al panel de energía",
     "Drucken / Als PDF speichern": "Imprimir / Guardar como PDF",
     "ZEITARCHIV": "ZEITARCHIV",
     "Energiebericht": "Informe energético",
@@ -2699,6 +2698,7 @@
     "{period} ist erst ab dem {date} aufgezeichnet ({covered} von {total} Tagen). Die Vergleiche sind deshalb ausgeblendet.": "{period} solo se registra desde el {date} ({covered} de {total} días), por eso se ocultan las comparaciones.",
     "(unvollständig)": "(incompleto)",
     "Abschnitte anpassen": "Personalizar secciones",
+    "Abschnitte": "Secciones",
     "Abschnitte im druckbaren Monats- und Jahresbericht. Der Tageskalender erscheint nur im Monatsbericht. Verbraucheranteile und Kosten folgen den Kacheln oben.": "Secciones del informe mensual y anual imprimible. El calendario diario solo aparece en el informe mensual. Las cuotas de consumidores y los costes siguen a los mosaicos de arriba.",
     "Kurzfazit": "Resumen",
     "Tageskalender": "Calendario diario",
@@ -2726,7 +2726,7 @@
     "Ladebeleg": "Comprobante de carga",
     "Ladebeleg erstellen": "Crear comprobante de carga",
     "Ladebeleg — {name}, {period}": "Comprobante de carga — {name}, {period}",
-    "Ladebelege:": "Comprobantes de carga:",
+    "Ladebeleg {name}": "Comprobante de carga {name}",
     "Ladungen": "Cargas",
     "Monatlicher Beleg über die geladene Energie und den Betrag, z. B. für eine Wallbox, an der Nachbarn laden. Aufrufbar aus dem Energiebericht eines Monats.": "Comprobante mensual de la energía cargada y del importe, p. ej. para un cargador donde cargan vecinos. Se abre desde el informe energético de un mes.",
     "Netzbezugspreis": "Precio de consumo de red",
@@ -4717,7 +4717,9 @@
       "source_other": "Für {count} Entitäten wird der Ausschluss aufgehoben. Archiviert werden sie danach, wenn sie auf einem Weg ausgewählt sind.",
       "one": "Se quita la exclusión de {count} entidad. Después se archivará si está seleccionada de alguna forma.",
       "other": "Se quita la exclusión de {count} entidades. Después se archivarán si están seleccionadas de alguna forma."
-    }
+    },
+    "&larr; Energiedashboard": "&larr; Panel de energía",
+    "Welche Abschnitte der druckbare Monats- und Jahresbericht enthält.": "Qué secciones contiene el informe mensual y anual imprimible."
   },
   "js": {
     "Anzahl": "Cantidad",

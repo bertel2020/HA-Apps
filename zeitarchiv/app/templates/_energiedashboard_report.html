@@ -104,24 +104,30 @@
      Zeitraum zeigt, aus dem heraus der Bericht geöffnet wurde (liest sie per
      readInitialRangeOffset(), siehe energiedashboard.js), statt auf die
      Standardansicht ('Tag', heute) zurückzufallen. #}
-  <a href="{{ app_root }}/energiedashboard?range={{ range }}&offset={{ offset }}">{{ _("&larr; Zurück zum Energiedashboard") }}</a>
-  <a class="toolbar-secondary" href="{{ app_root }}/energiedashboard/setup#edash-bericht">{{ _("Abschnitte anpassen") }}</a>
-  <button class="btn primary" onclick="window.print()">
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <polyline points="6,9 6,2 18,2 18,9"/>
-      <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
-      <rect x="6" y="14" width="12" height="8"/>
-    </svg>
-    {{ _("Drucken / Als PDF speichern") }}
-  </button>
+  <a href="{{ app_root }}/energiedashboard?range={{ range }}&offset={{ offset }}">{{ _("&larr; Energiedashboard") }}</a>
+  {# Rechts eine Buttongruppe: Ladebelege (nur Monatsbericht), Abschnitte, Drucken. Vorher standen
+     die Ladebelege als lose Textzeile unter der Leiste und „Abschnitte anpassen“ als bloßer Text. #}
+  <div class="toolbar-actions">
+    {% for b in ladebelege %}
+    <a class="btn" href="{{ app_root }}/energiedashboard/ladebeleg?entity_id={{ b.entity_id | urlencode }}&offset={{ offset }}">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="9" y1="12" x2="15" y2="12"/></svg>
+      {{ _("Ladebeleg {name}", name=b.name) }}
+    </a>
+    {% endfor %}
+    <a class="btn" href="{{ app_root }}/energiedashboard?setup=bericht" title="{{ _('Abschnitte anpassen') }}">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2.2" fill="var(--surface)"/><circle cx="15" cy="17" r="2.2" fill="var(--surface)"/></svg>
+      {{ _("Abschnitte") }}
+    </a>
+    <button class="btn primary" onclick="window.print()">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="6,9 6,2 18,2 18,9"/>
+        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+        <rect x="6" y="14" width="12" height="8"/>
+      </svg>
+      {{ _("Drucken / Als PDF speichern") }}
+    </button>
+  </div>
 </div>
-
-{% if ladebelege %}
-<div class="toolbar toolbar-links">
-  <span>{{ _("Ladebelege:") }}</span>
-  {% for b in ladebelege %}<a href="{{ app_root }}/energiedashboard/ladebeleg?entity_id={{ b.entity_id | urlencode }}&offset={{ offset }}">{{ b.name }}</a>{% endfor %}
-</div>
-{% endif %}
 
 <div class="page">
   <div class="report-head">
@@ -259,10 +265,9 @@
       {% if storage_detail.cycles is not none %}<div><div class="kpi-label">{{ _("Vollzyklen") }}</div><div class="bat-val">{{ storage_detail.cycles | format_value(1) }}</div><div class="bat-sub">{{ _("bei {capacity} kWh", capacity=(storage_detail.capacity | format_value(1))) }}</div></div>{% endif %}
       {% if current.kpi.speicher_efficiency is not none %}<div><div class="kpi-label">{{ _("Wirkungsgrad") }}</div><div class="bat-val">{{ current.kpi.speicher_efficiency | format_value(0) }} %</div></div>{% endif %}
     </div>
-    {% if storage_detail.soc %}
-    {% set soc = storage_detail.soc %}
+    {% for soc in storage_detail.socs %}
     <div class="soc">
-      <div class="soc-head"><b>{{ _("Ladezustand") }}</b><span>{{ _("Tagesspanne und Tagesmittel") }}{% if current.kpi.speicher_soc is not none %} · Ø {{ current.kpi.speicher_soc | format_value(0) }} %{% endif %}</span></div>
+      <div class="soc-head"><b>{{ _("Ladezustand") }}{% if soc.name %} · {{ soc.name }}{% endif %}</b><span>{{ _("Tagesspanne und Tagesmittel") }} · Ø {{ soc.mean | format_value(0) }} %</span></div>
       <div class="soc-plot">
         <div class="soc-axis" aria-hidden="true"><span style="top:4%;">100 %</span><span style="top:50%;">50</span><span style="top:96%;">0</span></div>
         <svg class="soc-svg" viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true">
@@ -278,7 +283,7 @@
       </div>
       <div class="soc-days-bar" aria-hidden="true"><span class="is-full" style="flex:{{ soc.full }};"></span><span style="flex:{{ soc.between }};"></span><span class="is-empty" style="flex:{{ soc.empty }};"></span></div>
     </div>
-    {% endif %}
+    {% endfor %}
     {% else %}
     <div class="stat-card">
       {% if current.kpi.speicher_laden is not none %}
@@ -468,7 +473,7 @@
         <div class="day-cal-head"><b>{{ cal.label }}</b><span>{{ _("kWh/Tag") }}</span></div>
         <div class="day-cal-grid">
           {% for wd in [_("Mo"), _("Di"), _("Mi"), _("Do"), _("Fr"), _("Sa"), _("So")] %}<div class="day-cal-wd">{{ wd }}</div>{% endfor %}
-          {% for _i in range(cal.lead) %}<div></div>{% endfor %}
+          {% for pad in cal.lead_cells %}<div></div>{% endfor %}
           {% for c in cal.cells %}
           <div class="day-cal-cell{% if c.future %} is-future{% elif c.value is none %} is-empty{% elif c.t > 0.6 %} is-strong{% endif %}{% if c.best %} is-best{% endif %}{% if c.worst %} is-worst{% endif %}"{% if c.value is not none %} style="--t:{{ (c.t * 100) | round(1) }}%;"{% endif %}>
             <span class="d">{{ c.day }}</span><span class="v">{{ c.value | format_value(0) if c.value is not none else "" }}</span>

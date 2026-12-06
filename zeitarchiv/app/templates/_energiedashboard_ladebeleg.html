@@ -10,7 +10,8 @@
 {% block content %}
 <div class="toolbar">
   <a href="{{ app_root }}/energiedashboard/report?range=month&offset={{ offset }}">{{ _("&larr; Zurück zum Energiebericht") }}</a>
-  <span class="toolbar-secondary toolbar-steps">
+  <div class="toolbar-actions">
+  <span class="toolbar-steps">
     <a href="{{ app_root }}/energiedashboard/ladebeleg?entity_id={{ row.entity_id | urlencode }}&offset={{ offset - 1 }}" aria-label="{{ _('Vormonat') }}">&lsaquo;</a>
     {% if offset < 0 %}<a href="{{ app_root }}/energiedashboard/ladebeleg?entity_id={{ row.entity_id | urlencode }}&offset={{ offset + 1 }}" aria-label="{{ _('Nächster Monat') }}">&rsaquo;</a>{% endif %}
   </span>
@@ -22,6 +23,7 @@
     </svg>
     {{ _("Drucken / Als PDF speichern") }}
   </button>
+  </div>
 </div>
 
 <div class="page">

@@ -1980,10 +1980,6 @@
       "status": "machine",
       "source": "ed8f473ae729"
     },
-    "&larr; Zurück zum Energiedashboard": {
-      "status": "machine",
-      "source": "0481f49fb9a2"
-    },
     "Drucken / Als PDF speichern": {
       "status": "machine",
       "source": "64c6b96626a1"
@@ -10236,6 +10232,10 @@
       "status": "machine",
       "source": "1674e05c00d6"
     },
+    "Abschnitte": {
+      "status": "machine",
+      "source": "e785ff63121b"
+    },
     "Abschnitte im druckbaren Monats- und Jahresbericht. Der Tageskalender erscheint nur im Monatsbericht. Verbraucheranteile und Kosten folgen den Kacheln oben.": {
       "status": "machine",
       "source": "5f3a03227230"
@@ -10344,9 +10344,9 @@
       "status": "machine",
       "source": "76e219b3f8e1"
     },
-    "Ladebelege:": {
+    "Ladebeleg {name}": {
       "status": "machine",
-      "source": "2b0c52efbc51"
+      "source": "64e836165a63"
     },
     "Ladungen": {
       "status": "machine",
@@ -17831,6 +17831,14 @@
     "Für {count} Entität wird der Ausschluss aufgehoben. Archiviert wird sie danach, wenn sie auf einem Weg ausgewählt ist.": {
       "status": "machine",
       "source": "5f03d54159a2"
+    },
+    "&larr; Energiedashboard": {
+      "status": "machine",
+      "source": "dc88c97906a5"
+    },
+    "Welche Abschnitte der druckbare Monats- und Jahresbericht enthält.": {
+      "status": "machine",
+      "source": "b027bf7411e7"
     }
   },
   "js": {

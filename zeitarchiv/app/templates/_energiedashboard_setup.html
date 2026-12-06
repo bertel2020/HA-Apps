@@ -522,11 +522,18 @@
         <p class="hint hint-status" x-show="!on" x-cloak>{{ _("Gilt nur, solange die Kachel „Verbraucheranteile“ oben sichtbar ist.") }}</p>
         {% call hint_body() %}{{ _("Verbraucher mit zugewiesener Gruppe (siehe unten) erscheinen dann unter einer gemeinsamen Summenzeile, die sich zuklappen lässt. Geräte hinter einem Zwischenzähler gehören zur Gruppe des Zählers. Geräte ohne Gruppe bleiben unverändert einzeln aufgeführt.") }}{% endcall %}
       </div>
+    </section>
+
+    {# Eigene Karte statt eines Feldes in „Allgemein“: der Bericht ist ein eigenes Druckblatt, kein
+       Teil des Dashboards. Ziel des Buttons „Abschnitte“ im Bericht (?setup=bericht → #edash-bericht). #}
+    <section class="settings-section edash-section-neutral" id="edash-bericht">
+      <h2 class="settings-section-title">{{ _("Energiebericht") }}</h2>
+      <p class="settings-section-description">{{ _("Welche Abschnitte der druckbare Monats- und Jahresbericht enthält.") }}</p>
       {# Abschnitte des Energieberichts. Verbraucheranteile und Kosten folgen weiter den Kachel-
-         Schaltern oben; hier nur, was es ausschließlich im Bericht gibt. Ziel des Links
-         „Abschnitte anpassen“ in der Werkzeugleiste des Berichts. #}
-      <div class="field" id="edash-bericht" style="margin-bottom:0;margin-top:14px;">
-        <label>{{ _("Energiebericht") }} {{ hint_button(_('Energiebericht')) }}</label>
+         Schaltern in „Allgemein“; hier nur, was es ausschließlich im Bericht gibt.
+         #}
+      <div class="field" style="margin-bottom:0;">
+        <label>{{ _("Abschnitte") }} {{ hint_button(_('Energiebericht')) }}</label>
         <div class="edash-toggle-list">
           <label class="filter-chip"><input type="checkbox" name="bericht_kurzfazit" {% if config.bericht_kurzfazit %}checked{% endif %}><span>{{ _("Kurzfazit") }}</span></label>
           <label class="filter-chip"><input type="checkbox" name="bericht_detail" {% if config.bericht_detail %}checked{% endif %}><span>{{ _("Erzeugung &amp; Verbrauch im Detail") }}</span></label>

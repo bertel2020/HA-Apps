@@ -549,7 +549,6 @@
     "Fehler melden": "Zgłoś błąd",
     "bertel2020": "bertel2020",
     "Energiebericht — {period_title}": "Raport energii — {period_title}",
-    "&larr; Zurück zum Energiedashboard": "&larr; Wróć do dashboardu energii",
     "Drucken / Als PDF speichern": "Drukuj / Zapisz jako PDF",
     "ZEITARCHIV": "ZEITARCHIV",
     "Energiebericht": "Raport energii",
@@ -2769,6 +2768,7 @@
     "{period} ist erst ab dem {date} aufgezeichnet ({covered} von {total} Tagen). Die Vergleiche sind deshalb ausgeblendet.": "{period} jest rejestrowany dopiero od {date} ({covered} z {total} dni), dlatego porównania są ukryte.",
     "(unvollständig)": "(niepełny)",
     "Abschnitte anpassen": "Dostosuj sekcje",
+    "Abschnitte": "Sekcje",
     "Abschnitte im druckbaren Monats- und Jahresbericht. Der Tageskalender erscheint nur im Monatsbericht. Verbraucheranteile und Kosten folgen den Kacheln oben.": "Sekcje raportu miesięcznego i rocznego do druku. Kalendarz dzienny pojawia się tylko w raporcie miesięcznym. Udziały odbiorników i koszty są zgodne z kafelkami powyżej.",
     "Kurzfazit": "Podsumowanie",
     "Tageskalender": "Kalendarz dzienny",
@@ -2796,7 +2796,7 @@
     "Ladebeleg": "Potwierdzenie ładowania",
     "Ladebeleg erstellen": "Utwórz potwierdzenie ładowania",
     "Ladebeleg — {name}, {period}": "Potwierdzenie ładowania — {name}, {period}",
-    "Ladebelege:": "Potwierdzenia ładowania:",
+    "Ladebeleg {name}": "Potwierdzenie ładowania {name}",
     "Ladungen": "Ładowania",
     "Monatlicher Beleg über die geladene Energie und den Betrag, z. B. für eine Wallbox, an der Nachbarn laden. Aufrufbar aus dem Energiebericht eines Monats.": "Miesięczne potwierdzenie naładowanej energii i kwoty, np. dla wallboxa, przy którym ładują sąsiedzi. Otwierane z raportu energii za dany miesiąc.",
     "Netzbezugspreis": "Cena poboru z sieci",
@@ -4847,7 +4847,9 @@
       "few": "Wykluczenie zostanie zniesione dla {count} encji. Będą one archiwizowane, jeśli zostaną wybrane w jakiś sposób.",
       "many": "Wykluczenie zostanie zniesione dla {count} encji. Będą one archiwizowane, jeśli zostaną wybrane w jakiś sposób.",
       "other": "Wykluczenie zostanie zniesione dla {count} encji. Będą one archiwizowane, jeśli zostaną wybrane w jakiś sposób."
-    }
+    },
+    "&larr; Energiedashboard": "&larr; Dashboard energii",
+    "Welche Abschnitte der druckbare Monats- und Jahresbericht enthält.": "Jakie sekcje zawiera raport miesięczny i roczny do druku."
   },
   "js": {
     "Anzahl": "Liczba",
