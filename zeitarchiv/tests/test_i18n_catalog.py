@@ -1,0 +1,129 @@
+"""Werkzeug der Übersetzungskataloge (scripts/i18n/catalog.py, Roadmap 1.53 Phase 2).
+
+Läuft in der CI als Prüfung jedes vorhandenen Katalogs: Fehler in en.json oder einer freigegebenen Sprache
+lassen den Test scheitern, eine noch nicht freigegebene Sprache darf Lücken haben.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+
+import pytest
+
+from _paths import APP
+from app import locales
+from scripts.i18n import catalog
+
+
+def test_the_english_catalog_passes_the_check() -> None:
+    errors = [str(f) for f in catalog.check("en") if f.level == "error"]
+    assert not errors, "\n".join(errors[:30])
+
+
+@pytest.mark.parametrize("lang", [code for code in locales.LOCALES if code not in ("de", "en")])
+def test_every_catalog_of_a_released_language_passes_the_check(lang: str) -> None:
+    if not catalog.catalog_path(lang).exists():
+        pytest.skip(f"noch kein Katalog für {lang}")
+    errors = [str(f) for f in catalog.check(lang) if f.level == "error"]
+    if locales.LOCALES[lang].released:
+        assert not errors, "\n".join(errors[:30])
+
+
+def test_new_languages_add_no_retranslate_collisions() -> None:
+    """Ein Text, der in einer neuen Sprache zu einem zweiten deutschen Schlüssel gehört, würde von
+    ``retranslate()`` womöglich falsch zurückübersetzt. Was en.json schon mehrdeutig hat, zählt nicht."""
+    present = [code for code in locales.LOCALES if code != "de" and catalog.catalog_path(code).exists()]
+    added = set(catalog.retranslate_collisions(present)) - set(catalog.retranslate_collisions(["en"]))
+    assert not added, sorted(added)[:20]
+
+
+def test_the_glossary_has_every_language_for_every_term() -> None:
+    for term, forms in catalog.load_glossary().items():
+        assert set(forms) == {code for code in locales.LOCALES if code != "de"}, term
+        assert all(value.strip() for value in forms.values()), term
+
+
+@pytest.fixture
+def workspace(tmp_path, monkeypatch):
+    """Kataloge in einem eigenen Verzeichnis: en.json und Glossar als Kopie, fr entsteht im Test."""
+    for name in ("en.json", "glossary.json"):
+        shutil.copy(APP / "i18n" / name, tmp_path / name)
+    monkeypatch.setattr(catalog, "I18N", tmp_path)
+    return tmp_path
+
+
+def _a_plural_key() -> str:
+    return next(key for key, entry in catalog.load("en")["app"].items() if isinstance(entry, dict) and "{count}" in key)
+
+
+def test_merge_takes_good_entries_and_rejects_broken_ones(workspace) -> None:
+    plural = _a_plural_key()
+    rejected = catalog.merge("fr", {"app": {
+        "Übersicht": "Vue d'ensemble",
+        "{done} von {total}": "{done} sur {total}",
+        plural: {"one": "{count} x", "other": "{count} xs"},
+        # falsche Platzhalter
+        "Seite {page} von {pages}": "Page {page} sur {total}",
+    }})
+    assert [f.key for f in rejected] == ["Seite {page} von {pages}"]
+    fr, meta = catalog.load("fr"), catalog.load_meta("fr")
+    assert fr["app"]["Übersicht"] == "Vue d'ensemble"
+    assert fr["app"][plural]["source_other"] == catalog.load("en")["app"][plural]["source_other"]
+    assert meta["app"]["Übersicht"] == {"status": "machine", "source": catalog.source_hash("Übersicht", "Overview")}
+    assert "Seite {page} von {pages}" not in fr["app"]
+
+
+def test_check_finds_untranslated_and_missing_entries(workspace) -> None:
+    catalog.merge("fr", {"app": {"Übersicht": "Vue d'ensemble", "Gibt es nicht": "x"}})
+    catalog.save("fr", {"app": {**catalog.load("fr")["app"], "Alle Werte löschen": "Alle Werte löschen"}, "js": {}})
+    findings = catalog.check("fr")
+    messages = {(f.key, f.message) for f in findings}
+    assert ("Alle Werte löschen", "unübersetzt (deutsch geblieben)") in messages
+    assert ("Gibt es nicht", "kein Schlüssel in en.json") not in messages  # merge lässt es gar nicht erst hinein
+    assert any(f.message == "fehlt" for f in findings)
+    assert ("Übersicht", "fehlt") not in messages
+
+
+def test_pending_lists_open_entries_with_glossary_and_skips_done_ones(workspace) -> None:
+    catalog.merge("fr", {"app": {"Übersicht": "Vue d'ensemble"}})
+    items = catalog.pending("fr")
+    keys = {item["key"] for item in items}
+    assert "Übersicht" not in keys
+    with_term = next(item for item in items if item["key"].startswith("Zählerrückgang"))
+    assert with_term["glossary"]["Zählerrückgang"] == "baisse du compteur"
+    assert all("Zeitraum" not in item["key"] or "Raum" not in item.get("glossary", {}) for item in items)
+
+
+def test_a_changed_german_plural_makes_the_translation_pending_again(workspace) -> None:
+    plural = _a_plural_key()
+    catalog.merge("fr", {"app": {plural: {"one": "{count} x", "other": "{count} xs"}}})
+    en = json.loads((workspace / "en.json").read_text(encoding="utf-8"))
+    en["app"][plural]["source_other"] += " (neu)"
+    (workspace / "en.json").write_text(json.dumps(en, ensure_ascii=False), encoding="utf-8")
+    assert plural in {item["key"] for item in catalog.pending("fr")}
+    assert any(f.key == plural and f.level == "warning" for f in catalog.check("fr"))
+
+
+def test_drift_moves_a_translation_to_the_reworded_key_and_marks_it_stale(workspace) -> None:
+    en = json.loads((workspace / "en.json").read_text(encoding="utf-8"))
+    old = "Alle Werte dieser Entität endgültig löschen"
+    new = "Alle Werte dieser Entität endgültig entfernen"
+    en["app"][new] = "Permanently remove all values of this entity"
+    (workspace / "en.json").write_text(json.dumps(en, ensure_ascii=False), encoding="utf-8")
+    catalog.save("fr", {"app": {old: "Supprimer définitivement toutes les valeurs de cette entité"}, "js": {}},
+                  {"app": {old: {"status": "machine", "source": "x"}}, "js": {}})
+    pairs = catalog.drift("fr")
+    assert [(old_key, new_key) for _s, old_key, new_key, _r in pairs] == [(old, new)]
+    catalog.apply_drift("fr", pairs)
+    fr, meta = catalog.load("fr"), catalog.load_meta("fr")
+    assert old not in fr["app"] and fr["app"][new].startswith("Supprimer")
+    assert meta["app"][new]["status"] == "stale"
+    assert new in {item["key"] for item in catalog.pending("fr")}
+
+
+def test_the_command_line_check_fails_on_errors(workspace, capsys) -> None:
+    assert catalog.main(["check", "en"]) == 0
+    catalog.save("fr", {"app": {"Übersicht": "Vue {x}"}, "js": {}})
+    assert catalog.main(["check", "fr"]) == 1
+    assert "Platzhalter weichen ab" in capsys.readouterr().out
