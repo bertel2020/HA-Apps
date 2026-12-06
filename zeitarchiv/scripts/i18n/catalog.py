@@ -38,6 +38,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from app import locales
+
 ADDON = Path(__file__).resolve().parents[2]
 APP = ADDON / "app"
 I18N = APP / "i18n"
@@ -198,7 +200,13 @@ def _markup(text: str) -> list[str]:
 
 
 def _forms(entry: Entry) -> list[str]:
-    return [entry["one"], entry["other"]] if isinstance(entry, dict) else [entry]
+    """Alle übersetzten Texte eines Eintrags (bei Mehrzahl jede Form, ohne die deutsche Mehrzahl)."""
+    return [text for form, text in entry.items() if form != "source_other"] if isinstance(entry, dict) else [entry]
+
+
+def _plural_forms(lang: str) -> tuple[str, ...]:
+    """Formen, die ein Mehrzahl-Eintrag in ``lang`` braucht (Polnisch: one, few, many, other)."""
+    return locales.plural_forms(lang)
 
 
 @dataclass
@@ -238,13 +246,16 @@ def check(lang: str, usage: Usage | None = None) -> list[Finding]:
                 add("error", section, key, "Mehrzahl-Form passt nicht zu en.json")
                 continue
             if isinstance(entry, dict):
-                if set(entry) != {"source_other", "one", "other"} or not all(str(v).strip() for v in entry.values()):
-                    add("error", section, key, "Mehrzahl unvollständig (source_other/one/other)")
+                forms = _plural_forms(lang)
+                if set(entry) != {"source_other", *forms} or not all(str(v).strip() for v in entry.values()):
+                    add("error", section, key, f"Mehrzahl unvollständig (source_other/{'/'.join(forms)})")
                     continue
                 if plural_other is not None and entry["source_other"] != plural_other:
                     add("error", section, key, f"deutsche Mehrzahl geändert: {plural_other!r}")
-                if PLACEHOLDER.findall(entry["other"]) and set(PLACEHOLDER.findall(entry["other"])) != set(
-                    PLACEHOLDER.findall(entry["source_other"])
+                if any(
+                    PLACEHOLDER.findall(entry[form])
+                    and set(PLACEHOLDER.findall(entry[form])) != set(PLACEHOLDER.findall(entry["source_other"]))
+                    for form in forms if form != "one"
                 ):
                     add("error", section, key, "Platzhalter der Mehrzahl weichen ab")
                 if not set(PLACEHOLDER.findall(entry["one"])) <= set(PLACEHOLDER.findall(entry["source_other"])) | set(
@@ -289,6 +300,8 @@ def pending(lang: str, limit: int | None = None) -> list[dict[str, Any]]:
             item: dict[str, Any] = {"section": section, "key": key, "en": ref}
             if isinstance(ref, dict):
                 item["de_other"] = ref["source_other"]
+                if _plural_forms(lang) != ("one", "other"):
+                    item["forms"] = list(_plural_forms(lang))
             if current is not None:
                 item["previous"] = current
             german = f"{key} {item.get('de_other', '')}"
@@ -304,7 +317,8 @@ def pending(lang: str, limit: int | None = None) -> list[dict[str, Any]]:
 
 
 def merge(lang: str, done: dict[str, dict[str, Entry]], status: str = "machine") -> list[Finding]:
-    """Trägt übersetzte Einträge ein (``{"app": {key: text|{one, other}}, "js": {...}}``).
+    """Trägt übersetzte Einträge ein (``{"app": {key: text|{one, other}}, "js": {...}}``; Polnisch mit
+    ``one``, ``few``, ``many``, ``other``).
 
     Ein Eintrag mit falschen Platzhaltern oder Tags wird nicht übernommen, sondern gemeldet."""
     catalog, reference, meta = load(lang), load(REFERENCE), load_meta(lang)
@@ -316,11 +330,15 @@ def merge(lang: str, done: dict[str, dict[str, Entry]], status: str = "machine")
                 rejected.append(Finding("error", section, key, "kein Schlüssel in en.json"))
                 continue
             if isinstance(ref, dict):
-                if not (isinstance(value, dict) and value.get("one") and value.get("other")):
-                    rejected.append(Finding("error", section, key, "Mehrzahl braucht one und other"))
+                forms = _plural_forms(lang)
+                if not (isinstance(value, dict) and all(value.get(form) for form in forms)):
+                    rejected.append(Finding("error", section, key, f"Mehrzahl braucht {', '.join(forms)}"))
                     continue
-                value = {"source_other": ref["source_other"], "one": value["one"], "other": value["other"]}
-                placeholder_ok = set(PLACEHOLDER.findall(value["other"])) == set(PLACEHOLDER.findall(ref["source_other"]))
+                value = {"source_other": ref["source_other"], **{form: value[form] for form in forms}}
+                placeholder_ok = all(
+                    set(PLACEHOLDER.findall(value[form])) == set(PLACEHOLDER.findall(ref["source_other"]))
+                    for form in forms if form != "one"
+                )
             else:
                 placeholder_ok = isinstance(value, str) and set(PLACEHOLDER.findall(value)) == set(PLACEHOLDER.findall(key))
             if not placeholder_ok:

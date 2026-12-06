@@ -130,6 +130,42 @@ def test_plural_rules_of_all_languages() -> None:
         assert [locales.plural_category(lang, n) for n in (0, 1, 2)] == ["other", "one", "other"], lang
 
 
+# Polnisch (Roadmap 1.90): 1 plik · 2–4 pliki (ohne 12–14) · 0, 5–21, 25 plików · Brüche 1,5 pliku.
+POLISH_FORMS = {0: "many", 1: "one", 2: "few", 4: "few", 5: "many", 11: "many", 12: "many", 14: "many",
+                21: "many", 22: "few", 24: "few", 25: "many", 102: "few", 112: "many", 1.5: "other", 0.5: "other"}
+
+
+def test_the_polish_plural_rule() -> None:
+    from app import locales
+
+    rule = locales.PLURAL_RULES["polish"]
+    assert {n: rule(n) for n in POLISH_FORMS} == POLISH_FORMS
+    assert locales.PLURAL_FORMS["polish"] == ("one", "few", "many", "other")
+
+
+def test_a_two_form_entry_answers_few_and_many_with_other() -> None:
+    """Fehlt im polnischen Katalog ein Eintrag, kommt der englische (Fallback) — ohne few/many."""
+    from app import locales
+
+    entry = {"source_other": "{count} Entitäten", "one": "{count} entity", "other": "{count} entities"}
+    assert [locales.form_or_other(entry, form) for form in ("one", "few", "many")] == [
+        "{count} entity", "{count} entities", "{count} entities"]
+
+
+def test_the_polish_rule_in_javascript_matches_python() -> None:
+    import shutil
+    import subprocess
+
+    if not shutil.which("node"):
+        pytest.skip("node fehlt")
+    script = (APP / "static" / "js" / "i18n.js").read_text(encoding="utf-8")
+    rules = re.search(r"window\.ZA_PLURAL_RULES = (\{.*?\n\});", script, re.S).group(1)
+    numbers = json.dumps(list(POLISH_FORMS))
+    run = subprocess.run(["node", "-e", f"const r = {rules}; console.log(JSON.stringify({numbers}.map(r.polish)));"],
+                         check=True, capture_output=True, text=True)
+    assert json.loads(run.stdout) == list(POLISH_FORMS.values())
+
+
 def test_fallback_chain_keeps_the_region_and_ends_in_english() -> None:
     from app import locales
 

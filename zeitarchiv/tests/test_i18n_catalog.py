@@ -142,6 +142,31 @@ def test_pending_lists_open_entries_with_glossary_and_skips_done_ones(workspace)
     assert all("Zeitraum" not in item["key"] or "Raum" not in item.get("glossary", {}) for item in items)
 
 
+@pytest.fixture
+def polish_forms(monkeypatch):
+    """Eine Sprache mit vier Mehrzahlformen, noch ohne Eintrag in ``LOCALES`` (Roadmap 1.90)."""
+    forms = ("one", "few", "many", "other")
+    real = locales.plural_forms
+    monkeypatch.setattr(locales, "plural_forms", lambda lang: forms if lang == "pl" else real(lang))
+    return forms
+
+
+def test_a_four_form_language_needs_every_form(workspace, polish_forms) -> None:
+    plural = _a_plural_key()
+    assert next(item for item in catalog.pending("pl") if item["key"] == plural)["forms"] == list(polish_forms)
+    rejected = catalog.merge("pl", {"app": {plural: {"one": "{count} plik", "other": "{count} pliku"}}})
+    assert [f.key for f in rejected] == [plural]
+    catalog.merge("pl", {"app": {plural: {"one": "{count} plik", "few": "{count} pliki", "many": "{count} plików", "other": "{count} pliku"}}})
+    assert catalog.load("pl")["app"][plural]["few"] == "{count} pliki"
+    assert not [f for f in catalog.check("pl") if f.key == plural]
+    # Ein Eintrag mit nur zwei Formen ist im Polnischen unvollständig, im Französischen richtig.
+    pl = catalog.load("pl")
+    pl["app"][plural] = {key: pl["app"][plural][key] for key in ("source_other", "one", "other")}
+    catalog.save("pl", pl)
+    assert any(f.key == plural and "unvollständig" in f.message for f in catalog.check("pl"))
+    assert "forms" not in next(item for item in catalog.pending("fr") if item["key"] == plural)
+
+
 def test_a_changed_german_plural_makes_the_translation_pending_again(workspace) -> None:
     plural = _a_plural_key()
     catalog.merge("fr", {"app": {plural: {"one": "{count} x", "other": "{count} xs"}}})

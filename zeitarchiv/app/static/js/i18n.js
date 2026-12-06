@@ -30,6 +30,8 @@ window.t = (text, values) => {
 window.ZA_PLURAL_RULES = {
   one_if_exactly_one: n => (n === 1 ? 'one' : 'other'),
   one_below_two: n => (n >= 0 && n < 2 ? 'one' : 'other'),
+  polish: n => (n !== Math.trunc(n) ? 'other' : n === 1 ? 'one'
+    : (n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14) ? 'few' : 'many')),
 };
 // Mehrzahl: t.n(einzahl, mehrzahl, n), etwa für „{count} Entität“/„{count} Entitäten“ — Schlüssel ist die deutsche Einzahl.
 // {count} ist n, wenn values keinen eigenen Wert (etwa eine formatierte Zahl) mitbringt.
@@ -39,7 +41,8 @@ window.t.n = (one, other, n, values) => {
   const rule = window.ZA_PLURAL_RULES[window.ZA_PLURAL] || window.ZA_PLURAL_RULES.one_if_exactly_one;
   const form = rule(Math.abs(Number(n)));
   let result;
-  if (entry && typeof entry === 'object') result = entry[form];
+  // Der Katalog der Seite enthält auch englische Einträge (Fallback); ihnen fehlen few/many, dort gilt other.
+  if (entry && typeof entry === 'object') result = entry[form] ?? entry.other;
   else result = Number(n) === 1 ? one : other;
   const filled = Object.assign({count: n}, values || {});
   return result.replace(/\{(\w+)\}/g, (match, key) => (key in filled ? filled[key] : match));

@@ -28,9 +28,33 @@ def _one_below_two(n: float) -> str:
     return "one" if 0 <= n < 2 else "other"
 
 
+def _polish(n: float) -> str:
+    """Polnisch (Roadmap 1.90): 1 plik · 2–4, 22–24 … pliki · 0, 5–21, 25 … plików · Brüche 1,5 pliku.
+
+    ``few`` für Endziffer 2 bis 4 außer 12 bis 14, ``many`` für alle anderen ganzen Zahlen außer 1,
+    ``other`` nur für Zahlen mit Nachkommastellen (wie die CLDR-Regel)."""
+    if n != int(n):
+        return "other"
+    whole = int(n)
+    if whole == 1:
+        return "one"
+    if 2 <= whole % 10 <= 4 and not 12 <= whole % 100 <= 14:
+        return "few"
+    return "many"
+
+
 PLURAL_RULES: dict[str, Callable[[float], str]] = {
     "one_if_exactly_one": _one_if_exactly_one,
     "one_below_two": _one_below_two,
+    "polish": _polish,
+}
+
+# Formen, die ein Mehrzahl-Eintrag einer Sprache mit dieser Regel braucht. ``one`` und ``other`` haben alle;
+# Sprachen mit zwei Formen nehmen für ``few``/``many`` einer anderen Sprache ``other`` (siehe ``form_or_other``).
+PLURAL_FORMS: dict[str, tuple[str, ...]] = {
+    "one_if_exactly_one": ("one", "other"),
+    "one_below_two": ("one", "other"),
+    "polish": ("one", "few", "many", "other"),
 }
 
 
@@ -83,7 +107,23 @@ def lookup_chain(lang: str) -> tuple[str, ...]:
     return (locale.code, *locale.fallback)
 
 
-def plural_category(lang: str, n: float) -> str:
-    """``one`` oder ``other`` für die Zahl ``n`` in ``lang``; unbekannte Sprachen wie Deutsch."""
+def _locale_or_source(lang: str) -> Locale:
     locale = LOCALES.get(base_code(lang)) if lang else None
-    return PLURAL_RULES[(locale or LOCALES[SOURCE_LANGUAGE]).plural](abs(n))
+    return locale or LOCALES[SOURCE_LANGUAGE]
+
+
+def plural_category(lang: str, n: float) -> str:
+    """Form für die Zahl ``n`` in ``lang`` (``one``/``other``, im Polnischen auch ``few``/``many``);
+    unbekannte Sprachen wie Deutsch."""
+    return PLURAL_RULES[_locale_or_source(lang).plural](abs(n))
+
+
+def plural_forms(lang: str) -> tuple[str, ...]:
+    """Formen, die ein Mehrzahl-Eintrag im Katalog von ``lang`` braucht."""
+    return PLURAL_FORMS[_locale_or_source(lang).plural]
+
+
+def form_or_other(entry: dict, form: str) -> str:
+    """Text der Form ``form`` aus einem Mehrzahl-Eintrag; fehlt sie (``few``/``many`` in einem Katalog mit
+    zwei Formen), gilt ``other``. Das ist für zwei Formen richtig: Polnisch zählt nur genau 1 zu ``one``."""
+    return entry.get(form) or entry["other"]

@@ -19,7 +19,7 @@ Katalog ein Eintrag, wird die Kette abgefragt (``pt`` → ``en``), am Ende bleib
 
 Mehrzahl: ``_n("{count} Entität", "{count} Entitäten", n)`` (Templates), ``trn(...)`` (Python),
 ``t.n(...)`` (Skripte). Schlüssel ist die deutsche Einzahl; der Katalogeintrag ist ein Objekt
-``{"source_other": <deutsche Mehrzahl>, "one": …, "other": …}``. ``count`` wird mit ``n`` gefüllt,
+``{"source_other": <deutsche Mehrzahl>, "one": …, "other": …}`` (Polnisch zusätzlich ``few``/``many``). ``count`` wird mit ``n`` gefüllt,
 wenn nicht ausdrücklich ein anderer Wert (etwa eine formatierte Zahl) übergeben wird.
 """
 
@@ -179,7 +179,7 @@ def _plural_text(one: str, other: str, n: float, lang: str) -> str:
     if found is not None:
         code, entry = found
         if isinstance(entry, dict):
-            return entry[category(code)]
+            return locales.form_or_other(entry, category(code))
     return one if category(SOURCE_LANGUAGE) == "one" else other
 
 
@@ -274,7 +274,7 @@ def _stored_forms(key: str, entry: Entry, translated: bool) -> list[tuple[str, _
     if isinstance(entry, dict):
         other = entry["source_other"]
         if translated:
-            return [(entry["one"], (key, "one", other)), (entry["other"], (key, "other", other))]
+            return [(text, (key, form, other)) for form, text in entry.items() if form != "source_other"]
         return [(key, (key, "one", other)), (other, (key, "other", other))]
     return [(entry if translated else key, (key, None, None))]
 
@@ -286,7 +286,7 @@ def _retranslate_entry(target: _Target, lang: str, values: dict[str, str]) -> st
     # Die Zahl steckt nur noch als Text in ``values``; die Form des gespeicherten Textes wird übernommen.
     found = _lookup(key, lang)
     if found is not None and isinstance(found[1], dict):
-        text = found[1][form]
+        text = locales.form_or_other(found[1], form)
     else:
         text = key if form == "one" else source_other
     return text.format(**values) if values else text
