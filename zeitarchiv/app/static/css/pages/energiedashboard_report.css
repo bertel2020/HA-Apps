@@ -42,12 +42,10 @@
     box-shadow:0 18px 50px rgba(19,28,23,.16);padding:48px 52px 40px;
   }
   :root:not([data-theme="light"]) .page{box-shadow:0 18px 50px rgba(0,0,0,.5);}
-  /* „Breite Darstellung“ hebt .page ab 1200 px auf --page-narrow (1120 px, app.css). Bericht und
-     Ladebeleg sind Dokumente in Druckbreite: sie bleiben bei 760 px, bündig mit der Werkzeugleiste
-     darüber (die stand sonst schmaler als die Seite). Gleicher Selektor wie in app.css, diese Datei
-     lädt danach. */
+  /* „Breite Darstellung“ hebt .page ab 1200 px auf --page-narrow (1120 px, app.css). Die
+     Werkzeugleiste wächst mit, damit sie bündig über der Seite steht (sie blieb sonst bei 760 px). */
   @media (min-width:1200px){
-    :root[data-page-layout="wide"] .page:not(.page-wide){max-width:760px;}
+    :root[data-page-layout="wide"] .toolbar{max-width:var(--page-narrow);}
   }
 
   {# Logo links, Titel+Zeitraum rechtsbündig als eigene Spalte daneben —
