@@ -126,8 +126,8 @@ def test_plural_rules_of_all_languages() -> None:
     from app import locales
 
     assert [locales.plural_category("fr", n) for n in (0, 1, 1.5, 2)] == ["one", "one", "one", "other"]
-    for lang in ("de", "en", "es", "pt", "pt-PT"):
-        assert [locales.plural_category(lang, n) for n in (0, 1, 2)] == ["other", "one", "other"], lang
+    for lang in ("de", "en", "es", "pt", "pt-PT", "nl", "it"):
+        assert [locales.plural_category(lang, n) for n in (0, 1, 1.5, 2)] == ["other", "one", "other", "other"], lang
 
 
 # Polnisch (Roadmap 1.90): 1 plik · 2–4 pliki (ohne 12–14) · 0, 5–21, 25 plików · Brüche 1,5 pliku.

@@ -1,6 +1,6 @@
 """Zahlen-, Datums- und Uhrzeitformat der Oberfläche — getrennt von der Sprache.
 
-Formate: ``de-DE``, ``en-GB``, ``en-US``; dazu ``fr-FR``, ``es-ES``, ``pt-PT`` und ``pl-PL``, die erst
+Formate: ``de-DE``, ``en-GB``, ``en-US``; dazu ``fr-FR``, ``es-ES``, ``pt-PT``, ``pl-PL``, ``nl-NL`` und ``it-IT``, die erst
 wählbar werden, wenn ihre Sprache in ``app/locales.py`` freigegeben ist (``released``).
 Einstellung ``regional_format`` (``auto`` oder eines der wählbaren, Standard ``auto``). ``auto`` folgt dem ``Accept-Language``
 des Browsers (``en-GB`` → britisch, ``en-US`` → amerikanisch, ``de-*`` → deutsch); ohne
@@ -35,6 +35,8 @@ DEFAULT_SETTING = "auto"
 # Skripte Zahlen über ``Intl`` schreiben. Für fr/es/pt/pl ist das ``de-DE``, weil ``Intl`` dort andere
 # Tausendertrenner nähme (schmales Leerzeichen in fr/pt/pl, keine Gruppe unter 10.000 in es/pl) als der Server.
 # Polnisch trennt Tausender wie fr/es/pt mit „.“ (Entscheidung 6. Dezember 2026, Roadmap 1.90).
+# Niederländisch (Roadmap 1.91) schreibt das Datum mit Bindestrich und den Euro vor den Betrag („€1.234,56“, ohne
+# Leerzeichen, das hängt weiter an der Währung); Datum und Uhrzeit in den Skripten liefert Intl mit nl-NL genauso.
 FORMATS: dict[str, dict[str, Any]] = {
     "de-DE": {"decimal": ",", "thousands": ".", "date": "%d.%m.%Y", "day_month": "%d.%m.", "hour12": False,
               "currency_after": True, "intl_number": "de-DE"},
@@ -50,6 +52,10 @@ FORMATS: dict[str, dict[str, Any]] = {
               "currency_after": True, "intl_number": "de-DE"},
     "pl-PL": {"decimal": ",", "thousands": ".", "date": "%d.%m.%Y", "day_month": "%d.%m", "hour12": False,
               "currency_after": True, "intl_number": "de-DE"},
+    "nl-NL": {"decimal": ",", "thousands": ".", "date": "%d-%m-%Y", "day_month": "%d-%m", "hour12": False,
+              "currency_after": False, "intl_number": "de-DE"},
+    "it-IT": {"decimal": ",", "thousands": ".", "date": "%d/%m/%Y", "day_month": "%d/%m", "hour12": False,
+              "currency_after": True, "intl_number": "de-DE"},
 }
 
 # Beschriftung in den Einstellungen (Beispiel im Label, damit der Unterschied sofort sichtbar ist).
@@ -61,6 +67,8 @@ _FORMAT_LABELS = {
     "es-ES": "Español (1.234,5 · 07/10/2026)",
     "pt-PT": "Português (1.234,5 · 07/10/2026)",
     "pl-PL": "Polski (1.234,5 · 07.10.2026)",
+    "nl-NL": "Nederlands (1.234,5 · 07-10-2026)",
+    "it-IT": "Italiano (1.234,5 · 07/10/2026)",
 }
 
 

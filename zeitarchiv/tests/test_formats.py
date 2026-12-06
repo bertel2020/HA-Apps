@@ -74,7 +74,7 @@ def released(monkeypatch):
 
 def test_formats_of_unreleased_languages_are_neither_offered_nor_picked(released) -> None:
     released()
-    for name in ("fr-FR", "es-ES", "pt-PT", "pl-PL"):
+    for name in ("fr-FR", "es-ES", "pt-PT", "pl-PL", "nl-NL", "it-IT"):
         assert not formats.available(name)
         assert name not in formats.format_choices()
         assert formats.resolve_format(name, "", "de") == "de-DE"
@@ -95,15 +95,16 @@ def test_polish_is_offered_as_a_beta() -> None:
 @pytest.mark.parametrize(
     ("header", "language", "expected"),
     [("fr-FR,fr;q=0.9", "de", "fr-FR"), ("fr-CA", "de", "fr-FR"), ("es", "en", "es-ES"), ("pt-PT", "de", "pt-PT"),
-     ("", "fr", "fr-FR"), ("pl-PL,pl;q=0.9", "de", "pl-PL"), ("pl", "en", "pl-PL")],
+     ("", "fr", "fr-FR"), ("pl-PL,pl;q=0.9", "de", "pl-PL"), ("pl", "en", "pl-PL"),
+     ("nl-NL,nl;q=0.9", "de", "nl-NL"), ("nl-BE", "en", "nl-NL"), ("it", "de", "it-IT"), ("", "it", "it-IT")],
 )
 def test_a_released_language_brings_its_format(released, header, language, expected) -> None:
-    released("fr", "es", "pt", "pl")
+    released("fr", "es", "pt", "pl", "nl", "it")
     assert formats.resolve_format("auto", header, language) == expected
     assert expected in formats.format_choices()
 
 
-@pytest.mark.parametrize("name", ["fr-FR", "es-ES", "pt-PT"])
+@pytest.mark.parametrize("name", ["fr-FR", "es-ES", "pt-PT", "it-IT"])
 def test_romance_formats_group_with_a_dot_and_write_the_day_first(locale, name) -> None:
     locale(name)
     assert format_int(5570121) == "5.570.121"
@@ -125,6 +126,31 @@ def test_polish_groups_with_a_dot_and_writes_the_date_with_dots(locale) -> None:
     assert formats.format_day_month(MOMENT) == "07.10"
     assert formats.format_clock(AFTERNOON) == "15:05"
     assert formats.FORMATS["pl-PL"]["intl_number"] == "de-DE"
+
+
+def test_dutch_groups_with_a_dot_and_writes_the_date_with_hyphens(locale) -> None:
+    """Roadmap 1.91: nl-NL ist das einzige Format mit Bindestrich im Datum."""
+    locale("nl-NL")
+    assert format_int(5570121) == "5.570.121"
+    assert format_value(1234.5) == "1.234,5"
+    assert parse_localized_number(format_value(1234.5)) == 1234.5
+    assert formats.format_date(MOMENT) == "07-10-2026"
+    assert formats.format_day_month(MOMENT) == "07-10"
+    assert formats.format_clock(AFTERNOON) == "15:05"
+    assert formats.format_datetime(MOMENT, seconds=False, comma=True) == "07-10-2026, 08:41"
+    assert formats.day_month_label(7, "okt") == "7 okt"
+    assert formats.FORMATS["nl-NL"]["intl_number"] == "de-DE"
+
+
+def test_dutch_and_italian_are_prepared_but_not_offered_yet() -> None:
+    """Roadmap 1.91 P1: Sprache und Format sind angelegt, die Auswahl zeigt sie erst nach der Freigabe."""
+    from app import i18n, locales
+
+    for code, name in (("nl", "nl-NL"), ("it", "it-IT")):
+        assert locales.LOCALES[code].format == name and locales.LOCALES[code].beta
+        assert not locales.LOCALES[code].released and code not in i18n.LANGUAGES
+        assert name not in formats.format_choices()
+    assert formats.resolve_format("auto", "it-IT,it;q=0.9", "de") == "de-DE"
 
 
 @pytest.mark.parametrize(

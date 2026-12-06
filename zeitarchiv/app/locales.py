@@ -19,7 +19,7 @@ SOURCE_LANGUAGE = "de"
 
 
 def _one_if_exactly_one(n: float) -> str:
-    """Deutsch, Englisch, Spanisch, europäisches Portugiesisch: nur genau 1 ist Einzahl."""
+    """Deutsch, Englisch, Spanisch, europäisches Portugiesisch, Niederländisch, Italienisch: nur genau 1 ist Einzahl."""
     return "one" if n == 1 else "other"
 
 
@@ -87,6 +87,9 @@ LOCALES: dict[str, Locale] = {
         Locale("es", "Español", "es-ES", "one_if_exactly_one", ("en",), True, beta=True),
         Locale("pt", "Português", "pt-PT", "one_if_exactly_one", ("en",), True, beta=True),
         Locale("pl", "Polski", "pl-PL", "polish", ("en",), True, beta=True),  # Roadmap 1.90
+        # Roadmap 1.91: angelegt, noch nicht freigegeben (Kataloge folgen).
+        Locale("nl", "Nederlands", "nl-NL", "one_if_exactly_one", ("en",), False, beta=True),
+        Locale("it", "Italiano", "it-IT", "one_if_exactly_one", ("en",), False, beta=True),
     )
 }
 

@@ -43,7 +43,7 @@ def test_the_symbol_stands_after_the_amount_in_german_and_before_it_in_english(m
     assert currency.format_money(2.516) == english
 
 
-@pytest.mark.parametrize("locale", ["fr-FR", "es-ES", "pt-PT", "pl-PL"])
+@pytest.mark.parametrize("locale", ["fr-FR", "es-ES", "pt-PT", "pl-PL", "it-IT"])
 def test_the_position_of_the_symbol_belongs_to_the_format_not_the_currency(money, locale) -> None:
     money("EUR", locale)
     assert currency.format_money(2.516) == "2,52 €"
@@ -53,6 +53,17 @@ def test_the_position_of_the_symbol_belongs_to_the_format_not_the_currency(money
     assert currency.info()["position"] == "after"
     money("PLN", locale)
     assert currency.format_money(1234.5) == "1.234,50 zł"
+
+
+def test_dutch_puts_the_euro_in_front_without_a_space(money) -> None:
+    """Roadmap 1.91: nl-NL schreibt „€1.234,56“; das Leerzeichen hängt an der Währung (CHF), nicht am Format."""
+    money("EUR", "nl-NL")
+    assert currency.format_money(2.516) == "€2,52"
+    assert currency.format_money(1234.5) == "€1.234,50"
+    assert currency.format_money(-1234.5) == "-€1.234,50"
+    assert currency.info()["position"] == "before"
+    money("CHF", "nl-NL")
+    assert currency.format_money(2.516) == "CHF 2,52"
 
 
 def test_negative_amounts_carry_the_minus_in_front_of_everything(money) -> None:
