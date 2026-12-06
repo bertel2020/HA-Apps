@@ -422,3 +422,20 @@ def test_detail_charts_mischen_nicht_den_vormonat_in_den_laufenden_monat(monkeyp
         assert calls == [False, False]
     finally:
         a.close()
+
+
+def test_bar_chart_achse_endet_auf_rundem_teilstrich() -> None:
+    """Energiebericht-Balken haben eine kWh-Skala: Teilstriche in runden Schritten, der
+    oberste liegt über dem größten Balken und markiert die volle Chart-Höhe."""
+    current = [{"label": "1.–7.", "a": 30.0, "b": 10.0, "day_count": 7}]
+    previous = [{"label": "1.–7.", "a": 20.0, "b": 5.0, "day_count": 7}]
+    geometry = ed.EnergieDashboardService._bar_chart_geometry(  # noqa: SLF001
+        current, previous, "a", "b", current_avg=40.0, previous_avg=25.0,
+    )
+    assert [t["value"] for t in geometry["ticks"]] == [0.0, 10.0, 20.0, 30.0, 40.0]
+    assert geometry["ticks"][0]["y"] == pytest.approx(geometry["baseline_y"])
+    assert geometry["ticks"][-1]["y"] == pytest.approx(ed._CHART_TOP_PAD)  # noqa: SLF001
+    # Der größte Balken (40) reicht genau bis zum obersten Teilstrich.
+    assert geometry["bars"][0]["current"]["backing_y"] == pytest.approx(ed._CHART_TOP_PAD)  # noqa: SLF001
+    assert ed._nice_axis_step(0.0) == 0.0  # noqa: SLF001
+    assert ed._nice_axis_step(757.6) == 200.0  # noqa: SLF001

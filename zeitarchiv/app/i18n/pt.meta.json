@@ -10200,6 +10200,14 @@
       "status": "machine",
       "source": "d72508b67d58"
     },
+    "links: {label}": {
+      "status": "machine",
+      "source": "0b44d5b04978"
+    },
+    "rechts: {label}": {
+      "status": "machine",
+      "source": "cc5f86a2c1e0"
+    },
     "{v1} {delta} Pkt.": {
       "status": "machine",
       "source": "30e859d1b2d6"

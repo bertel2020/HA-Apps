@@ -47,20 +47,34 @@
         <span class="legend-item"><span class="swatch swatch-line current"></span>Ø {{ period_title }}</span>
       </div>
     </div>
-    <svg class="detail-bar-svg" viewBox="{{ chart.view_box }}" preserveAspectRatio="none">
-      {% for bar in chart.bars %}
-        <rect class="backing" x="{{ bar.previous.x }}" y="{{ bar.previous.backing_y }}" width="{{ bar.previous.w }}" height="{{ bar.previous.backing_h }}"/>
-        <rect style="fill:var({{ comp_a_color }});" opacity=".6" x="{{ bar.previous.x }}" y="{{ bar.previous.a_y }}" width="{{ bar.previous.w }}" height="{{ bar.previous.a_h }}"/>
-        <rect style="fill:var({{ comp_b_color }});" opacity=".6" x="{{ bar.previous.x }}" y="{{ bar.previous.b_y }}" width="{{ bar.previous.w }}" height="{{ bar.previous.b_h }}"/>
-        <rect class="backing current" x="{{ bar.current.x }}" y="{{ bar.current.backing_y }}" width="{{ bar.current.w }}" height="{{ bar.current.backing_h }}"/>
-        <rect style="fill:var({{ comp_a_color }});" opacity=".6" x="{{ bar.current.x }}" y="{{ bar.current.a_y }}" width="{{ bar.current.w }}" height="{{ bar.current.a_h }}"/>
-        <rect style="fill:var({{ comp_b_color }});" opacity=".6" x="{{ bar.current.x }}" y="{{ bar.current.b_y }}" width="{{ bar.current.w }}" height="{{ bar.current.b_h }}"/>
-      {% endfor %}
-      <line class="avg-line" x1="0" x2="{{ chart.width }}" y1="{{ chart.avg_y_previous }}" y2="{{ chart.avg_y_previous }}"/>
-      <line class="avg-line current" x1="0" x2="{{ chart.width }}" y1="{{ chart.avg_y_current }}" y2="{{ chart.avg_y_current }}"/>
-    </svg>
-    <div class="detail-bar-labels" style="grid-template-columns:repeat({{ chart.bars | length }}, 1fr);">
-      {% for bar in chart.bars %}<span>{{ bar.label }}</span>{% endfor %}
+    {# Links die kWh-Skala als HTML (die SVG wird per preserveAspectRatio=none
+       gestreckt, Text darin würde verzerrt), rechts der Chart mit denselben
+       Teilstrichen als Hilfslinien. Vorperiode = derselbe Farbton, nur heller;
+       beide deckend statt halbtransparent über einem grauen Hintergrundbalken,
+       damit keine Mischfarben entstehen (Rückmeldung zum Druck). #}
+    <div class="detail-plot">
+      <div class="detail-axis" aria-hidden="true">
+        {% for tick in chart.ticks %}<span style="top:{{ tick.pct }}%;">{{ tick.value | format_value(chart.tick_decimals) }}{% if loop.last %} kWh{% endif %}</span>{% endfor %}
+      </div>
+      <svg class="detail-bar-svg" viewBox="{{ chart.view_box }}" preserveAspectRatio="none">
+        {% for tick in chart.ticks %}<line class="grid-line" x1="0" x2="{{ chart.width }}" y1="{{ tick.y }}" y2="{{ tick.y }}"/>{% endfor %}
+        {% for bar in chart.bars %}
+          <rect class="bar-previous" style="fill:var({{ comp_a_color }});" x="{{ bar.previous.x }}" y="{{ bar.previous.a_y }}" width="{{ bar.previous.w }}" height="{{ bar.previous.a_h }}"/>
+          <rect class="bar-previous" style="fill:var({{ comp_b_color }});" x="{{ bar.previous.x }}" y="{{ bar.previous.b_y }}" width="{{ bar.previous.w }}" height="{{ bar.previous.b_h }}"/>
+          <rect style="fill:var({{ comp_a_color }});" x="{{ bar.current.x }}" y="{{ bar.current.a_y }}" width="{{ bar.current.w }}" height="{{ bar.current.a_h }}"/>
+          <rect style="fill:var({{ comp_b_color }});" x="{{ bar.current.x }}" y="{{ bar.current.b_y }}" width="{{ bar.current.w }}" height="{{ bar.current.b_h }}"/>
+        {% endfor %}
+        <line class="avg-line" x1="0" x2="{{ chart.width }}" y1="{{ chart.avg_y_previous }}" y2="{{ chart.avg_y_previous }}"/>
+        <line class="avg-line current" x1="0" x2="{{ chart.width }}" y1="{{ chart.avg_y_current }}" y2="{{ chart.avg_y_current }}"/>
+      </svg>
+      <div></div>
+      <div class="detail-bar-labels" style="grid-template-columns:repeat({{ chart.bars | length }}, 1fr);">
+        {% for bar in chart.bars %}<span>{{ bar.label }}</span>{% endfor %}
+      </div>
+    </div>
+    <div class="detail-period-key">
+      <span class="legend-item"><span class="swatch swatch-period previous"></span>{{ _("links: {label}", label=compare_label) }}</span>
+      <span class="legend-item"><span class="swatch swatch-period"></span>{{ _("rechts: {label}", label=period_title) }}</span>
     </div>
   </div>
 {% endmacro %}

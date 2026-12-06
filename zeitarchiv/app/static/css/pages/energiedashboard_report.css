@@ -111,9 +111,23 @@
      ankündigt, die im Chart selbst erscheint. */
   .legend-item .swatch.swatch-line{width:11px;height:0;border-top:2px dashed var(--border-strong);border-radius:0;}
   .legend-item .swatch.swatch-line.current{border-top-color:var(--ink-muted);}
+  /* Achse links (HTML, weil die SVG gestreckt wird), Chart rechts; die
+     Balken-Beschriftung sitzt in der zweiten Zeile unter dem Chart. */
+  .detail-plot{display:grid;grid-template-columns:auto 1fr;column-gap:6px;}
+  .detail-axis{position:relative;height:150px;min-width:24px;font-family:var(--font-mono);
+    font-size:calc(9.5px * var(--font-scale, 1));color:var(--ink-faint);font-variant-numeric:tabular-nums;}
+  .detail-axis span{position:absolute;right:0;transform:translateY(-50%);line-height:1;white-space:nowrap;}
   .detail-bar-svg{width:100%;height:150px;display:block;}
-  .detail-bar-svg .backing{fill:var(--border-strong);}
-  .detail-bar-svg .backing.current{fill:var(--ink-muted);}
+  .detail-bar-svg .grid-line{stroke:var(--border);stroke-width:1;vector-effect:non-scaling-stroke;}
+  /* Vorperiode: derselbe Farbton deutlich heller. Deckend gegenüber dem
+     Seitenhintergrund, es liegt nichts mehr darunter, das sich mischen könnte. */
+  .detail-bar-svg .bar-previous{opacity:.4;}
+  .detail-period-key{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;}
+  .legend-item .swatch.swatch-period{background:var(--ink-muted);}
+  .legend-item .swatch.swatch-period.previous{opacity:.4;}
+  /* Farbfelder der Legende sind CSS-Hintergründe — ohne das hier lässt der
+     Browser sie beim Drucken weg, solange "Hintergrundgrafiken" aus ist. */
+  .legend-item .swatch{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
   .detail-bar-svg .avg-line{stroke:var(--border-strong);stroke-width:1.2;stroke-dasharray:4 3;}
   .detail-bar-svg .avg-line.current{stroke:var(--ink-muted);}
   .detail-bar-labels{display:grid;font-size:calc(10px * var(--font-scale, 1));color:var(--ink-faint);text-align:center;margin-top:4px;}

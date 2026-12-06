@@ -183,6 +183,20 @@ _CHART_VB_W = 600.0
 _CHART_VB_H = 200.0
 _CHART_BASELINE_Y = 170.0
 _CHART_TOP_PAD = 10.0
+
+
+def _nice_axis_step(max_value: float, target_ticks: int = 4) -> float:
+    """Runde Schrittweite für die kWh-Achse der Bericht-Balken: 1/2/2,5/5×10^n,
+    so dass max_value in etwa target_ticks Schritte passt. 0 bei max_value<=0
+    (leerer Chart, keine Skala)."""
+    if max_value <= 0:
+        return 0.0
+    raw = max_value / target_ticks
+    magnitude = 10 ** math.floor(math.log10(raw))
+    for factor in (1.0, 2.0, 2.5, 5.0, 10.0):
+        if factor * magnitude >= raw:
+            return factor * magnitude
+    return 10.0 * magnitude
 # Kalendergruppen für den Monatsbericht — 5 statt 31 Balken (siehe
 # Mockup-Notizen): 4× 7 Tage + eine letzte Gruppe bis Monatsende
 # (2-3 Tage), damit auch Februar sauber aufgeht.
@@ -958,9 +972,10 @@ class EnergieDashboardService:
         comp_a: str, comp_b: str, current_avg: float, previous_avg: float,
     ) -> dict:
         """Fertige SVG-Balken-Geometrie in der festen _CHART_VB_W×_CHART_VB_H-
-        viewBox: ein massiver Hintergrundbalken je Periode zeigt die echte
-        Gesamtsumme (comp_a+comp_b), zwei transluzente Balken davor zerlegen
-        sie in ihre Bestandteile; je Periode eine gestrichelte Ø-Linie.
+        viewBox: je Periode ein gestapelter Balken aus comp_a und comp_b
+        (backing_* = deren Summe, nur noch als Geometrie-Wert, nicht mehr
+        gezeichnet), je Periode eine gestrichelte Ø-Linie und dazu die
+        Teilstriche der kWh-Achse (ticks).
         current_avg/previous_avg werden vom Aufrufer übergeben statt hier
         berechnet — die Normalisierung unterscheidet sich je Zeitraum
         (Monat: hochgerechnet auf eine typische 7-Tage-Woche wegen der
@@ -969,6 +984,15 @@ class EnergieDashboardService:
         usable_h = _CHART_BASELINE_Y - _CHART_TOP_PAD
         all_totals = [g[comp_a] + g[comp_b] for g in current_groups + previous_groups]
         max_total = max(all_totals) if all_totals else 0.0
+        # Skala bis zum nächsten runden Teilstrich über dem größten Balken statt
+        # exakt bis max_total — sonst endet die oberste Hilfslinie bei einem
+        # krummen Wert. Die Ticks gehen als fertige y-Koordinaten ans Template.
+        step = _nice_axis_step(max_total)
+        axis_max = math.ceil(max_total / step - 1e-9) * step if step else 0.0
+        tick_count = round(axis_max / step) if step else 0
+        tick_values = [i * step for i in range(tick_count + 1)]
+        tick_decimals = 0 if step >= 1 else (1 if step >= 0.1 else 2)
+        max_total = axis_max
         n = len(current_groups)
         group_w = _CHART_VB_W / n if n else _CHART_VB_W
         bar_w = group_w * 0.32
@@ -1009,6 +1033,12 @@ class EnergieDashboardService:
             "avg_y_current": round(_CHART_BASELINE_Y - scaled(current_avg), 1),
             "avg_y_previous": round(_CHART_BASELINE_Y - scaled(previous_avg), 1),
             "baseline_y": _CHART_BASELINE_Y,
+            "ticks": [
+                {"value": v, "y": round(_CHART_BASELINE_Y - scaled(v), 1),
+                 "pct": round((_CHART_BASELINE_Y - scaled(v)) / _CHART_VB_H * 100, 2)}
+                for v in tick_values
+            ],
+            "tick_decimals": tick_decimals,
             "view_box": f"0 0 {_CHART_VB_W:g} {_CHART_VB_H:g}",
             "width": _CHART_VB_W,
         }

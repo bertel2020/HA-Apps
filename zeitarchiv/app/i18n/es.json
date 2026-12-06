@@ -2690,6 +2690,8 @@
     },
     "{minutes} Minuten": "{minutes} minutos",
     "ggü. {compare_label}": "vs. {compare_label}",
+    "links: {label}": "izquierda: {label}",
+    "rechts: {label}": "derecha: {label}",
     "{v1} {delta} Pkt.": "{v1} {delta} ptos.",
     "Adresse der VictoriaMetrics-API prüfen. Als Vorgabe steht der interne Add-on-Hostname; er enthält einen installationsabhängigen Teil und kann hier angepasst werden.": "Comprueba la dirección de la API de VictoriaMetrics. Por defecto figura el nombre de host interno del add-on; contiene una parte que depende de la instalación y se puede ajustar aquí.",
     "Adresse der VictoriaMetrics-API, z. B. http://1bd4a9fb-victoria-metrics:8428": "Dirección de la API de VictoriaMetrics, p. ej. http://1bd4a9fb-victoria-metrics:8428",
