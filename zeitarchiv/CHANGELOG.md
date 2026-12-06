@@ -14,9 +14,11 @@
 
 ### New
 
-- **Energy**: Polish złoty (zł) as a currency
-  - Selectable in the settings and picked up automatically when Home Assistant is set to PLN
-  - Fixed prices in gr/kWh, standing charge in zł/month; price entities in gr/kWh are recognised
+- **Languages**: French, Spanish, Portuguese (Portugal), Polish, Dutch and Italian as a beta
+  - Machine-translated and marked "(Beta)" in the language selection; English fills any gaps
+  - Matching number and date formats (1.234,5 · 07/10/2026, Polish 07.10.2026, Dutch 07-10-2026 and €1.234,56); "Automatic" picks language and format from the browser
+  - Plural forms follow the language, e.g. French "0 entité", Polish "2 pliki" / "5 plików"
+  - The app options in Home Assistant (time zone, demo mode, WebDAV password) are translated as well
 
 - **Energy report**: clearer, with selectable sections
   - Key figures as tiles showing the change against the comparison, self-sufficiency and self-consumption with fill bars; tables with share bars
@@ -32,15 +34,13 @@
   - Optionally with an amount (fixed price per kWh or the grid price from the cost analysis); with "Supplied by"/"Charged by" a signature line is added
   - Set up in the consumer dialog under "Create charging report"
 
-- **Languages**: French, Spanish, Portuguese (Portugal), Polish, Dutch and Italian as a beta
-  - Machine-translated and marked "(Beta)" in the language selection; English fills any gaps
-  - Matching number and date formats (1.234,5 · 07/10/2026, Polish 07.10.2026, Dutch 07-10-2026 and €1.234,56); "Automatic" picks language and format from the browser
-  - Plural forms follow the language, e.g. French "0 entité", Polish "2 pliki" / "5 plików"
-  - The app options in Home Assistant (time zone, demo mode, WebDAV password) are translated as well
-
 - **Tables**: display "Duration (hh:mm)" for rows in hours
   - Hours keep counting past 24 instead of turning into days, e.g. "36:15" instead of "01 12:15"
   - Selectable next to "Duration (DD hh:mm)" in the row options under "Display"
+
+- **Energy**: Polish złoty (zł) as a currency
+  - Selectable in the settings and picked up automatically when Home Assistant is set to PLN
+  - Fixed prices in gr/kWh, standing charge in zł/month; price entities in gr/kWh are recognised
 
 ### Fixed
 

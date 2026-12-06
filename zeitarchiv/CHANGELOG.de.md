@@ -14,9 +14,11 @@
 
 ### Neu
 
-- **Energie**: Polnischer Złoty (zł) als Währung
-  - Wählbar in den Einstellungen und automatisch übernommen, wenn Home Assistant auf PLN steht
-  - Feste Preise in gr/kWh, Grundpreis in zł/Monat; Preis-Entitäten in gr/kWh werden erkannt
+- **Sprachen**: Französisch, Spanisch, Portugiesisch (Portugal), Polnisch, Niederländisch und Italienisch als Beta
+  - Maschinell übersetzt und in der Sprachauswahl mit „(Beta)“ gekennzeichnet; fehlende Texte erscheinen auf Englisch
+  - Passende Zahlen- und Datumsformate (1.234,5 · 07/10/2026, Polnisch 07.10.2026, Niederländisch 07-10-2026 und €1.234,56); „Automatisch“ übernimmt Sprache und Format aus dem Browser
+  - Mehrzahl nach der Regel der Sprache, etwa französisch „0 entité“, polnisch „2 pliki“ / „5 plików“
+  - Auch die App-Optionen in Home Assistant (Zeitzone, Demo-Modus, WebDAV-Passwort) sind übersetzt
 
 - **Energiebericht**: übersichtlicher und mit wählbaren Abschnitten
   - Kennzahlen als Kacheln mit Änderung zum Vergleich, Autarkie und Eigenverbrauch mit Füllbalken; Tabellen mit Anteilsbalken
@@ -32,15 +34,13 @@
   - Auf Wunsch mit Betrag (fester Preis je kWh oder Netzbezugspreis aus der Kostenanalyse); mit „Abgegeben von“/„Geladen von“ kommt eine Unterschriftszeile dazu
   - Einzurichten im Verbraucher-Dialog unter „Ladebericht erstellen“
 
-- **Sprachen**: Französisch, Spanisch, Portugiesisch (Portugal), Polnisch, Niederländisch und Italienisch als Beta
-  - Maschinell übersetzt und in der Sprachauswahl mit „(Beta)“ gekennzeichnet; fehlende Texte erscheinen auf Englisch
-  - Passende Zahlen- und Datumsformate (1.234,5 · 07/10/2026, Polnisch 07.10.2026, Niederländisch 07-10-2026 und €1.234,56); „Automatisch“ übernimmt Sprache und Format aus dem Browser
-  - Mehrzahl nach der Regel der Sprache, etwa französisch „0 entité“, polnisch „2 pliki“ / „5 plików“
-  - Auch die App-Optionen in Home Assistant (Zeitzone, Demo-Modus, WebDAV-Passwort) sind übersetzt
-
 - **Tabellen**: Anzeige „Dauer (hh:mm)“ für Zeilen in Stunden
   - Stunden laufen über 24 weiter, statt in Tage umgerechnet zu werden, etwa „36:15“ statt „01 12:15“
   - Wählbar neben „Dauer (TT hh:mm)“ in den Zeilen-Optionen unter „Anzeige“
+
+- **Energie**: Polnischer Złoty (zł) als Währung
+  - Wählbar in den Einstellungen und automatisch übernommen, wenn Home Assistant auf PLN steht
+  - Feste Preise in gr/kWh, Grundpreis in zł/Monat; Preis-Entitäten in gr/kWh werden erkannt
 
 ### Behoben
 
