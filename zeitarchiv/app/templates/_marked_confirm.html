@@ -14,7 +14,7 @@
     {% elif confirm.mode == 'selection' %}
     <strong>{{ _("{count} ausgewählte Markierung(en) werden zurückgenommen.", count=(confirm.count | format_int)) }}</strong>
     {% elif confirm.mode == 'batch' %}
-    <strong>{% if confirm.count == 1 %}{{ _("Die Charge vom {label} wird zurückgenommen (1 Wert).", label=confirm.label) }}{% else %}{{ _("Die Charge vom {label} wird zurückgenommen ({count} Werte).", label=confirm.label, count=(confirm.count | format_int)) }}{% endif %}</strong>
+    <strong>{{ _n("Die Charge vom {label} wird zurückgenommen ({count} Wert).", "Die Charge vom {label} wird zurückgenommen ({count} Werte).", confirm.count, label=confirm.label, count=(confirm.count | format_int)) }}</strong>
     {% else %}
     <strong>{{ _("Alle {count} Markierungen werden zurückgenommen.", count=(confirm.count | format_int)) }}</strong>
     {% endif %}

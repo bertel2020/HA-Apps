@@ -39,7 +39,7 @@
   </table>
 </div>
 {% if storage_audit.repaired %}
-<p class="save-status">{% if storage_audit.rows | length == 1 %}{{ _("✓ {rows} Abweichung repariert.", rows=1) }}{% else %}{{ _("✓ {rows} Abweichungen repariert.", rows=(storage_audit.rows | length)) }}{% endif %}</p>
+<p class="save-status">{{ _n("✓ {rows} Abweichung repariert.", "✓ {rows} Abweichungen repariert.", (storage_audit.rows | length), rows=(storage_audit.rows | length)) }}</p>
 {% else %}
 <p class="hint hint-status" style="color:var(--danger);">{{ _("Die Vorschau hat noch nichts verändert.") }}</p>
 {% endif %}
@@ -49,7 +49,7 @@
 
 {% if storage_audit.errors %}
 <p class="hint hint-status" style="color:var(--danger);">
-  {% if storage_audit.errors | length == 1 %}{{ _("{errors} Entität konnte nicht vollständig geprüft werden.", errors=1) }}{% else %}{{ _("{errors} Entitäten konnten nicht vollständig geprüft werden.", errors=(storage_audit.errors | length)) }}{% endif %}
+  {{ _n("{errors} Entität konnte nicht vollständig geprüft werden.", "{errors} Entitäten konnten nicht vollständig geprüft werden.", (storage_audit.errors | length), errors=(storage_audit.errors | length)) }}
 </p>
 {% endif %}
 {% endif %}
@@ -68,7 +68,7 @@
     <span class="status-card-label">{{ _("Beschädigte Zeilen") }}</span>
     <strong>{{ corrupt_line_total }}</strong>
     <span class="status-card-detail">
-      {% if storage_audit.corrupted | length == 1 %}{{ _("in {corrupted} Entität", corrupted=1) }}{% else %}{{ _("in {corrupted} Entitäten", corrupted=(storage_audit.corrupted | length)) }}{% endif %}
+      {{ _n("in {corrupted} Entität", "in {corrupted} Entitäten", (storage_audit.corrupted | length), corrupted=(storage_audit.corrupted | length)) }}
     </span>
   </div>
 </div>

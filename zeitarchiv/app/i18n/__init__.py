@@ -11,8 +11,16 @@ Katalog ``<sprache>.json`` hat zwei Abschnitte:
 - ``"js"``: Texte der Skripte. Sie werden nur für Nicht-Deutsch inline in die Seite
   geschrieben (``window.ZA_CATALOG``, siehe ``static/js/i18n.js``).
 
-Sprachwahl: Einstellung ``language`` (``auto``/``de``/``en``, Standard ``auto``).
+Sprachwahl: Einstellung ``language`` (``auto`` oder eine freigegebene Sprache, Standard ``auto``).
 ``auto`` folgt dem ``Accept-Language`` des Browsers; ohne passende Sprache bleibt es Deutsch.
+
+Welche Sprachen es gibt, ihre Pluralregel und Fallback-Kette stehen in ``app/locales.py``. Fehlt einem
+Katalog ein Eintrag, wird die Kette abgefragt (``pt`` → ``en``), am Ende bleibt der deutsche Text.
+
+Mehrzahl: ``_n("{count} Entität", "{count} Entitäten", n)`` (Templates), ``trn(...)`` (Python),
+``t.n(...)`` (Skripte). Schlüssel ist die deutsche Einzahl; der Katalogeintrag ist ein Objekt
+``{"source_other": <deutsche Mehrzahl>, "one": …, "other": …}``. ``count`` wird mit ``n`` gefüllt,
+wenn nicht ausdrücklich ein anderer Wert (etwa eine formatierte Zahl) übergeben wird.
 """
 
 from __future__ import annotations
@@ -32,10 +40,10 @@ from fastapi.responses import Response
 from jinja2 import pass_context
 from markupsafe import Markup
 
-from .. import currency, formats
+from .. import currency, formats, locales
 
-SOURCE_LANGUAGE = "de"
-LANGUAGES = {"de": "Deutsch", "en": "English"}
+SOURCE_LANGUAGE = locales.SOURCE_LANGUAGE
+LANGUAGES = {code: locale.name for code, locale in locales.RELEASED.items()}
 # Reihenfolge der Auswahl; "auto" ist keine Sprache, sondern die Regel.
 LANGUAGE_CHOICES = {"auto": "Automatisch (Browser)", **LANGUAGES}
 SETTING_KEY = "language"
@@ -116,19 +124,70 @@ def _remember_language(index, setting: str, accept_language: str) -> None:
             index.set_setting(LAST_SEEN_KEY, language)
 
 
+# Katalogwert: Text, oder bei Mehrzahl {"source_other": …, "one": …, "other": …}.
+Entry = str | dict[str, str]
+
+
 @lru_cache(maxsize=None)
-def load_catalog(lang: str) -> dict[str, dict[str, str]]:
-    """Katalog einer Sprache; für die Quellsprache und unbekannte Sprachen leer."""
-    if lang == SOURCE_LANGUAGE or lang not in LANGUAGES:
+def load_catalog(lang: str) -> dict[str, dict[str, Entry]]:
+    """Katalog einer Sprache, ohne Fallback; leer für die Quellsprache und ohne Katalogdatei."""
+    path = _CATALOG_DIR / f"{lang}.json"
+    if lang == SOURCE_LANGUAGE or lang not in locales.LOCALES or not path.exists():
         return {"app": {}, "js": {}}
-    data = json.loads((_CATALOG_DIR / f"{lang}.json").read_text(encoding="utf-8"))
+    data = json.loads(path.read_text(encoding="utf-8"))
     return {"app": data.get("app", {}), "js": data.get("js", {})}
+
+
+def _lookup(text: str, lang: str, section: str = "app") -> tuple[str, Entry] | None:
+    """(Katalogsprache, Eintrag) des ersten Katalogs der Fallback-Kette, der ``text`` kennt."""
+    for code in locales.lookup_chain(lang):
+        entry = load_catalog(code)[section].get(text)
+        if entry is not None:
+            return code, entry
+    return None
+
+
+def _entry_text(text: str, lang: str) -> str:
+    found = _lookup(text, lang)
+    if found is None:
+        return text
+    entry = found[1]
+    # Ein Mehrzahl-Eintrag, der ohne Zahl abgefragt wird: die Einzahl ist der deutsche Schlüssel.
+    return entry["one"] if isinstance(entry, dict) else entry
 
 
 def translate(text: str, lang: str, **values: Any) -> str:
     """Übersetzt ``text``; ohne Eintrag bleibt er deutsch. ``values`` füllen ``{name}``."""
-    result = load_catalog(lang)["app"].get(text, text)
+    result = _entry_text(text, lang)
     return result.format(**_translated_values(values, lang)) if values else result
+
+
+def _plural_text(one: str, other: str, n: float, lang: str) -> str:
+    """Passende Form für ``n``: aus dem ersten Katalog der Kette, nach dessen Pluralregel; sonst deutsch.
+
+    Keine Zahl (etwa eine undefinierte Template-Variable) ergibt die Mehrzahl — wie der ``else``-Zweig
+    der früheren ``== 1``-Weichen."""
+    try:
+        number: float | None = float(n)
+    except Exception:  # noqa: BLE001 — jinja2.Undefined wirft beim Umwandeln eine eigene Ausnahme
+        number = None
+
+    def category(code: str) -> str:
+        return "other" if number is None else locales.plural_category(code, number)
+
+    found = _lookup(one, lang)
+    if found is not None:
+        code, entry = found
+        if isinstance(entry, dict):
+            return entry[category(code)]
+    return one if category(SOURCE_LANGUAGE) == "one" else other
+
+
+def translate_plural(one: str, other: str, n: float, lang: str, /, **values: Any) -> str:
+    """Mehrzahl: ``one``/``other`` sind die deutschen Formen, ``n`` wählt aus. ``count`` ist ``n``,
+    wenn nicht ausdrücklich übergeben (z. B. als formatierte Zahl)."""
+    values.setdefault("count", n)
+    return _plural_text(one, other, n, lang).format(**_translated_values(values, lang))
 
 
 def _translated_values(values: dict[str, Any], lang: str) -> dict[str, Any]:
@@ -139,9 +198,12 @@ def _translated_values(values: dict[str, Any], lang: str) -> dict[str, Any]:
 def matched_language(header: str) -> str | None:
     """Erste unterstützte Sprache des ``Accept-Language``-Headers, ohne Treffer ``None``."""
     for part in header.split(","):
-        code = part.split(";")[0].strip().lower().split("-")[0]
-        if code in LANGUAGES:
-            return code
+        tag = part.split(";")[0].strip()
+        # Die Region zuerst (``pt-PT``), dann die Sprache allein: so kann eine regionale Variante
+        # später einen eigenen Eintrag bekommen, ohne dass sich hier etwas ändert.
+        for code in (tag.lower(), locales.base_code(tag)):
+            if code in LANGUAGES:
+                return code
     return None
 
 
@@ -164,14 +226,26 @@ def translate_html(text: str, lang: str, **values: Any) -> Markup:
     """Wie ``translate``, für Templates: der Schlüssel ist HTML-Quelltext (``&hellip;``,
     ``<strong>`` …) und das Ergebnis ein ``Markup`` — Kataloge sind vertrauenswürdig.
     Eingesetzte Werte werden dagegen maskiert, außer sie sind selbst ``Markup``."""
-    result = Markup(load_catalog(lang)["app"].get(text, text))
+    result = Markup(_entry_text(text, lang))
     return result.format(**_translated_values(values, lang)) if values else result
+
+
+def translate_plural_html(one: str, other: str, n: float, lang: str, /, **values: Any) -> Markup:
+    """``translate_plural`` für Templates (HTML-Schlüssel, eingesetzte Werte maskiert)."""
+    values.setdefault("count", n)
+    return Markup(_plural_text(one, other, n, lang)).format(**_translated_values(values, lang))
 
 
 @pass_context
 def _gettext(context, text: str, **values: Any) -> Markup:
     """Jinja-Funktion ``_()``: Sprache aus dem Seitenkontext (siehe ``make_context_processor``)."""
     return translate_html(text, context.get("lang") or active_language(), **values)
+
+
+@pass_context
+def _ngettext(context, one: str, other: str, n: float, /, **values: Any) -> Markup:
+    """Jinja-Funktion ``_n()``: Mehrzahl, sonst wie ``_()``."""
+    return translate_plural_html(one, other, n, context.get("lang") or active_language(), **values)
 
 
 def _language_for(request: Request, index) -> tuple[str, str]:
@@ -185,17 +259,51 @@ def tr(text: str, **values: Any) -> str:
     return translate(text, active_language(), **values)
 
 
+def trn(one: str, other: str, n: float, /, **values: Any) -> str:
+    """Mehrzahl für Python-Text in der Sprache der laufenden Anfrage (siehe ``translate_plural``)."""
+    return translate_plural(one, other, n, active_language(), **values)
+
+
+# Ziel im Rückwärts-Index: (deutscher Schlüssel, Mehrzahl-Form oder None, deutsche Mehrzahl oder None).
+_Target = tuple[str, str | None, str | None]
+
+
+def _stored_forms(key: str, entry: Entry) -> list[tuple[str, _Target]]:
+    """Alle Texte eines Eintrags mit ihrem Ziel im Rückwärts-Index."""
+    if isinstance(entry, dict):
+        other = entry["source_other"]
+        return [
+            (key, (key, "one", other)), (other, (key, "other", other)),
+            (entry["one"], (key, "one", other)), (entry["other"], (key, "other", other)),
+        ]
+    return [(key, (key, None, None)), (entry, (key, None, None))]
+
+
+def _retranslate_entry(target: _Target, lang: str, values: dict[str, str]) -> str:
+    key, form, source_other = target
+    if form is None:
+        return translate(key, lang, **values)
+    # Die Zahl steckt nur noch als Text in ``values``; die Form des gespeicherten Textes wird übernommen.
+    found = _lookup(key, lang)
+    if found is not None and isinstance(found[1], dict):
+        text = found[1][form]
+    else:
+        text = key if form == "one" else source_other
+    return text.format(**values) if values else text
+
+
 @lru_cache(maxsize=1)
-def _stored_text_index() -> tuple[dict[str, str], list[tuple[re.Pattern[str], str]]]:
+def _stored_text_index() -> tuple[dict[str, _Target], list[tuple[re.Pattern[str], _Target]]]:
     """Rückwärts-Index für ``retranslate``: fertige Texte (deutscher Schlüssel oder Übersetzung jeder
-    Sprache) → deutscher Schlüssel, bei Platzhaltern als Muster, das die Werte wieder herausholt."""
-    exact: dict[str, str] = {}
-    patterns: list[tuple[int, re.Pattern[str], str]] = []
-    for lang in LANGUAGES:
+    Sprache) → (deutscher Schlüssel, Mehrzahl-Form), bei Platzhaltern als Muster, das die Werte wieder
+    herausholt."""
+    exact: dict[str, _Target] = {}
+    patterns: list[tuple[int, re.Pattern[str], _Target]] = []
+    for lang in locales.LOCALES:
         for key, value in load_catalog(lang)["app"].items():
-            for text in {key, value}:
+            for text, target in dict.fromkeys(_stored_forms(key, value)):
                 if "{" not in text:
-                    exact.setdefault(text, key)
+                    exact.setdefault(text, target)
                     continue
                 parts = re.split(r"\{(\w+)\}", text)
                 seen: set[str] = set()
@@ -210,7 +318,7 @@ def _stored_text_index() -> tuple[dict[str, str], list[tuple[re.Pattern[str], st
                         regex += f"(?P<{part}>.+?)"
                 literal = sum(len(part) for part in parts[::2])
                 if literal >= 3:  # reine Platzhalter-Muster ("{a}: {b}") würden jeden Text verschlucken
-                    patterns.append((literal, re.compile(regex, re.S), key))
+                    patterns.append((literal, re.compile(regex, re.S), target))
     # Genaueste zuerst: ein Text mit viel festem Wortlaut gehört zum spezifischeren Eintrag.
     patterns.sort(key=lambda item: -item[0])
     return exact, [(pattern, key) for _, pattern, key in patterns]
@@ -219,13 +327,13 @@ def _stored_text_index() -> tuple[dict[str, str], list[tuple[re.Pattern[str], st
 @lru_cache(maxsize=2048)
 def _retranslate(text: str, lang: str) -> str:
     exact, patterns = _stored_text_index()
-    key = exact.get(text)
-    if key is not None:
-        return translate(key, lang)
-    for pattern, key in patterns:
+    target = exact.get(text)
+    if target is not None:
+        return _retranslate_entry(target, lang, {})
+    for pattern, target in patterns:
         match = pattern.fullmatch(text)
         if match:
-            return translate(key, lang, **match.groupdict())
+            return _retranslate_entry(target, lang, match.groupdict())
     return text
 
 
@@ -306,10 +414,19 @@ def make_context_processor(get_index: Callable[[], Any]) -> Callable[[Request], 
             "lang": lang,
             "language_setting": setting,
             "language_options": [(key, translate(label, lang)) for key, label in LANGUAGE_CHOICES.items()],
-            "js_catalog": load_catalog(lang)["js"],
+            "js_catalog": js_catalog(lang),
+            "js_plural_rule": locales.LOCALES[lang].plural if lang in locales.LOCALES else "one_if_exactly_one",
         }
 
     return context
+
+
+def js_catalog(lang: str) -> dict[str, Entry]:
+    """Skript-Katalog der Seite: die Fallback-Kette zu einem Katalog zusammengelegt (eigene Sprache gewinnt)."""
+    merged: dict[str, Entry] = {}
+    for code in reversed(locales.lookup_chain(lang)):
+        merged.update(load_catalog(code)["js"])
+    return merged
 
 
 def make_router(get_index: Callable[[], Any]) -> APIRouter:
@@ -331,3 +448,4 @@ def make_router(get_index: Callable[[], Any]) -> APIRouter:
 def install(templates) -> None:
     """Macht ``_()`` in allen Templates verfügbar."""
     templates.env.globals["_"] = _gettext
+    templates.env.globals["_n"] = _ngettext

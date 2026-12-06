@@ -82,7 +82,7 @@
         <button type="submit" class="dsection-rename-submit" title="{{ _('Speichern') }}" aria-label="{{ _('Umbenennen speichern') }}">✓</button>
       </form>
       {% endif %}
-      <span class="dsection-count">{% if group.tiles | length == 1 %}{{ _("{count} Kachel", count=1) }}{% else %}{{ _("{count} Kacheln", count=(group.tiles | length)) }}{% endif %}</span>
+      <span class="dsection-count">{{ _n("{count} Kachel", "{count} Kacheln", (group.tiles | length)) }}</span>
       <span class="dsection-hidden-count" hidden></span>
       {% if not dashboard_locked %}
       <div class="dsection-menu" @click.outside="menuOpen = false">

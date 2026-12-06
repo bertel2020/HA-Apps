@@ -61,7 +61,7 @@
               </div>
             </div>
             <h3><a href="tables/{{ row.id }}">{{ row.name }}</a></h3>
-            <div class="meta">{% if row.row_count == 1 %}{{ _("{count} Zeile", count=row.row_count) }}{% else %}{{ _("{count} Zeilen", count=row.row_count) }}{% endif %} &middot; {% if row.column_count == 1 %}{{ _("{count} Spalte", count=row.column_count) }}{% else %}{{ _("{count} Spalten", count=row.column_count) }}{% endif %}{% if row.missing_ids %} &middot; {{ badge(row.missing_ids) }}{% endif %}</div>
+            <div class="meta">{{ _n("{count} Zeile", "{count} Zeilen", row.row_count) }} &middot; {{ _n("{count} Spalte", "{count} Spalten", row.column_count) }}{% if row.missing_ids %} &middot; {{ badge(row.missing_ids) }}{% endif %}</div>
           </div>
           {% endfor %}
           <a class="card chart-grid-add card-browser-add" href="tables/new" title="{{ _('Neue Tabelle') }}">

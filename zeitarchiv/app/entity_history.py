@@ -17,7 +17,7 @@ from .formatting import (
     format_compact_target, format_day_month_timestamp, format_int, format_time_short, format_timestamp,
     format_value,
 )
-from .i18n import N_, tr
+from .i18n import N_, tr, trn
 
 # Filter-Chips → Aktionen in entity_actions. "marked" fasst Markieren und
 # Zurücknehmen zusammen: zusammen erzählen sie erst, was mit einem Wert geschah.
@@ -110,10 +110,10 @@ def _event(row, tz: ZoneInfo, decimals: int | None, unit: str | None) -> dict:
         "failed": row["status"] in ("failed", "interrupted"),
     }
     if action == "mark":
-        event["title"] = tr("1 Wert zum Entfernen markiert") if count == 1 else tr("{count} Werte zum Entfernen markiert", count=count)
+        event["title"] = trn("{count} Wert zum Entfernen markiert", "{count} Werte zum Entfernen markiert", count)
         event["sub"] = tr(SOURCE_LABELS[detail["source"]]) if detail.get("source") in SOURCE_LABELS else ""
     elif action == "undo":
-        event["title"] = tr("1 Wert wieder aktiv") if count == 1 else tr("{count} Werte wieder aktiv", count=count)
+        event["title"] = trn("{count} Wert wieder aktiv", "{count} Werte wieder aktiv", count)
         event["sub"] = {
             "selection": tr("Ausgewählte Markierungen zurückgenommen"),
             "batch": tr("Eine Charge zurückgenommen"),
@@ -134,7 +134,7 @@ def _event(row, tz: ZoneInfo, decimals: int | None, unit: str | None) -> dict:
         else:
             event["title"] = tr("1 Wert hinzugefügt")
     elif action == "purge":
-        event["title"] = tr("1 Wert endgültig entfernt") if count == 1 else tr("{count} Werte endgültig entfernt", count=count)
+        event["title"] = trn("{count} Wert endgültig entfernt", "{count} Werte endgültig entfernt", count)
     elif action == "compact":
         event["title"] = tr("Rohwerte verdichtet")
         parts = []

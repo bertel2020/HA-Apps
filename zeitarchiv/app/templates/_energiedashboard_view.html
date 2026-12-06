@@ -133,7 +133,7 @@
     <div class="edash-quality-row" x-show="anomalienAktiv" :class="{'is-warn': anomalien.length > 0}">
       <div class="edash-quality-icon" x-text="anomalien.length ? '!' : '✓'"></div>
       <div>
-        <strong x-text="anomalien.length ? (anomalien.length === 1 ? t('1 Auffälligkeit') : t('{count} Auffälligkeiten', {count: anomalien.length})) : t('Keine Auffälligkeiten')"></strong>
+        <strong x-text="anomalien.length ? (t.n('{count} Auffälligkeit', '{count} Auffälligkeiten', anomalien.length)) : t('Keine Auffälligkeiten')"></strong>
         <p class="hint hint-status" style="margin:0;" x-show="!anomalien.length">{{ _("Kein Verbraucher/keine Gruppe deutlich über dem üblichen Schnitt.") }}</p>
       </div>
     </div>

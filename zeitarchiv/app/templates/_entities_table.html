@@ -70,7 +70,7 @@
           {% endif %}
           <span class="entity-tooltip" role="tooltip"><strong>{{ row.friendly_name or _('Kein Friendly Name') }}</strong><code>{{ row.entity_id }}</code></span>
         </a>
-        {% if row.pending_purge %}<span class="pending-purge-note"><i class="pending-dot" aria-hidden="true"></i>{% if row.pending_purge == 1 %}{{ _("1 Wert zur Löschung markiert · Bereinigung ausstehend") }}{% else %}{{ _("{count} Werte zur Löschung markiert · Bereinigung ausstehend", count=(row.pending_purge | format_int)) }}{% endif %}</span>{% endif %}
+        {% if row.pending_purge %}<span class="pending-purge-note"><i class="pending-dot" aria-hidden="true"></i>{{ _n("{count} Wert zur Löschung markiert · Bereinigung ausstehend", "{count} Werte zur Löschung markiert · Bereinigung ausstehend", row.pending_purge, count=(row.pending_purge | format_int)) }}</span>{% endif %}
       </td>
       {% if 'type' in visible_columns %}<td class="va-mid col-type"><span class="badge {{ row.aggregation_type }}"{% if row.state_class %} data-tooltip="{{ _('HA state_class: {value}', value=row.state_class) }}"{% endif %}>{{ row.type_label }}</span></td>{% endif %}
       {% if 'category' in visible_columns %}<td class="va-mid col-category">{% if row.category %}<span class="cat-pill" style="--c:var(--chart-{{ row.category.color_slot }});" title="{{ row.category.name }}"><i aria-hidden="true"></i><span>{{ row.category.name }}</span></span>{% else %}<span class="cat-none">—</span>{% endif %}</td>{% endif %}

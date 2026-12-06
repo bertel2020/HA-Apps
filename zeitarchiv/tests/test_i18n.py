@@ -14,6 +14,10 @@ from app import i18n
 CATALOG = json.loads((APP / "i18n" / "en.json").read_text(encoding="utf-8"))
 TEMPLATE_CALL = re.compile(r"""\b_\(\s*(?P<q>['"])(?P<text>(?:\\.|(?!(?P=q)).)*)(?P=q)""", re.S)
 SCRIPT_CALL = re.compile(r"""(?<![\w.$])t\(\s*(?P<q>['"])(?P<text>.+?)(?P=q)\s*[,)]""")
+# Mehrzahl: _n("Einzahl", "Mehrzahl", n …) in Templates, trn(…) in Python, t.n(…) in Skripten.
+_PLURAL_ARGS = r"""\(\s*(?P<q>['"])(?P<text>(?:\\.|(?!(?P=q)).)*)(?P=q)\s*,\s*(?P<q2>['"])(?P<other>(?:\\.|(?!(?P=q2)).)*)(?P=q2)"""
+TEMPLATE_PLURAL_CALL = re.compile(r"\b_n" + _PLURAL_ARGS, re.S)
+SCRIPT_PLURAL_CALL = re.compile(r"(?<![\w$])t\.n" + _PLURAL_ARGS, re.S)
 
 
 def _literals(folder: str, suffixes: tuple[str, ...], pattern: re.Pattern[str]) -> set[str]:
@@ -24,19 +28,57 @@ def _literals(folder: str, suffixes: tuple[str, ...], pattern: re.Pattern[str]) 
     return found
 
 
-def _python_literals() -> set[str]:
-    """Erste Textargumente von tr(...)/N_(...) in app/**/*.py (Python-seitige Texte)."""
-    found: set[str] = set()
+def _plural_pairs(folder: str, suffixes: tuple[str, ...], pattern: re.Pattern[str]) -> dict[str, set[str]]:
+    """Deutsche Einzahl → deutsche Mehrzahl(en) aus _n(...)/t.n(...)."""
+    found: dict[str, set[str]] = {}
+    for path in (APP / folder).rglob("*"):
+        if path.suffix in suffixes and "vendor" not in path.parts:
+            for m in pattern.finditer(path.read_text(encoding="utf-8")):
+                unescape = lambda text: re.sub(r"\\(.)", r"\1", text)  # noqa: E731
+                found.setdefault(unescape(m.group("text")), set()).add(unescape(m.group("other")))
+    return found
+
+
+def _python_calls():
     for path in APP.rglob("*.py"):
         if "i18n" in path.parts:
             continue
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if (
-                isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in {"tr", "N_"}
-                and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)
-            ):
-                found.add(node.args[0].value)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                yield node
+
+
+def _python_literals() -> set[str]:
+    """Erste Textargumente von tr(...)/N_(...)/trn(...) in app/**/*.py (Python-seitige Texte)."""
+    return {
+        node.args[0].value for node in _python_calls()
+        if node.func.id in {"tr", "N_", "trn"}
+        and node.args and isinstance(node.args[0], ast.Constant) and isinstance(node.args[0].value, str)
+    }
+
+
+def _python_plural_pairs() -> dict[str, set[str]]:
+    found: dict[str, set[str]] = {}
+    for node in _python_calls():
+        if node.func.id == "trn" and len(node.args) >= 2 and all(
+            isinstance(arg, ast.Constant) and isinstance(arg.value, str) for arg in node.args[:2]
+        ):
+            found.setdefault(node.args[0].value, set()).add(node.args[1].value)
     return found
+
+
+def _app_plural_pairs() -> dict[str, set[str]]:
+    pairs = _plural_pairs("templates", (".html",), TEMPLATE_PLURAL_CALL)
+    for one, others in _python_plural_pairs().items():
+        pairs.setdefault(one, set()).update(others)
+    return pairs
+
+
+def _script_plural_pairs() -> dict[str, set[str]]:
+    pairs = _plural_pairs("static/js", (".js",), SCRIPT_PLURAL_CALL)
+    for one, others in _plural_pairs("templates", (".html",), SCRIPT_PLURAL_CALL).items():
+        pairs.setdefault(one, set()).update(others)
+    return pairs
 
 
 def _placeholders(text: str) -> set[str]:
@@ -48,7 +90,68 @@ def test_untranslated_text_stays_german_and_values_are_filled() -> None:
     assert i18n.translate("Übersicht", "de") == "Übersicht"
     assert i18n.translate("Übersicht", "en") == "Overview"
     assert i18n.translate("{done} von {total}", "en", done="1", total="2") == "1 of 2"
-    assert i18n.translate("Übersicht", "fr") == "Übersicht"
+    # Sprachen ohne eigenen Eintrag fragen ihre Fallback-Kette (fr → en); unbekannte bleiben deutsch.
+    assert i18n.translate("Übersicht", "fr") == "Overview"
+    assert i18n.translate("Übersicht", "xx") == "Übersicht"
+
+
+@pytest.mark.parametrize("lang,n,expected", [
+    ("de", 1, "1 Entität"), ("de", 0, "0 Entitäten"), ("de", 2, "2 Entitäten"),
+    ("en", 1, "1 entity"), ("en", 0, "0 entities"), ("en", 2, "2 entities"),
+    # Französisch zählt 0 zur Einzahl. Ohne fr-Katalog kommt der englische Text, nach der englischen Regel.
+    ("fr", 0, "0 entities"), ("xx", 1, "1 Entität"),
+])
+def test_plural_picks_the_form_by_the_rule_of_the_language(lang: str, n: int, expected: str) -> None:
+    assert i18n.translate_plural("{count} Entität", "{count} Entitäten", n, lang) == expected
+
+
+def test_plural_uses_an_explicit_count_value_instead_of_n() -> None:
+    assert i18n.translate_plural("{count} Entität", "{count} Entitäten", 1234, "en", count="1,234") == "1,234 entities"
+    html = i18n.translate_plural_html("Charge vom {label} · {count} Wert", "Charge vom {label} · {count} Werte", 2, "de", label="<b>")
+    assert str(html) == "Charge vom &lt;b&gt; · 2 Werte"
+
+
+def test_plain_lookup_of_a_plural_entry_gives_the_singular() -> None:
+    assert i18n.translate("{count} Entität", "en", count=1) == "1 entity"
+
+
+def test_plural_rules_of_all_languages() -> None:
+    from app import locales
+
+    assert [locales.plural_category("fr", n) for n in (0, 1, 1.5, 2)] == ["one", "one", "one", "other"]
+    for lang in ("de", "en", "es", "pt", "pt-PT"):
+        assert [locales.plural_category(lang, n) for n in (0, 1, 2)] == ["other", "one", "other"], lang
+
+
+def test_fallback_chain_keeps_the_region_and_ends_in_english() -> None:
+    from app import locales
+
+    assert locales.lookup_chain("pt-PT") == ("pt", "en")
+    assert locales.lookup_chain("fr") == ("fr", "en")
+    assert locales.lookup_chain("en") == ("en",)
+    assert locales.lookup_chain("de") == ()
+    assert locales.lookup_chain("xx") == ()
+
+
+def test_only_released_languages_are_selectable() -> None:
+    from app import locales
+
+    assert set(i18n.LANGUAGES) == {code for code, locale in locales.LOCALES.items() if locale.released}
+    assert "fr" not in i18n.LANGUAGES and "fr" not in i18n.LANGUAGE_CHOICES
+
+
+def test_javascript_knows_the_same_plural_rules() -> None:
+    from app import locales
+
+    script = (APP / "static" / "js" / "i18n.js").read_text(encoding="utf-8")
+    assert set(re.findall(r"^\s+(\w+): n =>", script, re.M)) == set(locales.PLURAL_RULES)
+
+
+def test_retranslate_finds_stored_plural_texts_in_both_directions() -> None:
+    i18n._retranslate.cache_clear()  # noqa: SLF001
+    assert i18n._retranslate("3 Entitäten", "en") == "3 entities"  # noqa: SLF001
+    assert i18n._retranslate("3 entities", "de") == "3 Entitäten"  # noqa: SLF001
+    assert i18n._retranslate("1 Entität", "en") == "1 entity"  # noqa: SLF001
 
 
 @pytest.mark.parametrize("header,expected", [
@@ -68,12 +171,26 @@ def test_language_setting_resolution() -> None:
 
 
 def test_every_text_marked_for_translation_has_an_english_entry() -> None:
-    fehlend_app = (_literals("templates", (".html",), TEMPLATE_CALL) | _python_literals()) - set(CATALOG["app"])
+    fehlend_app = (
+        _literals("templates", (".html",), TEMPLATE_CALL) | _python_literals() | set(_app_plural_pairs())
+    ) - set(CATALOG["app"])
     fehlend_js = (
         _literals("static/js", (".js",), SCRIPT_CALL) | _literals("templates", (".html",), SCRIPT_CALL)
+        | set(_script_plural_pairs())
     ) - set(CATALOG["js"])
     assert not fehlend_app, f"fehlt in en.json/app: {sorted(fehlend_app)}"
     assert not fehlend_js, f"fehlt in en.json/js: {sorted(fehlend_js)}"
+
+
+@pytest.mark.parametrize("section,pairs", [("app", _app_plural_pairs), ("js", _script_plural_pairs)])
+def test_plural_entries_match_the_german_forms_in_the_code(section: str, pairs) -> None:
+    """Ein Mehrzahl-Eintrag ist ein Objekt mit beiden englischen Formen; ``source_other`` hält die deutsche
+    Mehrzahl fest, damit eine Änderung daran auffällt (der Schlüssel allein ist nur die Einzahl)."""
+    for one, others in pairs().items():
+        assert len(others) == 1, f"{one!r}: verschiedene Mehrzahlen {sorted(others)}"
+        entry = CATALOG[section][one]
+        assert isinstance(entry, dict) and set(entry) == {"source_other", "one", "other"}, one
+        assert entry["source_other"] == next(iter(others)), one
 
 
 SCRIPT_LITERAL = re.compile(r"""(?P<q>['"])(?P<text>(?:\\.|(?!(?P=q)).)*)(?P=q)""")
@@ -111,7 +228,8 @@ def test_no_german_script_text_is_left_outside_t() -> None:
             code = re.sub(r"\s//[^'\"`]*$", "", zeile)
             for treffer in SCRIPT_LITERAL.finditer(code):
                 text = treffer.group("text")
-                if code[max(0, treffer.start() - 2) : treffer.start()].endswith("t("):
+                davor = code[max(0, treffer.start() - 300) : treffer.start()]
+                if davor.endswith("t(") or re.search(r"(?<![\w$])t\.n\(\s*(?:'(?:[^'\\]|\\.)*'\s*,\s*)?$", davor):
                     continue
                 if len(text) < 3 or not re.search("[A-Za-zäöü]{3}", text) or text in erlaubt:
                     continue
@@ -121,7 +239,10 @@ def test_no_german_script_text_is_left_outside_t() -> None:
 
 
 ALPINE_ATTRIBUTE = re.compile(r"""(?<![\w-])(?:x-[\w:.-]+|@[\w:.-]+|:[\w-]+)\s*=\s*(?:"(?P<d>[^"]*)"|'(?P<s>[^']*)')""", re.S)
-WRAPPED_TEXT = re.compile(r"""(?<![A-Za-z0-9])[t_]\(\s*(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`)""")
+WRAPPED_TEXT = re.compile(
+    r"""(?<![A-Za-z0-9])(?:[t_]\(|t\.n\()\s*(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`)"""
+    r"""(?:\s*,\s*(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"))?"""
+)
 # Bewusst deutsch gelassene Literale in Template-Attributen (Datei -> Texte), mit Begründung.
 UNTRANSLATED_ATTRIBUTE_TEXT_OK: dict[str, set[str]] = {
     # Einheit in einer Zahlenklammer, "(12,3 kWh)" — nichts zu übersetzen; der Schlüssel stammt aus einem anderen Satz.
@@ -241,19 +362,43 @@ def test_python_texts_for_the_page_go_through_tr() -> None:
     assert not gefunden, "Python-Text ohne tr()/N_(): " + "; ".join(gefunden)
 
 
+# Zweites Textargument von _n()/t.n()/trn(): die deutsche Mehrzahl, kein eigener Katalogschlüssel.
+_PLURAL_OTHER = re.compile(
+    r"""((?:\b_n|(?<![\w$])t\.n|\btrn)\(\s*(['"])(?:\\.|(?!\2).)*\2\s*,\s*)(['"])(?:\\.|(?!\3).)*\3""", re.S
+)
+
+
 def test_catalog_has_no_dead_entries() -> None:
-    quellen = "\n".join(
-        path.read_text(encoding="utf-8").replace('\\"', '"').replace("\\'", "'")
+    texte = [
+        path.read_text(encoding="utf-8")
         for path in APP.rglob("*")
         if path.suffix in {".html", ".js", ".py"} and "vendor" not in path.parts
+    ]
+    quellen = "\n".join(text.replace('\\"', '"').replace("\\'", "'") for text in texte)
+    # Ein einfacher Eintrag, dessen Text nur als Mehrzahl-Form vorkommt, wird nie abgefragt.
+    ohne_mehrzahl = "\n".join(
+        _PLURAL_OTHER.sub(r"\1''", text).replace('\\"', '"').replace("\\'", "'") for text in texte
     )
-    tot = [key for section in CATALOG.values() for key in section if key not in quellen]
+    tot = [
+        key for section in CATALOG.values() for key, entry in section.items()
+        if key not in (quellen if isinstance(entry, dict) else ohne_mehrzahl)
+    ]
+    tot += [
+        f"{key} (Mehrzahl {entry['source_other']!r})" for section in CATALOG.values() for key, entry in section.items()
+        if isinstance(entry, dict) and entry["source_other"] not in quellen
+    ]
     assert not tot, f"Einträge ohne Verwendung: {tot}"
 
 
 def test_translations_keep_the_placeholders_of_the_german_text() -> None:
     for section in CATALOG.values():
         for german, english in section.items():
+            if isinstance(english, dict):
+                # Die Einzahl darf die Zahl weglassen („Stunde“), aber keine fremden Platzhalter haben.
+                assert _placeholders(english["one"]) <= _placeholders(english["source_other"]) | _placeholders(german), german
+                assert _placeholders(english["other"]) == _placeholders(english["source_other"]), german
+                assert english["one"].strip() and english["other"].strip(), german
+                continue
             assert _placeholders(german) == _placeholders(english), german
             assert english.strip(), german
 

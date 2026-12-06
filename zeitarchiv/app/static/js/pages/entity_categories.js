@@ -154,9 +154,7 @@
     const name = row.querySelector('.cat-name').dataset.name;
     const detail = n === 0
       ? ''
-      : (n === 1
-        ? t('1 Entität verliert diese Kategorie und steht danach ohne Kategorie.')
-        : t('{n} Entitäten verlieren diese Kategorie und stehen danach ohne Kategorie.', {n}));
+      : (t.n('{n} Entität verliert diese Kategorie und steht danach ohne Kategorie.', '{n} Entitäten verlieren diese Kategorie und stehen danach ohne Kategorie.', n, {n}));
     const message = t('Kategorie „{name}“ löschen?', {name}) + (detail ? ' ' + detail : '') + ' ' + t('Die Entitäten selbst bleiben unberührt.');
     if (!await window.appConfirm(message, {danger: true, confirmLabel: t('Löschen')})) return;
     if (await post('/entities/categories/' + row.dataset.id + '/delete')) location.reload();

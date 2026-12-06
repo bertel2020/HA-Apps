@@ -28,7 +28,7 @@ from zoneinfo import ZoneInfo
 
 from . import data_quality
 from .formatting import DEFAULT_DUPLICATES_AUTO_ENABLED, DEFAULT_DUPLICATES_AUTO_MODE, DUPLICATES_AUTO_MODES, format_int, format_time_short
-from .i18n import tr
+from .i18n import tr, trn
 from .storage import cleanup
 from .storage.coordinator import CoordinatorBusy
 from .storage.index import STATE_TYPE, Index
@@ -65,7 +65,7 @@ def _float(raw: str | None) -> float | None:
 
 def entities_label(count: int) -> str:
     """„1 Entität“ / „{count} Entitäten“ (beide Texte stehen schon im Katalog)."""
-    return tr("{count} Entität", count=count) if count == 1 else tr("{count} Entitäten", count=count)
+    return trn("{count} Entität", "{count} Entitäten", count)
 
 
 def settings(index: Index) -> dict:

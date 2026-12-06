@@ -17,7 +17,7 @@
       <div class="stat">
         <div class="label">{{ _("Archiv") }}</div>
         <div class="value">{{ totals.archive_rows | format_int }}</div>
-        <div class="sub-value">{% if totals.archive_months == 1 %}{{ _("Datensätze in {archive_months} Monatsdatei", archive_months=totals.archive_months) }}{% else %}{{ _("Datensätze in {archive_months} Monatsdateien", archive_months=totals.archive_months) }}{% endif %}</div>
+        <div class="sub-value">{{ _n("Datensätze in {archive_months} Monatsdatei", "Datensätze in {archive_months} Monatsdateien", totals.archive_months, archive_months=totals.archive_months) }}</div>
       </div>
       <div class="stat">
         <div class="label">{{ _("Betroffene Entitäten") }}</div>
@@ -27,7 +27,7 @@
     </div>
     {% if totals.not_removable_rows %}
       <p class="hint hint-status" style="margin:0 0 14px;color:var(--danger);">
-        {% if totals.not_removable_rows == 1 %}{{ _("{count} Löschmarkierung ohne passende Rohdatenzeile &mdash; wird nicht entfernt.", count=(totals.not_removable_rows | format_int)) }}{% else %}{{ _("{count} Löschmarkierungen ohne passende Rohdatenzeile &mdash; werden nicht entfernt.", count=(totals.not_removable_rows | format_int)) }}{% endif %}
+        {{ _n("{count} Löschmarkierung ohne passende Rohdatenzeile &mdash; wird nicht entfernt.", "{count} Löschmarkierungen ohne passende Rohdatenzeile &mdash; werden nicht entfernt.", totals.not_removable_rows, count=(totals.not_removable_rows | format_int)) }}
       </p>
     {% endif %}
     {% if purge_preview.rows %}

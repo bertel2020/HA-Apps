@@ -283,20 +283,19 @@
     }
 
     const DURATION_UNITS = [
-      [365 * 24 * 3600, t('Jahr'), t('Jahre')],
-      [30 * 24 * 3600, t('Monat'), t('Monate')],
-      [7 * 24 * 3600, t('Woche'), t('Wochen')],
-      [24 * 3600, t('Tag'), t('Tage')],
-      [3600, t('Stunde'), t('Stunden')],
-      [60, t('Minute'), t('Minuten')],
-      [1, t('Sekunde'), t('Sekunden')],
+      [365 * 24 * 3600, n => t.n('{count} Jahr', '{count} Jahre', n)],
+      [30 * 24 * 3600, n => t.n('{count} Monat', '{count} Monate', n)],
+      [7 * 24 * 3600, n => t.n('{count} Woche', '{count} Wochen', n)],
+      [24 * 3600, n => t.n('{count} Tag', '{count} Tage', n)],
+      [3600, n => t.n('{count} Stunde', '{count} Stunden', n)],
+      [60, n => t.n('{count} Minute', '{count} Minuten', n)],
+      [1, n => t.n('{count} Sekunde', '{count} Sekunden', n)],
     ];
     function fmtDurationLabel(seconds) {
       if (seconds == null) return '';
-      for (const [unitSeconds, singular, plural] of DURATION_UNITS) {
+      for (const [unitSeconds, label] of DURATION_UNITS) {
         if (seconds >= unitSeconds * 0.9) {
-          const n = Math.max(1, Math.round(seconds / unitSeconds));
-          return `${n} ${t(n === 1 ? singular : plural)}`;
+          return label(Math.max(1, Math.round(seconds / unitSeconds)));
         }
       }
       return t('{n} Sekunden',{n: Math.round(seconds)});

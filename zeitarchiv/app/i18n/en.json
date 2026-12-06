@@ -1,8 +1,5 @@
 {
   "app": {
-    "1 Entität wird nicht mehr archiviert. Bereits archivierte Daten bleiben erhalten.": "1 entity will no longer be archived. Data already archived is kept.",
-    "1 Entität kommt in die Ausschlüsse der Integration und wird nicht mehr archiviert, egal auf welchem Weg sie ausgewählt ist. Bereits archivierte Daten bleiben erhalten.": "1 entity goes into the integration's exclusions and will no longer be archived, no matter how it was selected. Data already archived is kept.",
-    "Für 1 Entität wird der Ausschluss aufgehoben. Archiviert wird sie danach, wenn sie auf einem Weg ausgewählt ist.": "The exclusion is lifted for 1 entity. It is archived afterwards if it is selected in some way.",
     "Zeitraum nur für dieses Popup, das Dashboard bleibt unverändert.": "Period applies to this popup only, the dashboard stays unchanged.",
     "Als Seite öffnen": "Open as page",
     "Im Stapel nach unten": "Down in the stack",
@@ -36,8 +33,11 @@
     "Abweichung zum Ø": "Deviation from Ø",
     "Δ zum Ø": "Δ to Ø",
     "Ungültige Anzahl Vergleichsjahre": "Invalid number of comparison years",
-    "{count} historische Entität liefert noch Werte. Prüfen, ob die Markierung noch stimmt.": "{count} historic entity still delivers values. Check whether the mark is still right.",
-    "{count} historische Entitäten liefern noch Werte. Prüfen, ob die Markierung noch stimmt.": "{count} historic entities still deliver values. Check whether the mark is still right.",
+    "{count} historische Entität liefert noch Werte. Prüfen, ob die Markierung noch stimmt.": {
+      "source_other": "{count} historische Entitäten liefern noch Werte. Prüfen, ob die Markierung noch stimmt.",
+      "one": "{count} historic entity still delivers values. Check whether the mark is still right.",
+      "other": "{count} historic entities still deliver values. Check whether the mark is still right."
+    },
     "Seit Markierung": "Since marked",
     "liefert noch Werte": "still delivers values",
     "neu": "new",
@@ -112,9 +112,16 @@
     "Menü öffnen": "Open menu",
     "Menü schließen": "Close menu",
     "Meldungen": "Notices",
-    "Vorgang läuft": "task running",
-    "Vorgänge laufen": "tasks running",
-    "Vorgang": "task",
+    "Vorgang läuft": {
+      "source_other": "Vorgänge laufen",
+      "one": "task running",
+      "other": "tasks running"
+    },
+    "Vorgang": {
+      "source_other": "Vorgänge",
+      "one": "task",
+      "other": "tasks"
+    },
     "Vorgänge": "tasks",
     "Läuft gerade": "Running now",
     "{done} von {total}": "{done} of {total}",
@@ -138,7 +145,11 @@
     "Schließen": "Close",
     "Kachelmenü öffnen": "Open tile menu",
     "Kachelmenü": "Tile menu",
-    "Entität": "Entity",
+    "Entität": {
+      "source_other": "Entitäten",
+      "one": "Entity",
+      "other": "Entities"
+    },
     "Entität suchen …": "Search entity …",
     "App-eigener Anzeigename": "App-specific display name",
     "Titel": "Title",
@@ -227,7 +238,6 @@
     "Letzter Wert": "Last value",
     "Vor": "Ago",
     "Datenpunkte": "Data points",
-    "Alle Entitäten haben in den letzten {stale_entities_days} Tagen neue Werte geliefert.": "All entities delivered new values in the last {stale_entities_days} days.",
     "Tipp": "Tip",
     "Kategorie": "Category",
     "Status": "Status",
@@ -369,12 +379,18 @@
     "Hot Buffer": "Hot buffer",
     "Datensätze im laufenden Monat": "Records in the current month",
     "Archiv": "Archive",
-    "Datensätze in {archive_months} Monatsdatei": "Records in {archive_months} monthly file",
-    "Datensätze in {archive_months} Monatsdateien": "Records in {archive_months} monthly files",
+    "Datensätze in {archive_months} Monatsdatei": {
+      "source_other": "Datensätze in {archive_months} Monatsdateien",
+      "one": "Records in {archive_months} monthly file",
+      "other": "Records in {archive_months} monthly files"
+    },
     "Betroffene Entitäten": "Affected entities",
     "mit physisch entfernbaren Daten": "with physically removable data",
-    "{count} Löschmarkierung ohne passende Rohdatenzeile &mdash; wird nicht entfernt.": "{count} deletion mark without a matching raw data row &mdash; will not be removed.",
-    "{count} Löschmarkierungen ohne passende Rohdatenzeile &mdash; werden nicht entfernt.": "{count} deletion marks without a matching raw data row &mdash; will not be removed.",
+    "{count} Löschmarkierung ohne passende Rohdatenzeile &mdash; wird nicht entfernt.": {
+      "source_other": "{count} Löschmarkierungen ohne passende Rohdatenzeile &mdash; werden nicht entfernt.",
+      "one": "{count} deletion mark without a matching raw data row &mdash; will not be removed.",
+      "other": "{count} deletion marks without a matching raw data row &mdash; will not be removed."
+    },
     "Physisch entfernbar / insgesamt markiert": "Physically removable / total marked",
     "Entfernbar / Markiert": "Removable / Marked",
     "Monate": "Months",
@@ -427,17 +443,26 @@
     "Tatsächlich": "Actual",
     "Differenz": "Difference",
     "Archivgröße": "Archive size",
-    "✓ {rows} Abweichung repariert.": "✓ {rows} discrepancy repaired.",
-    "✓ {rows} Abweichungen repariert.": "✓ {rows} discrepancies repaired.",
+    "✓ {rows} Abweichung repariert.": {
+      "source_other": "✓ {rows} Abweichungen repariert.",
+      "one": "✓ {rows} discrepancy repaired.",
+      "other": "✓ {rows} discrepancies repaired."
+    },
     "Die Vorschau hat noch nichts verändert.": "The preview has not changed anything yet.",
     "✓ Index stimmt mit den gespeicherten Rohdaten überein.": "✓ The index matches the stored raw data.",
-    "{errors} Entität konnte nicht vollständig geprüft werden.": "{errors} entity could not be checked completely.",
-    "{errors} Entitäten konnten nicht vollständig geprüft werden.": "{errors} entities could not be checked completely.",
+    "{errors} Entität konnte nicht vollständig geprüft werden.": {
+      "source_other": "{errors} Entitäten konnten nicht vollständig geprüft werden.",
+      "one": "{errors} entity could not be checked completely.",
+      "other": "{errors} entities could not be checked completely."
+    },
     "Datenintegrität": "Data integrity",
     "Prüft, ob die Rohdaten im Hot Buffer selbst noch lesbar sind — unabhängig vom Indexabgleich oben, läuft aber mit derselben Prüfung mit. Beschädigungen entstehen fast immer durch einen unsauberen Neustart (Stromausfall, harter Kill) und sind nicht reparierbar — die betroffenen Werte sind unwiederbringlich verloren.": "Checks whether the raw data in the hot buffer is itself still readable — independent of the index comparison above, but run together with it. Damage almost always results from an unclean restart (power failure, hard kill) and cannot be repaired — the affected values are irretrievably lost.",
     "Beschädigte Zeilen": "Damaged rows",
-    "in {corrupted} Entität": "in {corrupted} entity",
-    "in {corrupted} Entitäten": "in {corrupted} entities",
+    "in {corrupted} Entität": {
+      "source_other": "in {corrupted} Entitäten",
+      "one": "in {corrupted} entity",
+      "other": "in {corrupted} entities"
+    },
     "Betroffene Monate": "Affected months",
     "✓ Keine beschädigten Rohdaten gefunden.": "✓ No damaged raw data found.",
     "Speicher prüfen": "Check storage",
@@ -1032,7 +1057,11 @@
     "Von": "From",
     "Bis": "To",
     "Ziel-Auflösung": "Target resolution",
-    "Stunde": "Hour",
+    "Stunde": {
+      "source_other": "{hours} Stunden",
+      "one": "Hour",
+      "other": "{hours} hours"
+    },
     "Tag": "Day",
     "Woche": "Week",
     "Zeitarchiv — Konfiguration — {entity_id}": "Zeitarchiv — Configuration — {entity_id}",
@@ -1063,8 +1092,6 @@
     "&larr; zurück zum Energiedashboard": "&larr; back to the energy dashboard",
     "Zur Bereinigung": "To cleanup",
     "Zu „Markiert“": "To “Marked”",
-    "Charge vom {label} · 1 Wert": "Batch from {label} · 1 value",
-    "Die Charge vom {label} wird zurückgenommen (1 Wert).": "The batch from {label} will be restored (1 value).",
     "im laufenden Monat": "in the current month",
     "Entfernt alle {total} markierten Werte dieser Entität endgültig und berechnet die betroffenen Monate neu. Das lässt sich nicht rückgängig machen.": "Permanently removes all {total} marked values of this entity and recalculates the affected months. This cannot be undone.",
     "Endgültig entfernen …": "Remove permanently …",
@@ -1085,12 +1112,10 @@
     "Letzte Löschung rückgängig ({count} Werte)": "Undo last deletion ({count} values)",
     "Auswahl zurücknehmen": "Restore selection",
     "Alle {total} zurücknehmen": "Restore all {total}",
-    "Charge vom {label} · {count} Werte": "Batch from {label} · {count} values",
     "Charge zurücknehmen": "Restore batch",
     "Keine zur Löschung markierten Werte.": "No values marked for deletion.",
     "Nichts zum Zurücknehmen.": "Nothing to restore.",
     "{count} ausgewählte Markierung(en) werden zurückgenommen.": "{count} selected marking(s) will be restored.",
-    "Die Charge vom {label} wird zurückgenommen ({count} Werte).": "The batch from {label} will be restored ({count} values).",
     "Alle {count} Markierungen werden zurückgenommen.": "All {count} markings will be restored.",
     "Die Werte erscheinen wieder in allen Ansichten. Archivierte Tages-, Monats- und Jahreswerte bleiben unverändert, denn das Markieren hat sie nie angefasst.": "The values reappear in all views. Archived daily, monthly and yearly values stay unchanged, because marking never touched them.",
     "Zurücknehmen": "Restore",
@@ -1294,9 +1319,11 @@
     "Duplikat": "Duplicate",
     "Wiederholung": "Repetition",
     "Nie empfangen": "Never received",
-    "1 Monatsdatei archiviert.": "1 monthly file archived.",
-    "{count} Monatsdateien archiviert.": "{count} monthly files archived.",
-    "Alle Entitäten haben in den letzten 24 Stunden neue Werte geliefert.": "All entities delivered new values in the last 24 hours.",
+    "Alle Entitäten haben in den letzten 24 Stunden neue Werte geliefert.": {
+      "source_other": "Alle Entitäten haben in den letzten {stale_entities_days} Tagen neue Werte geliefert.",
+      "one": "All entities delivered new values in the last 24 hours.",
+      "other": "All entities delivered new values in the last {stale_entities_days} days."
+    },
     "So viele Zeilen zählt die Matrix: alle Zeilen der doppelten Zeitstempel. Entfernt wird je Zeitstempel eine weniger.": "This many rows the matrix counts: all rows of the duplicated timestamps. One row per timestamp less is removed.",
     "Nicht verarbeitet (Fehler oder Speicher gerade gesperrt): {names}. Details im Protokoll.": "Not processed (error or storage currently locked): {names}. See the log for details.",
     "Für Sammelaktion wählen": "Select for bulk action",
@@ -1506,12 +1533,23 @@
     "&middot; in keinem Dashboard eingebunden.": "&middot; not included in any dashboard.",
     "Details": "Details",
     "Chart": "Chart",
-    "{count} Entität": "{count} entity",
+    "{count} Entität": {
+      "source_other": "{count} Entitäten",
+      "one": "{count} entity",
+      "other": "{count} entities"
+    },
     "{count} Entitäten": "{count} entities",
-    "{count} Zeile": "{count} row",
+    "{count} Zeile": {
+      "source_other": "{count} Zeilen",
+      "one": "{count} row",
+      "other": "{count} rows"
+    },
     "{count} Zeilen": "{count} rows",
-    "{count} Spalte": "{count} column",
-    "{count} Spalten": "{count} columns",
+    "{count} Spalte": {
+      "source_other": "{count} Spalten",
+      "one": "{count} column",
+      "other": "{count} columns"
+    },
     "Alle Charts und Tabellen sind mindestens einem Dashboard zugeordnet.": "All charts and tables are assigned to at least one dashboard.",
     "Zeitarchiv — Import": "Zeitarchiv — Import",
     "Bestehende Daten aus anderen Quellen einlesen — als Symcon-<code>db</code>-Export oder als CSV-Datei mit freier Spalten-/Format-Zuordnung.": "Import existing data from other sources — as a Symcon <code>db</code> export or as a CSV file with free column/format mapping.",
@@ -1636,8 +1674,11 @@
     "Nach Typ": "By type",
     "Nach Auflösung": "By resolution",
     "Inhalte": "Contents",
-    "{count} Kachel insgesamt angepinnt": "{count} tile pinned in total",
-    "{count} Kacheln insgesamt angepinnt": "{count} tiles pinned in total",
+    "{count} Kachel insgesamt angepinnt": {
+      "source_other": "{count} Kacheln insgesamt angepinnt",
+      "one": "{count} tile pinned in total",
+      "other": "{count} tiles pinned in total"
+    },
     "Zeitarchiv — Indexdetails": "Zeitarchiv — Index details",
     "Indexdetails": "Index details",
     "&larr; Zurück zur Statistik": "&larr; Back to statistics",
@@ -1669,10 +1710,17 @@
     "Welche Kennzahlen die Legende zeigt": "Which key figures the legend shows",
     "Darstellung der Legendeneinträge": "Presentation of the legend entries",
     "🧪 Demo-Modus aktiv — synthetische Vorführdaten, keine echten Werte": "🧪 Demo mode active — synthetic demonstration data, no real values",
-    "{count} Kachel": "{count} tile",
+    "{count} Kachel": {
+      "source_other": "{count} Kacheln",
+      "one": "{count} tile",
+      "other": "{count} tiles"
+    },
     "{count} Kacheln": "{count} tiles",
-    "{count} Rolle zugeordnet": "{count} role assigned",
-    "{count} Rollen zugeordnet": "{count} roles assigned",
+    "{count} Rolle zugeordnet": {
+      "source_other": "{count} Rollen zugeordnet",
+      "one": "{count} role assigned",
+      "other": "{count} roles assigned"
+    },
     "Dashboard bearbeiten": "Edit dashboard",
     "Übersichtsseite": "Overview page",
     "Diese Optionen gelten für die Startseite und werden sofort gespeichert. Sie stehen nur beim Standard-Dashboard.": "These options apply to the start page and are saved immediately. They only appear on the default dashboard.",
@@ -1702,48 +1750,69 @@
     "Hohe Duplikatquote im Ingest erkannt": "High duplicate rate in ingest detected",
     "{duplicate_ratio_busy}× in den letzten 24h bestand ein Schreibbatch überwiegend aus bereits vorhandenen Werten — möglicherweise sendet eine Automation oder ein Sensor wiederholt denselben Messwert. Lohnt einen Blick auf die sendende Quelle, sonst kein Handlungsbedarf von dieser Seite aus.": "{duplicate_ratio_busy}× in the last 24 h a write batch consisted mostly of already existing values — possibly an automation or a sensor is repeatedly sending the same measurement. Worth a look at the sending source; otherwise no action is needed from this side.",
     "Speicherindex-Prüfung unvollständig": "Storage index check incomplete",
-    "{error_count} Entität konnte beim letzten Abgleich nicht vollständig geprüft werden.": "{error_count} entity could not be checked completely during the last reconciliation.",
-    "{error_count} Entitäten konnten beim letzten Abgleich nicht vollständig geprüft werden.": "{error_count} entities could not be checked completely during the last reconciliation.",
+    "{error_count} Entität konnte beim letzten Abgleich nicht vollständig geprüft werden.": {
+      "source_other": "{error_count} Entitäten konnten beim letzten Abgleich nicht vollständig geprüft werden.",
+      "one": "{error_count} entity could not be checked completely during the last reconciliation.",
+      "other": "{error_count} entities could not be checked completely during the last reconciliation."
+    },
     "Index-Abweichungen automatisch behoben": "Index discrepancies fixed automatically",
     "Index-Abweichungen gefunden": "Index discrepancies found",
     "Beschädigte Rohdaten gefunden": "Damaged raw data found",
     "{lines} in {entities} beim letzten Abgleich übersprungen und dauerhaft verloren — meist durch einen unsauberen Neustart (Stromausfall, harter Kill).": "{lines} in {entities} skipped during the last reconciliation and permanently lost — usually caused by an unclean restart (power failure, hard kill).",
-    "{count} beschädigte Zeile": "{count} damaged row",
-    "{count} beschädigte Zeilen": "{count} damaged rows",
+    "{count} beschädigte Zeile": {
+      "source_other": "{count} beschädigte Zeilen",
+      "one": "{count} damaged row",
+      "other": "{count} damaged rows"
+    },
     "Backup fehlgeschlagen": "Backup failed",
     "Sicherung": "Backup",
     "Automatische Aufbewahrung fehlgeschlagen": "Automatic retention failed",
     "Ausreißer-Erkennung markiert auffällig viel": "Outlier detection marks an unusual amount",
     "Tageslastprofil wird noch vervollständigt": "Daily load profile is still being completed",
-    "{pending_count} Zähler-Entität holt im Energiedashboard gerade rückwirkend ihr Stunden-Rollup für bereits archivierte Monate nach — das Tageslastprofil nach Wochentag kann bis dahin für ältere Monate unvollständig sein.": "{pending_count} counter entity in the energy dashboard is currently catching up its hourly rollup retroactively for already archived months — until then the daily load profile by weekday may be incomplete for older months.",
-    "{pending_count} Zähler-Entitäten holen im Energiedashboard gerade rückwirkend ihr Stunden-Rollup für bereits archivierte Monate nach — das Tageslastprofil nach Wochentag kann bis dahin für ältere Monate unvollständig sein.": "{pending_count} counter entities in the energy dashboard are currently catching up their hourly rollup retroactively for already archived months — until then the daily load profile by weekday may be incomplete for older months.",
+    "{pending_count} Zähler-Entität holt im Energiedashboard gerade rückwirkend ihr Stunden-Rollup für bereits archivierte Monate nach — das Tageslastprofil nach Wochentag kann bis dahin für ältere Monate unvollständig sein.": {
+      "source_other": "{pending_count} Zähler-Entitäten holen im Energiedashboard gerade rückwirkend ihr Stunden-Rollup für bereits archivierte Monate nach — das Tageslastprofil nach Wochentag kann bis dahin für ältere Monate unvollständig sein.",
+      "one": "{pending_count} counter entity in the energy dashboard is currently catching up its hourly rollup retroactively for already archived months — until then the daily load profile by weekday may be incomplete for older months.",
+      "other": "{pending_count} counter entities in the energy dashboard are currently catching up their hourly rollup retroactively for already archived months — until then the daily load profile by weekday may be incomplete for older months."
+    },
     "Energiedashboard-Konfiguration von neuerer Version": "Energy dashboard configuration from a newer version",
     "Die gespeicherte Energiedashboard-Konfiguration wurde von einer neueren Zeitarchiv-Version geschrieben und wird von dieser Version sicherheitshalber als leer behandelt, statt sie falsch zu interpretieren. Ein Update auf die neuere Version stellt die eigentlichen Einstellungen wieder her.": "The stored energy dashboard configuration was written by a newer Zeitarchiv version and is treated as empty by this version to be safe instead of misinterpreting it. Updating to the newer version restores the actual settings.",
     "Endgültige Bereinigung möglich": "Final cleanup possible",
     "{format_int} markierte Datensätze über {entities} können endgültig entfernt werden.": "{format_int} marked records across {entities} can be permanently removed.",
-    "{format_int} markierter Datensatz bei „{name}“ kann endgültig entfernt werden.": "{format_int} marked record for “{name}” can be permanently removed.",
-    "{format_int} markierte Datensätze bei „{name}“ können endgültig entfernt werden.": "{format_int} marked records for “{name}” can be permanently removed.",
+    "{format_int} markierter Datensatz bei „{name}“ kann endgültig entfernt werden.": {
+      "source_other": "{format_int} markierte Datensätze bei „{name}“ können endgültig entfernt werden.",
+      "one": "{format_int} marked record for “{name}” can be permanently removed.",
+      "other": "{format_int} marked records for “{name}” can be permanently removed."
+    },
     "Tages-, Monats- und Jahreswerte berücksichtigen die Löschung erst danach.": "Daily, monthly and yearly values only reflect the deletion afterwards.",
-    "1 Wert ist zur Löschung markiert.": "1 value is marked for deletion.",
-    "{count} Werte sind zur Löschung markiert.": "{count} values are marked for deletion.",
     "Tages-, Monats- und Jahreswerte berücksichtigen die Löschung erst nach der Bereinigung.": "Daily, monthly and yearly values only reflect the deletion after the cleanup.",
     "Die endgültige Bereinigung steht noch aus.": "The final cleanup is still pending.",
-    "1 Wert zur Löschung markiert · Bereinigung ausstehend": "1 value marked for deletion · cleanup pending",
-    "{count} Werte zur Löschung markiert · Bereinigung ausstehend": "{count} values marked for deletion · cleanup pending",
     "Duplikate gefunden": "Duplicates found",
     "{format_int} doppelte Zeitstempel über {entities} in den letzten 30 Tagen.": "{format_int} duplicate timestamps across {entities} in the last 30 days.",
     "Rotation ausstehend": "Rotation pending",
-    "{stale_entity_count} Entität hat eine noch nicht rotierte Hot-Datei aus einem vergangenen Monat.": "{stale_entity_count} entity has a not yet rotated hot file from a past month.",
-    "{stale_entity_count} Entitäten haben eine noch nicht rotierte Hot-Datei aus einem vergangenen Monat.": "{stale_entity_count} entities have a not yet rotated hot file from a past month.",
+    "{stale_entity_count} Entität hat eine noch nicht rotierte Hot-Datei aus einem vergangenen Monat.": {
+      "source_other": "{stale_entity_count} Entitäten haben eine noch nicht rotierte Hot-Datei aus einem vergangenen Monat.",
+      "one": "{stale_entity_count} entity has a not yet rotated hot file from a past month.",
+      "other": "{stale_entity_count} entities have a not yet rotated hot file from a past month."
+    },
     "Inaktive Entitäten gefunden": "Inactive entities found",
     "Historische Entitäten liefern wieder Werte": "Historic entities deliver values again",
-    "{count} als historisch markierte Entität hat seit der Markierung neue Werte geliefert. Prüfen, ob die Markierung noch stimmt.": "{count} entity marked as historic has delivered new values since it was marked. Check whether the mark is still right.",
-    "{count} als historisch markierte Entitäten haben seit der Markierung neue Werte geliefert. Prüfen, ob die Markierung noch stimmt.": "{count} entities marked as historic have delivered new values since they were marked. Check whether the marks are still right.",
+    "{count} als historisch markierte Entität hat seit der Markierung neue Werte geliefert. Prüfen, ob die Markierung noch stimmt.": {
+      "source_other": "{count} als historisch markierte Entitäten haben seit der Markierung neue Werte geliefert. Prüfen, ob die Markierung noch stimmt.",
+      "one": "{count} entity marked as historic has delivered new values since it was marked. Check whether the mark is still right.",
+      "other": "{count} entities marked as historic have delivered new values since they were marked. Check whether the marks are still right."
+    },
     "⚠ {count} liefern noch Werte": "⚠ {count} still delivering values",
     "{entities} seit mindestens {days} keinen neuen Wert geliefert.": "{entities} not delivered a new value for at least {days}.",
-    "{count} Entität hat": "{count} entity has",
-    "{count} Entitäten haben": "{count} entities have",
-    "{count} Tag": "{count} day",
+    "{count} Entität hat": {
+      "source_other": "{count} Entitäten haben",
+      "one": "{count} entity has",
+      "other": "{count} entities have"
+    },
+    "{count} Tag": {
+      "source_other": "{count} Tagen",
+      "one": "{count} day",
+      "other": "{count} days"
+    },
     "{count} Tagen": "{count} days",
     "Demo-Daten vorhanden": "Demo data present",
     "{format_size} unter <DATA_DIR>/demo — Demo-Modus ist deaktiviert, die Daten liegen ungenutzt.": "{format_size} under <DATA_DIR>/demo — demo mode is disabled, the data is unused.",
@@ -1763,8 +1832,11 @@
     "Import-Quelldaten liegen noch": "Import source data still present",
     "{format_size} entpackte Quelldaten aus einem Import liegen unverändert seit {days} im Datenverzeichnis. Zeitarchiv behält sie absichtlich, damit sich Zuordnung und Probelauf ohne erneuten Upload wiederholen lassen — nach einem abgeschlossenen Import werden sie nicht mehr gebraucht und lassen sich unter Import mit „Daten löschen“ entfernen.": "{format_size} of unpacked source data from an import has been lying unchanged in the data directory for {days}. Zeitarchiv keeps it on purpose so that mapping and dry run can be repeated without another upload — after a completed import it is no longer needed and can be removed under Import with “Delete data”.",
     "Aufbewahrung konfiguriert, aber nicht aktiv": "Retention configured but not active",
-    "{limited_count} Entität hat eine begrenzte Aufbewahrungsfrist, die automatische Durchsetzung ist aber ausgeschaltet — abgelaufene Werte werden dadurch nie automatisch entfernt.": "{limited_count} entity has a limited retention period, but automatic enforcement is switched off — expired values are therefore never removed automatically.",
-    "{limited_count} Entitäten haben eine begrenzte Aufbewahrungsfrist, die automatische Durchsetzung ist aber ausgeschaltet — abgelaufene Werte werden dadurch nie automatisch entfernt.": "{limited_count} entities have a limited retention period, but automatic enforcement is switched off — expired values are therefore never removed automatically.",
+    "{limited_count} Entität hat eine begrenzte Aufbewahrungsfrist, die automatische Durchsetzung ist aber ausgeschaltet — abgelaufene Werte werden dadurch nie automatisch entfernt.": {
+      "source_other": "{limited_count} Entitäten haben eine begrenzte Aufbewahrungsfrist, die automatische Durchsetzung ist aber ausgeschaltet — abgelaufene Werte werden dadurch nie automatisch entfernt.",
+      "one": "{limited_count} entity has a limited retention period, but automatic enforcement is switched off — expired values are therefore never removed automatically.",
+      "other": "{limited_count} entities have a limited retention period, but automatic enforcement is switched off — expired values are therefore never removed automatically."
+    },
     "Tipp: Eigene Dashboards anlegen": "Tip: Create your own dashboards",
     "Gruppiere zusammengehörige Charts und Tabellen auf einem eigenen Dashboard, statt alles in der Standard-Übersicht zu sammeln.": "Group related charts and tables on a dashboard of their own instead of collecting everything in the default overview.",
     "Tipp: Chart duplizieren statt neu bauen": "Tip: Duplicate a chart instead of rebuilding it",
@@ -1874,15 +1946,11 @@
     "Beim CSV- und Symcon-Import ergänzt „Archivlücken füllen“ in bereits archivierten Monaten nur die fehlenden Zeitstempel. Vorhandene Werte bleiben unverändert.": "In the CSV and Symcon import, “Fill archive gaps” adds only the missing timestamps to months that are already archived. Existing values stay unchanged.",
     "Tipp: Breite Darstellung für große Bildschirme": "Tip: Wide layout for large screens",
     "Auf großen Bildschirmen nutzen Dashboards, Charts, Tabellen und die Seiten einer Entität mehr Breite. Einzuschalten unter Darstellung in den Einstellungen (experimentell).": "On large screens, dashboards, charts, tables and an entity's pages use more width. Switch it on under Appearance in the settings (experimental).",
-    "1 Fehlwert": "1 bad value",
-    "1 Fehlwert markieren …": "Mark 1 bad value …",
     "1 Wert": "1 value",
     "Markierte Werte ansehen ›": "View marked values ›",
     "Nichts zu markieren: es kehrt kein Rückgang mehr zurück.": "Nothing to mark: no decrease returns any more.",
     "und sehen nach Fehlwerten aus.": "and look like bad values.",
     "{count} Werte": "{count} values",
-    "{returning} Fehlwerte": "{returning} bad values",
-    "{returning} Fehlwerte markieren …": "Mark {returning} bad values …",
     "{returning} von {total} Rückgängen kehren zurück": "{returning} of {total} decreases return",
     "{values} bei {entities} Entitäten markiert.": "{values} marked across {entities} entities.",
     "{values} markiert.": "{values} marked.",
@@ -1913,8 +1981,11 @@
     "unbekannt": "unknown",
     "{count} Zähler mit erlaubten Rückgängen": "{count} counters with allowed decreases",
     "„{name}“ liefert wiederholt Fehlwerte": "\"{name}\" repeatedly delivers bad values",
-    "1 Zähler": "1 counter",
-    "{count} Zähler": "{count} counters",
+    "{count} Zähler": {
+      "source_other": "{count} Zähler",
+      "one": "{count} counter",
+      "other": "{count} counters"
+    },
     "An {days} der letzten {window} Tage wurden Fehlwerte automatisch markiert. Das spricht für ein Problem an der Quelle (Gerät oder Integration).": "On {days} of the last {window} days bad values were marked automatically. That points to a problem at the source (device or integration).",
     "Angehalten: in einem Lauf gab es mehr als {limit} zurückkehrende Rückgänge. Die Regel markiert nichts mehr, bis sie neu eingeschaltet wird.": "Halted: one run found more than {limit} decreases that returned. The rule marks nothing more until it is switched on again.",
     "Bei „{name}“ gab es in einem Lauf mehr als {limit} zurückkehrende Rückgänge. Die Regel markiert nichts mehr, bis sie in der Konfiguration neu eingeschaltet wird.": "For \"{name}\" one run found more than {limit} decreases that returned. The rule marks nothing more until it is switched on again in the configuration.",
@@ -1937,10 +2008,17 @@
     "Weitere": "More",
     "Eine benannte Trennlinie gliedert die Kacheln eines Dashboards in Gruppen, die sich einzeln ein- und ausklappen lassen.": "A named divider groups the tiles of a dashboard into groups that can be collapsed and expanded individually.",
     "{decreases} Rückgänge · {duplicates} Duplikate · {marked} markiert": "{decreases} decreases · {duplicates} duplicates · {marked} marked",
-    "{count} inaktive Entität": "{count} inactive entity",
-    "{count} inaktive Entitäten": "{count} inactive entities",
+    "{count} inaktive Entität": {
+      "source_other": "{count} inaktive Entitäten",
+      "one": "{count} inactive entity",
+      "other": "{count} inactive entities"
+    },
     "Zeigt inaktive Entitäten, offene Zählerrückgänge, doppelte Zeitstempel und markierte Werte auf einen Blick, mit Link in Housekeeping. Pro Dashboard eine Kachel.": "Shows inactive entities, open counter decreases, duplicate timestamps and marked values at a glance, linking to Housekeeping. One tile per dashboard.",
-    "inaktive Entität": "inactive entity",
+    "inaktive Entität": {
+      "source_other": "inaktive Entitäten",
+      "one": "inactive entity",
+      "other": "inactive entities"
+    },
     "inaktive Entitäten": "inactive entities",
     "ab {days} Tagen": "after {days} days",
     "Steht schon als Hauptwert": "Already the main value",
@@ -2434,15 +2512,27 @@
     "Retention fehlgeschlagen: {error}": "Retention failed: {error}",
     "Zeitraum: {join}": "Period: {join}",
     "Zeilen: {format_int} → {format_int2}": "Rows: {format_int} → {format_int2}",
-    "{total_rows} Zeile physisch entfernt.": "{total_rows} row physically removed.",
-    "{total_rows} Zeilen physisch entfernt.": "{total_rows} rows physically removed.",
-    "{count} Monatsdatei": "{count} monthly file",
-    "{count} Monatsdateien": "{count} monthly files",
-    "Aufgeräumt: {count} verwaiste Löschmarkierung": "Cleaned up: {count} orphaned deletion mark",
-    "Aufgeräumt: {count} verwaiste Löschmarkierungen": "Cleaned up: {count} orphaned deletion marks",
+    "{total_rows} Zeile physisch entfernt.": {
+      "source_other": "{total_rows} Zeilen physisch entfernt.",
+      "one": "{total_rows} row physically removed.",
+      "other": "{total_rows} rows physically removed."
+    },
+    "{count} Monatsdatei": {
+      "source_other": "{count} Monatsdateien",
+      "one": "{count} monthly file",
+      "other": "{count} monthly files"
+    },
+    "Aufgeräumt: {count} verwaiste Löschmarkierung": {
+      "source_other": "Aufgeräumt: {count} verwaiste Löschmarkierungen",
+      "one": "Cleaned up: {count} orphaned deletion mark",
+      "other": "Cleaned up: {count} orphaned deletion marks"
+    },
     "{format_value} Tage": "{format_value} days",
-    "{count} bereits archivierter Monat": "{count} already archived month",
-    "{count} bereits archivierte Monate": "{count} already archived months",
+    "{count} bereits archivierter Monat": {
+      "source_other": "{count} bereits archivierte Monate",
+      "one": "{count} already archived month",
+      "other": "{count} already archived months"
+    },
     "Symcon-Import": "Symcon import",
     "{format_int} Statistik-Werte · {format_int2} Rohwerte": "{format_int} statistics values · {format_int2} raw values",
     "Statistik-Werte": "Statistics values",
@@ -2519,8 +2609,11 @@
     "Backup wird erstellt…": "Creating backup…",
     "Die letzte Sicherung konnte nicht abgeschlossen werden.": "The last backup could not be completed.",
     "Der letzte geplante Bereinigungslauf ist fehlgeschlagen.": "The last scheduled cleanup run failed.",
-    "{mismatch_count} Abweichung zwischen Index und gespeicherten Rohdaten beim letzten Abgleich gefunden": "{mismatch_count} discrepancy between index and stored raw data found during the last reconciliation",
-    "{mismatch_count} Abweichungen zwischen Index und gespeicherten Rohdaten beim letzten Abgleich gefunden": "{mismatch_count} discrepancies between index and stored raw data found during the last reconciliation",
+    "{mismatch_count} Abweichung zwischen Index und gespeicherten Rohdaten beim letzten Abgleich gefunden": {
+      "source_other": "{mismatch_count} Abweichungen zwischen Index und gespeicherten Rohdaten beim letzten Abgleich gefunden",
+      "one": "{mismatch_count} discrepancy between index and stored raw data found during the last reconciliation",
+      "other": "{mismatch_count} discrepancies between index and stored raw data found during the last reconciliation"
+    },
     " und automatisch korrigiert — betrifft nur die Index-Metadaten, nicht die Messwerte.": " and corrected automatically — affects only the index metadata, not the measurements.",
     ", aber noch nicht behoben.": ", but not yet fixed.",
     "Upload ist größer als {format_upload_limit}": "Upload is larger than {format_upload_limit}",
@@ -2590,8 +2683,11 @@
     "HA-Langzeitstatistik enthält mehr als {limit} Datenpunkte": "HA long-term statistics contain more than {limit} data points",
     "mehr als {limit} Datenzeilen; Importlimit überschritten": "more than {limit} data rows; import limit exceeded",
     "Zeitstempel fehlt": "Timestamp missing",
-    "Minute": "Minute",
-    "{hours} Stunden": "{hours} hours",
+    "Minute": {
+      "source_other": "{minutes} Minuten",
+      "one": "Minute",
+      "other": "{minutes} minutes"
+    },
     "{minutes} Minuten": "{minutes} minutes",
     "ggü. {compare_label}": "vs. {compare_label}",
     "{v1} {delta} Pkt.": "{v1} {delta} pts",
@@ -2682,11 +2778,8 @@
     "{n} markiert": "{n} marked",
     "1 Wert am {when}": "1 value on {when}",
     "1 Wert am {when} hinzugefügt": "1 value added on {when}",
-    "1 Wert endgültig entfernt": "1 value permanently removed",
     "1 Wert hinzugefügt": "1 value added",
     "1 Wert korrigiert": "1 value corrected",
-    "1 Wert wieder aktiv": "1 value active again",
-    "1 Wert zum Entfernen markiert": "1 value marked for removal",
     "Alle Markierungen zurückgenommen": "All marks undone",
     "Ausgewählte Markierungen zurückgenommen": "Selected marks undone",
     "Eine Charge zurückgenommen": "One batch undone",
@@ -2708,11 +2801,11 @@
     "automatisch": "automatic",
     "fehlgeschlagen": "failed",
     "{count} Tage": "{count} days",
-    "{count} Werte endgültig entfernt": "{count} values permanently removed",
-    "{count} Werte wieder aktiv": "{count} values active again",
-    "{count} Werte zum Entfernen markiert": "{count} values marked for removal",
-    "Bei einem davon kehrt der Stand zurück, das sieht nach einem Fehlwert aus.": "For one of them the reading returns, which looks like a bad value.",
-    "Bei {count} davon kehrt der Stand zurück, das sieht nach Fehlwerten aus.": "For {count} of them the reading returns, which looks like bad values.",
+    "Bei einem davon kehrt der Stand zurück, das sieht nach einem Fehlwert aus.": {
+      "source_other": "Bei {count} davon kehrt der Stand zurück, das sieht nach Fehlwerten aus.",
+      "one": "For one of them the reading returns, which looks like a bad value.",
+      "other": "For {count} of them the reading returns, which looks like bad values."
+    },
     "Bei „{name}“ fiel der Zählerstand am {when} von {previous} auf {value}.": "On {when}, the reading of “{name}” dropped from {previous} to {value}.",
     "Bei „{name}“ gab es {count} Zählerrückgänge in den letzten 30 Tagen, zuletzt am {when}.": "“{name}” had {count} counter decreases in the last 30 days, the latest on {when}.",
     "Danach stieg er wieder auf {recovered}. Wahrscheinlich ein Fehlwert.": "It then rose again to {recovered}. Probably a bad value.",
@@ -2722,8 +2815,11 @@
     "Rückgänge": "Decreases",
     "Zuletzt": "Latest",
     "Zähler, deren Stand in den letzten 30 Tagen gefallen ist. „Vermutlich Fehlwert“ heißt: ein Folgewert erreicht den Vorwert innerhalb von 30 Minuten wieder (bei selteneren Werten genügt der nächste Wert). „Vermutlich Reset“ heißt: der Stand blieb danach niedrig, der Zähler wurde also zurückgesetzt oder getauscht. Das ist nur eine Einschätzung, gelöscht wird nichts. Die Bereinigungs-Seite der Entität markiert die Rückgänge.": "Meters whose reading dropped in the last 30 days. “Probably a bad value” means a later value reaches the previous value again within 30 minutes (with rarer readings the next value is enough). “Probably a reset” means the reading stayed low afterwards, so the counter was reset or replaced. This is only an assessment, nothing is deleted. The entity’s cleanup page marks the decreases.",
-    "Zählerrückgang erkannt": "Counter decrease detected",
-    "Zählerrückgänge erkannt": "Counter decreases detected",
+    "Zählerrückgang erkannt": {
+      "source_other": "Zählerrückgänge erkannt",
+      "one": "Counter decrease detected",
+      "other": "Counter decreases detected"
+    },
     "Vermutlich Reset": "Probably a reset",
     "Spitze davor": "Spike before",
     "Zählerrückgänge · Spitze davor": "Meter decreases · Spike before",
@@ -2786,7 +2882,11 @@
     "English UK (1,234.5 · 07/10/2026)": "English UK (1,234.5 · 07/10/2026)",
     "English US (1,234.5 · 10/07/2026)": "English US (1,234.5 · 10/07/2026)",
     "{range} Uhr": "{range}",
-    "{n} Tag": "{n} day",
+    "{n} Tag": {
+      "source_other": "{n} Tage",
+      "one": "{n} day",
+      "other": "{n} days"
+    },
     "{n} Tage": "{n} days",
     "{n} Std.": "{n} hr",
     "{n} Min.": "{n} min",
@@ -2935,8 +3035,6 @@
     "nicht eingebunden": "not mounted",
     "Ändern": "Change",
     "Einklappen": "Collapse",
-    "1 weiterer Ordner (nicht eingebunden)": "1 more folder (not mounted)",
-    "{n} weitere Ordner (nicht eingebunden)": "{n} more folders (not mounted)",
     "nicht übertragen": "not transferred",
     "wie lokal (Anzahl und Alter)": "same as local (count and age)",
     "wird übertragen": "transferring",
@@ -2981,8 +3079,6 @@
     "Stand danach wieder bei {value} (nach {minutes} Min.)": "Reading back at {value} afterwards (after {minutes} min)",
     "Rückgänge erlauben": "Allow decreases",
     "… und {count} weitere": "… and {count} more",
-    "1 Fehlwert markieren": "Mark 1 bad value",
-    "{returning} Fehlwerte markieren": "Mark {returning} bad values",
     "Sie zählen in Charts, Tabellen und Statistik nicht mehr mit und werden erst bei der endgültigen Bereinigung gelöscht.": "They no longer count in charts, tables and statistics and are only deleted by the final cleanup.",
     "OK": "OK",
     "Für diese Zähler werden Rückgänge nicht gemeldet, weil sie sich planmäßig zurücksetzen.": "Decreases are not reported for these counters because they reset on schedule.",
@@ -2992,8 +3088,6 @@
     "Nichts wird gelöscht, die Werte werden nur markiert.": "Nothing is deleted, the values are only marked.",
     "Markierte Werte zählen in Charts, Tabellen und Statistik nicht mehr mit.": "Marked values no longer count in charts, tables and statistics.",
     "Du kannst sie jederzeit im Reiter „Markiert“ der Entität zurückholen. Gelöscht werden sie erst bei der endgültigen Bereinigung.": "You can bring them back at any time in the entity’s “Marked” tab. They are only deleted by the final cleanup.",
-    "Aktuell ist 1 Wert zur Löschung markiert.": "Currently 1 value is marked for deletion.",
-    "Aktuell sind {count} Werte zur Löschung markiert.": "Currently {count} values are marked for deletion.",
     "Zur Übersicht ›": "Show overview ›",
     "Grundpreis": "Standing charge",
     "Tage": "days",
@@ -3048,14 +3142,16 @@
     "Auswahl anzeigen": "Show selection",
     "Keine Entität gewählt": "No entity selected",
     "Löschen …": "Delete …",
-    "Entität fehlt": "Entity missing",
+    "Entität fehlt": {
+      "source_other": "{count} Entitäten fehlen",
+      "one": "Entity missing",
+      "other": "{count} entities missing"
+    },
     "Fehlende Entitäten: {entities}": "Missing entities: {entities}",
-    "{count} Entitäten fehlen": "{count} entities missing",
     "Auswahl beenden": "End selection",
     "Auswählen": "Select",
     "Entitäten markieren, um mehrere gemeinsam zu löschen": "Mark entities to delete several at once",
     "Filter": "Filter",
-    "Anzeige": "Display",
     "Eigener Name": "Custom name",
     "Verdichtung": "Compaction",
     "Lückengrenze": "Gap threshold",
@@ -3339,8 +3435,6 @@
     "die allgemeine Adresse /api/mcp mit den Voreinstellungen. Dann ist auch die Steuerung (Assist) dabei, und das Modell kann Geräte schalten.": "the general address /api/mcp with the defaults. Then control (Assist) is included too, and the model can switch devices.",
     "nicht mehr im Archiv": "no longer in the archive",
     "Abgeschaltete Werkzeuge stehen der KI nicht zur Verfügung. Die Energiebilanz gibt es nur, wenn das Energiedashboard eingerichtet ist.": "Tools that are switched off are not available to the AI. The energy overview only exists when the energy dashboard is set up.",
-    "{count} Aufrufe": "{count} calls",
-    "1 Aufruf": "1 call",
     "1 Entität": "1 entity",
     "Zugriff An": "Access on",
     "Zugriff Aus": "Access off",
@@ -3574,7 +3668,6 @@
     "war schon so": "was already so",
     "wartet auf die Integration": "waiting for the integration",
     "{count} Entitäten kommen wieder in die Auswahl, auf demselben Weg wie vorher.": "{count} entities return to the selection, the same way as before.",
-    "{count} Entitäten werden nicht mehr archiviert. Bereits archivierte Daten bleiben erhalten.": "{count} entities will no longer be archived. Data already archived is kept.",
     "{count} Entitäten werden wieder aus der Auswahl entfernt.": "{count} entities are removed from the selection again.",
     "{count} ausgeschlossen": "{count} excluded",
     "{count} davon bleiben trotzdem ausgewählt, weil ein Muster, Bereich, Gerät oder Label sie erfasst. Das lässt sich nur in Home Assistant ändern.": "{count} of them stay selected anyway because a pattern, area, device or label covers them. That can only be changed in Home Assistant.",
@@ -3628,7 +3721,6 @@
     "Einzelheiten zum Auftrag →": "Job details →",
     "Entitäten, die nur über dieses Muster ausgewählt sind, werden danach nicht mehr archiviert.": "Entities selected only via this pattern will no longer be archived afterwards.",
     "Es gibt {count} weitere Treffer. Bitte die Suche genauer fassen.": "There are {count} more matches. Please narrow the search.",
-    "Für {count} Entitäten wird der Ausschluss aufgehoben. Archiviert werden sie danach, wenn sie auf einem Weg ausgewählt sind.": "The exclusion is lifted for {count} entities. They are archived afterwards if they are selected in some way.",
     "Für {count} Entitäten wird der Ausschluss wieder aufgehoben.": "The exclusion is lifted again for {count} entities.",
     "Für {count} davon wird der Ausschluss aufgehoben. Sie stehen heute als Einzel-ID in den Ausschlüssen der Integration:": "For {count} of these the exclusion is lifted. They are currently excluded as single IDs in the integration:",
     "Höchstens {max} Entitäten je Auftrag. Bitte weniger markieren.": "At most {max} entities per job. Please mark fewer.",
@@ -3682,7 +3774,6 @@
     "ungültig": "invalid",
     "z. B. Strom, Heizung, Wetter oder ein Gerätename": "e.g. electricity, heating, weather or a device name",
     "zu viele Muster": "too many patterns",
-    "{count} Entitäten kommen in die Ausschlüsse der Integration und werden nicht mehr archiviert, egal auf welchem Weg sie ausgewählt sind. Bereits archivierte Daten bleiben erhalten.": "{count} entities go into the exclusions of the integration and are no longer archived, whichever way they are selected. Data already archived is kept.",
     "{count} Entitäten werden wieder ausgeschlossen.": "{count} entities are excluded again.",
     "{count} Treffer": "{count} matches",
     "{count} davon passen zusätzlich auf ein Ausschlussmuster und bleiben ausgeschlossen. Das Muster ändert man in Home Assistant.": "{count} of these also match an exclusion pattern and stay excluded. That pattern is changed in Home Assistant.",
@@ -3917,10 +4008,6 @@
     "Räume der weiteren Sensoren": "Rooms of the additional sensors",
     "Die Reihenfolge gilt für die Tabelle „Zeiträume im Vergleich“, die Raumkacheln und die Auswahl über den Diagrammen; Räume bleiben in ihrer Etage. Namen von Hand gesetzter Räume kannst du ändern, ein vorhandener Name führt Räume zusammen. Räume aus Home Assistant ändert du dort.": "The order applies to the “Periods compared” table, the room tiles and the selection above the charts; rooms stay on their floor. You can rename rooms set by hand, and an existing name merges rooms. Change rooms from Home Assistant there.",
     "Raum löschen": "Delete room",
-    "1 Sensor": "1 sensor",
-    "{count} Sensoren": "{count} sensors",
-    "Raum „{name}“ wird von 1 Sensor verwendet. Beim Löschen wird nur die Raum-Zuordnung von Hand entfernt; der Sensor nimmt wieder den Raum aus Home Assistant oder steht unter „Ohne Raum“.": "Room “{name}” is used by 1 sensor. Deleting only removes the manual room assignment; the sensor falls back to the room from Home Assistant or goes under “No room”.",
-    "Raum „{name}“ wird von {count} Sensoren verwendet. Beim Löschen wird nur die Raum-Zuordnung von Hand entfernt; die Sensoren nehmen wieder den Raum aus Home Assistant oder stehen unter „Ohne Raum“.": "Room “{name}” is used by {count} sensors. Deleting only removes the manual room assignment; the sensors fall back to the room from Home Assistant or go under “No room”.",
     "Blendet nur die Kachel aus. Tabelle und Vergleichsdiagramme zeigen den Sensor weiter.": "Hides the tile only. The table and comparison charts still show the sensor.",
     "Ansichten des Wetterdashboards": "Weather dashboard views",
     "Ansichten des Energiedashboards": "Energy dashboard views",
@@ -4156,12 +4243,22 @@
     "{count} gespeichert": "{count} saved",
     "{rows} Datensätze · {size}": "{rows} records · {size}",
     "„Nur bei Auffälligkeit“ zeigt einen schmalen Streifen, wenn in Housekeeping etwas offen ist. Die Zahlen stehen unter System → Statistik.": "“Only when something needs attention” shows a slim strip when something is open in Housekeeping. The figures are under System → Statistics.",
-    "{count} Zählerrückgang": "{count} counter decrease",
+    "{count} Zählerrückgang": {
+      "source_other": "{count} Zählerrückgänge",
+      "one": "{count} counter decrease",
+      "other": "{count} counter decreases"
+    },
     "{count} Zählerrückgänge": "{count} counter decreases",
-    "{count} doppelter Zeitstempel": "{count} duplicate timestamp",
-    "{count} doppelte Zeitstempel": "{count} duplicate timestamps",
-    "{count} markierter Wert": "{count} marked value",
-    "{count} markierte Werte": "{count} marked values",
+    "{count} doppelter Zeitstempel": {
+      "source_other": "{count} doppelte Zeitstempel",
+      "one": "{count} duplicate timestamp",
+      "other": "{count} duplicate timestamps"
+    },
+    "{count} markierter Wert": {
+      "source_other": "{count} markierte Werte",
+      "one": "{count} marked value",
+      "other": "{count} marked values"
+    },
     "Darstellung der Wetterlage": "Weather summary layout",
     "Kachelstil": "Tile style",
     "Plakette": "Badge",
@@ -4364,8 +4461,6 @@
     "Datenbank erreichbar, enthält aber keine Daten der Home-Assistant-Integration (Tag „domain“ fehlt)": "Database reachable, but it holds no data from the Home Assistant integration (tag “domain” is missing)",
     "Verbindung hergestellt": "Connection established",
     "InfluxDB {version}": "InfluxDB {version}",
-    "Datenbank „{database}“ enthält Daten aus 1 Domain": "Database “{database}” holds data from 1 domain",
-    "Datenbank „{database}“ enthält Daten aus {count} Domains": "Database “{database}” holds data from {count} domains",
     "Verbindung hergestellt · {count} Messreihen der Home-Assistant-Integration gefunden": "Connection established · {count} series from the Home Assistant integration found",
     "(empfohlen)": "(recommended)",
     "({count} abweichend, bleiben)": "({count} differing, kept)",
@@ -4461,14 +4556,118 @@
     "Manuell abgelesen": "Read manually",
     "Der Zähler meldet selbst, mindestens einmal am Tag.": "The meter reports by itself, at least once a day.",
     "Der Stand wird von Hand abgelesen, etwa einmal im Monat. Der Verbrauch zwischen zwei Ablesungen gilt für alle Tage dazwischen; die Gradtage zählen über den ganzen Zeitraum, auch an Tagen ohne Wert. Der Zähler steht im Reiter „Heizen“ für sich und geht nicht in die Summe der laufenden Zähler ein.": "The reading is taken by hand, for example once a month. The consumption between two readings applies to all days in between; degree days count over the whole period, including days without a value. The meter stands on its own on the “Heating” tab and is not added to the total of the continuous meters.",
-    "Von Hand abgelesen: Jeder Ablesezeitraum zählt zu dem Monat, in den die meisten seiner Tage fallen, und die Gradtage zählen über alle seine Tage. Die Zeiträume stehen im Tooltip der Zelle.": "Read manually: each reading period counts towards the month that holds most of its days, and degree days count over all of its days. The periods are shown in the cell tooltip."
+    "Von Hand abgelesen: Jeder Ablesezeitraum zählt zu dem Monat, in den die meisten seiner Tage fallen, und die Gradtage zählen über alle seine Tage. Die Zeiträume stehen im Tooltip der Zelle.": "Read manually: each reading period counts towards the month that holds most of its days, and degree days count over all of its days. The periods are shown in the cell tooltip.",
+    "{count} Wert zum Entfernen markiert": {
+      "source_other": "{count} Werte zum Entfernen markiert",
+      "one": "{count} value marked for removal",
+      "other": "{count} values marked for removal"
+    },
+    "{count} Wert wieder aktiv": {
+      "source_other": "{count} Werte wieder aktiv",
+      "one": "{count} value active again",
+      "other": "{count} values active again"
+    },
+    "{count} Wert endgültig entfernt": {
+      "source_other": "{count} Werte endgültig entfernt",
+      "one": "{count} value permanently removed",
+      "other": "{count} values permanently removed"
+    },
+    "{returning} Fehlwert": {
+      "source_other": "{returning} Fehlwerte",
+      "one": "{returning} bad value",
+      "other": "{returning} bad values"
+    },
+    "{returning} Fehlwert markieren …": {
+      "source_other": "{returning} Fehlwerte markieren …",
+      "one": "Mark {returning} bad value …",
+      "other": "Mark {returning} bad values …"
+    },
+    "{returning} Fehlwert markieren": {
+      "source_other": "{returning} Fehlwerte markieren",
+      "one": "Mark {returning} bad value",
+      "other": "Mark {returning} bad values"
+    },
+    "{count} Wert": {
+      "source_other": "{count} Werte",
+      "one": "{count} value",
+      "other": "{count} values"
+    },
+    "{count} Monatsdatei archiviert.": {
+      "source_other": "{count} Monatsdateien archiviert.",
+      "one": "{count} monthly file archived.",
+      "other": "{count} monthly files archived."
+    },
+    "Datenbank „{database}“ enthält Daten aus {count} Domain": {
+      "source_other": "Datenbank „{database}“ enthält Daten aus {count} Domains",
+      "one": "Database “{database}” holds data from {count} domain",
+      "other": "Database “{database}” holds data from {count} domains"
+    },
+    "{n} weiterer Ordner (nicht eingebunden)": {
+      "source_other": "{n} weitere Ordner (nicht eingebunden)",
+      "one": "{n} more folder (not mounted)",
+      "other": "{n} more folders (not mounted)"
+    },
+    "Aktuell ist {count} Wert zur Löschung markiert.": {
+      "source_other": "Aktuell sind {count} Werte zur Löschung markiert.",
+      "one": "Currently {count} value is marked for deletion.",
+      "other": "Currently {count} values are marked for deletion."
+    },
+    "{count} Wert zur Löschung markiert · Bereinigung ausstehend": {
+      "source_other": "{count} Werte zur Löschung markiert · Bereinigung ausstehend",
+      "one": "{count} value marked for deletion · cleanup pending",
+      "other": "{count} values marked for deletion · cleanup pending"
+    },
+    "Die Charge vom {label} wird zurückgenommen ({count} Wert).": {
+      "source_other": "Die Charge vom {label} wird zurückgenommen ({count} Werte).",
+      "one": "The batch from {label} will be restored ({count} value).",
+      "other": "The batch from {label} will be restored ({count} values)."
+    },
+    "Charge vom {label} · {count} Wert": {
+      "source_other": "Charge vom {label} · {count} Werte",
+      "one": "Batch from {label} · {count} value",
+      "other": "Batch from {label} · {count} values"
+    },
+    "{count} Wert ist zur Löschung markiert.": {
+      "source_other": "{count} Werte sind zur Löschung markiert.",
+      "one": "{count} value is marked for deletion.",
+      "other": "{count} values are marked for deletion."
+    },
+    "{count} Aufruf": {
+      "source_other": "{count} Aufrufe",
+      "one": "{count} call",
+      "other": "{count} calls"
+    },
+    "{n} Entität": {
+      "source_other": "{n} Entitäten",
+      "one": "{n} entity",
+      "other": "{n} entities"
+    },
+    "{count} Entität wird nicht mehr archiviert. Bereits archivierte Daten bleiben erhalten.": {
+      "source_other": "{count} Entitäten werden nicht mehr archiviert. Bereits archivierte Daten bleiben erhalten.",
+      "one": "{count} entity will no longer be archived. Data already archived is kept.",
+      "other": "{count} entities will no longer be archived. Data already archived is kept."
+    },
+    "{count} Entität kommt in die Ausschlüsse der Integration und wird nicht mehr archiviert, egal auf welchem Weg sie ausgewählt ist. Bereits archivierte Daten bleiben erhalten.": {
+      "source_other": "{count} Entitäten kommen in die Ausschlüsse der Integration und werden nicht mehr archiviert, egal auf welchem Weg sie ausgewählt sind. Bereits archivierte Daten bleiben erhalten.",
+      "one": "{count} entity goes into the integration's exclusions and will no longer be archived, no matter how it was selected. Data already archived is kept.",
+      "other": "{count} entities go into the exclusions of the integration and are no longer archived, whichever way they are selected. Data already archived is kept."
+    },
+    "Für {count} Entität wird der Ausschluss aufgehoben. Archiviert wird sie danach, wenn sie auf einem Weg ausgewählt ist.": {
+      "source_other": "Für {count} Entitäten wird der Ausschluss aufgehoben. Archiviert werden sie danach, wenn sie auf einem Weg ausgewählt sind.",
+      "one": "The exclusion is lifted for {count} entity. It is archived afterwards if it is selected in some way.",
+      "other": "The exclusion is lifted for {count} entities. They are archived afterwards if they are selected in some way."
+    }
   },
   "js": {
     "Anzahl": "Count",
     "Σ Einschaltungen": "Σ Switch-ons",
     "Wie oft eingeschaltet wurde (Summe der Einschaltungen)": "How often it was switched on (sum of switch-ons)",
     "Anzahl nicht erfasst": "Count not recorded",
-    "Einschaltung": "switch-on",
+    "Einschaltung": {
+      "source_other": "Einschaltungen",
+      "one": "switch-on",
+      "other": "switch-ons"
+    },
     "Einschaltungen": "switch-ons",
     "je Stunde": "per hour",
     "je Tag": "per day",
@@ -4515,8 +4714,11 @@
     "* {year} bis {cut}; „Δ zum Ø“ vergleicht mit dem Ø bis zum gleichen Tag.": "* {year} until {cut}; “Δ to Ø” compares with the Ø up to the same day.",
     "{year} zum Ø: {delta}": "{year} vs. Ø: {delta}",
     "Meldungen": "Notices",
-    "Vorgang läuft": "task running",
-    "Vorgänge laufen": "tasks running",
+    "Vorgang läuft": {
+      "source_other": "Vorgänge laufen",
+      "one": "task running",
+      "other": "tasks running"
+    },
     "Bitte eine ZIP-Datei auswählen.": "Please choose a ZIP file.",
     "{name} wird hochgeladen und geprüft…": "{name} is being uploaded and checked…",
     "Abbrechen": "Cancel",
@@ -4685,7 +4887,6 @@
     "{period} (bis heute)": "{period} (until today)",
     "mit Strg und Mausrad zoomen, mit Umschalt einen Bereich aufziehen, am Telefon mit zwei Fingern": "zoom with Ctrl and the mouse wheel, drag a range with Shift, on a phone with two fingers",
     "Kurze Schaltvorgänge sind schmaler als ein Bildpunkt — {geste}.": "Short switching events are narrower than a pixel — {geste}.",
-    "1 Datenpunkt": "1 data point",
     "{punkte} — {geste}.": "{punkte} — {geste}.",
     "{punkte} — Hineinzoomen ist hier nicht nötig.": "{punkte} — zooming in is not necessary here.",
     "{punkte}, alle einzeln sichtbar — Hineinzoomen ist hier nicht nötig.": "{punkte}, all individually visible — zooming in is not necessary here.",
@@ -4703,8 +4904,11 @@
     "Gegenüber {label}: {value}": "Compared with {label}: {value}",
     "Zeile \"{label}\" braucht mindestens eine Entität.": "Row “{label}” needs at least one entity.",
     "Zeile \"{label}\" braucht eine Formel.": "Row “{label}” needs a formula.",
-    "1 markiert": "1 marked",
-    "{count} markiert": "{count} marked",
+    "{count} markiert": {
+      "source_other": "{count} markiert",
+      "one": "{count} marked",
+      "other": "{count} marked"
+    },
     "Verbrauch ({pct} % aus eigener Erzeugung)": "Consumption ({pct} % from own generation)",
     " ({pct} % von {name})": " ({pct} % of {name})",
     "+{pct} % über dem Schnitt der letzten Perioden ({baseline} kWh)": "+{pct} % above the average of the last periods ({baseline} kWh)",
@@ -4835,8 +5039,6 @@
     "Verglichen wird mit den letzten drei Jahren.": "Compared with the last three years.",
     "Die laufende Periode ist noch nicht vollständig, Auffälligkeiten können daher erst später erscheinen.": "The current period is not complete yet, so anomalies may only appear later.",
     "Alle {count} Prüfungen unauffällig.": "All {count} checks inconspicuous.",
-    "1 Auffälligkeit": "1 anomaly",
-    "{count} Auffälligkeiten": "{count} anomalies",
     "Keine Auffälligkeiten": "No anomalies",
     "Alle Quellen": "All sources",
     "Alle Status": "All statuses",
@@ -4844,8 +5046,6 @@
     "Lädt …": "Loading …",
     "Keine Daten für diesen Zeitraum.": "No data for this period.",
     "Zurück zur laufenden Periode": "Back to the current period",
-    "1 Entität ausgewählt": "1 entity selected",
-    "{count} Entitäten ausgewählt": "{count} entities selected",
     "Entitäten wählen …": "Choose entities …",
     "Formel — verfügbar: {rows}": "Formula — available: {rows}",
     "– (keine Zeile oberhalb)": "– (no row above)",
@@ -4855,8 +5055,6 @@
     "{name} (Ø gleitend)": "{name} (Ø rolling)",
     " kumuliert": " cumulative",
     "{name} ({year}) kumuliert": "{name} ({year}) cumulative",
-    "(1 Kachel ausgeblendet)": "(1 tile hidden)",
-    "({n} Kacheln ausgeblendet)": "({n} tiles hidden)",
     "Ø je Wochentag · {period}": "Ø per weekday · {period}",
     " km Autofahrt": " km by car",
     "Ansicht ({n}) ▾": "View ({n}) ▾",
@@ -4921,8 +5119,6 @@
     "gespart": "saved",
     "{kind} „{name}“ wirklich entfernen?": "Really remove {kind} “{name}”?",
     "{kind} wirklich entfernen?": "Really remove {kind}?",
-    "Gruppe „{name}“ wird von 1 Verbraucher verwendet. Beim Löschen wird dort nur die Gruppen-Zuordnung entfernt, die Verbraucher selbst bleiben erhalten.": "Group “{name}” is used by 1 consumer. Deleting it only removes the group assignment there; the consumer itself is kept.",
-    "Gruppe „{name}“ wird von {count} Verbrauchern verwendet. Beim Löschen wird dort nur die Gruppen-Zuordnung entfernt, die Verbraucher selbst bleiben erhalten.": "Group “{name}” is used by {count} consumers. Deleting it only removes the group assignment there; the consumers themselves are kept.",
     "{value} kWh, +{pct} % über dem Schnitt der letzten Perioden ({baseline} kWh)": "{value} kWh, +{pct} % above the average of the last periods ({baseline} kWh)",
     "Chart bearbeiten": "Edit chart",
     "Neuer Chart": "New chart",
@@ -5005,12 +5201,8 @@
     "nicht vollständig": "incomplete",
     "{label}: Für {menge} {einheit} ({anteil} %) liegt kein Preis vor, die Kosten sind deshalb zu niedrig.": "{label}: no price for {menge} {einheit} ({anteil} %), so the costs are too low.",
     "Preis fehlt für einen Teil der Energie, die Kosten sind zu niedrig.": "Price missing for part of the energy, so the costs are too low.",
-    "Zwischenzähler · 1 Gerät": "Sub-meter · 1 device",
-    "Zwischenzähler · {count} Geräte": "Sub-meter · {count} devices",
     "hinter {name}": "behind {name}",
     "Kein Zwischenzähler": "No sub-meter",
-    "Dieser Verbraucher ist selbst Zwischenzähler (1 Gerät) und kann nirgends dahinterhängen.": "This consumer is itself a sub-meter (1 device) and cannot hang behind another.",
-    "Dieser Verbraucher ist selbst Zwischenzähler ({count} Geräte) und kann nirgends dahinterhängen.": "This consumer is itself a sub-meter ({count} devices) and cannot hang behind another.",
     "Die {count} Geräte dahinter bleiben als eigene Verbraucher erhalten.": "The {count} devices behind it stay as separate consumers.",
     "{n} gewählt": "{n} selected",
     "Aus der Auswahl entfernen": "Remove from selection",
@@ -5020,11 +5212,9 @@
     "Energiedashboard": "Energy dashboard",
     "Wert-Kacheln auf Dashboards werden mit entfernt.": "Value tiles on dashboards are removed as well.",
     "Die Verwendung der Entitäten konnte nicht geprüft werden. Es wurde nichts gelöscht.": "Could not check where the entities are used. Nothing was deleted.",
-    "{n} Entitäten endgültig löschen": "Permanently delete {n} entities",
     "Das Löschen ist fehlgeschlagen.": "Deleting failed.",
     "{ok} gelöscht, {failed} fehlgeschlagen: {names}": "{ok} deleted, {failed} failed: {names}",
     "Noch in Verwendung ({n}). Diese Stellen zeigen danach ins Leere:": "Still in use ({n}). These places will point to nothing afterwards:",
-    "{n} Entitäten endgültig löschen?": "Permanently delete {n} entities?",
     "Mit allen Werten und ihrer Konfiguration. Das kann nicht rückgängig gemacht werden.": "With all values and configuration. This cannot be undone.",
     "Sendet die Home-Assistant-Integration eine Entität weiter, wird sie automatisch neu angelegt.": "If the Home Assistant integration keeps sending an entity, it is created again automatically.",
     "Letztes Backup: {when}": "Last backup: {when}",
@@ -5036,8 +5226,16 @@
     "Das Backup ist fehlgeschlagen. Es wurde nichts gelöscht.": "The backup failed. Nothing was deleted.",
     "Backup läuft … {n} %": "Backup running … {n} %",
     "Gelöscht wird erst, wenn das Backup fertig ist.": "Nothing is deleted until the backup has finished.",
-    "{n} Entität endgültig löschen": "Permanently delete {n} entity",
-    "{n} Entität endgültig löschen?": "Permanently delete {n} entity?",
+    "{n} Entität endgültig löschen": {
+      "source_other": "{n} Entitäten endgültig löschen",
+      "one": "Permanently delete {n} entity",
+      "other": "Permanently delete {n} entities"
+    },
+    "{n} Entität endgültig löschen?": {
+      "source_other": "{n} Entitäten endgültig löschen?",
+      "one": "Permanently delete {n} entity?",
+      "other": "Permanently delete {n} entities?"
+    },
     "Mo": "Mon",
     "Di": "Tue",
     "Mi": "Wed",
@@ -5058,7 +5256,6 @@
     "Speichern der Spaltenzahl fehlgeschlagen.": "Saving the number of columns failed.",
     "Stand {zeit}": "As of {zeit}",
     "Zustand": "State",
-    "1 Wechsel": "1 change",
     "Kurze Zustände sind schmaler als ein Bildpunkt — {geste}.": "Short states are narrower than a pixel — {geste}.",
     "Jede Spalte zeigt die Anteile der Zustände in dieser Zeitspanne — {geste}, bis die einzelnen Abschnitte sichtbar werden.": "Each column shows the shares of the states in that time span — {geste}, until the individual periods become visible.",
     "Jede Spalte zeigt die Anteile der Zustände in dieser Zeitspanne. Die Spalten sind für den ganzen Zeitraum vorgerechnet, Zoomen macht sie nur breiter.": "Each column shows the shares of the states in that time span. The columns are calculated for the whole period, zooming only makes them wider.",
@@ -5069,7 +5266,11 @@
     "Seite {n} von {total}": "Page {n} of {total}",
     "nicht verfügbar": "unavailable",
     "nicht verfügbar {dauer}": "unavailable {dauer}",
-    "{count} Wechsel": "{count} changes",
+    "{count} Wechsel": {
+      "source_other": "{count} Wechsel",
+      "one": "{count} change",
+      "other": "{count} changes"
+    },
     "Neuer Zustand": "New state",
     "1 Beginn": "1 start",
     "{count} Beginne": "{count} starts",
@@ -5086,7 +5287,6 @@
     "nur {count} Beobachtungen": "only {count} observations",
     "im Schnitt {duration} je Stunde": "{duration} per hour on average",
     "jetzt": "now",
-    "1 Abschnitt": "1 section",
     "{count} Abschnitte": "{count} sections",
     "seit {dauer}": "for {dauer}",
     "−24 h": "−24 h",
@@ -5106,12 +5306,8 @@
     "Die Änderung konnte nicht gespeichert werden.": "The change could not be saved.",
     "{n} Vorschläge übernehmen": "Use {n} suggestions",
     "Neuer Name": "New name",
-    "1 Entität verliert diese Kategorie und steht danach ohne Kategorie.": "1 entity loses this category and will have no category afterwards.",
-    "{n} Entitäten verlieren diese Kategorie und stehen danach ohne Kategorie.": "{n} entities lose this category and will have no category afterwards.",
     "Kategorie „{name}“ löschen?": "Delete category “{name}”?",
     "Die Entitäten selbst bleiben unberührt.": "The entities themselves are not affected.",
-    "1 Entität geändert": "1 entity changed",
-    "{n} Entitäten geändert": "{n} entities changed",
     "Die Kategorie konnte nicht gesetzt werden.": "The category could not be set.",
     "Kategorie: ": "Category: ",
     "Raum: ": "Room: ",
@@ -5606,10 +5802,6 @@
     "Ohne Raum": "No room",
     "Nicht gespeicherte Änderungen verwerfen?": "Discard unsaved changes?",
     "Verwerfen": "Discard",
-    "1 Sensor": "1 sensor",
-    "{count} Sensoren": "{count} sensors",
-    "Raum „{name}“ wird von 1 Sensor verwendet. Beim Löschen wird nur die Raum-Zuordnung von Hand entfernt; der Sensor nimmt wieder den Raum aus Home Assistant oder steht unter „Ohne Raum“.": "Room “{name}” is used by 1 sensor. Deleting only removes the manual room assignment; the sensor falls back to the room from Home Assistant or goes under “No room”.",
-    "Raum „{name}“ wird von {count} Sensoren verwendet. Beim Löschen wird nur die Raum-Zuordnung von Hand entfernt; die Sensoren nehmen wieder den Raum aus Home Assistant oder stehen unter „Ohne Raum“.": "Room “{name}” is used by {count} sensors. Deleting only removes the manual room assignment; the sensors fall back to the room from Home Assistant or go under “No room”.",
     "Ohne Etage": "No floor",
     "bisher": "so far",
     "Ein Punkt je Tag (kWh pro Tag). Die Linien zeigen den geglätteten Verlauf; kWh je Kelvin gilt für 0 bis {limit} °C, darunter verläuft der Verbrauch oft flacher.": "One dot per day (kWh per day). The lines show the smoothed trend; kWh per kelvin applies from 0 to {limit} °C, below that consumption often runs flatter.",
@@ -5676,6 +5868,101 @@
     "lange Lücke": "long gap",
     "und {n} weitere": "and {n} more",
     "Lange Lücke zwischen zwei Ablesungen: {list}. Der Verbrauch gilt dort für den ganzen Zeitraum und zählt zu einem einzigen Monat, die Monatswerte sind entsprechend grob.": "Long gap between two readings: {list}. The consumption applies to the whole period there and counts towards a single month, so the monthly values are rough.",
-    "Ein Punkt je Ablesezeitraum (kWh pro Tag im Zeitraum, Größe nach Zahl der Tage). Die Linien sind Ausgleichsgeraden; kWh je Kelvin gilt für Zeiträume mit Ø unter der Heizgrenze.": "One point per reading period (kWh per day in the period, size by number of days). The lines are regression lines; kWh per kelvin applies to periods with an average below the heating limit."
+    "Ein Punkt je Ablesezeitraum (kWh pro Tag im Zeitraum, Größe nach Zahl der Tage). Die Linien sind Ausgleichsgeraden; kWh je Kelvin gilt für Zeiträume mit Ø unter der Heizgrenze.": "One point per reading period (kWh per day in the period, size by number of days). The lines are regression lines; kWh per kelvin applies to periods with an average below the heating limit.",
+    "({n} Kachel ausgeblendet)": {
+      "source_other": "({n} Kacheln ausgeblendet)",
+      "one": "({n} tile hidden)",
+      "other": "({n} tiles hidden)"
+    },
+    "{n} Entität geändert": {
+      "source_other": "{n} Entitäten geändert",
+      "one": "{n} entity changed",
+      "other": "{n} entities changed"
+    },
+    "{n} Entität verliert diese Kategorie und steht danach ohne Kategorie.": {
+      "source_other": "{n} Entitäten verlieren diese Kategorie und stehen danach ohne Kategorie.",
+      "one": "{n} entity loses this category and will have no category afterwards.",
+      "other": "{n} entities lose this category and will have no category afterwards."
+    },
+    "{count} Abschnitt": {
+      "source_other": "{count} Abschnitte",
+      "one": "{count} section",
+      "other": "{count} sections"
+    },
+    "Gruppe „{name}“ wird von {count} Verbraucher verwendet. Beim Löschen wird dort nur die Gruppen-Zuordnung entfernt, die Verbraucher selbst bleiben erhalten.": {
+      "source_other": "Gruppe „{name}“ wird von {count} Verbrauchern verwendet. Beim Löschen wird dort nur die Gruppen-Zuordnung entfernt, die Verbraucher selbst bleiben erhalten.",
+      "one": "Group “{name}” is used by {count} consumer. Deleting it only removes the group assignment there; the consumer itself is kept.",
+      "other": "Group “{name}” is used by {count} consumers. Deleting it only removes the group assignment there; the consumers themselves are kept."
+    },
+    "Zwischenzähler · {count} Gerät": {
+      "source_other": "Zwischenzähler · {count} Geräte",
+      "one": "Sub-meter · {count} device",
+      "other": "Sub-meter · {count} devices"
+    },
+    "Dieser Verbraucher ist selbst Zwischenzähler ({count} Gerät) und kann nirgends dahinterhängen.": {
+      "source_other": "Dieser Verbraucher ist selbst Zwischenzähler ({count} Geräte) und kann nirgends dahinterhängen.",
+      "one": "This consumer is itself a sub-meter ({count} device) and cannot hang behind another.",
+      "other": "This consumer is itself a sub-meter ({count} devices) and cannot hang behind another."
+    },
+    "{count} Auffälligkeit": {
+      "source_other": "{count} Auffälligkeiten",
+      "one": "{count} anomaly",
+      "other": "{count} anomalies"
+    },
+    "Raum „{name}“ wird von {count} Sensor verwendet. Beim Löschen wird nur die Raum-Zuordnung von Hand entfernt; der Sensor nimmt wieder den Raum aus Home Assistant oder steht unter „Ohne Raum“.": {
+      "source_other": "Raum „{name}“ wird von {count} Sensoren verwendet. Beim Löschen wird nur die Raum-Zuordnung von Hand entfernt; die Sensoren nehmen wieder den Raum aus Home Assistant oder stehen unter „Ohne Raum“.",
+      "one": "Room “{name}” is used by {count} sensor. Deleting only removes the manual room assignment; the sensor falls back to the room from Home Assistant or goes under “No room”.",
+      "other": "Room “{name}” is used by {count} sensors. Deleting only removes the manual room assignment; the sensors fall back to the room from Home Assistant or go under “No room”."
+    },
+    "{count} Sensor": {
+      "source_other": "{count} Sensoren",
+      "one": "{count} sensor",
+      "other": "{count} sensors"
+    },
+    "{count} Entität ausgewählt": {
+      "source_other": "{count} Entitäten ausgewählt",
+      "one": "{count} entity selected",
+      "other": "{count} entities selected"
+    },
+    "{count} Jahr": {
+      "source_other": "{count} Jahre",
+      "one": "{count} year",
+      "other": "{count} years"
+    },
+    "{count} Monat": {
+      "source_other": "{count} Monate",
+      "one": "{count} month",
+      "other": "{count} months"
+    },
+    "{count} Woche": {
+      "source_other": "{count} Wochen",
+      "one": "{count} week",
+      "other": "{count} weeks"
+    },
+    "{count} Tag": {
+      "source_other": "{count} Tage",
+      "one": "{count} day",
+      "other": "{count} days"
+    },
+    "{count} Stunde": {
+      "source_other": "{count} Stunden",
+      "one": "{count} hour",
+      "other": "{count} hours"
+    },
+    "{count} Minute": {
+      "source_other": "{count} Minuten",
+      "one": "{count} minute",
+      "other": "{count} minutes"
+    },
+    "{count} Sekunde": {
+      "source_other": "{count} Sekunden",
+      "one": "{count} second",
+      "other": "{count} seconds"
+    },
+    "{count} Datenpunkt": {
+      "source_other": "{count} Datenpunkte",
+      "one": "{count} data point",
+      "other": "{count} data points"
+    }
   }
 }

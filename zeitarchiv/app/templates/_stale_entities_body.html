@@ -39,7 +39,7 @@
   </table>
 </div>
 {% else %}
-<div class="empty">{% if stale_entities_days == 1 %}{{ _("Alle Entitäten haben in den letzten 24 Stunden neue Werte geliefert.") }}{% else %}{{ _("Alle Entitäten haben in den letzten {stale_entities_days} Tagen neue Werte geliefert.", stale_entities_days=stale_entities_days) }}{% endif %}</div>
+<div class="empty">{{ _n("Alle Entitäten haben in den letzten 24 Stunden neue Werte geliefert.", "Alle Entitäten haben in den letzten {stale_entities_days} Tagen neue Werte geliefert.", stale_entities_days, stale_entities_days=stale_entities_days) }}</div>
 {% endif %}
 
 {# Alle als „historisch“ markierten Entitäten, unabhängig vom Schwellwert. Im
@@ -50,7 +50,7 @@
   <p class="settings-section-description">{{ _("Diese Entitäten bekommen bewusst keine neuen Werte mehr und zählen nicht als inaktiv. Daten und Charts bleiben unverändert.") }}</p>
   {% if historic_alive_count %}
   <div class="alert-warn" role="alert">
-    {{ _("{count} historische Entität liefert noch Werte. Prüfen, ob die Markierung noch stimmt.", count=historic_alive_count) if historic_alive_count == 1 else _("{count} historische Entitäten liefern noch Werte. Prüfen, ob die Markierung noch stimmt.", count=historic_alive_count) }}
+    {{ _n("{count} historische Entität liefert noch Werte. Prüfen, ob die Markierung noch stimmt.", "{count} historische Entitäten liefern noch Werte. Prüfen, ob die Markierung noch stimmt.", historic_alive_count) }}
   </div>
   {% endif %}
   {% if historic_entities %}

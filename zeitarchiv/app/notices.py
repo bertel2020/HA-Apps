@@ -32,7 +32,7 @@ from . import purge_auto
 from . import ha_integration
 from . import tips as tips_mod
 from . import version_check
-from .i18n import N_, tr
+from .i18n import N_, tr, trn
 from .energiedashboard_routes import CONFIG_SCHEMA_VERSION, SETTING_CONFIG, SETTING_HOURLY_BACKFILL_PENDING
 from .formatting import (
     decimals_to_int,
@@ -504,7 +504,7 @@ def build_notices(
             "severity": "warn",
             "title": tr("Speicherindex-Prüfung unvollständig"),
             "detail": (
-                (tr("{error_count} Entität konnte beim letzten Abgleich nicht vollständig geprüft werden.", error_count=error_count) if error_count == 1 else tr("{error_count} Entitäten konnten beim letzten Abgleich nicht vollständig geprüft werden.", error_count=error_count))
+                (trn("{error_count} Entität konnte beim letzten Abgleich nicht vollständig geprüft werden.", "{error_count} Entitäten konnten beim letzten Abgleich nicht vollständig geprüft werden.", error_count, error_count=error_count))
             ),
             "meta": tr("Speicherplatz"),
             "link": "/housekeeping#speicherplatz",
@@ -530,7 +530,7 @@ def build_notices(
             "severity": "info" if repaired else "warn",
             "title": tr("Index-Abweichungen automatisch behoben") if repaired else tr("Index-Abweichungen gefunden"),
             "detail": (
-                (tr("{mismatch_count} Abweichung zwischen Index und gespeicherten Rohdaten beim letzten Abgleich gefunden", mismatch_count=mismatch_count) if mismatch_count == 1 else tr("{mismatch_count} Abweichungen zwischen Index und gespeicherten Rohdaten beim letzten Abgleich gefunden", mismatch_count=mismatch_count))
+                (trn("{mismatch_count} Abweichung zwischen Index und gespeicherten Rohdaten beim letzten Abgleich gefunden", "{mismatch_count} Abweichungen zwischen Index und gespeicherten Rohdaten beim letzten Abgleich gefunden", mismatch_count, mismatch_count=mismatch_count))
                 + (
                     tr(" und automatisch korrigiert — betrifft nur die Index-Metadaten, nicht die Messwerte.")
                     if repaired
@@ -557,7 +557,7 @@ def build_notices(
             "severity": "warn",
             "title": tr("Beschädigte Rohdaten gefunden"),
             "detail": (
-                tr("{lines} in {entities} beim letzten Abgleich übersprungen und dauerhaft verloren — meist durch einen unsauberen Neustart (Stromausfall, harter Kill).", lines=(tr("{count} beschädigte Zeile", count=line_count) if line_count == 1 else tr("{count} beschädigte Zeilen", count=line_count)), entities=(tr("{count} Entität", count=entity_count) if entity_count == 1 else tr("{count} Entitäten", count=entity_count)))
+                tr("{lines} in {entities} beim letzten Abgleich übersprungen und dauerhaft verloren — meist durch einen unsauberen Neustart (Stromausfall, harter Kill).", lines=(trn("{count} beschädigte Zeile", "{count} beschädigte Zeilen", line_count)), entities=(trn("{count} Entität", "{count} Entitäten", entity_count)))
             ),
             "meta": tr("Speicherplatz"),
             "link": "/housekeeping#speicherplatz",
@@ -622,7 +622,7 @@ def build_notices(
                 "severity": "warn",
                 "title": tr("Aufbewahrung konfiguriert, aber nicht aktiv"),
                 "detail": (
-                    (tr("{limited_count} Entität hat eine begrenzte Aufbewahrungsfrist, die automatische Durchsetzung ist aber ausgeschaltet — abgelaufene Werte werden dadurch nie automatisch entfernt.", limited_count=limited_count) if limited_count == 1 else tr("{limited_count} Entitäten haben eine begrenzte Aufbewahrungsfrist, die automatische Durchsetzung ist aber ausgeschaltet — abgelaufene Werte werden dadurch nie automatisch entfernt.", limited_count=limited_count))
+                    (trn("{limited_count} Entität hat eine begrenzte Aufbewahrungsfrist, die automatische Durchsetzung ist aber ausgeschaltet — abgelaufene Werte werden dadurch nie automatisch entfernt.", "{limited_count} Entitäten haben eine begrenzte Aufbewahrungsfrist, die automatische Durchsetzung ist aber ausgeschaltet — abgelaufene Werte werden dadurch nie automatisch entfernt.", limited_count, limited_count=limited_count))
                 ),
                 "meta": tr("Aufbewahrung"),
                 "link": "/housekeeping#aufbewahrung",
@@ -705,7 +705,7 @@ def build_notices(
             "severity": "info",
             "title": tr("Tageslastprofil wird noch vervollständigt"),
             "detail": (
-                (tr("{pending_count} Zähler-Entität holt im Energiedashboard gerade rückwirkend ihr Stunden-Rollup für bereits archivierte Monate nach — das Tageslastprofil nach Wochentag kann bis dahin für ältere Monate unvollständig sein.", pending_count=pending_count) if pending_count == 1 else tr("{pending_count} Zähler-Entitäten holen im Energiedashboard gerade rückwirkend ihr Stunden-Rollup für bereits archivierte Monate nach — das Tageslastprofil nach Wochentag kann bis dahin für ältere Monate unvollständig sein.", pending_count=pending_count))
+                (trn("{pending_count} Zähler-Entität holt im Energiedashboard gerade rückwirkend ihr Stunden-Rollup für bereits archivierte Monate nach — das Tageslastprofil nach Wochentag kann bis dahin für ältere Monate unvollständig sein.", "{pending_count} Zähler-Entitäten holen im Energiedashboard gerade rückwirkend ihr Stunden-Rollup für bereits archivierte Monate nach — das Tageslastprofil nach Wochentag kann bis dahin für ältere Monate unvollständig sein.", pending_count, pending_count=pending_count))
             ),
             "meta": tr("Energiedashboard"),
             "link": "/energiedashboard",
@@ -775,7 +775,7 @@ def build_notices(
                 "severity": "info",
                 "title": tr("Import-Quelldaten liegen noch"),
                 "detail": (
-                    tr("{format_size} entpackte Quelldaten aus einem Import liegen unverändert seit {days} im Datenverzeichnis. Zeitarchiv behält sie absichtlich, damit sich Zuordnung und Probelauf ohne erneuten Upload wiederholen lassen — nach einem abgeschlossenen Import werden sie nicht mehr gebraucht und lassen sich unter Import mit „Daten löschen“ entfernen.", format_size=format_size(_import_leftovers['bytes']), days=(tr("{count} Tag", count=age_days) if age_days == 1 else tr("{count} Tagen", count=age_days)))
+                    tr("{format_size} entpackte Quelldaten aus einem Import liegen unverändert seit {days} im Datenverzeichnis. Zeitarchiv behält sie absichtlich, damit sich Zuordnung und Probelauf ohne erneuten Upload wiederholen lassen — nach einem abgeschlossenen Import werden sie nicht mehr gebraucht und lassen sich unter Import mit „Daten löschen“ entfernen.", format_size=format_size(_import_leftovers['bytes']), days=(trn("{count} Tag", "{count} Tagen", age_days)))
                 ),
                 "meta": tr("Import"),
                 "link": "/import?tab=symcon",
@@ -797,12 +797,10 @@ def build_notices(
         if single:
             name = single.get("friendly_name") or single["entity_id"]
             detail = (
-                tr("{format_int} markierter Datensatz bei „{name}“ kann endgültig entfernt werden.", format_int=format_int(removable_rows), name=name)
-                if removable_rows == 1
-                else tr("{format_int} markierte Datensätze bei „{name}“ können endgültig entfernt werden.", format_int=format_int(removable_rows), name=name)
+                trn("{format_int} markierter Datensatz bei „{name}“ kann endgültig entfernt werden.", "{format_int} markierte Datensätze bei „{name}“ können endgültig entfernt werden.", removable_rows, format_int=format_int(removable_rows), name=name)
             )
         else:
-            detail = tr("{format_int} markierte Datensätze über {entities} können endgültig entfernt werden.", format_int=format_int(removable_rows), entities=(tr("{count} Entität", count=entities_affected) if entities_affected == 1 else tr("{count} Entitäten", count=entities_affected)))
+            detail = tr("{format_int} markierte Datensätze über {entities} können endgültig entfernt werden.", format_int=format_int(removable_rows), entities=(trn("{count} Entität", "{count} Entitäten", entities_affected)))
         # Nur wenn tatsächlich archivierte Monate betroffen sind: der laufende
         # Monat hat keine Rollups, seine Aggregation entsteht live aus dem
         # (bereits gefilterten) Hot Buffer.
@@ -848,7 +846,7 @@ def build_notices(
             "severity": "warn",
             "title": tr("Duplikate gefunden"),
             "detail": (
-                tr("{format_int} doppelte Zeitstempel über {entities} in den letzten 30 Tagen.", format_int=format_int(duplicate_total), entities=(tr("{count} Entität", count=len(duplicate_rows)) if len(duplicate_rows) == 1 else tr("{count} Entitäten", count=len(duplicate_rows))))
+                tr("{format_int} doppelte Zeitstempel über {entities} in den letzten 30 Tagen.", format_int=format_int(duplicate_total), entities=(trn("{count} Entität", "{count} Entitäten", len(duplicate_rows))))
                 + (" " + tr("Die Automatik erledigt davon nichts: Ausnahmen, Zustands-Entitäten, angehaltene Entitäten und abweichende Werte bleiben stehen.") if auto_state["enabled"] else "")
             ),
             "meta": tr("Duplikate"),
@@ -887,7 +885,7 @@ def build_notices(
             "severity": "info",
             "title": tr("Rotation ausstehend"),
             "detail": (
-                (tr("{stale_entity_count} Entität hat eine noch nicht rotierte Hot-Datei aus einem vergangenen Monat.", stale_entity_count=stale_entity_count) if stale_entity_count == 1 else tr("{stale_entity_count} Entitäten haben eine noch nicht rotierte Hot-Datei aus einem vergangenen Monat.", stale_entity_count=stale_entity_count))
+                (trn("{stale_entity_count} Entität hat eine noch nicht rotierte Hot-Datei aus einem vergangenen Monat.", "{stale_entity_count} Entitäten haben eine noch nicht rotierte Hot-Datei aus einem vergangenen Monat.", stale_entity_count, stale_entity_count=stale_entity_count))
             ),
             "meta": tr("Rotation"),
             "link": "/housekeeping#rotation",
@@ -909,7 +907,7 @@ def build_notices(
             "severity": severity,
             "title": tr("Inaktive Entitäten gefunden"),
             "detail": (
-                tr("{entities} seit mindestens {days} keinen neuen Wert geliefert.", entities=(tr("{count} Entität hat", count=count) if count == 1 else tr("{count} Entitäten haben", count=count)), days=(tr("{count} Tag", count=threshold_days) if threshold_days == 1 else tr("{count} Tagen", count=threshold_days)))
+                tr("{entities} seit mindestens {days} keinen neuen Wert geliefert.", entities=(trn("{count} Entität hat", "{count} Entitäten haben", count)), days=(trn("{count} Tag", "{count} Tagen", threshold_days)))
             ),
             "meta": tr("Housekeeping"),
             "link": "/housekeeping#entitaeten",
@@ -924,8 +922,7 @@ def build_notices(
             "severity": "warn",
             "title": tr("Historische Entitäten liefern wieder Werte"),
             "detail": (
-                tr("{count} als historisch markierte Entität hat seit der Markierung neue Werte geliefert. Prüfen, ob die Markierung noch stimmt.", count=alive_historic) if alive_historic == 1
-                else tr("{count} als historisch markierte Entitäten haben seit der Markierung neue Werte geliefert. Prüfen, ob die Markierung noch stimmt.", count=alive_historic)
+                trn("{count} als historisch markierte Entität hat seit der Markierung neue Werte geliefert. Prüfen, ob die Markierung noch stimmt.", "{count} als historisch markierte Entitäten haben seit der Markierung neue Werte geliefert. Prüfen, ob die Markierung noch stimmt.", alive_historic)
             ),
             "meta": tr("Housekeeping"),
             "link": "/housekeeping#entitaeten",
@@ -1275,7 +1272,7 @@ def counter_decrease_notice(rows: list[dict], tz: ZoneInfo) -> dict | None:
     if not rows:
         return None
     total = sum(row["count"] for row in rows)
-    title = tr("Zählerrückgang erkannt") if total == 1 else tr("Zählerrückgänge erkannt")
+    title = trn("Zählerrückgang erkannt", "Zählerrückgänge erkannt", total)
     if len(rows) > 1:
         returning = sum(row["returning"] for row in rows)
         detail = tr(
@@ -1284,9 +1281,7 @@ def counter_decrease_notice(rows: list[dict], tz: ZoneInfo) -> dict | None:
         )
         if returning:
             detail += " " + (
-                tr("Bei einem davon kehrt der Stand zurück, das sieht nach einem Fehlwert aus.")
-                if returning == 1
-                else tr("Bei {count} davon kehrt der Stand zurück, das sieht nach Fehlwerten aus.", count=format_int(returning))
+                trn("Bei einem davon kehrt der Stand zurück, das sieht nach einem Fehlwert aus.", "Bei {count} davon kehrt der Stand zurück, das sieht nach Fehlwerten aus.", returning, count=format_int(returning))
             )
         return {
             "id": "housekeeping.counter_decreases", "severity": "warn", "title": title, "detail": detail,

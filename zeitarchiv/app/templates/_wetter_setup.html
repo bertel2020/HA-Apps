@@ -315,9 +315,7 @@
         },
         async deleteRoom(name, count) {
           const ok = await window.appConfirm(
-            count === 1
-              ? t("Raum „{name}“ wird von 1 Sensor verwendet. Beim Löschen wird nur die Raum-Zuordnung von Hand entfernt; der Sensor nimmt wieder den Raum aus Home Assistant oder steht unter „Ohne Raum“.", {name})
-              : t("Raum „{name}“ wird von {count} Sensoren verwendet. Beim Löschen wird nur die Raum-Zuordnung von Hand entfernt; die Sensoren nehmen wieder den Raum aus Home Assistant oder stehen unter „Ohne Raum“.", {name, count}),
+            t.n("Raum „{name}“ wird von {count} Sensor verwendet. Beim Löschen wird nur die Raum-Zuordnung von Hand entfernt; der Sensor nimmt wieder den Raum aus Home Assistant oder steht unter „Ohne Raum“.", "Raum „{name}“ wird von {count} Sensoren verwendet. Beim Löschen wird nur die Raum-Zuordnung von Hand entfernt; die Sensoren nehmen wieder den Raum aus Home Assistant oder stehen unter „Ohne Raum“.", count, {name, count}),
             {danger: true, confirmLabel: t("Löschen")}
           );
           if (!ok) return;
@@ -768,7 +766,7 @@
                       @click="colorOpen = colorOpen === room ? '' : room"></button>
               <input type="text" x-show="isManualRoom(room)" :value="room" maxlength="60" @change="renameRoom(room, $event.target.value)">
               <span class="wt-order-name" x-show="!isManualRoom(room)" x-text="room"></span>
-              <span class="wt-rooms-usage" x-text="roomCount(room) === 1 ? t('1 Sensor') : t('{count} Sensoren', {count: roomCount(room)})"></span>
+              <span class="wt-rooms-usage" x-text="t.n('{count} Sensor', '{count} Sensoren', roomCount(room))"></span>
               <span class="wt-order-arrows">
                 <button type="button" class="btn" @click="moveRoom(entry.floor, room, -1)" aria-label="{{ _('Nach oben') }}">↑</button>
                 <button type="button" class="btn" @click="moveRoom(entry.floor, room, 1)" aria-label="{{ _('Nach unten') }}">↓</button>

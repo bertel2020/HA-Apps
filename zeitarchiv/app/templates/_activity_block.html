@@ -21,7 +21,7 @@
 <div class="activity-block">
   <div class="activity-head">
     <h4>{{ _('Läuft gerade') }}</h4>
-    <span>{{ activity | length }} {{ _('Vorgang') if activity | length == 1 else _('Vorgänge') }}</span>
+    <span>{{ activity | length }} {{ _n('Vorgang', 'Vorgänge', (activity | length)) }}</span>
   </div>
   <ul class="activity-list">
     {% for job in activity %}

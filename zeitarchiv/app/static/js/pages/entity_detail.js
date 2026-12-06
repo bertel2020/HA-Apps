@@ -572,7 +572,7 @@ function selectBrush() {
             min: known.length ? whole(Math.min(...known)) : '—',
             max: known.length ? whole(Math.max(...known)) : '—',
             average: complete ? NumberFormat.fmt(total / counts.length, 1) + (per ? ' ' + per : '') : '—',
-            sum: complete ? `${whole(total)} ${total === 1 ? t('Einschaltung') : t('Einschaltungen')}` : '—',
+            sum: complete ? `${whole(total)} ${t.n('Einschaltung', 'Einschaltungen', total)}` : '—',
           };
         },
         get entityStat() {
@@ -709,8 +709,7 @@ function selectBrush() {
             return t('Kurze Schaltvorgänge sind schmaler als ein Bildpunkt — {geste}.', {geste});
           }
           const einzeln = this.points.length === 1;
-          const anzahl = this.points.length.toLocaleString(LOCALE);
-          const punkte = einzeln ? t('1 Datenpunkt') : t('{count} Datenpunkte', {count: anzahl});
+          const punkte = t.n('{count} Datenpunkt', '{count} Datenpunkte', this.points.length, {count: this.points.length.toLocaleString(LOCALE)});
           if (this.zoomAvailable) return t('{punkte} — {geste}.', {punkte, geste});
           // "alle einzeln sichtbar" passt nicht zu einem einzelnen Punkt, und
           // den gibt es wirklich: eine Stundenansicht einer selten meldenden
@@ -746,7 +745,7 @@ function selectBrush() {
         },
         get markedLabel() {
           if (!this.markedTotal) return t('Keine Markierungen');
-          return this.markedTotal === 1 ? t('1 markiert') : t('{count} markiert', {count: this.markedTotal});
+          return t.n('{count} markiert', '{count} markiert', this.markedTotal);
         },
         // --- Zustands-Entitäten ---------------------------------------------
         // Abschnitte {s, e, idx, key} in Sekunden über den ganzen geladenen
@@ -902,7 +901,7 @@ function selectBrush() {
               items.push({
                 type: 'day', id: `d${g.key}`, key: g.key, open: g.open,
                 label: new Date(g.segs[0].s * 1000).toLocaleDateString(LOCALE, {weekday: 'short', day: '2-digit', month: '2-digit'}),
-                countLabel: count === 1 ? t('1 Abschnitt') : t('{count} Abschnitte', {count}),
+                countLabel: t.n('{count} Abschnitt', '{count} Abschnitte', count),
                 strip: [...g.segs].reverse().map(seg => ({key: seg.key, style: `width:${(seg.e - seg.s) / total * 100}%;${stateSwatchStyle(seg.idx)}`})),
               });
             }
@@ -920,7 +919,7 @@ function selectBrush() {
         },
         get stateKpiText() {
           const sum = this.stateSummary;
-          const parts = [sum.changes === 1 ? t('1 Wechsel') : t('{count} Wechsel', {count: sum.changes.toLocaleString(LOCALE)})];
+          const parts = [t.n('{count} Wechsel', '{count} Wechsel', sum.changes, {count: sum.changes.toLocaleString(LOCALE)})];
           if (sum.longest) {
             parts.push(t('längster Abschnitt {dauer} ({zustand})', {
               dauer: NumberFormat.fmtDuration(sum.longest.seconds), zustand: this.stateLabel(sum.longest.idx),
@@ -1407,7 +1406,7 @@ function selectBrush() {
           // Tooltip einer Schalter-Ansicht: immer beides, auch wenn nur eines gezeichnet ist.
           const switchTip = (seconds, count) => {
             const parts = [];
-            if (Number.isFinite(count)) parts.push(`${NumberFormat.fmt(count, 0)} ${count === 1 ? t('Einschaltung') : t('Einschaltungen')}`);
+            if (Number.isFinite(count)) parts.push(`${NumberFormat.fmt(count, 0)} ${t.n('Einschaltung', 'Einschaltungen', count)}`);
             else if (metric !== 'duration') parts.push(t('Anzahl nicht erfasst'));
             if (Number.isFinite(seconds)) parts.push(NumberFormat.fmtDuration(seconds));
             return parts.join(' · ');

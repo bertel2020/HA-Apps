@@ -410,9 +410,7 @@
     const count = this.groupUsage(name);
     if (count > 0) {
       const ok = await window.appConfirm(
-        count === 1
-          ? t("Gruppe „{name}“ wird von 1 Verbraucher verwendet. Beim Löschen wird dort nur die Gruppen-Zuordnung entfernt, die Verbraucher selbst bleiben erhalten.", {name})
-          : t("Gruppe „{name}“ wird von {count} Verbrauchern verwendet. Beim Löschen wird dort nur die Gruppen-Zuordnung entfernt, die Verbraucher selbst bleiben erhalten.", {name, count}),
+        t.n("Gruppe „{name}“ wird von {count} Verbraucher verwendet. Beim Löschen wird dort nur die Gruppen-Zuordnung entfernt, die Verbraucher selbst bleiben erhalten.", "Gruppe „{name}“ wird von {count} Verbrauchern verwendet. Beim Löschen wird dort nur die Gruppen-Zuordnung entfernt, die Verbraucher selbst bleiben erhalten.", count, {name, count}),
         {danger: true, confirmLabel: t("Löschen")}
       );
       if (!ok) return;
@@ -790,7 +788,7 @@
                 </div>
                 <div class="edash-item-bottom">
                   <span class="edash-item-chip" x-show="row.gruppe" x-text="row.gruppe"></span>
-                  <span class="edash-item-chip" x-show="childCount(row) > 0" x-text="childCount(row) === 1 ? t('Zwischenzähler · 1 Gerät') : t('Zwischenzähler · {count} Geräte', {count: childCount(row)})"></span>
+                  <span class="edash-item-chip" x-show="childCount(row) > 0" x-text="t.n('Zwischenzähler · {count} Gerät', 'Zwischenzähler · {count} Geräte', childCount(row))"></span>
                   <span class="edash-item-chip" x-show="row.parent" x-text="t('hinter {name}', {name: parentLabel(row.parent)})"></span>
                   <span class="edash-item-chip edash-item-chip-empty" x-show="!row.gruppe && !row.parent && childCount(row) === 0">{{ _("Keine Gruppe") }}</span>
                   <span class="edash-item-meta" :class="{'is-empty': !row.entity_id}" x-text="row.entity_id ? nameFor(row.entity_id) : t('Nicht zugeordnet')"></span>
@@ -813,7 +811,7 @@
                     </div>
                     <div class="field" x-data="{open: false}" @click.outside="open = false">
                       <label>{{ _("Hängt hinter Zwischenzähler") }} {{ hint_button(_('Zwischenzähler')) }}</label>
-                      <p class="hint hint-status" x-show="childCount(row) > 0" x-text="childCount(row) === 1 ? t('Dieser Verbraucher ist selbst Zwischenzähler (1 Gerät) und kann nirgends dahinterhängen.') : t('Dieser Verbraucher ist selbst Zwischenzähler ({count} Geräte) und kann nirgends dahinterhängen.', {count: childCount(row)})"></p>
+                      <p class="hint hint-status" x-show="childCount(row) > 0" x-text="t.n('Dieser Verbraucher ist selbst Zwischenzähler ({count} Gerät) und kann nirgends dahinterhängen.', 'Dieser Verbraucher ist selbst Zwischenzähler ({count} Geräte) und kann nirgends dahinterhängen.', childCount(row))"></p>
                       <span class="dd-picker-wrap" x-show="childCount(row) === 0">
                         <button type="button" class="btn" :class="{'dd-picker-btn-clearable': draftRow.parent}"
                                 @click="open = !open" x-text="draftRow.parent ? parentLabel(draftRow.parent) : t('Kein Zwischenzähler')"></button>

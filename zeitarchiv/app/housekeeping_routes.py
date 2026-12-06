@@ -22,7 +22,7 @@ zu wissen, wer sie im Hintergrund pflegt.
 
 from __future__ import annotations
 
-from .i18n import N_, tr
+from .i18n import N_, tr, trn
 
 import json
 import logging
@@ -446,13 +446,13 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
                     # Schnappschuss aus einer älteren Version: nur die Anzahl bekannt
                     "count_label": _values_label(row["returning"]),
                 })
-            what = tr("1 Fehlwert") if returning == 1 else tr("{returning} Fehlwerte", returning=returning)
+            what = trn("{returning} Fehlwert", "{returning} Fehlwerte", returning, returning=returning)
             title = tr("{what} markieren?", what=what)
             bulk = {
                 "lead": tr("{returning} von {total} Rückgängen kehren zurück", returning=returning, total=total),
                 "rest": tr("und sehen nach Fehlwerten aus."),
-                "button": tr("1 Fehlwert markieren …") if returning == 1 else tr("{returning} Fehlwerte markieren …", returning=returning),
-                "confirm_label": tr("1 Fehlwert markieren") if returning == 1 else tr("{returning} Fehlwerte markieren", returning=returning),
+                "button": trn("{returning} Fehlwert markieren …", "{returning} Fehlwerte markieren …", returning, returning=returning),
+                "confirm_label": trn("{returning} Fehlwert markieren", "{returning} Fehlwerte markieren", returning, returning=returning),
                 # Die Frage für htmx (hx-confirm braucht einen Text); angezeigt wird der gegliederte Inhalt
                 # aus dem <template> in _counter_decreases.html.
                 "confirm": title,
@@ -475,7 +475,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
         }
 
     def _values_label(count: int) -> str:
-        return tr("1 Wert") if count == 1 else tr("{count} Werte", count=count)
+        return trn("{count} Wert", "{count} Werte", count)
 
     def _host_disk_usage_context() -> dict:
         """Für die immer sichtbare Host-Speicherplatz-Zeile in housekeeping.html —
@@ -587,7 +587,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
             stale_markers = detail.get("stale_markers_removed")
             if stale_markers:
                 lines.append(
-                    (tr("Aufgeräumt: {count} verwaiste Löschmarkierung", count=format_int(stale_markers)) if stale_markers == 1 else tr("Aufgeräumt: {count} verwaiste Löschmarkierungen", count=format_int(stale_markers)))
+                    (trn("Aufgeräumt: {count} verwaiste Löschmarkierung", "Aufgeräumt: {count} verwaiste Löschmarkierungen", stale_markers, count=format_int(stale_markers)))
                 )
             return "\n".join(lines)
         # action == "purge" — bisher nur vom automatischen Lauf gefüllt (siehe
@@ -1582,7 +1582,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
         if rotated == 0:
             result = tr("Nichts zu tun — alle Entitäten sind bereits aktuell rotiert.")
         else:
-            result = tr("1 Monatsdatei archiviert.") if rotated == 1 else tr("{count} Monatsdateien archiviert.", count=rotated)
+            result = trn("{count} Monatsdatei archiviert.", "{count} Monatsdateien archiviert.", rotated)
         logger.info(
             "Manuelle Rotation abgeschlossen · event=manual_rotation_completed files=%d",
             rotated,
@@ -1701,10 +1701,10 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
         if total_rows == 0:
             result = tr("Nichts zu bereinigen — aktuell keine entfernbaren Datensätze gefunden.")
         elif months == 0:
-            result = (tr("{total_rows} Zeile physisch entfernt.", total_rows=total_rows) if total_rows == 1 else tr("{total_rows} Zeilen physisch entfernt.", total_rows=total_rows))
+            result = (trn("{total_rows} Zeile physisch entfernt.", "{total_rows} Zeilen physisch entfernt.", total_rows, total_rows=total_rows))
         else:
             result = (
-                tr("{rows} physisch entfernt, davon {months} neu berechnet.", rows=(tr("{count} Zeile", count=total_rows) if total_rows == 1 else tr("{count} Zeilen", count=total_rows)), months=(tr("{count} bereits archivierter Monat", count=months) if months == 1 else tr("{count} bereits archivierte Monate", count=months)))
+                tr("{rows} physisch entfernt, davon {months} neu berechnet.", rows=(trn("{count} Zeile", "{count} Zeilen", total_rows)), months=(trn("{count} bereits archivierter Monat", "{count} bereits archivierte Monate", months)))
             )
         logger.info(
             "Manuelle Bereinigung abgeschlossen · event=manual_cleanup_completed "
@@ -1894,7 +1894,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
         storage_action = tr("würden frei") if preview else tr("wurden frei")
         prefix = tr("Vorschau: ") if preview else ""
         return (
-            tr("{prefix}{rows} in {files} über {entities} {action}; etwa {format_size} Archivspeicher {storage_action}.", prefix=prefix, rows=(tr("{count} Zeile", count=totals['rows_deleted']) if totals['rows_deleted'] == 1 else tr("{count} Zeilen", count=totals['rows_deleted'])), files=(tr("{count} Monatsdatei", count=totals['months_deleted']) if totals['months_deleted'] == 1 else tr("{count} Monatsdateien", count=totals['months_deleted'])), entities=(tr("{count} Entität", count=totals['entities_affected']) if totals['entities_affected'] == 1 else tr("{count} Entitäten", count=totals['entities_affected'])), action=action, format_size=format_size(totals['bytes_freed']), storage_action=storage_action)
+            tr("{prefix}{rows} in {files} über {entities} {action}; etwa {format_size} Archivspeicher {storage_action}.", prefix=prefix, rows=(trn("{count} Zeile", "{count} Zeilen", totals['rows_deleted'])), files=(trn("{count} Monatsdatei", "{count} Monatsdateien", totals['months_deleted'])), entities=(trn("{count} Entität", "{count} Entitäten", totals['entities_affected'])), action=action, format_size=format_size(totals['bytes_freed']), storage_action=storage_action)
         )
 
 

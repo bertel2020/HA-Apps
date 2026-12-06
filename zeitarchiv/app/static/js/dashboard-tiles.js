@@ -1615,7 +1615,7 @@
       const n = group.querySelectorAll('[data-section-grid] .dtile:not(.dtile-add)').length;
       if (group.classList.contains('collapsed') && n > 0) {
         countEl.hidden = false;
-        countEl.textContent = (n === 1 ? t('(1 Kachel ausgeblendet)') : t('({n} Kacheln ausgeblendet)',{n}));
+        countEl.textContent = (t.n('({n} Kachel ausgeblendet)', '({n} Kacheln ausgeblendet)', n, {n}));
       } else {
         countEl.hidden = true;
       }

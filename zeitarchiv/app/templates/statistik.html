@@ -193,7 +193,7 @@
       <a class="stat" href="{{ app_root }}/dashboards">
         <div class="label">{{ _("Dashboards") }}</div>
         <div class="value">{{ dashboard_count }}</div>
-        <div class="sub-value">{% if dashboard_pin_count == 1 %}{{ _("{count} Kachel insgesamt angepinnt", count=dashboard_pin_count) }}{% else %}{{ _("{count} Kacheln insgesamt angepinnt", count=dashboard_pin_count) }}{% endif %}</div>
+        <div class="sub-value">{{ _n("{count} Kachel insgesamt angepinnt", "{count} Kacheln insgesamt angepinnt", dashboard_pin_count) }}</div>
       </a>
     </div>
 

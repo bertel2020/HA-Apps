@@ -16,7 +16,7 @@
   <div class="entity-purge-banner" role="status">
     <span class="pending-dot" aria-hidden="true"></span>
     <p>
-      <strong>{% if pending_purge.count == 1 %}{{ _("1 Wert ist zur Löschung markiert.") }}{% else %}{{ _("{count} Werte sind zur Löschung markiert.", count=(pending_purge.count | format_int)) }}{% endif %}</strong>
+      <strong>{{ _n("{count} Wert ist zur Löschung markiert.", "{count} Werte sind zur Löschung markiert.", pending_purge.count, count=(pending_purge.count | format_int)) }}</strong>
       {% if pending_purge.archive %}{{ _("Tages-, Monats- und Jahreswerte berücksichtigen die Löschung erst nach der Bereinigung.") }}{% else %}{{ _("Die endgültige Bereinigung steht noch aus.") }}{% endif %}
       <a href="{{ app_root }}/entities/{{ entity_id }}/cleanup?tab=marked"
          onclick="if (window.setTab) { setTab('marked'); return false; }">{{ _("Zu „Markiert“") }}</a>

@@ -117,7 +117,7 @@
   <div class="settings-compact-list">
     <div class="settings-compact-row">
       <span class="settings-compact-label">{{ _("Zuletzt genutzt") }}</span>
-      <span class="settings-compact-value">{{ ai_usage.last_used or _("Noch nie") }} · {{ _("1 Aufruf") if ai_usage.total == 1 else _("{count} Aufrufe", count=ai_usage.total) }}</span>
+      <span class="settings-compact-value">{{ ai_usage.last_used or _("Noch nie") }} · {{ _n("{count} Aufruf", "{count} Aufrufe", ai_usage.total) }}</span>
     </div>
     <div class="settings-compact-row">
       <span class="settings-compact-label">{{ _("Heute · 7 Tage") }}</span>
@@ -126,7 +126,7 @@
     {% if ai_usage.rejected_week %}
     <div class="settings-compact-row">
       <span class="settings-compact-label">{{ _("Abgelehnt (7 Tage)") }}</span>
-      <span class="settings-compact-value ki-warn-value">{{ _("1 Aufruf") if ai_usage.rejected_week == 1 else _("{count} Aufrufe", count=ai_usage.rejected_week) }}</span>
+      <span class="settings-compact-value ki-warn-value">{{ _n("{count} Aufruf", "{count} Aufrufe", ai_usage.rejected_week) }}</span>
     </div>
     {% endif %}
   </div>

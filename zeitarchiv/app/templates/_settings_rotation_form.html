@@ -2,7 +2,7 @@
   <div class="stat" style="flex:0 1 220px;">
     <div class="label">{{ _("Ausstehende Rotation") }}</div>
     <div class="value">{{ stale_count }}</div>
-    <div class="sub-value">{{ _("Entität") if stale_count == 1 else _("Entitäten") }}</div>
+    <div class="sub-value">{{ _n("Entität", "Entitäten", stale_count) }}</div>
   </div>
 </div>
 <div style="display:flex;justify-content:flex-end;">

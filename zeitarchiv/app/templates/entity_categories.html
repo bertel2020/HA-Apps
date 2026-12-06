@@ -46,7 +46,7 @@
             </div>
           </span>
           <span class="cat-name" data-name="{{ c.name }}">{{ c.name }}</span>
-          <span class="cat-count">{% if c.entity_count == 1 %}{{ _("1 Entität") }}{% else %}{{ _("{n} Entitäten", n=c.entity_count) }}{% endif %}</span>
+          <span class="cat-count">{{ _n("{n} Entität", "{n} Entitäten", c.entity_count, n=c.entity_count) }}</span>
           <span class="cat-actions">
             <button type="button" class="btn btn-sm cat-move" data-action="up" title="{{ _('Nach oben') }}" aria-label="{{ _('Nach oben') }}">↑</button>
             <button type="button" class="btn btn-sm cat-move" data-action="down" title="{{ _('Nach unten') }}" aria-label="{{ _('Nach unten') }}">↓</button>

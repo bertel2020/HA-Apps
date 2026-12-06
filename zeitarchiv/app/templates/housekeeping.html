@@ -199,7 +199,7 @@
             <tr data-hk-row>
               <td class="label"><a href="charts/{{ c.id }}">{{ c.name }}</a></td>
               <td class="hk-col-typ"><span class="hk-badge chart">{{ _("Chart") }}</span></td>
-              <td>{% if c.entity_count == 1 %}{{ _("{count} Entität", count=c.entity_count) }}{% else %}{{ _("{count} Entitäten", count=c.entity_count) }}{% endif %}{% if c.type_label %} &middot; {{ c.type_label }}{% endif %} &middot; {{ c.range_label }}</td>
+              <td>{{ _n("{count} Entität", "{count} Entitäten", c.entity_count) }}{% if c.type_label %} &middot; {{ c.type_label }}{% endif %} &middot; {{ c.range_label }}</td>
               <td>
                 <div class="hk-row-actions">
                   <button type="button" class="btn btn-danger-outline" onclick="hkDeleteChart({{ c.id }}, this)">{{ _("Löschen") }}</button>
@@ -211,7 +211,7 @@
             <tr data-hk-row>
               <td class="label"><a href="tables/{{ t.id }}">{{ t.name }}</a></td>
               <td class="hk-col-typ"><span class="hk-badge table">{{ _("Tabelle") }}</span></td>
-              <td>{% if t.row_count == 1 %}{{ _("{count} Zeile", count=t.row_count) }}{% else %}{{ _("{count} Zeilen", count=t.row_count) }}{% endif %} &middot; {% if t.column_count == 1 %}{{ _("{count} Spalte", count=t.column_count) }}{% else %}{{ _("{count} Spalten", count=t.column_count) }}{% endif %}</td>
+              <td>{{ _n("{count} Zeile", "{count} Zeilen", t.row_count) }} &middot; {{ _n("{count} Spalte", "{count} Spalten", t.column_count) }}</td>
               <td>
                 <div class="hk-row-actions">
                   <button type="button" class="btn btn-danger-outline" onclick="hkDeleteTable({{ t.id }}, this)">{{ _("Löschen") }}</button>

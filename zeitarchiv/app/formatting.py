@@ -7,7 +7,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from . import formats
-from .i18n import N_, tr
+from .i18n import N_, tr, trn
 
 
 def entity_display_name(entity_id: str, friendly_name: str | None, custom_name: str | None = None) -> str:
@@ -79,7 +79,7 @@ def format_uptime(seconds: float) -> str:
     hours, rem = divmod(rem, 3600)
     minutes, secs = divmod(rem, 60)
     if days:
-        day_text = tr("{n} Tag", n=days) if days == 1 else tr("{n} Tage", n=days)
+        day_text = trn("{n} Tag", "{n} Tage", days, n=days)
         return f"{day_text} {tr('{n} Std.', n=hours)}" if hours else day_text
     if hours:
         return f"{tr('{n} Std.', n=hours)} {tr('{n} Min.', n=minutes)}" if minutes else tr("{n} Std.", n=hours)

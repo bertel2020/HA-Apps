@@ -42,7 +42,7 @@ from .formatting import (
     format_timestamp,
     format_type,
 )
-from .i18n import N_, tr
+from .i18n import N_, tr, trn
 from .progress import JobBusy, JobProgress
 from .route_support import MAX_FORM_FIELDS, custom_range_bounds, redact_url
 from .storage import ha_import, import_last, import_reports, influxdb_import, reset_cycles, symcon_import
@@ -471,9 +471,7 @@ class InfluxImportService:
                 if version:
                     parts.append(tr("InfluxDB {version}", version=version))
                 parts.append(
-                    tr("Datenbank „{database}“ enthält Daten aus 1 Domain", database=config.database)
-                    if len(domains) == 1 else
-                    tr("Datenbank „{database}“ enthält Daten aus {count} Domains", database=config.database, count=len(domains))
+                    trn("Datenbank „{database}“ enthält Daten aus {count} Domain", "Datenbank „{database}“ enthält Daten aus {count} Domains", len(domains), database=config.database)
                 )
                 if len(policies) > 1:
                     parts.append(tr("{count} Retention Policies", count=len(policies)))

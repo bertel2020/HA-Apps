@@ -35,6 +35,7 @@ _environment_init = jinja2.Environment.__init__
 def _environment_with_gettext(self, *args, **kwargs):
     _environment_init(self, *args, **kwargs)
     self.globals.setdefault("_", i18n._gettext)
+    self.globals.setdefault("_n", i18n._ngettext)
 
 
 jinja2.Environment.__init__ = _environment_with_gettext

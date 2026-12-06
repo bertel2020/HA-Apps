@@ -202,7 +202,7 @@
                       <template x-if="row.row_type === 'group'">
                       <div class="tbl-group-wrap tbl-value-picker" @click.outside="row.pickerOpen = false">
                         <button type="button" class="tbl-group-btn" @click="row.pickerOpen = !row.pickerOpen"
-                                x-text="row.entity_ids.length ? (row.entity_ids.length === 1 ? t('1 Entität ausgewählt') : t('{count} Entitäten ausgewählt', {count: row.entity_ids.length})) : t('Entitäten wählen …')"></button>
+                                x-text="row.entity_ids.length ? (t.n('{count} Entität ausgewählt', '{count} Entitäten ausgewählt', row.entity_ids.length)) : t('Entitäten wählen …')"></button>
                         {# x-if statt x-show: die Liste aller Entitäten wird nur für das gerade geöffnete Popover gebaut,
                            nicht für jede Gruppenzeile ständig mit (Öffnen des Editors, siehe CHANGELOG_INTERNAL). #}
                         <template x-if="row.pickerOpen">

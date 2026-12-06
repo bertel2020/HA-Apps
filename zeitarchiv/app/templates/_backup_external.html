@@ -49,7 +49,7 @@
         {% if idle %}
         {# Nicht wählbar, nur zur Information: bleibt immer zugeklappt, auch wenn die Karte neu geladen wird. #}
         <details class="ext-idle">
-          <summary>{% if idle | length == 1 %}{{ _("1 weiterer Ordner (nicht eingebunden)") }}{% else %}{{ _("{n} weitere Ordner (nicht eingebunden)", n=idle | length) }}{% endif %}</summary>
+          <summary>{{ _n("{n} weiterer Ordner (nicht eingebunden)", "{n} weitere Ordner (nicht eingebunden)", (idle | length), n=idle | length) }}</summary>
           {% for m in idle %}{{ mount_row(m) }}{% endfor %}
         </details>
         {% endif %}

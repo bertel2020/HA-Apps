@@ -21,7 +21,7 @@ from zoneinfo import ZoneInfo
 
 from . import ai_changes, ai_settings, ai_tools, ai_usage
 from .formatting import entity_display_name, format_time, format_timestamp
-from .i18n import active_language, tr
+from .i18n import active_language, tr, trn
 from .storage.index import Index
 
 logger = logging.getLogger(__name__)
@@ -71,7 +71,7 @@ def _usage(index: Index, tz: ZoneInfo, language: str) -> dict:
 
 
 def _entities_text(count: int) -> str:
-    return tr("1 Entität") if count == 1 else tr("{count} Entitäten", count=count)
+    return trn("{count} Entität", "{count} Entitäten", count)
 
 
 def _change_part_text(part: dict, language: str, scope_labels: dict[str, str]) -> str:

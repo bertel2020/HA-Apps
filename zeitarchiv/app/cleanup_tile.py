@@ -13,12 +13,8 @@ from zoneinfo import ZoneInfo
 
 from . import duplicates_auto, purge_auto
 from .formatting import format_day_month_timestamp, format_int
-from .i18n import tr
+from .i18n import tr, trn
 from .storage.index import entity_last_seen
-
-
-def _plural(count: int, one: str, many: str) -> str:
-    return tr(one) if count == 1 else tr(many, count=count)
 
 
 def items(index, tz: ZoneInfo) -> list[dict]:
@@ -37,7 +33,7 @@ def items(index, tz: ZoneInfo) -> list[dict]:
     return [
         {
             "label": tr("Zählerrückgänge"), "count": decreases, "warn": bool(decreases),
-            "sub": _plural(len(counter_rows), "1 Zähler", "{count} Zähler") if decreases else "",
+            "sub": trn("{count} Zähler", "{count} Zähler", len(counter_rows)) if decreases else "",
             "link": "housekeeping#zaehlerrueckgaenge",
         },
         {
@@ -74,8 +70,7 @@ def status(index, tz: ZoneInfo) -> dict:
     decreases, duplicates, marked = (format_int(row["count"]) for row in rows)
     inactive = inactive_entities(index)
     return {
-        "value": (tr("{count} inaktive Entität", count=format_int(inactive)) if inactive == 1
-                  else tr("{count} inaktive Entitäten", count=format_int(inactive))).replace(" ", "\u00a0", 1),
+        "value": (trn("{count} inaktive Entität", "{count} inaktive Entitäten", inactive, count=format_int(inactive))).replace(" ", "\u00a0", 1),
         # Jede Zahl bleibt mit ihrem Wort zusammen (geschütztes Leerzeichen), umbrochen wird nur an den Punkten.
         "sub": re.sub(r"(\d) (?=[^\d\s·])", "\\1\u00a0", tr("{decreases} Rückgänge · {duplicates} Duplikate · {marked} markiert", decreases=decreases, duplicates=duplicates, marked=marked)),
         "link": "housekeeping",
@@ -96,6 +91,6 @@ def build(index, tz: ZoneInfo, pin: dict) -> dict:
         "grid_cols": pin["grid_cols"], "grid_rows": pin["grid_rows"],
         "lines": [dict(row, count_label=format_int(row["count"])) for row in rows],
         "inactive": inactive, "inactive_label": format_int(inactive),
-        "inactive_text": tr("inaktive Entität") if inactive == 1 else tr("inaktive Entitäten"),
+        "inactive_text": trn("inaktive Entität", "inaktive Entitäten", inactive),
         "inactive_line": inactive_line,
     }

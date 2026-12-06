@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .i18n import N_, tr
+from .i18n import N_, tr, trn
 
 import logging
 import secrets
@@ -315,9 +315,9 @@ def _duration_noun(seconds: int) -> str:
     """"Stunde", "5 Minuten", "2 Stunden" — für Tooltip-Text, nicht für Rechnen."""
     if seconds % 3600 == 0:
         hours = seconds // 3600
-        return tr("Stunde") if hours == 1 else tr("{hours} Stunden", hours=hours)
+        return trn("Stunde", "{hours} Stunden", hours, hours=hours)
     minutes = max(1, seconds // 60)
-    return tr("Minute") if minutes == 1 else tr("{minutes} Minuten", minutes=minutes)
+    return trn("Minute", "{minutes} Minuten", minutes, minutes=minutes)
 
 
 _ROLLUP_LEVEL_NOUNS = {"minute": N_("Minute"), "stunde": N_("Stunde"), "tag": N_("Tag"), "monat": N_("Monat"), "jahr": N_("Jahr")}

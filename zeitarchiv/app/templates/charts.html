@@ -61,7 +61,7 @@
               </div>
             </div>
             <h3><a href="charts/{{ row.id }}">{{ row.name }}</a></h3>
-            <div class="meta">{% if row.type_label %}{{ row.type_label }} &middot; {% endif %}{% if row.entity_count == 1 %}{{ _("{count} Entität", count=row.entity_count) }}{% else %}{{ _("{count} Entitäten", count=row.entity_count) }}{% endif %} &middot; {{ row.range_label }}{% if row.missing_ids %} &middot; {{ badge(row.missing_ids) }}{% endif %}</div>
+            <div class="meta">{% if row.type_label %}{{ row.type_label }} &middot; {% endif %}{{ _n("{count} Entität", "{count} Entitäten", row.entity_count) }} &middot; {{ row.range_label }}{% if row.missing_ids %} &middot; {{ badge(row.missing_ids) }}{% endif %}</div>
           </div>
           {% endfor %}
           <a class="card chart-grid-add card-browser-add" href="charts/new" title="{{ _('Neuer Chart') }}">

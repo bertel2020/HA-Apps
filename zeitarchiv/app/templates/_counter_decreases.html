@@ -134,5 +134,5 @@
 </details>
 {% endif %}
 {% if marked_total %}
-<p class="counter-marked-total">{% if marked_total == 1 %}{{ _("Aktuell ist 1 Wert zur Löschung markiert.") }}{% else %}{{ _("Aktuell sind {count} Werte zur Löschung markiert.", count=(marked_total | format_int)) }}{% endif %} <a href="#speicherplatz">{{ _("Zur Übersicht ›") }}</a></p>
+<p class="counter-marked-total">{{ _n("Aktuell ist {count} Wert zur Löschung markiert.", "Aktuell sind {count} Werte zur Löschung markiert.", marked_total, count=(marked_total | format_int)) }} <a href="#speicherplatz">{{ _("Zur Übersicht ›") }}</a></p>
 {% endif %}

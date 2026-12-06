@@ -37,7 +37,7 @@ from .route_support import STORAGE_LOCKED_TIMEOUT_SECONDS
 from . import entity_history, purge_auto
 from .formatting import decimals_to_int, format_time, format_timestamp, format_value
 from .housekeeping_routes import purge_progress
-from .i18n import N_, tr
+from .i18n import N_, tr, trn
 from .notices import pending_purge_for
 from .progress import JobBusy
 from .storage import cleanup
@@ -69,17 +69,13 @@ def _purge_result_text(total_rows: int, months: int) -> str:
         return tr("Nichts zu bereinigen — aktuell keine entfernbaren Datensätze gefunden.")
     if months == 0:
         return (
-            tr("{total_rows} Zeile physisch entfernt.", total_rows=total_rows)
-            if total_rows == 1
-            else tr("{total_rows} Zeilen physisch entfernt.", total_rows=total_rows)
+            trn("{total_rows} Zeile physisch entfernt.", "{total_rows} Zeilen physisch entfernt.", total_rows, total_rows=total_rows)
         )
     return tr(
         "{rows} physisch entfernt, davon {months} neu berechnet.",
-        rows=(tr("{count} Zeile", count=total_rows) if total_rows == 1 else tr("{count} Zeilen", count=total_rows)),
+        rows=(trn("{count} Zeile", "{count} Zeilen", total_rows)),
         months=(
-            tr("{count} bereits archivierter Monat", count=months)
-            if months == 1
-            else tr("{count} bereits archivierte Monate", count=months)
+            trn("{count} bereits archivierter Monat", "{count} bereits archivierte Monate", months)
         ),
     )
 

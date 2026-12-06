@@ -83,7 +83,7 @@
     }
     const label = anzahl === 0
       ? t('Meldungen')
-      : t('Meldungen') + ' — ' + anzahl + ' ' + (anzahl === 1 ? t('Vorgang läuft') : t('Vorgänge laufen'));
+      : t('Meldungen') + ' — ' + anzahl + ' ' + (t.n('Vorgang läuft', 'Vorgänge laufen', anzahl));
     knopf.setAttribute('aria-label', label);
   }
 

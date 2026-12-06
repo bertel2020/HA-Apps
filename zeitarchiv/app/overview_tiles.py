@@ -17,7 +17,7 @@ from zoneinfo import ZoneInfo
 from . import cleanup_tile
 from .energiedashboard_routes import energiedashboard_role_count, is_energiedashboard_configured
 from .formatting import format_int
-from .i18n import N_, tr
+from .i18n import N_, tr, trn
 from .storage.index import Index
 from .wetter_routes import is_wetter_configured, wetter_role_count
 
@@ -59,10 +59,6 @@ _DASHBOARD_COLORS = (
     ("var(--chart-4)", "var(--chart-3)"), ("var(--chart-6)", "var(--chart-7)"),
     ("var(--chart-1)", "var(--chart-5)"), ("var(--chart-2)", "var(--chart-4)"),
 )
-
-
-def _plural(count: int, one: str, many: str) -> str:
-    return tr(one if count == 1 else many, count=format_int(count))
 
 
 def _catalog(index: Index) -> list[dict]:
@@ -205,20 +201,23 @@ def _meta(index: Index, key: str, dash_id: int | None, total_rows: str, total_si
     if key == "energiedashboard":
         count = energiedashboard_role_count(index)
         if is_energiedashboard_configured(index):
-            return _plural(count, "{count} Rolle zugeordnet", "{count} Rollen zugeordnet")
+            return trn("{count} Rolle zugeordnet", "{count} Rollen zugeordnet", count, count=format_int(count))
         return tr("Noch nicht eingerichtet")
     if key == "wetterdashboard":
         if is_wetter_configured(index):
-            return _plural(wetter_role_count(index), "{count} Rolle zugeordnet", "{count} Rollen zugeordnet")
+            count = wetter_role_count(index)
+            return trn("{count} Rolle zugeordnet", "{count} Rollen zugeordnet", count, count=format_int(count))
         return tr("Noch nicht eingerichtet")
     if dash_id is not None:
-        return _plural(index.count_dashboard_pins(dash_id), "{count} Kachel", "{count} Kacheln")
+        count = index.count_dashboard_pins(dash_id)
+        return trn("{count} Kachel", "{count} Kacheln", count, count=format_int(count))
     if key == "charts":
         return tr("{count} gespeichert", count=format_int(index.count_saved_charts()))
     if key == "tables":
         return tr("{count} gespeichert", count=format_int(index.count_saved_tables()))
     if key == "entities":
-        return _plural(index.get_overview()["entity_count"], "{count} Entität", "{count} Entitäten")
+        count = index.get_overview()["entity_count"]
+        return trn("{count} Entität", "{count} Entitäten", count, count=format_int(count))
     if key == "statistik":
         return tr("{rows} Datensätze · {size}", rows=total_rows, size=total_size)
     return {
@@ -260,13 +259,13 @@ def alert(index: Index, tz: ZoneInfo) -> dict | None:
         return None
     parts = []
     if inactive:
-        parts.append(_plural(inactive, "{count} inaktive Entität", "{count} inaktive Entitäten"))
+        parts.append(trn("{count} inaktive Entität", "{count} inaktive Entitäten", inactive, count=format_int(inactive)))
     if decreases:
-        parts.append(_plural(decreases, "{count} Zählerrückgang", "{count} Zählerrückgänge"))
+        parts.append(trn("{count} Zählerrückgang", "{count} Zählerrückgänge", decreases, count=format_int(decreases)))
     if duplicates:
-        parts.append(_plural(duplicates, "{count} doppelter Zeitstempel", "{count} doppelte Zeitstempel"))
+        parts.append(trn("{count} doppelter Zeitstempel", "{count} doppelte Zeitstempel", duplicates, count=format_int(duplicates)))
     if marked:
-        parts.append(_plural(marked, "{count} markierter Wert", "{count} markierte Werte"))
+        parts.append(trn("{count} markierter Wert", "{count} markierte Werte", marked, count=format_int(marked)))
     return {"parts": parts, "link": "housekeeping"}
 
 

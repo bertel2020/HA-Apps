@@ -70,7 +70,7 @@
 
     {% elif kind == "remove" %}
     <h1>{{ _("Aus der Auswahl entfernen?") }}</h1>
-    <p class="sub">{% if ids|length == 1 %}{{ _("1 Entität wird nicht mehr archiviert. Bereits archivierte Daten bleiben erhalten.") }}{% else %}{{ _("{count} Entitäten werden nicht mehr archiviert. Bereits archivierte Daten bleiben erhalten.", count=ids|length) }}{% endif %}</p>
+    <p class="sub">{{ _n("{count} Entität wird nicht mehr archiviert. Bereits archivierte Daten bleiben erhalten.", "{count} Entitäten werden nicht mehr archiviert. Bereits archivierte Daten bleiben erhalten.", (ids|length)) }}</p>
     <form method="post" action="{{ app_root }}/selection/remove" class="settings-panel">
       <input type="hidden" name="confirmed" value="1">
       {% if one %}<input type="hidden" name="one" value="{{ one }}">{% else %}{% for entity_id in ids %}<input type="hidden" name="ids" value="{{ entity_id }}">{% endfor %}{% endif %}
@@ -109,7 +109,7 @@
     </form>
     {% elif kind == "exclude" %}
     <h1>{{ _("Ausschließen?") }}</h1>
-    <p class="sub">{% if ids|length == 1 %}{{ _("1 Entität kommt in die Ausschlüsse der Integration und wird nicht mehr archiviert, egal auf welchem Weg sie ausgewählt ist. Bereits archivierte Daten bleiben erhalten.") }}{% else %}{{ _("{count} Entitäten kommen in die Ausschlüsse der Integration und werden nicht mehr archiviert, egal auf welchem Weg sie ausgewählt sind. Bereits archivierte Daten bleiben erhalten.", count=ids|length) }}{% endif %}</p>
+    <p class="sub">{{ _n("{count} Entität kommt in die Ausschlüsse der Integration und wird nicht mehr archiviert, egal auf welchem Weg sie ausgewählt ist. Bereits archivierte Daten bleiben erhalten.", "{count} Entitäten kommen in die Ausschlüsse der Integration und werden nicht mehr archiviert, egal auf welchem Weg sie ausgewählt sind. Bereits archivierte Daten bleiben erhalten.", (ids|length)) }}</p>
     <form method="post" action="{{ app_root }}/selection/exclude" class="settings-panel">
       <input type="hidden" name="confirmed" value="1">
       {% if one %}<input type="hidden" name="one" value="{{ one }}">{% else %}{% for entity_id in ids %}<input type="hidden" name="ids" value="{{ entity_id }}">{% endfor %}{% endif %}
@@ -130,7 +130,7 @@
 
     {% elif kind == "include" %}
     <h1>{{ _("Wieder aufnehmen?") }}</h1>
-    <p class="sub">{% if ids|length == 1 %}{{ _("Für 1 Entität wird der Ausschluss aufgehoben. Archiviert wird sie danach, wenn sie auf einem Weg ausgewählt ist.") }}{% else %}{{ _("Für {count} Entitäten wird der Ausschluss aufgehoben. Archiviert werden sie danach, wenn sie auf einem Weg ausgewählt sind.", count=ids|length) }}{% endif %}</p>
+    <p class="sub">{{ _n("Für {count} Entität wird der Ausschluss aufgehoben. Archiviert wird sie danach, wenn sie auf einem Weg ausgewählt ist.", "Für {count} Entitäten wird der Ausschluss aufgehoben. Archiviert werden sie danach, wenn sie auf einem Weg ausgewählt sind.", (ids|length)) }}</p>
     <form method="post" action="{{ app_root }}/selection/include" class="settings-panel">
       <input type="hidden" name="confirmed" value="1">
       {% if one %}<input type="hidden" name="one" value="{{ one }}">{% else %}{% for entity_id in ids %}<input type="hidden" name="ids" value="{{ entity_id }}">{% endfor %}{% endif %}
