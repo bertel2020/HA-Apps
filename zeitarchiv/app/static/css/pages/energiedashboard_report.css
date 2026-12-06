@@ -130,7 +130,10 @@
   .legend-item .swatch{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
   .detail-bar-svg .avg-line{stroke:var(--border-strong);stroke-width:1.2;stroke-dasharray:4 3;}
   .detail-bar-svg .avg-line.current{stroke:var(--ink-muted);}
-  .detail-bar-labels{display:grid;font-size:calc(10px * var(--font-scale, 1));color:var(--ink-faint);text-align:center;margin-top:4px;}
+  .detail-bar-labels{display:grid;font-size:calc(10px * var(--font-scale, 1));color:var(--ink-faint);text-align:center;margin-top:4px;column-gap:4px;}
+  /* Auf schmalen Bildschirmen reicht die Breite (abzüglich Skala) nicht für
+     "15.–21." nebeneinander — umbrechen statt ineinanderlaufen. */
+  .detail-bar-labels span{min-width:0;overflow-wrap:anywhere;line-height:1.25;}
 
   table.report-table{width:100%;border-collapse:collapse;font-size:calc(12.5px * var(--font-scale, 1));}
   table.report-table th{text-align:right;font-size:calc(10.5px * var(--font-scale, 1));font-weight:600;letter-spacing:.03em;text-transform:uppercase;
