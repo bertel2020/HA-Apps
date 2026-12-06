@@ -544,6 +544,15 @@
         </div>
         {% call hint_body() %}{{ _("Abschnitte im druckbaren Monats- und Jahresbericht. Der Tageskalender erscheint nur im Monatsbericht. Verbraucheranteile und Kosten folgen den Kacheln oben.") }}{% endcall %}
       </div>
+      <div class="field" style="margin-bottom:0;margin-top:14px;">
+        <label>{{ _("Vergleich") }} {{ hint_button(_('Vergleich im Energiebericht')) }}</label>
+        <div class="edash-toggle-list">
+          {% for value, label in [("vormonat", _("Vormonat")), ("vorjahr", _("Vorjahresmonat")), ("beide", _("Beide"))] %}
+          <label class="filter-chip"><input type="radio" name="bericht_vergleich" value="{{ value }}" {% if config.bericht_vergleich == value %}checked{% endif %}><span>{{ label }}</span></label>
+          {% endfor %}
+        </div>
+        {% call hint_body() %}{{ _("Womit die Kennzahlen im Monatsbericht verglichen werden. Der Vorjahresmonat zeigt bei PV und Heizung besser, ob sich wirklich etwas geändert hat; im laufenden Monat bleibt es beim Vormonat. Der Jahresbericht vergleicht immer mit dem Vorjahr.") }}{% endcall %}
+      </div>
     </section>
 
     <section class="settings-section edash-section-netz">

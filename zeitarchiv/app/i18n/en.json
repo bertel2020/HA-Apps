@@ -4719,7 +4719,17 @@
       "other": "The exclusion is lifted for {count} entities. They are archived afterwards if they are selected in some way."
     },
     "&larr; Energiedashboard": "&larr; Energy dashboard",
-    "Welche Abschnitte der druckbare Monats- und Jahresbericht enthält.": "Which sections the printable monthly and yearly report contains."
+    "Welche Abschnitte der druckbare Monats- und Jahresbericht enthält.": "Which sections the printable monthly and yearly report contains.",
+    "Beide": "Both",
+    "Energiebericht {period} · Zeitarchiv": "Energy report {period} · Zeitarchiv",
+    "Ladebeleg {name} · {period}": "Charging receipt {name} · {period}",
+    "Vergleich im Energiebericht": "Comparison in the energy report",
+    "Vorjahresmonat": "Same month last year",
+    "Womit die Kennzahlen im Monatsbericht verglichen werden. Der Vorjahresmonat zeigt bei PV und Heizung besser, ob sich wirklich etwas geändert hat; im laufenden Monat bleibt es beim Vormonat. Der Jahresbericht vergleicht immer mit dem Vorjahr.": "What the key figures in the monthly report are compared with. For PV and heating, the same month last year shows better whether something really changed; in the current month it stays with the previous month. The yearly report always compares with the previous year.",
+    "kWh/kWp": "kWh/kWp",
+    "unvollständig": "incomplete",
+    "{kwp} kWp": "{kwp} kWp",
+    "{period}: {value}": "{period}: {value}"
   },
   "js": {
     "Anzahl": "Count",

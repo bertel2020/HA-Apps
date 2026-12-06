@@ -4849,7 +4849,17 @@
       "other": "Wykluczenie zostanie zniesione dla {count} encji. Będą one archiwizowane, jeśli zostaną wybrane w jakiś sposób."
     },
     "&larr; Energiedashboard": "&larr; Dashboard energii",
-    "Welche Abschnitte der druckbare Monats- und Jahresbericht enthält.": "Jakie sekcje zawiera raport miesięczny i roczny do druku."
+    "Welche Abschnitte der druckbare Monats- und Jahresbericht enthält.": "Jakie sekcje zawiera raport miesięczny i roczny do druku.",
+    "Beide": "Oba",
+    "Energiebericht {period} · Zeitarchiv": "Raport energii {period} · Zeitarchiv",
+    "Ladebeleg {name} · {period}": "Potwierdzenie ładowania {name} · {period}",
+    "Vergleich im Energiebericht": "Porównanie w raporcie energii",
+    "Vorjahresmonat": "Ten sam miesiąc rok wcześniej",
+    "Womit die Kennzahlen im Monatsbericht verglichen werden. Der Vorjahresmonat zeigt bei PV und Heizung besser, ob sich wirklich etwas geändert hat; im laufenden Monat bleibt es beim Vormonat. Der Jahresbericht vergleicht immer mit dem Vorjahr.": "Z czym porównywane są wskaźniki w raporcie miesięcznym. Przy PV i ogrzewaniu ten sam miesiąc rok wcześniej lepiej pokazuje, czy coś naprawdę się zmieniło; w bieżącym miesiącu pozostaje poprzedni miesiąc. Raport roczny zawsze porównuje z poprzednim rokiem.",
+    "kWh/kWp": "kWh/kWp",
+    "unvollständig": "niepełny",
+    "{kwp} kWp": "{kwp} kWp",
+    "{period}: {value}": "{period}: {value}"
   },
   "js": {
     "Anzahl": "Liczba",

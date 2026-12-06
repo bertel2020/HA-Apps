@@ -566,3 +566,23 @@ def test_ladezustand_stunden_werden_zu_tagen() -> None:
     ]
     days = ed.EnergieDashboardService._daily_soc_points(points, TZ)  # noqa: SLF001
     assert [(d["value"], d["min"], d["max"]) for d in days] == [(55.0, 10.0, 100.0), (None, None, None)]
+
+
+def test_druckseiten_css_setzt_seitenzaehler_und_escaped_text() -> None:
+    css = ed.print_page_css('Energiebericht "Nov" </style>', "Energiebericht", "November 2026")
+    assert 'content:"Seite " counter(page) " von " counter(pages)' in css
+    assert '\\"Nov\\"' in css and "</style>" not in css
+    assert "@page:first{@top-left{content:none}" in css
+
+
+def test_spezifischer_ertrag_je_erzeuger_und_gesamt() -> None:
+    config = {"erzeuger": [{"entity_id": "sensor.dach", "kwp": 7.0}, {"entity_id": "sensor.bkw", "kwp": 2.0}]}
+    current = {"erzeuger_breakdown": [{"entity_id": "sensor.dach", "value": 536.2}, {"entity_id": "sensor.bkw", "value": 87.7}]}
+    year_ago = {"erzeuger_breakdown": [{"entity_id": "sensor.dach", "value": 504.8}, {"entity_id": "sensor.bkw", "value": 81.1}]}
+    spez = ed.EnergieDashboardService._report_specific_yield(config, current, year_ago)  # noqa: SLF001
+    assert spez["rows"]["sensor.dach"] == {"kwp": 7.0, "value": 76.6, "prev": 72.1}
+    assert spez["total"] == {"kwp": 9.0, "value": 69.3, "prev": 65.1}
+    # Ohne Leistung bei einem Erzeuger keine Summenzeile; ganz ohne Leistung keine Spalte.
+    config["erzeuger"][1].pop("kwp")
+    assert ed.EnergieDashboardService._report_specific_yield(config, current, None)["total"] is None  # noqa: SLF001
+    assert ed.EnergieDashboardService._report_specific_yield({"erzeuger": [{"entity_id": "x"}]}, current, None) is None  # noqa: SLF001

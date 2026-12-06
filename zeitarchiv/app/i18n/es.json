@@ -4719,7 +4719,17 @@
       "other": "Se quita la exclusión de {count} entidades. Después se archivarán si están seleccionadas de alguna forma."
     },
     "&larr; Energiedashboard": "&larr; Panel de energía",
-    "Welche Abschnitte der druckbare Monats- und Jahresbericht enthält.": "Qué secciones contiene el informe mensual y anual imprimible."
+    "Welche Abschnitte der druckbare Monats- und Jahresbericht enthält.": "Qué secciones contiene el informe mensual y anual imprimible.",
+    "Beide": "Ambos",
+    "Energiebericht {period} · Zeitarchiv": "Informe energético {period} · Zeitarchiv",
+    "Ladebeleg {name} · {period}": "Comprobante de carga {name} · {period}",
+    "Vergleich im Energiebericht": "Comparación en el informe energético",
+    "Vorjahresmonat": "Mismo mes del año anterior",
+    "Womit die Kennzahlen im Monatsbericht verglichen werden. Der Vorjahresmonat zeigt bei PV und Heizung besser, ob sich wirklich etwas geändert hat; im laufenden Monat bleibt es beim Vormonat. Der Jahresbericht vergleicht immer mit dem Vorjahr.": "Con qué se comparan las cifras clave del informe mensual. En FV y calefacción, el mismo mes del año anterior muestra mejor si algo cambió realmente; en el mes en curso se mantiene el mes anterior. El informe anual siempre compara con el año anterior.",
+    "kWh/kWp": "kWh/kWp",
+    "unvollständig": "incompleto",
+    "{kwp} kWp": "{kwp} kWp",
+    "{period}: {value}": "{period}: {value}"
   },
   "js": {
     "Anzahl": "Cantidad",

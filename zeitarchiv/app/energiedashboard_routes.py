@@ -24,6 +24,7 @@ import calendar
 import json
 import logging
 import math
+import re
 import statistics
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -306,6 +307,9 @@ def _empty_config() -> dict:
         # Speicher ausführlich (Vollzyklen, Ladezustand im Monat, Tage voll/leer) statt der vier
         # Textzeilen — neu, deshalb per Default aus.
         "bericht_speicher_detail": False,
+        # Vergleich der Kennzahlen im Monatsbericht: "vormonat" (bisher), "vorjahr" (gleicher Monat
+        # im Vorjahr) oder "beide". Der Jahresbericht vergleicht ohnehin mit dem Vorjahr.
+        "bericht_vergleich": "vormonat",
         # Schwellenwert für die Verbraucher-Auffälligkeiten-Markierung (siehe
         # ANOMALIE_SCHWELLE_LABELS) — "50" (Default an, +50 %) statt "off",
         # analog zu den übrigen Kacheln, die ebenfalls per Default sichtbar
@@ -322,6 +326,41 @@ def _empty_config() -> dict:
 
 
 LADEBELEG_PREISREGELN = ("fixed", "grid")
+BERICHT_VERGLEICHE = ("vormonat", "vorjahr", "beide")
+
+
+def _css_string(text: str) -> str:
+    """Text als CSS-Zeichenkette in doppelten Anführungszeichen (für @page-Randboxen in einem
+    <style>-Block): Backslash, Anführungszeichen, Zeilenumbruch und „<“ (kein </style>) escapen."""
+    escaped = text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ").replace("<", "\\3C ")
+    return f'"{escaped}"'
+
+
+def print_page_css(footer_left: str, header_left: str, header_right: str) -> str:
+    """@page-Regeln für die Druckblätter (Energiebericht, Ladebeleg): unten links ein Titel,
+    unten rechts „Seite x von y“, ab Seite 2 oben eine dünne Kopfzeile. Chrome/Edge ab 131
+    drucken diese Randboxen; Firefox und Safari ignorieren sie und drucken wie bisher.
+
+    Seitenzähler: die Übersetzung von „Seite {page} von {pages}“ wird an den Platzhaltern
+    zerlegt, damit counter(page)/counter(pages) an der Stelle stehen, die die Sprache vorgibt."""
+    page_text = tr("Seite {page} von {pages}", page="\x00", pages="\x01")
+    parts = []
+    for chunk in re.split("(\x00|\x01)", page_text):
+        if chunk == "\x00":
+            parts.append("counter(page)")
+        elif chunk == "\x01":
+            parts.append("counter(pages)")
+        elif chunk:
+            parts.append(_css_string(chunk))
+    box = "font-family:'IBM Plex Mono',monospace;font-size:7.5pt;color:#677064;"
+    return (
+        "@page{size:A4;margin:14mm 12mm 16mm;"
+        f"@bottom-left{{content:{_css_string(footer_left)};{box}}}"
+        f"@bottom-right{{content:{' '.join(parts)};{box}}}"
+        f"@top-left{{content:{_css_string(header_left)};{box}}}"
+        f"@top-right{{content:{_css_string(header_right)};{box}}}}}"
+        "@page:first{@top-left{content:none}@top-right{content:none}}"
+    )
 
 
 def _parse_ladebeleg(raw: str) -> dict | None:
@@ -1085,7 +1124,7 @@ class EnergieDashboardService:
 
     def _report_detail_charts(
         self, config: dict, range_key: str, offset: int, now: datetime,
-        read_cache: query_mod.QueryReadCache,
+        read_cache: query_mod.QueryReadCache, compare_offset: int | None = None,
     ) -> dict | None:
         """Fertige Chart-Geometrie für die zwei Balken-Charts in "Erzeugung &
         Verbrauch im Detail": Stromertrag (Eigenverbrauch/Einspeisung) und
@@ -1096,7 +1135,11 @@ class EnergieDashboardService:
         Die Perioden sind kalendarisch (continuous=False), auch bei offset==0: die
         Gruppen sind nach Kalendertag/-monat beschriftet, ein rollierendes Fenster
         würde zwei Monate/Jahre mischen. Der Balken-Vergleich kann deshalb von der
-        rollierenden "vs. Vormonat/Vorjahr"-Prozentzahl der KPI-Kachel abweichen."""
+        rollierenden "vs. Vormonat/Vorjahr"-Prozentzahl der KPI-Kachel abweichen.
+
+        compare_offset: Vergleichsperiode der linken Balken, Standard die direkte Vorperiode
+        (Einstellung „Vergleich: Vorjahresmonat“ → offset - 12)."""
+        prev_offset = offset - 1 if compare_offset is None else compare_offset
         if not (config.get("erzeuger") or config.get("netzbezug")):
             return None
         # Kalendarische Perioden, nicht rollierend: ein rollierender Zeitraum (30 Tage/12 Monate bis
@@ -1104,14 +1147,14 @@ class EnergieDashboardService:
         # kalendarisch beschriftet und würden zwei Perioden mischen (Code-Review D-M2).
         continuous = False
         current = self._detail_bucket_series(config, range_key, offset, now, read_cache, continuous)
-        previous = self._detail_bucket_series(config, range_key, offset - 1, now, read_cache, continuous)
+        previous = self._detail_bucket_series(config, range_key, prev_offset, now, read_cache, continuous)
 
         if range_key == "month":
             window_start, _window_end, _natural_end = query_mod._window(  # noqa: SLF001 — siehe Modul-Docstring
                 range_key, now.astimezone(self.deps.tz), offset, continuous,
             )
             prev_window_start, _pwe, _pne = query_mod._window(  # noqa: SLF001
-                range_key, now.astimezone(self.deps.tz), offset - 1, continuous,
+                range_key, now.astimezone(self.deps.tz), prev_offset, continuous,
             )
             current_groups = self._month_scope_groups(current, window_start, self.deps.tz)
             previous_groups = self._month_scope_groups(previous, prev_window_start, self.deps.tz)
@@ -1595,8 +1638,67 @@ class EnergieDashboardService:
                 previous_value = value
         return reset_hits, fully_checked
 
+    @staticmethod
+    def _report_specific_yield(config: dict, current: dict, year_ago: dict | None) -> dict | None:
+        """Spezifischer Ertrag (kWh je kWp) je Erzeuger für die Erzeuger-Tabelle des Berichts, aus
+        der im Setup eingetragenen Anlagenleistung. None, wenn kein Erzeuger eine Leistung hat.
+        Mit Vorjahresmonat (nur wenn der Bericht ihn ohnehin vergleicht) auch dessen Wert.
+        Die Summenzeile nur, wenn bei allen Erzeugern eine Leistung eingetragen ist."""
+        kwp = {e["entity_id"]: e["kwp"] for e in config.get("erzeuger") or [] if e.get("entity_id") and e.get("kwp")}
+        if not kwp:
+            return None
+        prev = {i.get("entity_id"): i["value"] for i in (year_ago or {}).get("erzeuger_breakdown") or []}
+        rows = {}
+        for item in current.get("erzeuger_breakdown") or []:
+            entity_id = item.get("entity_id")
+            if entity_id in kwp:
+                rows[entity_id] = {
+                    "kwp": kwp[entity_id],
+                    "value": round(item["value"] / kwp[entity_id], 1),
+                    "prev": round(prev[entity_id] / kwp[entity_id], 1) if entity_id in prev else None,
+                }
+        breakdown = current.get("erzeuger_breakdown") or []
+        total = None
+        if breakdown and all(i.get("entity_id") in kwp for i in breakdown):
+            total_kwp = sum(kwp[i["entity_id"]] for i in breakdown)
+            total = {
+                "kwp": total_kwp,
+                "value": round(sum(i["value"] for i in breakdown) / total_kwp, 1),
+                "prev": round(sum(prev[i["entity_id"]] for i in breakdown) / total_kwp, 1)
+                if all(i["entity_id"] in prev for i in breakdown) else None,
+            }
+        return {"rows": rows, "total": total}
+
+    def _report_comparison(
+        self, config: dict, range_key: str, offset: int, now: datetime, kpi_compare: dict,
+        current_kpi: dict, previous_kpi: dict, label: str | None, compare_offset: int | None,
+    ) -> dict:
+        """Ein Vergleich für die Kennzahlen-Kacheln des Energieberichts: Änderungen je Kennzahl,
+        Prozentpunkte für Autarkie/Eigenverbrauch (selbst schon Prozentwerte) und die Abdeckung
+        der Vergleichsperiode. label None = Name des Vergleichsmonats („November 2025“)."""
+        def pkt(key: str) -> float | None:
+            cur, prev = current_kpi.get(key), previous_kpi.get(key)
+            return round(cur - prev, 1) if cur is not None and prev is not None else None
+
+        coverage = self._comparison_coverage(config, range_key, offset, now, compare_offset)
+        start = coverage["window_start"]
+        period_title = (
+            tr("Jahr {year}", year=start.year) if range_key == "year"
+            else f"{tr(_MONTH_NAMES_DE[start.month - 1])} {start.year}"
+        )
+        if not coverage["complete"]:
+            coverage["period_title"] = period_title
+            coverage["first_day_label"] = formats.format_date(datetime.combine(coverage["first_day"], datetime.min.time()))
+        return {
+            "label": label or period_title,
+            "kpi": kpi_compare,
+            "pkt": {"autarkie": pkt("autarkie"), "eigenverbrauch": pkt("eigenverbrauch")},
+            "coverage": coverage,
+            "compare_offset": compare_offset,
+        }
+
     def _comparison_coverage(
-        self, config: dict, range_key: str, offset: int, now: datetime,
+        self, config: dict, range_key: str, offset: int, now: datetime, compare_offset: int | None = None,
     ) -> dict:
         """Abdeckung der Vorperiode, mit der der Energiebericht vergleicht: dasselbe
         Fenster wie compute_period_comparison() (rollierend nur für die laufende
@@ -1605,13 +1707,18 @@ class EnergieDashboardService:
 
         Rollen ohne jeden archivierten Wert zählen nicht: sie fehlen in beiden
         Perioden gleich und machen den Vergleich nicht schief. Verbraucher
-        ebenso nicht, die Kennzahlen-Kacheln rechnen ohne sie."""
+        ebenso nicht, die Kennzahlen-Kacheln rechnen ohne sie.
+
+        compare_offset: andere Vergleichsperiode als die direkte Vorperiode (Vorjahresmonat:
+        offset - 12), immer kalendarisch."""
         entity_ids = [config.get("netzbezug"), config.get("einspeisung")]
         entity_ids += [e.get("entity_id") for e in config.get("erzeuger") or []]
         for sp in config.get("speicher") or []:
             entity_ids += [sp.get("laden_entity_id"), sp.get("entladen_entity_id")]
         window_start, window_end, _natural_end = query_mod._window(  # noqa: SLF001 — siehe Modul-Docstring
-            range_key, now.astimezone(self.deps.tz), offset - 1, continuous=(offset == 0),
+            range_key, now.astimezone(self.deps.tz),
+            offset - 1 if compare_offset is None else compare_offset,
+            continuous=(offset == 0 and compare_offset is None),
         )
         start_ts, end_ts = window_start.timestamp(), window_end.timestamp()
         latest_first = start_ts
@@ -4087,6 +4194,7 @@ class EnergieDashboardService:
             bericht_rekordtage: str = Form(""),
             bericht_auffaelligkeiten: str = Form(""),
             bericht_speicher_detail: str = Form(""),
+            bericht_vergleich: str = Form("vormonat"),
             verbraucheranteile_gruppieren: str = Form(""),
             anomalie_schwelle: str = Form("50"),
             kt_autark: str = Form(""),
@@ -4297,6 +4405,7 @@ class EnergieDashboardService:
                 "bericht_rekordtage": bericht_rekordtage == "on",
                 "bericht_auffaelligkeiten": bericht_auffaelligkeiten == "on",
                 "bericht_speicher_detail": bericht_speicher_detail == "on",
+                "bericht_vergleich": bericht_vergleich if bericht_vergleich in BERICHT_VERGLEICHE else "vormonat",
                 "verbraucheranteile_gruppieren": verbraucheranteile_gruppieren == "on",
                 "anomalie_schwelle": anomalie_schwelle,
                 "kenntage": kenntage,
@@ -4382,6 +4491,11 @@ class EnergieDashboardService:
                     "period_range_text": tr(
                         "1.–{day}. {month} {year}", day=display_end.day, month=month_name, year=window_start.year,
                     ),
+                    "print_css": print_page_css(
+                        tr("Ladebeleg {name} · {period}", name=self._display_name(row["entity_id"], row.get("name", "")),
+                           period=f"{month_name} {window_start.year}"),
+                        tr("Ladebeleg"), f"{month_name} {window_start.year}",
+                    ),
                     "day_labels": {
                         d["date"]: formats.day_month_label(d["date"].day, tr(_MONTH_NAMES_DE[d["date"].month - 1])[:3])
                         for d in data["days"]
@@ -4414,31 +4528,32 @@ class EnergieDashboardService:
             kpi_compare, rolling_current_kpi, rolling_previous_kpi = self.compute_period_comparison(
                 config, range, offset, current, read_cache,
             )
-            # Autarkie/Eigenverbrauch fehlen in _compare_kpi() (dort bewusst nur
-            # Energiemengen, siehe dessen Docstring) — hier als einfache
-            # Prozentpunkt-Differenz statt relativer %-Änderung, da es selbst
-            # bereits ein Prozentwert ist.
-            autarkie_cur = rolling_current_kpi.get("autarkie")
-            autarkie_prev = rolling_previous_kpi.get("autarkie")
-            autarkie_delta_pkt = round(autarkie_cur - autarkie_prev, 1) if autarkie_cur is not None and autarkie_prev is not None else None
-            eigenverbrauch_cur = rolling_current_kpi.get("eigenverbrauch")
-            eigenverbrauch_prev = rolling_previous_kpi.get("eigenverbrauch")
-            eigenverbrauch_delta_pkt = (
-                round(eigenverbrauch_cur - eigenverbrauch_prev, 1)
-                if eigenverbrauch_cur is not None and eigenverbrauch_prev is not None else None
-            )
-            # Vorperiode nur teilweise archiviert → Vergleiche ausblenden, Hinweis
-            # statt Prozentzahl (siehe COMPARE_MIN_COVERAGE).
-            compare_coverage = self._comparison_coverage(config, range, offset, now)
-            if not compare_coverage["complete"]:
-                prev_start = compare_coverage["window_start"]
-                compare_coverage["period_title"] = (
-                    tr("Jahr {year}", year=prev_start.year) if range == "year"
-                    else f"{tr(_MONTH_NAMES_DE[prev_start.month - 1])} {prev_start.year}"
-                )
-                compare_coverage["first_day_label"] = formats.format_date(
-                    datetime.combine(compare_coverage["first_day"], datetime.min.time()),
-                )
+            # Vergleiche der Kennzahlen (Einstellung „Vergleich“, nur Monatsbericht): Vormonat wie
+            # bisher und/oder derselbe Monat im Vorjahr. Den Vorjahresmonat gibt es nur für
+            # abgeschlossene Monate: der laufende Monat gegen einen vollen Vorjahresmonat wäre schief.
+            vergleich = config["bericht_vergleich"] if range == "month" else "vormonat"
+            comparisons = []
+            year_ago = None
+            if vergleich in ("vormonat", "beide"):
+                comparisons.append(self._report_comparison(
+                    config, range, offset, now, kpi_compare, rolling_current_kpi, rolling_previous_kpi,
+                    label=tr(COMPARE_LABELS[range]), compare_offset=None,
+                ))
+            if vergleich in ("vorjahr", "beide") and offset < 0:
+                year_ago = self.compute_flow(config, "month", offset - 12, skip_quality=True, read_cache=read_cache)
+                comparisons.append(self._report_comparison(
+                    config, range, offset, now, self._compare_kpi(current["kpi"], year_ago["kpi"]),
+                    current["kpi"], year_ago["kpi"], label=None, compare_offset=offset - 12,
+                ))
+            if not comparisons:
+                # „Vorjahresmonat“ im laufenden Monat: lieber der Vormonat als gar kein Vergleich.
+                comparisons.append(self._report_comparison(
+                    config, range, offset, now, kpi_compare, rolling_current_kpi, rolling_previous_kpi,
+                    label=tr(COMPARE_LABELS[range]), compare_offset=None,
+                ))
+            # Detail-Diagramme vergleichen mit der zuerst genannten Periode.
+            chart_compare = comparisons[0]
+            erzeuger_spez = self._report_specific_yield(config, current, year_ago)
             window_start, window_end, natural_end = query_mod._window(  # noqa: SLF001 — siehe Modul-Docstring
                 range, now.astimezone(self.deps.tz), offset,
             )
@@ -4472,7 +4587,8 @@ class EnergieDashboardService:
                 monatsverlauf = []
                 anomalien_report = [{"month": None, **a} for a in (current.get("anomalien") or [])]
             detail_charts = (
-                self._report_detail_charts(config, range, offset, now, read_cache) if config["bericht_detail"] else None
+                self._report_detail_charts(config, range, offset, now, read_cache, chart_compare["compare_offset"])
+                if config["bericht_detail"] else None
             )
             storage_detail = (
                 self._report_storage_detail(config, current["kpi"], range, offset, now, read_cache)
@@ -4499,12 +4615,14 @@ class EnergieDashboardService:
                     "range_label": RANGE_LABELS[range],
                     "period_title": period_title,
                     "period_range_text": period_range_text,
+                    "print_css": print_page_css(
+                        tr("Energiebericht {period} · Zeitarchiv", period=period_title), tr("Energiebericht"), period_title,
+                    ),
                     "current": current,
-                    "kpi_compare": kpi_compare,
-                    "compare_label": COMPARE_LABELS[range],
-                    "compare_coverage": compare_coverage,
-                    "autarkie_delta_pkt": autarkie_delta_pkt,
-                    "eigenverbrauch_delta_pkt": eigenverbrauch_delta_pkt,
+                    "comparisons": comparisons,
+                    "erzeuger_spez": erzeuger_spez,
+                    "compare_label": chart_compare["label"],
+                    "compare_coverage": chart_compare["coverage"],
                     "monatsverlauf": monatsverlauf,
                     "anomalien_report": anomalien_report,
                     "detail_charts": detail_charts,

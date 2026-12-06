@@ -4719,7 +4719,17 @@
       "other": "L'exclusion est levée pour {count} entités. Elles seront ensuite archivées si elles sont sélectionnées d'une manière ou d'une autre."
     },
     "&larr; Energiedashboard": "&larr; Tableau de bord énergie",
-    "Welche Abschnitte der druckbare Monats- und Jahresbericht enthält.": "Sections contenues dans le rapport mensuel et annuel imprimable."
+    "Welche Abschnitte der druckbare Monats- und Jahresbericht enthält.": "Sections contenues dans le rapport mensuel et annuel imprimable.",
+    "Beide": "Les deux",
+    "Energiebericht {period} · Zeitarchiv": "Rapport énergétique {period} · Zeitarchiv",
+    "Ladebeleg {name} · {period}": "Justificatif de recharge {name} · {period}",
+    "Vergleich im Energiebericht": "Comparaison dans le rapport énergétique",
+    "Vorjahresmonat": "Même mois l’année précédente",
+    "Womit die Kennzahlen im Monatsbericht verglichen werden. Der Vorjahresmonat zeigt bei PV und Heizung besser, ob sich wirklich etwas geändert hat; im laufenden Monat bleibt es beim Vormonat. Der Jahresbericht vergleicht immer mit dem Vorjahr.": "Ce à quoi les indicateurs du rapport mensuel sont comparés. Pour le PV et le chauffage, le même mois de l’année précédente montre mieux si quelque chose a vraiment changé ; pendant le mois en cours, la comparaison reste avec le mois précédent. Le rapport annuel compare toujours avec l’année précédente.",
+    "kWh/kWp": "kWh/kWc",
+    "unvollständig": "incomplet",
+    "{kwp} kWp": "{kwp} kWc",
+    "{period}: {value}": "{period} : {value}"
   },
   "js": {
     "Anzahl": "Nombre",

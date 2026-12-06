@@ -155,6 +155,12 @@
   .day-cal-keys .k-empty{background:repeating-linear-gradient(45deg, var(--border) 0 3px, var(--surface) 3px 6px);
     -webkit-print-color-adjust:exact;print-color-adjust:exact;}
   .day-cal, .day-cals{break-inside:avoid;}
+  /* Zwei Vergleiche je Kachel (Einstellung „Beide“): Name links, Pille rechts daneben. */
+  .kpi-deltas{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 8px;margin-top:6px;}
+  .kpi-deltas .kpi-delta{margin-top:0;}
+  .kpi-delta-key{font-family:var(--font-mono);font-size:calc(10.5px * var(--font-scale, 1));color:var(--ink-faint);white-space:nowrap;}
+  /* Kleine Zusatzzeile in Tabellenzellen (kWp, Vorjahreswert). */
+  .cell-sub{display:block;font-family:var(--font-mono);font-size:calc(10px * var(--font-scale, 1));font-weight:400;color:var(--ink-faint);}
   .kpi-meter{height:5px;border-radius:3px;background:var(--border);margin-top:7px;overflow:hidden;}
   .kpi-meter i{display:block;height:100%;border-radius:3px;}
   /* Kurzfazit unter dem Kopf */
@@ -302,7 +308,8 @@
   @media print{
     body{background:#fff;padding:0;}
     .toolbar{display:none;}
-    .page{box-shadow:none;border:none;border-radius:0;max-width:none;padding:8mm 10mm;}
+    /* Seitenränder kommen aus @page (print_page_css(), mit eigener Kopf-/Fußzeile). */
+    .page{box-shadow:none;border:none;border-radius:0;max-width:none;padding:0;}
     /* Verhindert, dass eine Karte/Kachel oder eine einzelne Tabellenzeile
        mittendrin über zwei Druckseiten reißt — betrifft nur kleine,
        garantiert Seiten-große Blöcke (Karten, Zeilen); ein zu langes

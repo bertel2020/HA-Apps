@@ -2,6 +2,8 @@
 {% block title %}{{ _("Energiebericht — {period_title}", period_title=period_title) }}{% endblock %}
 {% block page_css %}
 <link rel="stylesheet" href="{{ asset('css/pages/energiedashboard_report.css') }}">
+{# Eigene Kopf-/Fußzeile beim Drucken (Titel, „Seite x von y“), siehe print_page_css(). #}
+<style>{{ print_css | safe }}</style>
 {% endblock %}
 {# Eigenständige, druckoptimierte Seite (siehe ROADMAP.md 1.7) — bewusst
    OHNE _topnav.html/App-Rahmen: sie soll wie ein Dokument wirken, das man
@@ -19,22 +21,42 @@
 {# invert: true für Kennzahlen, bei denen weniger besser ist (Netzbezug,
    Verbrauch) — die Pfeilrichtung folgt weiterhin dem reinen Vorzeichen,
    nur die Farbe (up=grün/down=rot) richtet sich nach Günstigkeit. #}
-{# Vorperiode nur teilweise archiviert: graue Pille statt Prozentzahl (Hinweis unter den Kacheln). #}
-{% macro compare_na() -%}
-  <div class="kpi-delta"><span class="kpi-delta-num is-na">{{ _("{compare_label} unvollständig", compare_label=compare_label) }}</span></div>
+{# Eine Vergleichszeile einer Kachel. multi: zwei Vergleiche (Vormonat und Vorjahresmonat) —
+   dann steht der Name links in eigener Spalte statt „ggü. …“ darunter.
+   Vergleichsperiode nur teilweise archiviert: graue Pille statt Zahl (Hinweis unter den Kacheln). #}
+{% macro delta_line(c, key, invert, pkt, multi) -%}
+  {%- set cmp_text = _("ggü. {compare_label}", compare_label=c.label) -%}
+  {%- if not c.coverage.complete -%}
+    <div class="kpi-delta"><span class="kpi-delta-num is-na">{{ _("unvollständig") if multi else _("{compare_label} unvollständig", compare_label=c.label) }}</span></div>
+  {%- elif pkt -%}
+    {%- set v = c.pkt[key] -%}
+    {%- if v is not none -%}
+    <div class="kpi-delta {{ 'up' if v >= 0 else 'down' }}"><span class="kpi-delta-num">{{ _("{v1} {delta} Pkt.", v1=('▲' if v >= 0 else '▼'), delta=(v | abs | format_value(1))) }}</span>{% if not multi %} <span class="kpi-delta-cmp">{{ cmp_text }}</span>{% endif %}</div>
+    {%- endif -%}
+  {%- else -%}
+    {%- set compare = c.kpi[key] -%}
+    {%- if compare and compare.pct is not none -%}
+      {%- set favorable = (compare.pct >= 0) != invert -%}
+      <div class="kpi-delta {{ 'up' if favorable else 'down' }}"><span class="kpi-delta-num">{{ '▲' if compare.pct >= 0 else '▼' }} {{ compare.pct | abs | format_value(1) }} %</span>{% if not multi %} <span class="kpi-delta-cmp">{{ cmp_text }}</span>{% endif %}</div>
+    {%- elif compare and compare.abs is not none -%}
+      {%- set favorable = (compare.abs >= 0) != invert -%}
+      <div class="kpi-delta {{ 'up' if favorable else 'down' }}"><span class="kpi-delta-num">{{ '▲' if compare.abs >= 0 else '▼' }} {{ compare.abs | abs | format_value(1) }} kWh</span>{% if not multi %} <span class="kpi-delta-cmp">{{ cmp_text }}</span>{% endif %}</div>
+    {%- endif -%}
+  {%- endif -%}
 {%- endmacro %}
 
-{% macro kpi_delta(compare, invert=false) %}
-  {%- if not compare_coverage.complete -%}
-    {{ compare_na() }}
-  {%- elif compare and compare.pct is not none -%}
-    {%- set favorable = (compare.pct >= 0) != invert -%}
-    <div class="kpi-delta {{ 'up' if favorable else 'down' }}"><span class="kpi-delta-num">{{ '▲' if compare.pct >= 0 else '▼' }} {{ compare.pct | abs | format_value(1) }} %</span> <span class="kpi-delta-cmp">{{ _("ggü. {compare_label}", compare_label=compare_label) }}</span></div>
-  {%- elif compare and compare.abs is not none -%}
-    {%- set favorable = (compare.abs >= 0) != invert -%}
-    <div class="kpi-delta {{ 'up' if favorable else 'down' }}"><span class="kpi-delta-num">{{ '▲' if compare.abs >= 0 else '▼' }} {{ compare.abs | abs | format_value(1) }} kWh</span> <span class="kpi-delta-cmp">{{ _("ggü. {compare_label}", compare_label=compare_label) }}</span></div>
+{# invert: true für Kennzahlen, bei denen weniger besser ist (Netzbezug, Verbrauch) — die
+   Pfeilrichtung folgt dem Vorzeichen, die Farbe (up=grün/down=rot) der Günstigkeit.
+   pkt: Autarkie/Eigenverbrauch, Differenz in Prozentpunkten. #}
+{% macro kpi_deltas(key, invert=false, pkt=false) -%}
+  {%- if comparisons | length > 1 -%}
+  <div class="kpi-deltas">
+    {%- for c in comparisons %}<span class="kpi-delta-key">{{ c.label }}</span>{{ delta_line(c, key, invert, pkt, true) }}{% endfor -%}
+  </div>
+  {%- else -%}
+  {{ delta_line(comparisons[0], key, invert, pkt, false) }}
   {%- endif -%}
-{% endmacro %}
+{%- endmacro %}
 
 {# Ein Chart-Block für "Erzeugung & Verbrauch im Detail" — comp_a/comp_b sind
    die zwei Bestandteile (z. B. Eigenverbrauch/Einspeisung), deren Summe je
@@ -164,7 +186,7 @@
           <div class="kpi-label">{{ _("Erzeugung") }}</div>
         </div>
         <div class="kpi-value">{{ _("{erzeugung} kWh", erzeugung=(current.kpi.erzeugung | format_value(1))) }}</div>
-        {{ kpi_delta(kpi_compare.erzeugung) }}
+        {{ kpi_deltas("erzeugung") }}
       </div>
       <div class="kpi">
         <div class="kpi-accent" style="background:var(--energy-grid);"></div>
@@ -173,7 +195,7 @@
           <div class="kpi-label">{{ config.netzbezug_name or _("Netzbezug") }}</div>
         </div>
         <div class="kpi-value">{{ _("{netzbezug} kWh", netzbezug=(current.kpi.netzbezug | format_value(1))) }}</div>
-        {{ kpi_delta(kpi_compare.netzbezug, invert=true) }}
+        {{ kpi_deltas("netzbezug", invert=true) }}
       </div>
       <div class="kpi">
         <div class="kpi-accent" style="background:var(--chart-7);"></div>
@@ -182,7 +204,7 @@
           <div class="kpi-label">{{ _("Verbrauch") }}</div>
         </div>
         <div class="kpi-value">{{ _("{verbrauch} kWh", verbrauch=(current.kpi.verbrauch | format_value(1))) }}</div>
-        {{ kpi_delta(kpi_compare.verbrauch, invert=true) }}
+        {{ kpi_deltas("verbrauch", invert=true) }}
       </div>
       <div class="kpi">
         <div class="kpi-accent" style="background:var(--energy-export);"></div>
@@ -191,7 +213,7 @@
           <div class="kpi-label">{{ config.einspeisung_name or _("Einspeisung") }}</div>
         </div>
         <div class="kpi-value">{{ _("{einspeisung} kWh", einspeisung=(current.kpi.einspeisung | format_value(1))) }}</div>
-        {{ kpi_delta(kpi_compare.einspeisung) }}
+        {{ kpi_deltas("einspeisung") }}
       </div>
       {% if current.kpi.autarkie is not none %}
       <div class="kpi">
@@ -202,11 +224,7 @@
         </div>
         <div class="kpi-value">{{ current.kpi.autarkie | format_value(0) }} %</div>
         {{ kpi_meter(current.kpi.autarkie, "--chart-1") }}
-        {%- if not compare_coverage.complete %}
-        {{ compare_na() }}
-        {%- elif autarkie_delta_pkt is not none %}
-        <div class="kpi-delta {{ 'up' if autarkie_delta_pkt >= 0 else 'down' }}"><span class="kpi-delta-num">{{ _("{v1} {delta} Pkt.", v1=('▲' if autarkie_delta_pkt >= 0 else '▼'), delta=(autarkie_delta_pkt | abs | format_value(1))) }}</span> <span class="kpi-delta-cmp">{{ _("ggü. {compare_label}", compare_label=compare_label) }}</span></div>
-        {%- endif %}
+        {{ kpi_deltas("autarkie", pkt=true) }}
       </div>
       {% endif %}
       {% if current.kpi.eigenverbrauch is not none %}
@@ -218,15 +236,11 @@
         </div>
         <div class="kpi-value">{{ current.kpi.eigenverbrauch | format_value(0) }} %</div>
         {{ kpi_meter(current.kpi.eigenverbrauch, "--energy-solar") }}
-        {%- if not compare_coverage.complete %}
-        {{ compare_na() }}
-        {%- elif eigenverbrauch_delta_pkt is not none %}
-        <div class="kpi-delta {{ 'up' if eigenverbrauch_delta_pkt >= 0 else 'down' }}"><span class="kpi-delta-num">{{ _("{v1} {delta} Pkt.", v1=('▲' if eigenverbrauch_delta_pkt >= 0 else '▼'), delta=(eigenverbrauch_delta_pkt | abs | format_value(1))) }}</span> <span class="kpi-delta-cmp">{{ _("ggü. {compare_label}", compare_label=compare_label) }}</span></div>
-        {%- endif %}
+        {{ kpi_deltas("eigenverbrauch", pkt=true) }}
       </div>
       {% endif %}
     </div>
-    {% if not compare_coverage.complete %}
+    {% for c in comparisons if not c.coverage.complete %}{% set compare_coverage = c.coverage %}
     <div class="compare-note">
       <span class="compare-note-icon" aria-hidden="true">i</span>
       <div>
@@ -240,7 +254,7 @@
         {% endif %}
       </div>
     </div>
-    {% endif %}
+    {% endfor %}
   </div>
 
   {% if detail_charts %}
@@ -382,21 +396,23 @@
          trotz nur 3 echter Spalten auf 100% Breite streckt und Name/kWh/
          Anteil exakt so breit wie in der Verbraucheranteile-Tabelle bleiben
          (siehe CSS-Kommentar bei .value-table). #}
-      <thead><tr><th>{{ _("Erzeuger") }}</th><th>{{ _("kWh") }}</th><th>{{ _("Anteil") }}</th><th class="placeholder-col"></th></tr></thead>
+      {# Mit Anlagenleistung (Setup → Erzeuger) wird die 4. Spalte zum spezifischen Ertrag. #}
+      <thead><tr><th>{{ _("Erzeuger") }}</th><th>{{ _("kWh") }}</th><th>{{ _("Anteil") }}</th>{% if erzeuger_spez %}<th>{{ _("kWh/kWp") }}</th>{% else %}<th class="placeholder-col"></th>{% endif %}</tr></thead>
       <tbody>
         {% for item in current.erzeuger_breakdown %}
+        {% set spez = erzeuger_spez.rows.get(item.entity_id) if erzeuger_spez else none %}
         <tr>
-          <td>{{ item.name }}</td>
+          <td>{{ item.name }}{% if spez %}<span class="cell-sub">{{ _("{kwp} kWp", kwp=(spez.kwp | format_value(1))) }}</span>{% endif %}</td>
           <td>{{ item.value | format_value(1) }}</td>
           <td>{{ share_cell((item.value / erz_total * 100) if erz_total > 0 else none, "--energy-solar") }}</td>
-          <td class="placeholder-col"></td>
+          {% if erzeuger_spez %}<td>{% if spez %}{{ spez.value | format_value(1) }}{% if spez.prev is not none %}<span class="cell-sub">{{ _("{period}: {value}", period=comparisons[-1].label, value=(spez.prev | format_value(1))) }}</span>{% endif %}{% else %}–{% endif %}</td>{% else %}<td class="placeholder-col"></td>{% endif %}
         </tr>
         {% endfor %}
         <tr class="total">
-          <td>{{ _("Gesamt") }}</td>
+          <td>{{ _("Gesamt") }}{% if erzeuger_spez and erzeuger_spez.total %}<span class="cell-sub">{{ _("{kwp} kWp", kwp=(erzeuger_spez.total.kwp | format_value(1))) }}</span>{% endif %}</td>
           <td>{{ erz_total | format_value(1) }}</td>
           <td>100 %</td>
-          <td class="placeholder-col"></td>
+          {% if erzeuger_spez %}<td>{% if erzeuger_spez.total %}{{ erzeuger_spez.total.value | format_value(1) }}{% if erzeuger_spez.total.prev is not none %}<span class="cell-sub">{{ _("{period}: {value}", period=comparisons[-1].label, value=(erzeuger_spez.total.prev | format_value(1))) }}</span>{% endif %}{% endif %}</td>{% else %}<td class="placeholder-col"></td>{% endif %}
         </tr>
       </tbody>
     </table>

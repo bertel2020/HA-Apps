@@ -17839,6 +17839,46 @@
     "Welche Abschnitte der druckbare Monats- und Jahresbericht enthält.": {
       "status": "machine",
       "source": "b027bf7411e7"
+    },
+    "Beide": {
+      "status": "machine",
+      "source": "81bc6129b7e6"
+    },
+    "Energiebericht {period} · Zeitarchiv": {
+      "status": "machine",
+      "source": "1c474c5f5343"
+    },
+    "Ladebeleg {name} · {period}": {
+      "status": "machine",
+      "source": "b3663018a115"
+    },
+    "Vergleich im Energiebericht": {
+      "status": "machine",
+      "source": "f3f8707c321b"
+    },
+    "Vorjahresmonat": {
+      "status": "machine",
+      "source": "95c70cda094b"
+    },
+    "Womit die Kennzahlen im Monatsbericht verglichen werden. Der Vorjahresmonat zeigt bei PV und Heizung besser, ob sich wirklich etwas geändert hat; im laufenden Monat bleibt es beim Vormonat. Der Jahresbericht vergleicht immer mit dem Vorjahr.": {
+      "status": "machine",
+      "source": "a000b524e1df"
+    },
+    "kWh/kWp": {
+      "status": "machine",
+      "source": "f3bafd66c795"
+    },
+    "unvollständig": {
+      "status": "machine",
+      "source": "dd5123a4f71f"
+    },
+    "{kwp} kWp": {
+      "status": "machine",
+      "source": "a2c6e1374f61"
+    },
+    "{period}: {value}": {
+      "status": "machine",
+      "source": "a3c57c9ed7de"
     }
   },
   "js": {
