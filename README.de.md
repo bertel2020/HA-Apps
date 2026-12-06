@@ -16,7 +16,7 @@ werden.
 
 | App | Version | Beschreibung | Dokumentation |
 | --- | --- | --- | --- |
-| Zeitarchiv | [1.62.0](zeitarchiv/CHANGELOG.de.md)<br><sub>05.12.2026</sub> | Kompaktes Zeitreihen-Archiv mit Parquet, Ingress, Energie- und Wetterdashboard, Charts, Importen sowie sicherer Logging- und Ingest-Diagnose. | [Anleitung](zeitarchiv/README.md) · [Dokumentation](zeitarchiv/docs/README.md) |
+| Zeitarchiv | [1.63.0](zeitarchiv/CHANGELOG.de.md)<br><sub>06.12.2026</sub> | Kompaktes Zeitreihen-Archiv mit Parquet, Ingress, Energie- und Wetterdashboard, Charts, Importen sowie sicherer Logging- und Ingest-Diagnose. | [Anleitung](zeitarchiv/README.md) · [Dokumentation](zeitarchiv/docs/README.md) |
 
 Weitere Apps können später als zusätzlicher Ordner im Repository-Stamm ergänzt
 und in dieser Tabelle eingetragen werden.
