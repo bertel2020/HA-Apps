@@ -82,13 +82,14 @@ def test_formats_of_unreleased_languages_are_neither_offered_nor_picked(released
     assert formats.resolve_format("auto", "pt", "de") == "de-DE"
 
 
-def test_polish_is_prepared_but_not_offered_yet() -> None:
-    """Roadmap 1.90 P2: Sprache und Format sind angelegt, aber erst mit dem Katalog freigegeben."""
-    from app import locales
+def test_polish_is_offered_as_a_beta() -> None:
+    """Roadmap 1.90 P5: Polnisch ist freigegeben (Beta), sein Format wählbar und aus dem Browser erkannt."""
+    from app import i18n, locales
 
-    assert not locales.LOCALES["pl"].released
-    assert "pl-PL" not in formats.format_choices()
-    assert formats.resolve_format("auto", "pl-PL,pl;q=0.9", "de") == "de-DE"
+    assert locales.LOCALES["pl"].released and i18n.LANGUAGES["pl"] == "Polski (Beta)"
+    assert "pl-PL" in formats.format_choices()
+    assert formats.resolve_format("auto", "pl-PL,pl;q=0.9", "de") == "pl-PL"
+    assert i18n.matched_language("pl-PL,pl;q=0.9") == "pl"
 
 
 @pytest.mark.parametrize(

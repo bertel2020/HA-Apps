@@ -18,10 +18,10 @@
   - Wählbar in den Einstellungen und automatisch übernommen, wenn Home Assistant auf PLN steht
   - Feste Preise in gr/kWh, Grundpreis in zł/Monat; Preis-Entitäten in gr/kWh werden erkannt
 
-- **Sprachen**: Französisch, Spanisch und Portugiesisch (Portugal) als Beta
+- **Sprachen**: Französisch, Spanisch, Portugiesisch (Portugal) und Polnisch als Beta
   - Maschinell übersetzt und in der Sprachauswahl mit „(Beta)“ gekennzeichnet; fehlende Texte erscheinen auf Englisch
-  - Passende Zahlen- und Datumsformate (1.234,5 · 07/10/2026); „Automatisch“ übernimmt Sprache und Format aus dem Browser
-  - Mehrzahl nach der Regel der Sprache, etwa französisch „0 entité“
+  - Passende Zahlen- und Datumsformate (1.234,5 · 07/10/2026, Polnisch 07.10.2026); „Automatisch“ übernimmt Sprache und Format aus dem Browser
+  - Mehrzahl nach der Regel der Sprache, etwa französisch „0 entité“, polnisch „2 pliki“ / „5 plików“
 
 - **Tabellen**: Anzeige „Dauer (hh:mm)“ für Zeilen in Stunden
   - Stunden laufen über 24 weiter, statt in Tage umgerechnet zu werden, etwa „36:15“ statt „01 12:15“
