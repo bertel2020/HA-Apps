@@ -16,7 +16,7 @@
     "Aufbewahrungsfrist": {"en": "retention period", "fr": "durée de conservation", "es": "período de retención", "pt": "período de retenção", "pl": "okres przechowywania", "nl": "bewaartermijn", "it": "periodo di conservazione"},
     "Archiv": {"en": "archive", "fr": "archive", "es": "archivo", "pt": "arquivo", "pl": "archiwum", "nl": "archief", "it": "archivio"},
     "Stichtag": {"en": "reference date", "fr": "date de référence", "es": "fecha de referencia", "pt": "data de referência", "pl": "dzień referencyjny", "nl": "peildatum", "it": "data di riferimento"},
-    "Autarkie": {"en": "self-sufficiency", "fr": "autonomie", "es": "autosuficiencia", "pt": "autossuficiência", "pl": "autarkia", "nl": "zelfvoorziening", "it": "autosufficienza"},
+    "Autarkie": {"en": "self-sufficiency", "fr": "autonomie", "es": "autosuficiencia", "pt": "autossuficiência", "pl": "samowystarczalność", "nl": "zelfvoorziening", "it": "autosufficienza"},
     "Eigenverbrauch": {"en": "self-consumption", "fr": "autoconsommation", "es": "autoconsumo", "pt": "autoconsumo", "pl": "autokonsumpcja", "nl": "eigen verbruik", "it": "autoconsumo"},
     "Einspeisung": {"en": "feed-in", "fr": "injection", "es": "vertido a la red", "pt": "injeção na rede", "pl": "oddawanie do sieci", "nl": "teruglevering", "it": "immissione in rete"},
     "Netzbezug": {"en": "grid import", "fr": "soutirage du réseau", "es": "consumo de la red", "pt": "consumo da rede", "pl": "pobór z sieci", "nl": "netafname", "it": "prelievo dalla rete"},

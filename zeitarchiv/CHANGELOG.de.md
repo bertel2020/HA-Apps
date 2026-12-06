@@ -10,6 +10,12 @@
 >
 > 🇬🇧 [English version](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.md)
 
+## Unreleased
+
+### Geändert
+
+- **Polnisch**: „Samowystarczalność“ statt „Autarkia“ für Autarkie, wie im Polnischen üblich
+
 ## 1.63.0 - 2026-12-06
 
 ### Neu

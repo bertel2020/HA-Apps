@@ -10,6 +10,12 @@
 >
 > 🇩🇪 [Änderungen auf Deutsch](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.de.md)
 
+## Unreleased
+
+### Changed
+
+- **Polish**: "Samowystarczalność" instead of "Autarkia" for self-sufficiency, as is common in Polish
+
 ## 1.63.0 - 2026-12-06
 
 ### New
