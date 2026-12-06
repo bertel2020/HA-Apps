@@ -2100,6 +2100,10 @@
       "status": "machine",
       "source": "3abd823f286d"
     },
+    "CO₂-Bilanz": {
+      "status": "machine",
+      "source": "82f70bda45af"
+    },
     "Kosten": {
       "status": "machine",
       "source": "19ca0b9063db"

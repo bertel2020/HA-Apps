@@ -36,6 +36,18 @@
    je Gruppe (Vorperiode/aktuelle Periode), keine Überlappung — dieselbe
    Vormonat/Vorjahr-Bezeichnung wie überall sonst im Bericht (compare_label),
    keine eigene "Name der Vorperiode"-Berechnung nur für diesen Chart. #}
+{# Füllbalken unter einer Prozent-Kennzahl (Autarkie/Eigenverbrauch), auf 0–100 begrenzt. #}
+{% macro kpi_meter(value, color) %}
+  <div class="kpi-meter" aria-hidden="true"><i style="width:{{ [[value, 0] | max, 100] | min }}%;background:var({{ color }});"></i></div>
+{% endmacro %}
+
+{# Anteil-Zelle der Erzeuger-/Verbrauchertabelle: schmaler Balken + Zahl. #}
+{% macro share_cell(pct, color) %}
+  {%- if pct is none -%}–
+  {%- else -%}<span class="share-cell"><span class="share-track" aria-hidden="true"><i style="width:{{ [[pct, 0] | max, 100] | min }}%;background:var({{ color }});"></i></span>{{ pct | format_value(0) }} %</span>
+  {%- endif -%}
+{% endmacro %}
+
 {% macro detail_chart(title, chart, comp_a_color, comp_a_label, comp_b_color, comp_b_label) %}
   <div class="detail-chart">
     <div class="detail-chart-head">
@@ -119,6 +131,18 @@
     </div>
   </div>
 
+  {# Kurzfazit: die drei Werte, nach denen beim Weitergeben meist gefragt wird.
+     Was nicht eingerichtet ist (keine Preise, kein CO₂-Faktor), fällt weg. #}
+  {% set show_cost_summary = config.show_kostenanalyse and current.kpi.net_cost is not none %}
+  {% set show_co2_summary = config.show_kostenanalyse and current.kpi.co2_ausstoss is not none and current.kpi.co2_vermieden is not none %}
+  {% if current.kpi.autarkie is not none or show_cost_summary or show_co2_summary %}
+  <div class="report-summary">
+    {% if current.kpi.autarkie is not none %}<span>{{ _("Autarkie") }} <b>{{ current.kpi.autarkie | format_value(0) }} %</b></span>{% endif %}
+    {% if show_cost_summary %}<span>{{ _("Saldo &#8213; {v1}", v1=(_("gespart") if current.kpi.net_cost < 0 else _("Kosten"))) }} <b>{{ '+' if current.kpi.net_cost < 0 else '' }}{{ (current.kpi.net_cost * -1) | format_money if current.kpi.net_cost < 0 else current.kpi.net_cost | format_money }}</b></span>{% endif %}
+    {% if show_co2_summary %}<span>{{ _("CO₂-Bilanz") }} <b>{{ _("{co2_bilanz} kg", co2_bilanz=((current.kpi.co2_ausstoss - current.kpi.co2_vermieden) | format_value(1))) }}</b></span>{% endif %}
+  </div>
+  {% endif %}
+
   <div class="section">
     <div class="section-title">{{ _("Kennzahlen im Überblick") }}</div>
     <div class="kpi-grid">
@@ -166,6 +190,7 @@
           <div class="kpi-label">{{ _("Autarkie") }}</div>
         </div>
         <div class="kpi-value">{{ current.kpi.autarkie | format_value(0) }} %</div>
+        {{ kpi_meter(current.kpi.autarkie, "--chart-1") }}
         {%- if autarkie_delta_pkt is not none %}
         <div class="kpi-delta {{ 'up' if autarkie_delta_pkt >= 0 else 'down' }}"><span class="kpi-delta-num">{{ _("{v1} {delta} Pkt.", v1=('▲' if autarkie_delta_pkt >= 0 else '▼'), delta=(autarkie_delta_pkt | abs | format_value(1))) }}</span> <span class="kpi-delta-cmp">{{ _("ggü. {compare_label}", compare_label=compare_label) }}</span></div>
         {%- endif %}
@@ -179,6 +204,7 @@
           <div class="kpi-label">{{ _("Eigenverbrauch") }}</div>
         </div>
         <div class="kpi-value">{{ current.kpi.eigenverbrauch | format_value(0) }} %</div>
+        {{ kpi_meter(current.kpi.eigenverbrauch, "--energy-solar") }}
         {%- if eigenverbrauch_delta_pkt is not none %}
         <div class="kpi-delta {{ 'up' if eigenverbrauch_delta_pkt >= 0 else 'down' }}"><span class="kpi-delta-num">{{ _("{v1} {delta} Pkt.", v1=('▲' if eigenverbrauch_delta_pkt >= 0 else '▼'), delta=(eigenverbrauch_delta_pkt | abs | format_value(1))) }}</span> <span class="kpi-delta-cmp">{{ _("ggü. {compare_label}", compare_label=compare_label) }}</span></div>
         {%- endif %}
@@ -303,7 +329,7 @@
         <tr>
           <td>{{ item.name }}</td>
           <td>{{ item.value | format_value(1) }}</td>
-          <td>{{ (item.value / erz_total * 100) | format_value(0) if erz_total > 0 else "–" }} %</td>
+          <td>{{ share_cell((item.value / erz_total * 100) if erz_total > 0 else none, "--energy-solar") }}</td>
           <td class="placeholder-col"></td>
         </tr>
         {% endfor %}
@@ -335,7 +361,7 @@
         <tr{% if item.parent %} class="report-child"{% endif %}>
           <td{% if item.parent %} style="padding-left:22px;"{% endif %}>{{ item.name }}</td>
           <td>{{ item.value | format_value(1) }}</td>
-          <td>{{ item.share | format_value(0) if item.share is not none else "–" }} %</td>
+          <td>{{ share_cell(item.share, "--chart-7") }}</td>
           {% if show_kosten_col %}<td>{{ item.kosten | format_money if item.kosten is not none else "–" }}</td>{% endif %}
         </tr>
         {% if not item.parent %}
@@ -452,4 +478,21 @@
     <span>{{ _("Erstellt am {day}. {v1} {year}", day=generated_at.day, v1=(month_names[generated_at.month - 1]), year=generated_at.year) }}</span>
   </div>
 </div>
+{# Gedruckt wird immer das helle Design des aktiven Farbschemas: aus dem dunklen
+   Design ließe der Browser die dunklen Flächen weg und druckte die helle
+   Schrift auf Weiß (hellgraue Kennzahlen im Ausdruck). #}
+<script>
+  (() => {
+    const root = document.documentElement;
+    let previousMode = null;
+    window.addEventListener('beforeprint', () => {
+      previousMode = root.getAttribute('data-color-mode');
+      root.setAttribute('data-color-mode', 'light');
+    });
+    window.addEventListener('afterprint', () => {
+      if (previousMode === null) root.removeAttribute('data-color-mode');
+      else root.setAttribute('data-color-mode', previousMode);
+    });
+  })();
+</script>
 {% endblock %}

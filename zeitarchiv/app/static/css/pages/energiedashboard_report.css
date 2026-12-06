@@ -71,6 +71,29 @@
   .kpi-delta-num,.kpi-delta-cmp{white-space:nowrap;}
   .kpi-delta.up{color:var(--positive);}
   .kpi-delta.down{color:var(--danger);}
+  /* Bericht-Kacheln: Veränderung als Pille, "ggü. Vormonat" in eigener Zeile
+     (vorher brach "5,2 Pkt. ggü. Vormonat" auf schmalen Kacheln mittendrin um). */
+  .kpi-grid .kpi-delta-num{display:inline-block;padding:1px 7px;border-radius:99px;
+    background:color-mix(in srgb, currentColor 13%, transparent);}
+  .kpi-grid .kpi-delta-cmp{display:block;margin-top:2px;color:var(--ink-faint);font-size:calc(10.5px * var(--font-scale, 1));}
+  .kpi-meter{height:5px;border-radius:3px;background:var(--border);margin-top:7px;overflow:hidden;}
+  .kpi-meter i{display:block;height:100%;border-radius:3px;}
+  /* Kurzfazit unter dem Kopf */
+  .report-summary{display:flex;flex-wrap:wrap;gap:6px 22px;margin:-8px 0 26px;padding:10px 14px;border-radius:10px;
+    background:var(--surface-alt);font-size:calc(13px * var(--font-scale, 1));color:var(--ink-muted);}
+  .report-summary b{color:var(--ink);font-family:var(--font-mono);font-weight:600;margin-left:4px;white-space:nowrap;}
+  /* Anteil-Spalte: Balken + Zahl; der Balken entfällt auf sehr schmalen Seiten. */
+  .share-cell{display:inline-flex;align-items:center;justify-content:flex-end;gap:8px;}
+  .share-track{width:56px;height:6px;border-radius:3px;background:var(--border);overflow:hidden;flex:none;}
+  .share-track i{display:block;height:100%;}
+  @media (max-width:480px){.share-track{display:none;}}
+  /* Drei Kacheln nebeneinander schnitten auf dem Handy Werte ab. */
+  @media (max-width:640px){.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+  /* Der Dokument-Innenabstand (52 px je Seite) ließ auf dem Handy kaum Platz für die Kacheln. */
+  @media (max-width:480px){body{padding-left:10px;padding-right:10px;} .page{padding:28px 18px 24px;}}
+  /* Flächen, die beim Drucken ohne "Hintergrundgrafiken" sonst wegfallen. */
+  .kpi-accent, .kpi-grid .kpi-delta-num, .kpi-meter, .kpi-meter i, .report-summary, .share-track, .share-track i{
+    -webkit-print-color-adjust:exact;print-color-adjust:exact;}
 
   .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
   .stat-card{border:1px solid var(--border);border-radius:10px;padding:14px 16px;}
