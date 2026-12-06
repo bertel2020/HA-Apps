@@ -1,0 +1,19 @@
+configuration:
+  timezone:
+    name: Fuseau horaire
+    description: >-
+      Fuseau horaire IANA (p. ex. Europe/Paris) pour la navigation, les
+      planifications et l'affichage. Un redémarrage de l'app est nécessaire
+      après une modification.
+  demo_mode:
+    name: Mode démo
+    description: >-
+      Bascule vers une instance distincte, séparée des données réelles, avec
+      des données de démonstration synthétiques. Un redémarrage de l'app est
+      nécessaire après une modification.
+  webdav_password:
+    name: Mot de passe WebDAV
+    description: >-
+      Mot de passe de la cible de sauvegarde externe via WebDAV (Système → Sauvegarde / Restauration → Cible externe). Il n'est volontairement pas stocké dans la base de données de l'app, afin de ne pas se retrouver dans les sauvegardes. Un redémarrage de l'app est nécessaire après une modification.
+network:
+  8127/tcp: API REST Zeitarchiv

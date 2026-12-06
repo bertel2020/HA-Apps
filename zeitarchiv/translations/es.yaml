@@ -1,0 +1,18 @@
+configuration:
+  timezone:
+    name: Zona horaria
+    description: >-
+      Zona horaria IANA (p. ej. Europe/Madrid) para la navegación, las
+      programaciones y la visualización. Tras un cambio hay que reiniciar la
+      app.
+  demo_mode:
+    name: Modo demo
+    description: >-
+      Cambia a una instancia propia, separada de los datos reales, con datos
+      de demostración sintéticos. Tras un cambio hay que reiniciar la app.
+  webdav_password:
+    name: Contraseña de WebDAV
+    description: >-
+      Contraseña del destino de copia de seguridad externo por WebDAV (Sistema → Copia de seguridad / Restaurar → Destino externo). A propósito no se guarda en la base de datos de la app, para que no acabe en las copias de seguridad. Tras un cambio hay que reiniciar la app.
+network:
+  8127/tcp: API REST de Zeitarchiv

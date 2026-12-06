@@ -22,6 +22,7 @@
   - Machine-translated and marked "(Beta)" in the language selection; English fills any gaps
   - Matching number and date formats (1.234,5 · 07/10/2026, Polish 07.10.2026); "Automatic" picks language and format from the browser
   - Plural forms follow the language, e.g. French "0 entité", Polish "2 pliki" / "5 plików"
+  - The app options in Home Assistant (time zone, demo mode, WebDAV password) are translated as well
 
 - **Tables**: display "Duration (hh:mm)" for rows in hours
   - Hours keep counting past 24 instead of turning into days, e.g. "36:15" instead of "01 12:15"

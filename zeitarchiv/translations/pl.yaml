@@ -1,0 +1,18 @@
+configuration:
+  timezone:
+    name: Strefa czasowa
+    description: >-
+      Strefa czasowa IANA (np. Europe/Warsaw) dla nawigacji, harmonogramów i
+      wyświetlania. Po zmianie wymagane jest ponowne uruchomienie aplikacji.
+  demo_mode:
+    name: Tryb demo
+    description: >-
+      Przełącza na osobną instancję, oddzieloną od prawdziwych danych, z
+      syntetycznymi danymi demonstracyjnymi. Po zmianie wymagane jest ponowne
+      uruchomienie aplikacji.
+  webdav_password:
+    name: Hasło WebDAV
+    description: >-
+      Hasło do zewnętrznego celu kopii zapasowej przez WebDAV (System → Kopia zapasowa / przywracanie → Cel zewnętrzny). Celowo nie jest zapisywane w bazie danych aplikacji, aby nie trafiło do kopii zapasowych. Po zmianie wymagane jest ponowne uruchomienie aplikacji.
+network:
+  8127/tcp: REST API Zeitarchiv
