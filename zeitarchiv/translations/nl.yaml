@@ -1,0 +1,18 @@
+configuration:
+  timezone:
+    name: Tijdzone
+    description: >-
+      IANA-tijdzone (bijv. Europe/Amsterdam) voor navigatie, planningen en
+      weergave. Na een wijziging moet de app opnieuw worden gestart.
+  demo_mode:
+    name: Demomodus
+    description: >-
+      Schakelt over naar een aparte instantie, gescheiden van de echte gegevens,
+      met synthetische demogegevens. Na een wijziging moet de app opnieuw worden
+      gestart.
+  webdav_password:
+    name: WebDAV-wachtwoord
+    description: >-
+      Wachtwoord voor het externe back-updoel via WebDAV (Systeem → Back-up / herstel → Extern doel). Het wordt bewust niet in de database van de app opgeslagen, zodat het niet in de back-ups terechtkomt. Na een wijziging moet de app opnieuw worden gestart.
+network:
+  8127/tcp: Zeitarchiv REST API

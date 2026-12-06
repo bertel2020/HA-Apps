@@ -1,0 +1,17 @@
+configuration:
+  timezone:
+    name: Fuso orario
+    description: >-
+      Fuso orario IANA (ad es. Europe/Rome) per navigazione, pianificazioni e
+      visualizzazione. Dopo una modifica è necessario riavviare l'app.
+  demo_mode:
+    name: Modalità demo
+    description: >-
+      Passa a un'istanza separata, isolata dai dati reali, con dati
+      dimostrativi sintetici. Dopo una modifica è necessario riavviare l'app.
+  webdav_password:
+    name: Password WebDAV
+    description: >-
+      Password per la destinazione di backup esterna tramite WebDAV (Sistema → Backup / Ripristino → Destinazione esterna). Di proposito non viene salvata nel database dell'app, così non finisce nei backup. Dopo una modifica è necessario riavviare l'app.
+network:
+  8127/tcp: API REST di Zeitarchiv
