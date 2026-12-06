@@ -7,12 +7,13 @@ lassen den Test scheitern, eine noch nicht freigegebene Sprache darf Lücken hab
 from __future__ import annotations
 
 import json
+import re
 import shutil
 
 import pytest
 
 from _paths import APP
-from app import locales
+from app import i18n, locales
 from scripts.i18n import catalog
 
 
@@ -30,12 +31,30 @@ def test_every_catalog_of_a_released_language_passes_the_check(lang: str) -> Non
         assert not errors, "\n".join(errors[:30])
 
 
-def test_new_languages_add_no_retranslate_collisions() -> None:
-    """Ein Text, der in einer neuen Sprache zu einem zweiten deutschen Schlüssel gehört, würde von
-    ``retranslate()`` womöglich falsch zurückübersetzt. Was en.json schon mehrdeutig hat, zählt nicht."""
-    present = [code for code in locales.LOCALES if code != "de" and catalog.catalog_path(code).exists()]
-    added = set(catalog.retranslate_collisions(present)) - set(catalog.retranslate_collisions(["en"]))
-    assert not added, sorted(added)[:20]
+def test_new_languages_keep_stored_texts_in_their_own_language() -> None:
+    """``retranslate()`` bildet gespeicherte Texte über alle Kataloge auf den deutschen Schlüssel zurück.
+    Gleiche Zeichenfolgen für verschiedene Schlüssel lassen sich zwischen Sprachen nicht vermeiden
+    („Nombre“: spanisch Name, französisch Anzahl; „Lignes“: Zeilen und Linien). Entscheidend ist: Ein Text
+    einer Sprache bleibt in dieser Sprache, wie er ist."""
+    i18n._retranslate.cache_clear()  # noqa: SLF001
+    changed = []
+    for lang in (code for code in locales.LOCALES if code != "de" and catalog.catalog_path(code).exists()):
+        for key, entry in catalog.load(lang)["app"].items():
+            for text in catalog._forms(entry):  # noqa: SLF001
+                sample = re.sub(r"\{(\w+)(?::[^}]*)?\}", lambda m: f"<{m.group(1)}7>", text)
+                if i18n._retranslate(sample, lang) != sample:  # noqa: SLF001
+                    changed.append((lang, key, sample))
+    assert not changed, changed[:20]
+
+
+def test_a_homograph_is_read_in_the_display_language() -> None:
+    i18n._retranslate.cache_clear()  # noqa: SLF001
+    assert catalog.load("es")["app"]["Name"] == catalog.load("fr")["app"]["Anzahl"] == "Nombre"
+    assert i18n._retranslate("Nombre", "es") == "Nombre"  # noqa: SLF001
+    assert i18n._retranslate("Nombre", "fr") == "Nombre"  # noqa: SLF001
+    assert i18n._retranslate("Nombre", "de") in ("Name", "Anzahl")  # noqa: SLF001
+    assert i18n._retranslate("Di", "fr") == "Di"  # noqa: SLF001  dimanche bleibt dimanche
+    assert i18n._retranslate("Di", "de") == "Di"  # noqa: SLF001  Dienstag bleibt Dienstag
 
 
 def test_the_glossary_has_every_language_for_every_term() -> None:

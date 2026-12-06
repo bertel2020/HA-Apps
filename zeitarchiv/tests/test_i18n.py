@@ -90,16 +90,23 @@ def test_untranslated_text_stays_german_and_values_are_filled() -> None:
     assert i18n.translate("Übersicht", "de") == "Übersicht"
     assert i18n.translate("Übersicht", "en") == "Overview"
     assert i18n.translate("{done} von {total}", "en", done="1", total="2") == "1 of 2"
-    # Sprachen ohne eigenen Eintrag fragen ihre Fallback-Kette (fr → en); unbekannte bleiben deutsch.
-    assert i18n.translate("Übersicht", "fr") == "Overview"
+    assert i18n.translate("Übersicht", "fr") == "Vue d'ensemble"
     assert i18n.translate("Übersicht", "xx") == "Übersicht"
+
+
+def test_a_missing_entry_falls_back_along_the_chain(monkeypatch) -> None:
+    """Fehlt einer Sprache ein Eintrag, fragt sie ihre Fallback-Kette (fr → en), nach deren Pluralregel."""
+    real = i18n.load_catalog
+    monkeypatch.setattr(i18n, "load_catalog", lambda lang: {"app": {}, "js": {}} if lang == "fr" else real(lang))
+    assert i18n.translate("Übersicht", "fr") == "Overview"
+    assert i18n.translate_plural("{count} Entität", "{count} Entitäten", 0, "fr") == "0 entities"
 
 
 @pytest.mark.parametrize("lang,n,expected", [
     ("de", 1, "1 Entität"), ("de", 0, "0 Entitäten"), ("de", 2, "2 Entitäten"),
     ("en", 1, "1 entity"), ("en", 0, "0 entities"), ("en", 2, "2 entities"),
-    # Französisch zählt 0 zur Einzahl. Ohne fr-Katalog kommt der englische Text, nach der englischen Regel.
-    ("fr", 0, "0 entities"), ("xx", 1, "1 Entität"),
+    # Französisch zählt 0 und 1,5 zur Einzahl.
+    ("fr", 0, "0 entité"), ("fr", 1.5, "1.5 entité"), ("fr", 2, "2 entités"), ("xx", 1, "1 Entität"),
 ])
 def test_plural_picks_the_form_by_the_rule_of_the_language(lang: str, n: int, expected: str) -> None:
     assert i18n.translate_plural("{count} Entität", "{count} Entitäten", n, lang) == expected

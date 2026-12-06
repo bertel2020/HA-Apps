@@ -271,21 +271,6 @@ def check(lang: str, usage: Usage | None = None) -> list[Finding]:
     return findings
 
 
-def retranslate_collisions(languages: Iterable[str]) -> list[str]:
-    """Texte, die in mehreren Katalogen für verschiedene deutsche Schlüssel stehen.
-
-    ``i18n.retranslate`` bildet gespeicherte Texte über diese Tabelle auf den Schlüssel zurück; ein Text,
-    der zu zwei Schlüsseln gehört, kann dort falsch zurückübersetzt werden (Kollisionstest des Plans)."""
-    owners: dict[str, set[str]] = {}
-    for lang in languages:
-        for section in ("app",):
-            for key, entry in load(lang)[section].items():
-                for form in _forms(entry):
-                    if form != key:
-                        owners.setdefault(form, set()).add(key)
-    return sorted(text for text, keys in owners.items() if len(keys) > 1)
-
-
 # --- Arbeitspakete -----------------------------------------------------------------------------
 
 

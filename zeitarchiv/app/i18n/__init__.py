@@ -268,15 +268,15 @@ def trn(one: str, other: str, n: float, /, **values: Any) -> str:
 _Target = tuple[str, str | None, str | None]
 
 
-def _stored_forms(key: str, entry: Entry) -> list[tuple[str, _Target]]:
-    """Alle Texte eines Eintrags mit ihrem Ziel im Rückwärts-Index."""
+def _stored_forms(key: str, entry: Entry, translated: bool) -> list[tuple[str, _Target]]:
+    """Texte eines Eintrags mit ihrem Ziel im Rückwärts-Index: die deutschen (Schlüssel, Mehrzahl) oder
+    die übersetzten."""
     if isinstance(entry, dict):
         other = entry["source_other"]
-        return [
-            (key, (key, "one", other)), (other, (key, "other", other)),
-            (entry["one"], (key, "one", other)), (entry["other"], (key, "other", other)),
-        ]
-    return [(key, (key, None, None)), (entry, (key, None, None))]
+        if translated:
+            return [(entry["one"], (key, "one", other)), (entry["other"], (key, "other", other))]
+        return [(key, (key, "one", other)), (other, (key, "other", other))]
+    return [(entry if translated else key, (key, None, None))]
 
 
 def _retranslate_entry(target: _Target, lang: str, values: dict[str, str]) -> str:
@@ -292,16 +292,23 @@ def _retranslate_entry(target: _Target, lang: str, values: dict[str, str]) -> st
     return text.format(**values) if values else text
 
 
-@lru_cache(maxsize=1)
-def _stored_text_index() -> tuple[dict[str, _Target], list[tuple[re.Pattern[str], _Target]]]:
-    """Rückwärts-Index für ``retranslate``: fertige Texte (deutscher Schlüssel oder Übersetzung jeder
-    Sprache) → (deutscher Schlüssel, Mehrzahl-Form), bei Platzhaltern als Muster, das die Werte wieder
-    herausholt."""
+_Index = tuple[dict[str, _Target], list[tuple[re.Pattern[str], _Target]]]
+
+
+@lru_cache(maxsize=None)
+def _stored_text_index(code: str) -> _Index:
+    """Rückwärts-Index für ``retranslate`` je Sprache: fertige Texte → (deutscher Schlüssel,
+    Mehrzahl-Form), bei Platzhaltern als Muster, das die Werte wieder herausholt. ``de`` enthält die
+    deutschen Schlüssel (aus allen Katalogen), jede andere Sprache ihre Übersetzungen."""
+    catalogs = [load_catalog(other)["app"] for other in locales.LOCALES] if code == SOURCE_LANGUAGE else [
+        load_catalog(code)["app"]
+    ]
+    translated = code != SOURCE_LANGUAGE
     exact: dict[str, _Target] = {}
     patterns: list[tuple[int, re.Pattern[str], _Target]] = []
-    for lang in locales.LOCALES:
-        for key, value in load_catalog(lang)["app"].items():
-            for text, target in dict.fromkeys(_stored_forms(key, value)):
+    for catalog in catalogs:
+        for key, value in catalog.items():
+            for text, target in dict.fromkeys(_stored_forms(key, value, translated)):
                 if "{" not in text:
                     exact.setdefault(text, target)
                     continue
@@ -324,16 +331,30 @@ def _stored_text_index() -> tuple[dict[str, _Target], list[tuple[re.Pattern[str]
     return exact, [(pattern, key) for _, pattern, key in patterns]
 
 
+def _index_order(lang: str) -> tuple[str, ...]:
+    """Reihenfolge, in der die Sprachen nach einem gespeicherten Text gefragt werden: zuerst die
+    Anzeigesprache, dann Deutsch, dann der Rest.
+
+    Dieselbe Zeichenfolge kann in zwei Sprachen Verschiedenes heißen („Nombre“ ist spanisch Name,
+    französisch Anzahl; „Di“ ist deutsch Dienstag, französisch dimanche). Ein gespeicherter Text stammt
+    meist aus der Sprache, die auch jetzt angezeigt wird; so bleibt er in ihr unverändert."""
+    own = locales.base_code(lang) if lang else ""
+    rest = [code for code in locales.LOCALES if code not in (SOURCE_LANGUAGE, own)]
+    return tuple(dict.fromkeys([*([own] if own in locales.LOCALES else []), SOURCE_LANGUAGE, *rest]))
+
+
 @lru_cache(maxsize=2048)
 def _retranslate(text: str, lang: str) -> str:
-    exact, patterns = _stored_text_index()
-    target = exact.get(text)
-    if target is not None:
-        return _retranslate_entry(target, lang, {})
-    for pattern, target in patterns:
-        match = pattern.fullmatch(text)
-        if match:
-            return _retranslate_entry(target, lang, match.groupdict())
+    indexes = [_stored_text_index(code) for code in _index_order(lang)]
+    for exact, _patterns in indexes:
+        target = exact.get(text)
+        if target is not None:
+            return _retranslate_entry(target, lang, {})
+    for _exact, patterns in indexes:
+        for pattern, target in patterns:
+            match = pattern.fullmatch(text)
+            if match:
+                return _retranslate_entry(target, lang, match.groupdict())
     return text
 
 
