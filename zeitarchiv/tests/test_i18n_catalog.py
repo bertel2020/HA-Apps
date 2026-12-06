@@ -65,6 +65,12 @@ _LONG_ON_PURPOSE = {
     ("es", "app", "Aus"), ("es", "js", "Aus"), ("es", "js", "aus"),  # Gegenstück zu „Activado“
     ("pt", "js", "stürmischer Wind"), ("pt", "js", "schwerer Sturm"),  # Beaufort-Bezeichnungen
     ("pt", "js", "Heiß"),  # „Quente“ ist schon „Warm“
+    ("pl", "app", "E-Auto"),  # „Samochód elektryczny“, wie fr/es/pt ausgeschrieben
+    ("pl", "app", "Raum"), ("pl", "js", "Raum"),  # „Pomieszczenie“ (Glossar, wie in Home Assistant)
+    ("pl", "app", "Einspeisung"), ("pl", "js", "Einspeisung"), ("pl", "js", "Hohe Einspeisung"),  # „oddawanie do sieci“ (Glossar)
+    ("pl", "app", "Grundlast"),  # „Obciążenie podstawowe“, ein Zeichen über der Grenze
+    ("pl", "app", "Schneeregen"), ("pl", "js", "Schneeregen"),  # „Deszcz ze śniegiem“ ist der Wetterbegriff
+    ("pl", "js", "schwerer Sturm"),  # Beaufort 10; „silny sztorm“ ist schon Stufe 9
 }
 
 
