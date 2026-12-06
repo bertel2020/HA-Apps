@@ -1167,16 +1167,19 @@
   // Autarkie und Eigenverbrauch je Jahr; das laufende Jahr in „Komplett“ als offener Punkt.
   function yearQuotas(rows, colors) {
     const defs = [['autarkie', t('Autarkie'), cssVar('--chart-1'), 'bottom'], ['eigenverbrauch', t('Eigenverbrauch'), cssVar('--chart-2'), 'top']];
+    // Beschriftungen über den Punkten: Bei 100 % sitzt der Punkt am oberen Rand des Rasters, seine Zahl braucht dann eine Zeile
+    // zwischen Legende und Raster, sonst liegt sie auf der Legende.
+    const labels = rows.length <= 8;
     return {
       animation: false,
-      grid: {left: 8, right: 16, top: 30, bottom: 8, containLabel: true},
+      grid: {left: 8, right: 16, top: labels ? scaledFont(12) + 10 + scaledFont(11) + 14 : 30, bottom: 8, containLabel: true},
       legend: {top: 0, textStyle: {color: colors.text, fontSize: scaledFont(12)}, itemWidth: 18, itemHeight: 8},
       xAxis: {type: 'category', data: rows.map(yearLabel), ...yearAxis(colors, scaledFont(11)), splitLine: {show: false}},
       yAxis: {type: 'value', min: 0, max: 100, ...yearAxis(colors, scaledFont(11)), axisLabel: {color: colors.text, fontSize: scaledFont(11), formatter: '{value} %'}},
       tooltip: {...yearTooltip(rows, colors), axisPointer: {type: 'line'}},
       series: defs.map(([key, name, color, position]) => ({
         name, type: 'line', symbolSize: 8, lineStyle: {color, width: 2}, itemStyle: {color},
-        label: {show: rows.length <= 8, color: colors.text, fontSize: scaledFont(11), formatter: (p) => (p.value == null ? '' : `${num(p.value, 0)} %`), position},
+        label: {show: labels, color: colors.text, fontSize: scaledFont(11), formatter: (p) => (p.value == null ? '' : `${num(p.value, 0)} %`), position},
         data: rows.map((row) => ({value: row.m[key], symbol: row.running ? 'emptyCircle' : 'circle'})),
       })),
     };
