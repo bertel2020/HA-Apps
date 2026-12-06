@@ -74,7 +74,7 @@ def released(monkeypatch):
 
 def test_formats_of_unreleased_languages_are_neither_offered_nor_picked(released) -> None:
     released()
-    for name in ("fr-FR", "es-ES", "pt-PT"):
+    for name in ("fr-FR", "es-ES", "pt-PT", "pl-PL"):
         assert not formats.available(name)
         assert name not in formats.format_choices()
         assert formats.resolve_format(name, "", "de") == "de-DE"
@@ -82,13 +82,22 @@ def test_formats_of_unreleased_languages_are_neither_offered_nor_picked(released
     assert formats.resolve_format("auto", "pt", "de") == "de-DE"
 
 
+def test_polish_is_prepared_but_not_offered_yet() -> None:
+    """Roadmap 1.90 P2: Sprache und Format sind angelegt, aber erst mit dem Katalog freigegeben."""
+    from app import locales
+
+    assert not locales.LOCALES["pl"].released
+    assert "pl-PL" not in formats.format_choices()
+    assert formats.resolve_format("auto", "pl-PL,pl;q=0.9", "de") == "de-DE"
+
+
 @pytest.mark.parametrize(
     ("header", "language", "expected"),
     [("fr-FR,fr;q=0.9", "de", "fr-FR"), ("fr-CA", "de", "fr-FR"), ("es", "en", "es-ES"), ("pt-PT", "de", "pt-PT"),
-     ("", "fr", "fr-FR")],
+     ("", "fr", "fr-FR"), ("pl-PL,pl;q=0.9", "de", "pl-PL"), ("pl", "en", "pl-PL")],
 )
 def test_a_released_language_brings_its_format(released, header, language, expected) -> None:
-    released("fr", "es", "pt")
+    released("fr", "es", "pt", "pl")
     assert formats.resolve_format("auto", header, language) == expected
     assert expected in formats.format_choices()
 
@@ -104,6 +113,17 @@ def test_romance_formats_group_with_a_dot_and_write_the_day_first(locale, name) 
     assert formats.format_day_month(MOMENT) == "07/10"
     assert formats.format_clock(AFTERNOON) == "15:05"
     assert formats.FORMATS[name]["intl_number"] == "de-DE"
+
+
+def test_polish_groups_with_a_dot_and_writes_the_date_with_dots(locale) -> None:
+    locale("pl-PL")
+    assert format_int(5570121) == "5.570.121"
+    assert format_value(1234.5) == "1.234,5"
+    assert parse_localized_number(format_value(1234.5)) == 1234.5
+    assert formats.format_date(MOMENT) == "07.10.2026"
+    assert formats.format_day_month(MOMENT) == "07.10"
+    assert formats.format_clock(AFTERNOON) == "15:05"
+    assert formats.FORMATS["pl-PL"]["intl_number"] == "de-DE"
 
 
 @pytest.mark.parametrize(

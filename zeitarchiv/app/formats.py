@@ -1,6 +1,6 @@
 """Zahlen-, Datums- und Uhrzeitformat der Oberfläche — getrennt von der Sprache.
 
-Formate: ``de-DE``, ``en-GB``, ``en-US``; dazu ``fr-FR``, ``es-ES`` und ``pt-PT``, die erst
+Formate: ``de-DE``, ``en-GB``, ``en-US``; dazu ``fr-FR``, ``es-ES``, ``pt-PT`` und ``pl-PL``, die erst
 wählbar werden, wenn ihre Sprache in ``app/locales.py`` freigegeben ist (``released``).
 Einstellung ``regional_format`` (``auto`` oder eines der wählbaren, Standard ``auto``). ``auto`` folgt dem ``Accept-Language``
 des Browsers (``en-GB`` → britisch, ``en-US`` → amerikanisch, ``de-*`` → deutsch); ohne
@@ -32,8 +32,9 @@ DEFAULT_SETTING = "auto"
 # Je Format: Trenner und strftime-Muster. 24-Stunden-Uhr überall außer en-US (dort 12 h mit AM/PM,
 # siehe format_clock()). ``currency_after``: Währungssymbol hinter dem Betrag („2,52 €“) statt davor
 # („€2.52“) — die Stellung hängt am Format, nicht an der Währung. ``intl_number``: Locale, mit der die
-# Skripte Zahlen über ``Intl`` schreiben. Für fr/es/pt ist das ``de-DE``, weil ``Intl`` dort andere
-# Tausendertrenner nähme (schmales Leerzeichen in fr/pt, keine Gruppe unter 10.000 in es) als der Server.
+# Skripte Zahlen über ``Intl`` schreiben. Für fr/es/pt/pl ist das ``de-DE``, weil ``Intl`` dort andere
+# Tausendertrenner nähme (schmales Leerzeichen in fr/pt/pl, keine Gruppe unter 10.000 in es/pl) als der Server.
+# Polnisch trennt Tausender wie fr/es/pt mit „.“ (Entscheidung 6. Dezember 2026, Roadmap 1.90).
 FORMATS: dict[str, dict[str, Any]] = {
     "de-DE": {"decimal": ",", "thousands": ".", "date": "%d.%m.%Y", "day_month": "%d.%m.", "hour12": False,
               "currency_after": True, "intl_number": "de-DE"},
@@ -47,6 +48,8 @@ FORMATS: dict[str, dict[str, Any]] = {
               "currency_after": True, "intl_number": "de-DE"},
     "pt-PT": {"decimal": ",", "thousands": ".", "date": "%d/%m/%Y", "day_month": "%d/%m", "hour12": False,
               "currency_after": True, "intl_number": "de-DE"},
+    "pl-PL": {"decimal": ",", "thousands": ".", "date": "%d.%m.%Y", "day_month": "%d.%m", "hour12": False,
+              "currency_after": True, "intl_number": "de-DE"},
 }
 
 # Beschriftung in den Einstellungen (Beispiel im Label, damit der Unterschied sofort sichtbar ist).
@@ -57,6 +60,7 @@ _FORMAT_LABELS = {
     "fr-FR": "Français (1.234,5 · 07/10/2026)",
     "es-ES": "Español (1.234,5 · 07/10/2026)",
     "pt-PT": "Português (1.234,5 · 07/10/2026)",
+    "pl-PL": "Polski (1.234,5 · 07.10.2026)",
 }
 
 
