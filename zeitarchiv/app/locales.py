@@ -87,9 +87,8 @@ LOCALES: dict[str, Locale] = {
         Locale("es", "Español", "es-ES", "one_if_exactly_one", ("en",), True, beta=True),
         Locale("pt", "Português", "pt-PT", "one_if_exactly_one", ("en",), True, beta=True),
         Locale("pl", "Polski", "pl-PL", "polish", ("en",), True, beta=True),  # Roadmap 1.90
-        # Roadmap 1.91: angelegt, noch nicht freigegeben (Kataloge folgen).
-        Locale("nl", "Nederlands", "nl-NL", "one_if_exactly_one", ("en",), False, beta=True),
-        Locale("it", "Italiano", "it-IT", "one_if_exactly_one", ("en",), False, beta=True),
+        Locale("nl", "Nederlands", "nl-NL", "one_if_exactly_one", ("en",), True, beta=True),  # Roadmap 1.91
+        Locale("it", "Italiano", "it-IT", "one_if_exactly_one", ("en",), True, beta=True),  # Roadmap 1.91
     )
 }
 

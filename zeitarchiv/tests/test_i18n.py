@@ -199,8 +199,8 @@ def test_retranslate_finds_stored_plural_texts_in_both_directions() -> None:
 
 
 @pytest.mark.parametrize("header,expected", [
-    ("", "de"), ("en-US,en;q=0.9", "en"), ("nl-NL,nl;q=0.9,en;q=0.8", "en"),
-    ("de-DE,de;q=0.9", "de"), ("nl", "de"), ("EN", "en"), ("fr-CA,fr;q=0.9", "fr"), ("pt-BR", "pt"),
+    ("", "de"), ("en-US,en;q=0.9", "en"), ("sv-SE,sv;q=0.9,en;q=0.8", "en"), ("nl-BE,nl;q=0.9", "nl"), ("it-IT", "it"),
+    ("de-DE,de;q=0.9", "de"), ("sv", "de"), ("EN", "en"), ("fr-CA,fr;q=0.9", "fr"), ("pt-BR", "pt"),
 ])
 def test_accept_language_picks_the_first_supported_language(header: str, expected: str) -> None:
     assert i18n.from_accept_language(header) == expected
@@ -483,7 +483,7 @@ def test_setting_english_translates_pages_and_ships_the_script_catalog(client, g
 def test_automatic_language_follows_the_browser(client, german_again) -> None:
     client.post("/settings/language", data={"language": "auto"})
     assert '<html lang="en"' in client.get("/uebersicht", headers={"Accept-Language": "en-US,en;q=0.9"}).text
-    assert '<html lang="de"' in client.get("/uebersicht", headers={"Accept-Language": "nl-NL"}).text
+    assert '<html lang="de"' in client.get("/uebersicht", headers={"Accept-Language": "sv-SE"}).text
     assert '<html lang="fr"' in client.get("/uebersicht", headers={"Accept-Language": "fr-FR"}).text
 
 

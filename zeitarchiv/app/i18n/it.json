@@ -4719,7 +4719,17 @@
       "other": "Per {count} entità l’esclusione viene revocata. Verranno poi archiviate se sono selezionate in qualche modo."
     },
     "&larr; Energiedashboard": "&larr; Dashboard energia",
-    "Welche Abschnitte der druckbare Monats- und Jahresbericht enthält.": "Quali sezioni contiene il report mensile e annuale stampabile."
+    "Welche Abschnitte der druckbare Monats- und Jahresbericht enthält.": "Quali sezioni contiene il report mensile e annuale stampabile.",
+    "Beide": "Entrambi",
+    "Energiebericht {period} · Zeitarchiv": "Report energetico {period} · Zeitarchiv",
+    "Ladebeleg {name} · {period}": "Ricevuta di ricarica {name} · {period}",
+    "Vergleich im Energiebericht": "Confronto nel report energetico",
+    "Vorjahresmonat": "Stesso mese anno prec.",
+    "Womit die Kennzahlen im Monatsbericht verglichen werden. Der Vorjahresmonat zeigt bei PV und Heizung besser, ob sich wirklich etwas geändert hat; im laufenden Monat bleibt es beim Vormonat. Der Jahresbericht vergleicht immer mit dem Vorjahr.": "Con cosa vengono confrontati gli indicatori nel report mensile. Lo stesso mese dell'anno precedente mostra meglio, per fotovoltaico e riscaldamento, se qualcosa è cambiato davvero; nel mese in corso resta il mese precedente. Il report annuale confronta sempre con l'anno precedente.",
+    "kWh/kWp": "kWh/kWp",
+    "unvollständig": "incompleto",
+    "{kwp} kWp": "{kwp} kWp",
+    "{period}: {value}": "{period}: {value}"
   },
   "js": {
     "Anzahl": "Numero",

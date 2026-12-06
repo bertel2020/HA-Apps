@@ -30,9 +30,9 @@
   - One-month printable sheet with charging per day, amount, "Supplied by"/"Charged by" and a signature line
   - Fixed price per kWh or the grid price from the cost analysis; set up in the consumer dialog under "Create charging receipt"
 
-- **Languages**: French, Spanish, Portuguese (Portugal) and Polish as a beta
+- **Languages**: French, Spanish, Portuguese (Portugal), Polish, Dutch and Italian as a beta
   - Machine-translated and marked "(Beta)" in the language selection; English fills any gaps
-  - Matching number and date formats (1.234,5 · 07/10/2026, Polish 07.10.2026); "Automatic" picks language and format from the browser
+  - Matching number and date formats (1.234,5 · 07/10/2026, Polish 07.10.2026, Dutch 07-10-2026 and €1.234,56); "Automatic" picks language and format from the browser
   - Plural forms follow the language, e.g. French "0 entité", Polish "2 pliki" / "5 plików"
   - The app options in Home Assistant (time zone, demo mode, WebDAV password) are translated as well
 

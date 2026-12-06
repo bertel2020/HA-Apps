@@ -30,9 +30,9 @@
   - Druckblatt für einen Monat mit den Ladungen je Tag, Betrag, „Abgegeben von“/„Geladen von“ und Unterschriftszeile
   - Preis fest je kWh oder aus dem Netzbezugspreis der Kostenanalyse; einzurichten im Verbraucher-Dialog unter „Ladebeleg erstellen“
 
-- **Sprachen**: Französisch, Spanisch, Portugiesisch (Portugal) und Polnisch als Beta
+- **Sprachen**: Französisch, Spanisch, Portugiesisch (Portugal), Polnisch, Niederländisch und Italienisch als Beta
   - Maschinell übersetzt und in der Sprachauswahl mit „(Beta)“ gekennzeichnet; fehlende Texte erscheinen auf Englisch
-  - Passende Zahlen- und Datumsformate (1.234,5 · 07/10/2026, Polnisch 07.10.2026); „Automatisch“ übernimmt Sprache und Format aus dem Browser
+  - Passende Zahlen- und Datumsformate (1.234,5 · 07/10/2026, Polnisch 07.10.2026, Niederländisch 07-10-2026 und €1.234,56); „Automatisch“ übernimmt Sprache und Format aus dem Browser
   - Mehrzahl nach der Regel der Sprache, etwa französisch „0 entité“, polnisch „2 pliki“ / „5 plików“
   - Auch die App-Optionen in Home Assistant (Zeitzone, Demo-Modus, WebDAV-Passwort) sind übersetzt
 

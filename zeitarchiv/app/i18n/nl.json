@@ -4719,7 +4719,17 @@
       "other": "Voor {count} entiteiten wordt de uitsluiting opgeheven. Daarna worden ze gearchiveerd als ze op een of andere manier geselecteerd zijn."
     },
     "&larr; Energiedashboard": "&larr; Energiedashboard",
-    "Welche Abschnitte der druckbare Monats- und Jahresbericht enthält.": "Welke secties het afdrukbare maand- en jaarrapport bevat."
+    "Welche Abschnitte der druckbare Monats- und Jahresbericht enthält.": "Welke secties het afdrukbare maand- en jaarrapport bevat.",
+    "Beide": "Beide",
+    "Energiebericht {period} · Zeitarchiv": "Energierapport {period} · Zeitarchiv",
+    "Ladebeleg {name} · {period}": "Laadbewijs {name} · {period}",
+    "Vergleich im Energiebericht": "Vergelijking in het energierapport",
+    "Vorjahresmonat": "Zelfde maand vorig jaar",
+    "Womit die Kennzahlen im Monatsbericht verglichen werden. Der Vorjahresmonat zeigt bei PV und Heizung besser, ob sich wirklich etwas geändert hat; im laufenden Monat bleibt es beim Vormonat. Der Jahresbericht vergleicht immer mit dem Vorjahr.": "Waarmee de kerncijfers in het maandrapport worden vergeleken. Dezelfde maand vorig jaar laat bij pv en verwarming beter zien of er echt iets veranderd is; in de lopende maand blijft het bij de vorige maand. Het jaarrapport vergelijkt altijd met vorig jaar.",
+    "kWh/kWp": "kWh/kWp",
+    "unvollständig": "onvolledig",
+    "{kwp} kWp": "{kwp} kWp",
+    "{period}: {value}": "{period}: {value}"
   },
   "js": {
     "Anzahl": "Aantal",

@@ -43,8 +43,8 @@ def locale():
         # auto: nur Sprache → britisch, weil Tag vor Monat und 24-Stunden-Uhr zum Rest der App passen
         ("auto", "en", "en", "en-GB"),
         # auto: unbekannte Sprache im Header → nach Oberflächensprache
-        ("auto", "nl-NL,nl;q=0.9", "en", "en-GB"),
-        ("auto", "nl-NL", "de", "de-DE"),
+        ("auto", "sv-SE,sv;q=0.9", "en", "en-GB"),
+        ("auto", "sv-SE", "de", "de-DE"),
         ("auto", "", "de", "de-DE"),
         (None, "en-US", "en", "en-US"),
         ("unbekannt", "en-GB", "en", "en-GB"),
@@ -142,15 +142,15 @@ def test_dutch_groups_with_a_dot_and_writes_the_date_with_hyphens(locale) -> Non
     assert formats.FORMATS["nl-NL"]["intl_number"] == "de-DE"
 
 
-def test_dutch_and_italian_are_prepared_but_not_offered_yet() -> None:
-    """Roadmap 1.91 P1: Sprache und Format sind angelegt, die Auswahl zeigt sie erst nach der Freigabe."""
+def test_dutch_and_italian_are_offered_as_a_beta() -> None:
+    """Roadmap 1.91 P4: beide Sprachen sind freigegeben (Beta), ihr Format wählbar und aus dem Browser erkannt."""
     from app import i18n, locales
 
+    assert i18n.LANGUAGES["nl"] == "Nederlands (Beta)" and i18n.LANGUAGES["it"] == "Italiano (Beta)"
     for code, name in (("nl", "nl-NL"), ("it", "it-IT")):
-        assert locales.LOCALES[code].format == name and locales.LOCALES[code].beta
-        assert not locales.LOCALES[code].released and code not in i18n.LANGUAGES
-        assert name not in formats.format_choices()
-    assert formats.resolve_format("auto", "it-IT,it;q=0.9", "de") == "de-DE"
+        assert locales.LOCALES[code].released and name in formats.format_choices()
+        assert formats.resolve_format("auto", f"{name},{code};q=0.9", "de") == name
+        assert i18n.matched_language(f"{name},{code};q=0.9") == code
 
 
 @pytest.mark.parametrize(
@@ -230,7 +230,7 @@ def test_a_fixed_format_overrides_the_browser(client, auto_again) -> None:
 
 
 def test_unknown_format_is_rejected(client) -> None:
-    assert client.post("/settings/regional-format", data={"regional_format": "nl-NL"}).status_code == 400
+    assert client.post("/settings/regional-format", data={"regional_format": "sv-SE"}).status_code == 400
 
 
 def test_settings_page_offers_the_format_choice(client, auto_again) -> None:
