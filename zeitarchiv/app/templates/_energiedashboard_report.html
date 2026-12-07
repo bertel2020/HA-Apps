@@ -112,7 +112,7 @@
         <line class="avg-line current" x1="0" x2="{{ chart.width }}" y1="{{ chart.avg_y_current }}" y2="{{ chart.avg_y_current }}"/>
       </svg>
       <div></div>
-      <div class="detail-bar-labels" style="grid-template-columns:repeat({{ chart.bars | length }}, 1fr);">
+      <div class="detail-bar-labels{% if chart.single %} days{% endif %}" style="grid-template-columns:repeat({{ chart.bars | length }}, 1fr);">
         {% for bar in chart.bars %}<span>{{ bar.label }}</span>{% endfor %}
       </div>
     </div>
@@ -147,7 +147,7 @@
         <path class="cum-line" style="stroke:var({{ color }});" d="{{ chart.current_path }}"/>
       </svg>
       <div></div>
-      <div class="detail-bar-labels" style="grid-template-columns:repeat({{ chart.labels | length }}, 1fr);">
+      <div class="detail-bar-labels days" style="grid-template-columns:repeat({{ chart.labels | length }}, 1fr);">
         {% for label in chart.labels %}<span>{{ label }}</span>{% endfor %}
       </div>
     </div>

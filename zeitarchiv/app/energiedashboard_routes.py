@@ -1126,11 +1126,14 @@ class EnergieDashboardService:
         }
 
     @staticmethod
-    def _cumulative_geometry(current_daily: list[float], previous_daily: list[float], elapsed: int) -> dict:
+    def _cumulative_geometry(
+        current_daily: list[float], previous_daily: list[float], elapsed: int, running_period: bool = True,
+    ) -> dict:
         """Laufende Monatssumme als Linie (Monatsbericht, unter den Tagesbalken): die
         aktuelle Periode bis zum Tag `elapsed`, die Vergleichsperiode über ihre ganze
-        Länge. Verglichen wird bis zum selben Kalendertag, im laufenden Monat also nicht
-        mit dem ganzen Vormonat."""
+        Länge. Im laufenden Monat (running_period) wird bis zum selben Kalendertag
+        verglichen, nicht mit dem ganzen Vormonat. Ein abgeschlossener Monat tritt gegen
+        den ganzen Vergleichsmonat an, wie die Kennzahl-Kacheln (30 gegen 31 Tage)."""
         n = max(len(current_daily), len(previous_daily)) or 1
         usable_h = _CHART_BASELINE_Y - _CHART_TOP_PAD
 
@@ -1160,7 +1163,7 @@ class EnergieDashboardService:
             f"{cur_path}L{round((len(cur) - 0.5) * slot, 1)} {_CHART_BASELINE_Y}L{round(0.5 * slot, 1)} {_CHART_BASELINE_Y}Z"
             if cur else ""
         )
-        compare_day = min(len(cur), len(prev))
+        compare_day = min(len(cur), len(prev)) if running_period else len(prev)
         current_total = cur[-1] if cur else 0.0
         previous_same_day = prev[compare_day - 1] if compare_day else 0.0
         return {
@@ -1249,11 +1252,11 @@ class EnergieDashboardService:
                 cumulative = {
                     "erzeugung": self._cumulative_geometry(
                         total_of(current_groups, "eigenverbrauch", "einspeisung"),
-                        total_of(previous_groups, "eigenverbrauch", "einspeisung"), elapsed,
+                        total_of(previous_groups, "eigenverbrauch", "einspeisung"), elapsed, offset == 0,
                     ),
                     "verbrauch": self._cumulative_geometry(
                         total_of(current_groups, "netzbezug", "eigenversorgung"),
-                        total_of(previous_groups, "netzbezug", "eigenversorgung"), elapsed,
+                        total_of(previous_groups, "netzbezug", "eigenversorgung"), elapsed, offset == 0,
                     ),
                 }
             return {

@@ -468,6 +468,11 @@ def test_laufende_summe_vergleicht_bis_zum_selben_tag() -> None:
     assert geometry["compare_day"] == 10 and not geometry["full_previous"]
     assert geometry["pct"] == pytest.approx(100.0)
     assert len(geometry["labels"]) == 31 and geometry["labels"][-1] == "31"
+    # Abgeschlossener Monat (30 Tage) gegen ganzen Vormonat (31 Tage), wie die Kacheln.
+    full = ed.EnergieDashboardService._cumulative_geometry(  # noqa: SLF001
+        [2.0] * 30, [1.0] * 31, elapsed=30, running_period=False,
+    )
+    assert full["previous_same_day"] == pytest.approx(31.0) and full["full_previous"]
 
 
 class _IndexStub:
