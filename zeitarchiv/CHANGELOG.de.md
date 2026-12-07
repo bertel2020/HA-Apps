@@ -20,7 +20,7 @@
   - Ist der Vergleichsmonat nur teilweise aufgezeichnet, entfallen Vergleichslinie und laufende Summe
 - **Energiebericht**: individueller einstellbar
   - Jeder Abschnitt einzeln ein- und ausschaltbar und per Ziehen oder mit Pfeilen sortierbar; Kosten und CO₂ sind getrennte Abschnitte
-  - Die Karte „Energiebericht“ im Setup lässt sich einklappen und zeigt dann, wie viele Abschnitte aktiv sind
+  - Die Karte „Energiebericht“ im Setup ist eingeklappt und zeigt, wie viele Abschnitte aktiv sind
   - Vergleich „Kein“ lässt Vergleiche im Monats- und Jahresbericht weg
   - Unteroptionen: laufende Summe, Speicher je Tag, Kosten-Spalte bei den Verbrauchern
   - Der Bericht hängt nicht mehr an den Dashboard-Kacheln; bisherige Einstellungen werden übernommen

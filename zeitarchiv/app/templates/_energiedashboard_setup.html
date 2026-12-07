@@ -526,12 +526,12 @@
 
     {# Eigene Karte statt eines Feldes in „Allgemein“: der Bericht ist ein eigenes Druckblatt, kein
        Teil des Dashboards. Ziel des Buttons „Abschnitte“ im Bericht (?setup=bericht → #edash-bericht). #}
-    {# Einklappbar: Stand je Browser in localStorage, über ?setup=bericht (Button im Bericht) immer offen.
+    {# Einklappbar: startet immer zugeklappt, nur über ?setup=bericht (Button im Bericht) offen.
        Zugeklappt zeigt die Kopfzeile, wie viele Abschnitte aktiv sind (live aus den Schaltern gezählt). #}
     <section class="settings-section edash-section-neutral edash-bericht-section" id="edash-bericht"
-             x-data="{ berichtOpen: new URLSearchParams(location.search).get('setup') === 'bericht' || localStorage.getItem('edash-bericht-open') === '1',
+             x-data="{ berichtOpen: new URLSearchParams(location.search).get('setup') === 'bericht',
                        berichtAktiv: {{ bericht_rows | selectattr('on') | list | length }},
-                       berichtToggle() { this.berichtOpen = !this.berichtOpen; localStorage.setItem('edash-bericht-open', this.berichtOpen ? '1' : '0'); },
+                       berichtToggle() { this.berichtOpen = !this.berichtOpen; },
                        berichtZaehlen() { this.berichtAktiv = this.$root.querySelectorAll('.edash-bericht-list [role=switch][aria-checked=true]').length; } }"
              :class="berichtOpen ? 'is-open' : ''" @click="$nextTick(() => berichtZaehlen())">
       <h2 class="settings-section-title edash-bericht-title">
