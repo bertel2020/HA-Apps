@@ -14,6 +14,10 @@
 
 ### Changed
 
+- **Energy report**: monthly charts show days instead of weeks
+  - One narrow bar per day, the comparison month only appears as an average line
+  - New below: generation and consumption as a running total, with the comparison month up to the same day
+  - If the comparison month is only partly recorded, the comparison line and the running total are left out
 - **Polish**: "Samowystarczalność" instead of "Autarkia" for self-sufficiency, as is common in Polish
 
 ## 1.63.0 - 2026-12-06

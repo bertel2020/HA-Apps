@@ -441,6 +441,35 @@ def test_bar_chart_achse_endet_auf_rundem_teilstrich() -> None:
     assert ed._nice_axis_step(757.6) == 200.0  # noqa: SLF001
 
 
+def test_monatsbericht_hat_einen_balken_je_tag_ohne_vorperiodenbalken() -> None:
+    """Rainer, Dezember 2026: Tagesbalken statt fünf Wochenpaare. Die Vorperiode erscheint nur
+    als Ø-Linie, und die fällt bei unvollständigem Vergleich (previous_avg=None) weg."""
+    start = _dt.datetime(2026, 11, 1, tzinfo=TZ)
+    series = {"a": {(start + _dt.timedelta(days=d)).timestamp(): 1.0 + d for d in range(30)}, "b": {}}
+    groups = ed.EnergieDashboardService._month_scope_groups(None, series, start, TZ)  # noqa: SLF001
+    assert len(groups) == 30
+    assert groups[0]["a"] == 1.0 and groups[29]["a"] == 30.0
+    assert [g["label"] for g in groups if g["label"]] == ["1", "5", "10", "15", "20", "25", "30"]
+    geometry = ed.EnergieDashboardService._bar_chart_geometry(  # noqa: SLF001
+        groups, None, "a", "b", current_avg=15.5, previous_avg=None,
+    )
+    assert geometry["single"] and geometry["avg_y_previous"] is None
+    assert all(bar["previous"] is None for bar in geometry["bars"])
+
+
+def test_laufende_summe_vergleicht_bis_zum_selben_tag() -> None:
+    """Laufender Monat am 10.: verglichen wird mit den ersten 10 Tagen der Vorperiode,
+    nicht mit ihrer ganzen Summe."""
+    geometry = ed.EnergieDashboardService._cumulative_geometry(  # noqa: SLF001
+        [2.0] * 30, [1.0] * 31, elapsed=10,
+    )
+    assert geometry["current_total"] == pytest.approx(20.0)
+    assert geometry["previous_same_day"] == pytest.approx(10.0)
+    assert geometry["compare_day"] == 10 and not geometry["full_previous"]
+    assert geometry["pct"] == pytest.approx(100.0)
+    assert len(geometry["labels"]) == 31 and geometry["labels"][-1] == "31"
+
+
 class _IndexStub:
     def __init__(self, first_ts: dict[str, float | None]) -> None:
         self.first_ts = first_ts

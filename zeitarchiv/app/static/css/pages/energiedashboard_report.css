@@ -248,6 +248,14 @@
   .legend-item .swatch{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
   .detail-bar-svg .avg-line{stroke:var(--border-strong);stroke-width:1.2;stroke-dasharray:4 3;}
   .detail-bar-svg .avg-line.current{stroke:var(--ink-muted);}
+  .cumulative-row{margin-top:4px;}
+  .cumulative-row .detail-chart{margin-bottom:0;}
+  .detail-bar-svg .cum-line{fill:none;stroke-width:2.2;stroke-linejoin:round;vector-effect:non-scaling-stroke;}
+  .detail-bar-svg .cum-line.previous{stroke:var(--ink-faint);stroke-width:1.3;}
+  .detail-bar-svg .cum-area{opacity:.14;}
+  .legend-item .swatch.swatch-cum{width:12px;height:0;border-top:2.5px solid var(--ink-muted);border-radius:0;}
+  .legend-item .swatch.swatch-cum.previous{border-top:1.5px solid var(--ink-faint);}
+  .cum-summary{margin-top:6px;font-family:var(--font-mono);font-size:calc(10.5px * var(--font-scale, 1));color:var(--ink-muted);}
   .detail-bar-labels{display:grid;font-size:calc(10px * var(--font-scale, 1));color:var(--ink-faint);text-align:center;margin-top:4px;column-gap:4px;}
   /* Auf schmalen Bildschirmen reicht die Breite (abzüglich Skala) nicht für
      "15.–21." nebeneinander — umbrechen statt ineinanderlaufen. */

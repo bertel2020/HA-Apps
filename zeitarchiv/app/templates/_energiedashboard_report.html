@@ -85,8 +85,8 @@
       <div class="detail-chart-legend">
         <span class="legend-item"><span class="swatch" style="background:var({{ comp_a_color }});"></span>{{ comp_a_label }}</span>
         <span class="legend-item"><span class="swatch" style="background:var({{ comp_b_color }});"></span>{{ comp_b_label }}</span>
-        <span class="legend-item"><span class="swatch swatch-line"></span>Ø {{ compare_label }}</span>
-        <span class="legend-item"><span class="swatch swatch-line current"></span>Ø {{ period_title }}</span>
+        {% if chart.avg_y_previous is not none %}<span class="legend-item"><span class="swatch swatch-line"></span>Ø {{ compare_label }}</span>{% endif %}
+        <span class="legend-item"><span class="swatch swatch-line current"></span>Ø {{ period_title }}{% if chart.single %} {{ _("je Tag") }}{% endif %}</span>
       </div>
     </div>
     {# Links die kWh-Skala als HTML (die SVG wird per preserveAspectRatio=none
@@ -101,12 +101,14 @@
       <svg class="detail-bar-svg" viewBox="{{ chart.view_box }}" preserveAspectRatio="none">
         {% for tick in chart.ticks %}<line class="grid-line" x1="0" x2="{{ chart.width }}" y1="{{ tick.y }}" y2="{{ tick.y }}"/>{% endfor %}
         {% for bar in chart.bars %}
+          {% if bar.previous %}
           <rect class="bar-previous" style="fill:var({{ comp_a_color }});" x="{{ bar.previous.x }}" y="{{ bar.previous.a_y }}" width="{{ bar.previous.w }}" height="{{ bar.previous.a_h }}"/>
           <rect class="bar-previous" style="fill:var({{ comp_b_color }});" x="{{ bar.previous.x }}" y="{{ bar.previous.b_y }}" width="{{ bar.previous.w }}" height="{{ bar.previous.b_h }}"/>
+          {% endif %}
           <rect style="fill:var({{ comp_a_color }});" x="{{ bar.current.x }}" y="{{ bar.current.a_y }}" width="{{ bar.current.w }}" height="{{ bar.current.a_h }}"/>
           <rect style="fill:var({{ comp_b_color }});" x="{{ bar.current.x }}" y="{{ bar.current.b_y }}" width="{{ bar.current.w }}" height="{{ bar.current.b_h }}"/>
         {% endfor %}
-        <line class="avg-line" x1="0" x2="{{ chart.width }}" y1="{{ chart.avg_y_previous }}" y2="{{ chart.avg_y_previous }}"/>
+        {% if chart.avg_y_previous is not none %}<line class="avg-line" x1="0" x2="{{ chart.width }}" y1="{{ chart.avg_y_previous }}" y2="{{ chart.avg_y_previous }}"/>{% endif %}
         <line class="avg-line current" x1="0" x2="{{ chart.width }}" y1="{{ chart.avg_y_current }}" y2="{{ chart.avg_y_current }}"/>
       </svg>
       <div></div>
@@ -114,9 +116,45 @@
         {% for bar in chart.bars %}<span>{{ bar.label }}</span>{% endfor %}
       </div>
     </div>
+    {% if not chart.single %}
     <div class="detail-period-key">
       <span class="legend-item"><span class="swatch swatch-period previous"></span>{{ _("links: {label}", label=compare_label) }}{% if not compare_coverage.complete %} {{ _("(unvollständig)") }}{% endif %}</span>
       <span class="legend-item"><span class="swatch swatch-period"></span>{{ _("rechts: {label}", label=period_title) }}</span>
+    </div>
+    {% endif %}
+  </div>
+{% endmacro %}
+
+{# Laufende Monatssumme (nur Monatsbericht, nur mit vollständiger Vergleichsperiode):
+   aktuelle Periode als kräftige Linie mit Fläche, Vergleichsperiode als dünne Linie. #}
+{% macro cumulative_chart(title, chart, color) %}
+  <div class="detail-chart cumulative-chart">
+    <div class="detail-chart-head">
+      <div class="detail-chart-title">{{ title }}</div>
+      <div class="detail-chart-legend">
+        <span class="legend-item"><span class="swatch swatch-cum" style="border-top-color:var({{ color }});"></span>{{ period_title }}</span>
+        <span class="legend-item"><span class="swatch swatch-cum previous"></span>{{ compare_label }}</span>
+      </div>
+    </div>
+    <div class="detail-plot">
+      <div class="detail-axis" aria-hidden="true">
+        {% for tick in chart.ticks %}<span style="top:{{ tick.pct }}%;">{{ tick.value | format_value(chart.tick_decimals) }}{% if loop.last %} kWh{% endif %}</span>{% endfor %}
+      </div>
+      <svg class="detail-bar-svg" viewBox="{{ chart.view_box }}" preserveAspectRatio="none" aria-hidden="true">
+        {% for tick in chart.ticks %}<line class="grid-line" x1="0" x2="{{ chart.width }}" y1="{{ tick.y }}" y2="{{ tick.y }}"/>{% endfor %}
+        {% if chart.area_path %}<path class="cum-area" style="fill:var({{ color }});" d="{{ chart.area_path }}"/>{% endif %}
+        <path class="cum-line previous" d="{{ chart.previous_path }}"/>
+        <path class="cum-line" style="stroke:var({{ color }});" d="{{ chart.current_path }}"/>
+      </svg>
+      <div></div>
+      <div class="detail-bar-labels" style="grid-template-columns:repeat({{ chart.labels | length }}, 1fr);">
+        {% for label in chart.labels %}<span>{{ label }}</span>{% endfor %}
+      </div>
+    </div>
+    <div class="cum-summary">
+      {% if chart.full_previous %}{{ _("{period}: {value} kWh, {compare}: {compare_value} kWh", period=period_title, value=(chart.current_total | format_value(1)), compare=compare_label, compare_value=(chart.previous_same_day | format_value(1))) }}
+      {%- else %}{{ _("Bis zum {day}.: {value} kWh, {compare} bis dahin {compare_value} kWh", day=chart.compare_day, value=(chart.current_total | format_value(1)), compare=compare_label, compare_value=(chart.previous_same_day | format_value(1))) }}{% endif %}
+      {%- if chart.pct is not none %} ({{ '+' if chart.pct >= 0 else '−' }}{{ chart.pct | abs | format_value(0) }} %){% endif %}
     </div>
   </div>
 {% endmacro %}
@@ -262,6 +300,12 @@
     <div class="section-title">{{ _("Erzeugung &amp; Verbrauch im Detail") }}</div>
     {{ detail_chart(_("Stromertrag"), detail_charts.stromertrag, "--energy-solar", _("Eigenverbrauch"), "--energy-export", config.einspeisung_name or _("Einspeisung")) }}
     {{ detail_chart(_("Verbrauch"), detail_charts.verbrauch, "--energy-grid", config.netzbezug_name or _("Netzbezug"), "--energy-solar", _("Eigenversorgung")) }}
+    {% if detail_charts.cumulative %}
+    <div class="two-col cumulative-row">
+      {{ cumulative_chart(_("Erzeugung, aufsummiert"), detail_charts.cumulative.erzeugung, "--energy-solar") }}
+      {{ cumulative_chart(_("Verbrauch, aufsummiert"), detail_charts.cumulative.verbrauch, "--energy-grid") }}
+    </div>
+    {% endif %}
   </div>
   {% endif %}
 

@@ -14,6 +14,10 @@
 
 ### Geändert
 
+- **Energiebericht**: Monatsdiagramme zeigen Tage statt Wochen
+  - Ein schmaler Balken je Tag, der Vergleichsmonat erscheint nur noch als Ø-Linie
+  - Neu darunter: Erzeugung und Verbrauch als laufende Summe, mit dem Vergleichsmonat bis zum selben Tag
+  - Ist der Vergleichsmonat nur teilweise aufgezeichnet, entfallen Vergleichslinie und laufende Summe
 - **Polnisch**: „Samowystarczalność“ statt „Autarkia“ für Autarkie, wie im Polnischen üblich
 
 ## 1.63.0 - 2026-12-06

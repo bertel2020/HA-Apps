@@ -202,10 +202,9 @@ def _nice_axis_step(max_value: float, target_ticks: int = 4) -> float:
         if factor * magnitude >= raw:
             return factor * magnitude
     return 10.0 * magnitude
-# Kalendergruppen für den Monatsbericht — 5 statt 31 Balken (siehe
-# Mockup-Notizen): 4× 7 Tage + eine letzte Gruppe bis Monatsende
-# (2-3 Tage), damit auch Februar sauber aufgeht.
-_WEEK_GROUP_STARTS = (1, 8, 15, 22, 29)
+# Beschriftete Tage unter den Tagesbalken des Monatsberichts: 31 Zahlen wären im
+# Druck zu eng, der letzte Tag des Monats kommt immer dazu.
+_DAY_LABELS_SHOWN = frozenset((1, 5, 10, 15, 20, 25))
 
 # "Stärkster & schwächster Tag": ein Tag mit Erzeugung UND Verbrauch unter
 # dieser Schwelle gilt als Sensor-/Datenausfall, nicht als echter Rekord
@@ -1003,29 +1002,21 @@ class EnergieDashboardService:
     def _month_scope_groups(
         self, series_by_role: dict[str, dict[float, float]], window_start: datetime, tz: ZoneInfo,
     ) -> list[dict]:
-        """Fasst Tages-Buckets zu 5 Wochen-Gruppen zusammen (1.–7./8.–14./
-        15.–21./22.–28./29.–Monatsende). day_count trägt die tatsächliche
-        Kalenderlänge der Gruppe (nicht die Anzahl Tage MIT Daten) — nur so
-        bleibt die "typische 7-Tage-Woche"-Normalisierung der Ø-Linie
-        (siehe _report_detail_charts) unabhängig von Datenlücken."""
+        """Eine Gruppe je Kalendertag des Monats (Rainer, Dezember 2026: fünf Wochenpaare
+        zeigten den Verlauf schlechter als schmale Tagesbalken). Tage ohne Bucket zählen
+        0; label ist nur an _DAY_LABELS_SHOWN und am Monatsletzten gesetzt."""
         days_in_month = calendar.monthrange(window_start.year, window_start.month)[1]
-        groups: list[dict] = []
-        for start_day in _WEEK_GROUP_STARTS:
-            if start_day > days_in_month:
-                break
-            end_day = min(start_day + 6, days_in_month)
-            group: dict = {
-                "label": f"{start_day}.–{end_day}." if end_day > start_day else f"{start_day}.",
-                "day_count": end_day - start_day + 1,
-            }
-            for role, series in series_by_role.items():
-                total = 0.0
-                for ts, value in series.items():
-                    day = datetime.fromtimestamp(ts, tz).day
-                    if start_day <= day <= end_day:
-                        total += value
-                group[role] = total
-            groups.append(group)
+        groups: list[dict] = [
+            {"label": str(day) if day in _DAY_LABELS_SHOWN or day == days_in_month else "", "day": day}
+            for day in range(1, days_in_month + 1)
+        ]
+        for role, series in series_by_role.items():
+            for group in groups:
+                group[role] = 0.0
+            for ts, value in series.items():
+                local = datetime.fromtimestamp(ts, tz)
+                if (local.year, local.month) == (window_start.year, window_start.month):
+                    groups[local.day - 1][role] += value
         return groups
 
     @staticmethod
@@ -1048,8 +1039,8 @@ class EnergieDashboardService:
 
     @staticmethod
     def _bar_chart_geometry(
-        current_groups: list[dict], previous_groups: list[dict],
-        comp_a: str, comp_b: str, current_avg: float, previous_avg: float,
+        current_groups: list[dict], previous_groups: list[dict] | None,
+        comp_a: str, comp_b: str, current_avg: float, previous_avg: float | None,
     ) -> dict:
         """Fertige SVG-Balken-Geometrie in der festen _CHART_VB_W×_CHART_VB_H-
         viewBox: je Periode ein gestapelter Balken aus comp_a und comp_b
@@ -1058,11 +1049,14 @@ class EnergieDashboardService:
         Teilstriche der kWh-Achse (ticks).
         current_avg/previous_avg werden vom Aufrufer übergeben statt hier
         berechnet — die Normalisierung unterscheidet sich je Zeitraum
-        (Monat: hochgerechnet auf eine typische 7-Tage-Woche wegen der
-        kürzeren letzten Gruppe; Jahr: einfacher Schnitt über die
-        vorhandenen Monate), das ist reine Aufrufer-Logik, keine Geometrie."""
+        (Monat: Ø je Tag; Jahr: einfacher Schnitt über die vorhandenen
+        Monate), das ist reine Aufrufer-Logik, keine Geometrie.
+        previous_groups=None (Monatsbericht): ein Balken je Gruppe, die Vorperiode
+        erscheint nur als Ø-Linie; previous_avg=None lässt auch die weg."""
         usable_h = _CHART_BASELINE_Y - _CHART_TOP_PAD
-        all_totals = [g[comp_a] + g[comp_b] for g in current_groups + previous_groups]
+        all_totals = [g[comp_a] + g[comp_b] for g in current_groups + (previous_groups or [])]
+        if previous_avg is not None:
+            all_totals.append(previous_avg)
         max_total = max(all_totals) if all_totals else 0.0
         # Skala bis zum nächsten runden Teilstrich über dem größten Balken statt
         # exakt bis max_total — sonst endet die oberste Hilfslinie bei einem
@@ -1075,7 +1069,7 @@ class EnergieDashboardService:
         max_total = axis_max
         n = len(current_groups)
         group_w = _CHART_VB_W / n if n else _CHART_VB_W
-        bar_w = group_w * 0.32
+        bar_w = group_w * (0.66 if previous_groups is None else 0.32)
         inner_gap = group_w * 0.06
         outer_pad = (group_w - 2 * bar_w - inner_gap) / 2
 
@@ -1101,17 +1095,25 @@ class EnergieDashboardService:
             }
 
         bars = []
-        for i, (cur, prev) in enumerate(zip(current_groups, previous_groups)):
-            gx = i * group_w + outer_pad
-            bars.append({
-                "label": cur["label"],
-                "previous": bar(gx, prev),
-                "current": bar(gx + bar_w + inner_gap, cur),
-            })
+        if previous_groups is None:
+            for i, cur in enumerate(current_groups):
+                bars.append({
+                    "label": cur["label"], "previous": None,
+                    "current": bar(i * group_w + (group_w - bar_w) / 2, cur),
+                })
+        else:
+            for i, (cur, prev) in enumerate(zip(current_groups, previous_groups)):
+                gx = i * group_w + outer_pad
+                bars.append({
+                    "label": cur["label"],
+                    "previous": bar(gx, prev),
+                    "current": bar(gx + bar_w + inner_gap, cur),
+                })
         return {
             "bars": bars,
+            "single": previous_groups is None,
             "avg_y_current": round(_CHART_BASELINE_Y - scaled(current_avg), 1),
-            "avg_y_previous": round(_CHART_BASELINE_Y - scaled(previous_avg), 1),
+            "avg_y_previous": round(_CHART_BASELINE_Y - scaled(previous_avg), 1) if previous_avg is not None else None,
             "baseline_y": _CHART_BASELINE_Y,
             "ticks": [
                 {"value": v, "y": round(_CHART_BASELINE_Y - scaled(v), 1),
@@ -1123,9 +1125,69 @@ class EnergieDashboardService:
             "width": _CHART_VB_W,
         }
 
+    @staticmethod
+    def _cumulative_geometry(current_daily: list[float], previous_daily: list[float], elapsed: int) -> dict:
+        """Laufende Monatssumme als Linie (Monatsbericht, unter den Tagesbalken): die
+        aktuelle Periode bis zum Tag `elapsed`, die Vergleichsperiode über ihre ganze
+        Länge. Verglichen wird bis zum selben Kalendertag, im laufenden Monat also nicht
+        mit dem ganzen Vormonat."""
+        n = max(len(current_daily), len(previous_daily)) or 1
+        usable_h = _CHART_BASELINE_Y - _CHART_TOP_PAD
+
+        def running(values: list[float]) -> list[float]:
+            out, total = [], 0.0
+            for v in values:
+                total += v
+                out.append(total)
+            return out
+
+        cur = running(current_daily[:elapsed])
+        prev = running(previous_daily)
+        max_total = max(cur + prev) if cur or prev else 0.0
+        step = _nice_axis_step(max_total)
+        axis_max = math.ceil(max_total / step - 1e-9) * step if step else 0.0
+        tick_count = round(axis_max / step) if step else 0
+        slot = _CHART_VB_W / n
+
+        def y(v: float) -> float:
+            return round(_CHART_BASELINE_Y - (v / axis_max * usable_h if axis_max > 0 else 0.0), 1)
+
+        def path(values: list[float]) -> str:
+            return "".join(f"{'L' if i else 'M'}{round((i + 0.5) * slot, 1)} {y(v)}" for i, v in enumerate(values))
+
+        cur_path = path(cur)
+        area = (
+            f"{cur_path}L{round((len(cur) - 0.5) * slot, 1)} {_CHART_BASELINE_Y}L{round(0.5 * slot, 1)} {_CHART_BASELINE_Y}Z"
+            if cur else ""
+        )
+        compare_day = min(len(cur), len(prev))
+        current_total = cur[-1] if cur else 0.0
+        previous_same_day = prev[compare_day - 1] if compare_day else 0.0
+        return {
+            "current_path": cur_path,
+            "area_path": area,
+            "previous_path": path(prev),
+            "current_total": current_total,
+            "previous_same_day": previous_same_day,
+            "compare_day": compare_day,
+            "full_previous": compare_day == len(prev),
+            "pct": ((current_total - previous_same_day) / previous_same_day * 100) if previous_same_day > 0 else None,
+            "labels": [
+                str(d) if d in _DAY_LABELS_SHOWN or d == n else "" for d in range(1, n + 1)
+            ],
+            "ticks": [
+                {"value": i * step, "y": y(i * step), "pct": round(y(i * step) / _CHART_VB_H * 100, 2)}
+                for i in range(tick_count + 1)
+            ],
+            "tick_decimals": 0 if step >= 1 else (1 if step >= 0.1 else 2),
+            "view_box": f"0 0 {_CHART_VB_W:g} {_CHART_VB_H:g}",
+            "width": _CHART_VB_W,
+        }
+
     def _report_detail_charts(
         self, config: dict, range_key: str, offset: int, now: datetime,
         read_cache: query_mod.QueryReadCache, compare_offset: int | None = None,
+        compare_complete: bool = True,
     ) -> dict | None:
         """Fertige Chart-Geometrie für die zwei Balken-Charts in "Erzeugung &
         Verbrauch im Detail": Stromertrag (Eigenverbrauch/Einspeisung) und
@@ -1139,12 +1201,15 @@ class EnergieDashboardService:
         rollierenden "vs. Vormonat/Vorjahr"-Prozentzahl der KPI-Kachel abweichen.
 
         compare_offset: Vergleichsperiode der linken Balken, Standard die direkte Vorperiode
-        (Einstellung „Vergleich: Vorjahresmonat“ → offset - 12)."""
+        (Einstellung „Vergleich: Vorjahresmonat“ → offset - 12).
+        compare_complete=False (Vergleichsperiode nur teilweise aufgezeichnet): im
+        Monatsbericht keine Vorperioden-Ø-Linie und keine laufende Summe, sonst stünde
+        im Diagramm ein Vergleich, den der Hinweis darüber gerade ausblendet."""
         prev_offset = offset - 1 if compare_offset is None else compare_offset
         if not (config.get("erzeuger") or config.get("netzbezug")):
             return None
         # Kalendarische Perioden, nicht rollierend: ein rollierender Zeitraum (30 Tage/12 Monate bis
-        # jetzt) reicht in den Vormonat/das Vorjahr, die Wochen-/Monatsgruppen sind aber
+        # jetzt) reicht in den Vormonat/das Vorjahr, die Tages-/Monatsgruppen sind aber
         # kalendarisch beschriftet und würden zwei Perioden mischen (Code-Review D-M2).
         continuous = False
         current = self._detail_bucket_series(config, range_key, offset, now, read_cache, continuous)
@@ -1159,33 +1224,65 @@ class EnergieDashboardService:
             )
             current_groups = self._month_scope_groups(current, window_start, self.deps.tz)
             previous_groups = self._month_scope_groups(previous, prev_window_start, self.deps.tz)
-        else:
-            current_groups = self._year_scope_groups(current, self.deps.tz)
-            previous_groups = self._year_scope_groups(previous, self.deps.tz)
+            # Laufender Monat: Ø nur über die Tage bis heute, sonst drücken die leeren
+            # Resttage den Schnitt.
+            elapsed = now.astimezone(self.deps.tz).day if offset == 0 else len(current_groups)
 
-        def weekly_avg(groups: list[dict], comp_a: str, comp_b: str) -> float:
-            total = sum(g[comp_a] + g[comp_b] for g in groups)
-            days = sum(g["day_count"] for g in groups) or 1
-            return total / days * 7
+            def chart(comp_a: str, comp_b: str) -> dict:
+                cur_total = sum(g[comp_a] + g[comp_b] for g in current_groups[:elapsed])
+                prev_total = sum(g[comp_a] + g[comp_b] for g in previous_groups)
+                return self._bar_chart_geometry(
+                    current_groups, None, comp_a, comp_b, cur_total / (elapsed or 1),
+                    prev_total / len(previous_groups) if compare_complete and previous_groups else None,
+                )
+
+            def daily(groups: list[dict], role: str) -> list[float]:
+                return [g[role] for g in groups]
+
+            cumulative = None
+            if compare_complete:
+                # Erzeugung = Eigenverbrauch + Einspeisung, Verbrauch = Netzbezug + Eigenversorgung,
+                # wie die Balken darüber (nicht die Rohserien, die bei Messfehlern abweichen).
+                def total_of(groups: list[dict], a: str, b: str) -> list[float]:
+                    return [x + y for x, y in zip(daily(groups, a), daily(groups, b))]
+
+                cumulative = {
+                    "erzeugung": self._cumulative_geometry(
+                        total_of(current_groups, "eigenverbrauch", "einspeisung"),
+                        total_of(previous_groups, "eigenverbrauch", "einspeisung"), elapsed,
+                    ),
+                    "verbrauch": self._cumulative_geometry(
+                        total_of(current_groups, "netzbezug", "eigenversorgung"),
+                        total_of(previous_groups, "netzbezug", "eigenversorgung"), elapsed,
+                    ),
+                }
+            return {
+                "is_month": True,
+                "stromertrag": chart("eigenverbrauch", "einspeisung"),
+                "verbrauch": chart("netzbezug", "eigenversorgung"),
+                "cumulative": cumulative,
+            }
+
+        current_groups = self._year_scope_groups(current, self.deps.tz)
+        previous_groups = self._year_scope_groups(previous, self.deps.tz)
 
         def monthly_avg(groups: list[dict], comp_a: str, comp_b: str) -> float:
             total = sum(g[comp_a] + g[comp_b] for g in groups)
             return total / len(groups) if groups else 0.0
 
-        avg_fn = weekly_avg if range_key == "month" else monthly_avg
-
         return {
-            "is_month": range_key == "month",
+            "is_month": False,
             "stromertrag": self._bar_chart_geometry(
                 current_groups, previous_groups, "eigenverbrauch", "einspeisung",
-                avg_fn(current_groups, "eigenverbrauch", "einspeisung"),
-                avg_fn(previous_groups, "eigenverbrauch", "einspeisung"),
+                monthly_avg(current_groups, "eigenverbrauch", "einspeisung"),
+                monthly_avg(previous_groups, "eigenverbrauch", "einspeisung"),
             ),
             "verbrauch": self._bar_chart_geometry(
                 current_groups, previous_groups, "netzbezug", "eigenversorgung",
-                avg_fn(current_groups, "netzbezug", "eigenversorgung"),
-                avg_fn(previous_groups, "netzbezug", "eigenversorgung"),
+                monthly_avg(current_groups, "netzbezug", "eigenversorgung"),
+                monthly_avg(previous_groups, "netzbezug", "eigenversorgung"),
             ),
+            "cumulative": None,
         }
 
     @staticmethod
@@ -4588,7 +4685,10 @@ class EnergieDashboardService:
                 monatsverlauf = []
                 anomalien_report = [{"month": None, **a} for a in (current.get("anomalien") or [])]
             detail_charts = (
-                self._report_detail_charts(config, range, offset, now, read_cache, chart_compare["compare_offset"])
+                self._report_detail_charts(
+                    config, range, offset, now, read_cache, chart_compare["compare_offset"],
+                    compare_complete=chart_compare["coverage"]["complete"],
+                )
                 if config["bericht_detail"] else None
             )
             storage_detail = (

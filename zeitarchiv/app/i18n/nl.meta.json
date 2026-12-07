@@ -10213,6 +10213,26 @@
       "status": "machine",
       "source": "cc5f86a2c1e0"
     },
+    "je Tag": {
+      "status": "machine",
+      "source": "e3454f381cac"
+    },
+    "Erzeugung, aufsummiert": {
+      "status": "machine",
+      "source": "c6d7bb86f058"
+    },
+    "Verbrauch, aufsummiert": {
+      "status": "machine",
+      "source": "0e45175110f1"
+    },
+    "{period}: {value} kWh, {compare}: {compare_value} kWh": {
+      "status": "machine",
+      "source": "eac7882ee964"
+    },
+    "Bis zum {day}.: {value} kWh, {compare} bis dahin {compare_value} kWh": {
+      "status": "machine",
+      "source": "37482a2acd2a"
+    },
     "{compare_label} unvollständig": {
       "status": "machine",
       "source": "92fe155d7a36"
