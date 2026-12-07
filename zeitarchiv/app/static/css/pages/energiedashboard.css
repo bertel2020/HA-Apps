@@ -668,13 +668,31 @@
   .edash-bericht-list li:first-child .ov-set-move:first-child,
   .edash-bericht-list li:last-child .ov-set-move:last-child{opacity:.3;cursor:default;}
   .edash-bericht-move{display:flex;flex-direction:column;gap:4px;flex:none;}
-  .edash-bericht-list .nm{display:flex;flex-direction:column;gap:3px;}
+  .edash-bericht-list .nm{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0;}
+  .edash-bericht-head{display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
   .edash-bericht-name{font-weight:600;}
   .edash-bericht-desc{font-size:calc(12.5px * var(--font-scale, 1));color:var(--ink-muted);}
   .edash-bericht-list li.is-off .edash-bericht-desc{color:var(--ink-faint);}
   .edash-bericht-note{font-size:calc(12.5px * var(--font-scale, 1));color:var(--warning);}
   .edash-bericht-subs{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;}
+  .edash-bericht-subs .filter-chip{max-width:100%;}
+  .edash-bericht-subs .filter-chip span{white-space:normal;}
   .edash-bericht-list .ov-set-toggle{margin-top:2px;}
+  /* Ziehen per Griff (HTML5-Drag, sortiert live im DOM), Pfeile bleiben für Touch und Tastatur.
+     Auf Touch-Geräten fehlt verlässliches HTML5-Drag, dort nur die Pfeile. */
+  .edash-bericht-handle{width:14px;height:auto;align-self:stretch;margin:0 -4px 0 -2px;}
+  .edash-bericht-list li.is-dragging{opacity:.45;}
+  @media (pointer:coarse){ .edash-bericht-handle{display:none;} }
+  /* Einklappbarer Kopf: ganze Titelzeile ist der Schalter, zugeklappt mit Zähler daneben. */
+  .edash-bericht-title{margin:0;}
+  .edash-bericht-section.is-open .edash-bericht-title{margin-bottom:8px;}
+  .edash-bericht-fold{display:flex;align-items:baseline;gap:10px;width:100%;padding:0;border:0;background:none;
+    font:inherit;color:inherit;text-align:left;cursor:pointer;}
+  .edash-bericht-summary{font-size:calc(13px * var(--font-scale, 1));font-weight:400;color:var(--ink-muted);}
+  .edash-bericht-chevron{margin-left:auto;color:var(--ink-muted);font-size:calc(20px * var(--font-scale, 1));line-height:1;
+    transition:transform .15s ease;}
+  .edash-bericht-section.is-open .edash-bericht-chevron{transform:rotate(90deg);}
+  .edash-bericht-fold:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px;}
   .edash-toggle-row{display:flex;align-items:center;gap:7px;font-size:calc(13px * var(--font-scale, 1));color:var(--ink);cursor:pointer;}
   .edash-toggle-row input[type="checkbox"]{margin:0;cursor:pointer;}
   .edash-field-grid .field .dd-picker-wrap,

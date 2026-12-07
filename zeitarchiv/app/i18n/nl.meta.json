@@ -10337,9 +10337,13 @@
       "status": "machine",
       "source": "e785ff63121b"
     },
-    "Abschnitte im druckbaren Monats- und Jahresbericht, in dieser Reihenfolge. Mit den Pfeilen sortieren. Abschnitte ohne Daten, etwa ohne Speicher, fallen im Bericht weg.": {
+    "Abschnitte im druckbaren Monats- und Jahresbericht, in dieser Reihenfolge. Zum Sortieren ziehen oder die Pfeile nutzen. Abschnitte ohne Daten, etwa ohne Speicher, fallen im Bericht weg.": {
       "status": "machine",
-      "source": "9e36ef17e2c7"
+      "source": "f0442ac24537"
+    },
+    "{on} von {total} Abschnitten aktiv": {
+      "status": "machine",
+      "source": "36b5c166f366"
     },
     "Kurzfazit": {
       "status": "machine",

@@ -526,25 +526,46 @@
 
     {# Eigene Karte statt eines Feldes in „Allgemein“: der Bericht ist ein eigenes Druckblatt, kein
        Teil des Dashboards. Ziel des Buttons „Abschnitte“ im Bericht (?setup=bericht → #edash-bericht). #}
-    <section class="settings-section edash-section-neutral" id="edash-bericht">
-      <h2 class="settings-section-title">{{ _("Energiebericht") }}</h2>
+    {# Einklappbar: Stand je Browser in localStorage, über ?setup=bericht (Button im Bericht) immer offen.
+       Zugeklappt zeigt die Kopfzeile, wie viele Abschnitte aktiv sind (live aus den Schaltern gezählt). #}
+    <section class="settings-section edash-section-neutral edash-bericht-section" id="edash-bericht"
+             x-data="{ berichtOpen: new URLSearchParams(location.search).get('setup') === 'bericht' || localStorage.getItem('edash-bericht-open') === '1',
+                       berichtAktiv: {{ bericht_rows | selectattr('on') | list | length }},
+                       berichtToggle() { this.berichtOpen = !this.berichtOpen; localStorage.setItem('edash-bericht-open', this.berichtOpen ? '1' : '0'); },
+                       berichtZaehlen() { this.berichtAktiv = this.$root.querySelectorAll('.edash-bericht-list [role=switch][aria-checked=true]').length; } }"
+             :class="berichtOpen ? 'is-open' : ''" @click="$nextTick(() => berichtZaehlen())">
+      <h2 class="settings-section-title edash-bericht-title">
+        <button type="button" class="edash-bericht-fold" :aria-expanded="berichtOpen ? 'true' : 'false'" aria-controls="edash-bericht-body" @click="berichtToggle()">
+          <span>{{ _("Energiebericht") }}</span>
+          <span class="edash-bericht-summary" x-show="!berichtOpen" x-cloak x-text="{{ _('{on} von {total} Abschnitten aktiv', on='%ON%', total=bericht_rows | length) | tojson | forceescape }}.replace('%ON%', berichtAktiv)"></span>
+          <span class="edash-bericht-chevron" aria-hidden="true">›</span>
+        </button>
+      </h2>
+      <div id="edash-bericht-body" x-show="berichtOpen" x-cloak>
       <p class="settings-section-description">{{ _("Welche Abschnitte der druckbare Monats- und Jahresbericht enthält.") }}</p>
       {# Abschnitte des Energieberichts: je einer mit Schalter, Reihenfolge = Reihenfolge im Bericht
          (Pfeile verschieben die Zeile, das versteckte bericht_reihenfolge-Feld je Zeile trägt die neue
          Reihenfolge beim Speichern mit). Unteroptionen als Chips unter ihrem Abschnitt. #}
       <div class="field" style="margin-bottom:0;">
         <label>{{ _("Abschnitte") }} {{ hint_button(_('Energiebericht')) }}</label>
-        <ul class="ov-set-list edash-bericht-list">
+        <ul class="ov-set-list edash-bericht-list"
+            x-data="{ berichtDragEl: null }"
+            @dragover.prevent="const li = $event.target.closest('li'); if (!berichtDragEl || !li || li === berichtDragEl || li.parentNode !== $el) return;
+                               const r = li.getBoundingClientRect(); if ($event.clientY < r.top + r.height / 2) li.before(berichtDragEl); else li.after(berichtDragEl);"
+            @drop.prevent="">
           {% for r in bericht_rows %}
-          <li x-data="{ on: {{ 'true' if r.on else 'false' }} }" :class="on ? '' : 'is-off'" class="{{ '' if r.on else 'is-off' }}">
+          <li x-data="{ on: {{ 'true' if r.on else 'false' }} }" :class="[on ? '' : 'is-off', berichtDragEl === $el ? 'is-dragging' : '']" class="{{ '' if r.on else 'is-off' }}">
             <input type="hidden" name="bericht_reihenfolge" value="{{ r.key }}">
             <input type="hidden" name="bericht_{{ r.key }}" :value="on ? 'on' : ''" value="{{ 'on' if r.on else '' }}">
+            <span class="edash-drag-handle edash-bericht-handle" draggable="true" title="{{ _('Ziehen zum Sortieren') }}" aria-hidden="true"
+                  @dragstart="berichtDragEl = $el.closest('li'); $event.dataTransfer.effectAllowed = 'move'; $event.dataTransfer.setData('text/plain', ''); $event.dataTransfer.setDragImage(berichtDragEl, 16, 16)"
+                  @dragend="berichtDragEl = null; $el.closest('form').dispatchEvent(new Event('input', {bubbles: true}))">⠿</span>
             <span class="edash-bericht-move">
               <button type="button" class="ov-set-move" aria-label="{{ _('Nach oben') }}" @click="const li = $el.closest('li'); li.previousElementSibling && li.previousElementSibling.before(li)">↑</button>
               <button type="button" class="ov-set-move" aria-label="{{ _('Nach unten') }}" @click="const li = $el.closest('li'); li.nextElementSibling && li.nextElementSibling.after(li)">↓</button>
             </span>
             <span class="nm">
-              <span class="edash-bericht-name">{{ r.name | safe }}</span>{% if r.badge %} <span class="tag">{{ r.badge }}</span>{% endif %}
+              <span class="edash-bericht-head"><span class="edash-bericht-name">{{ r.name | safe }}</span>{% if r.badge %}<span class="tag">{{ r.badge }}</span>{% endif %}</span>
               <span class="edash-bericht-desc">{{ r.desc }}</span>
               {% if r.note %}<span class="edash-bericht-note">{{ r.note }}</span>{% endif %}
               {% if r.subs %}
@@ -559,7 +580,7 @@
           </li>
           {% endfor %}
         </ul>
-        {% call hint_body() %}{{ _("Abschnitte im druckbaren Monats- und Jahresbericht, in dieser Reihenfolge. Mit den Pfeilen sortieren. Abschnitte ohne Daten, etwa ohne Speicher, fallen im Bericht weg.") }}{% endcall %}
+        {% call hint_body() %}{{ _("Abschnitte im druckbaren Monats- und Jahresbericht, in dieser Reihenfolge. Zum Sortieren ziehen oder die Pfeile nutzen. Abschnitte ohne Daten, etwa ohne Speicher, fallen im Bericht weg.") }}{% endcall %}
       </div>
       <div class="field" style="margin-bottom:0;margin-top:14px;">
         <label>{{ _("Vergleich") }} {{ hint_button(_('Vergleich im Energiebericht')) }}</label>
@@ -569,6 +590,7 @@
           {% endfor %}
         </div>
         {% call hint_body() %}{{ _("Womit die Kennzahlen im Monatsbericht verglichen werden. Der Vorjahresmonat zeigt bei PV und Heizung besser, ob sich wirklich etwas geändert hat; im laufenden Monat bleibt es beim Vormonat. Der Jahresbericht vergleicht mit dem Vorjahr. „Kein“ lässt Vergleiche in beiden Berichten weg.") }}{% endcall %}
+      </div>
       </div>
     </section>
 
