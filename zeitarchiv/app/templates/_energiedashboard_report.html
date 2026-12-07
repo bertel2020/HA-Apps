@@ -2,7 +2,7 @@
 {% block title %}{{ _("Energiebericht — {period_title}", period_title=period_title) }}{% endblock %}
 {% block page_css %}
 <link rel="stylesheet" href="{{ asset('css/pages/energiedashboard_report.css') }}">
-{# Eigene Kopf-/Fußzeile beim Drucken (Titel, „Seite x von y“), siehe print_page_css(). #}
+{# Eigene Fußzeile beim Drucken (Titel, „Seite x von y“), oben leer, siehe print_page_css(). #}
 <style>{{ print_css | safe }}</style>
 {% endblock %}
 {# Eigenständige, druckoptimierte Seite (siehe ROADMAP.md 1.7) — bewusst

@@ -2981,3 +2981,41 @@ html[data-popup] .settings-panel > .toolbar{margin-top:0;}
   .fav-star,.dsection-toggle,.dsection-menu-btn{min-width:24px;min-height:24px;justify-content:center;}
   .pager-page-input,button.period-label{min-height:28px;}
 }
+
+/* Tageskalender (Energiebericht und Karte „Tagesverlauf“ im Energiedashboard). Farbtiefe über --t
+   (0–100 %) zwischen Kartenfläche und Kennzahlfarbe, mit 12 % Sockel, damit der schwächste Tag
+   sich von der Fläche abhebt. Gemischt wird in oklch gegen die farblose Fläche (Farbton „none“):
+   so bleibt der Farbton der Kennzahl erhalten und nur die Helligkeit wandert. In sRGB gegen die
+   grünliche dunkle Fläche gemischt wurden die blassen Tage braun-oliv. */
+.day-cals{display:flex;flex-wrap:wrap;justify-content:space-evenly;gap:18px 0;}
+.day-cal{min-width:0;flex:0 1 270px;}
+.day-cal-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px;font-size:calc(12.5px * var(--font-scale, 1));}
+.day-cal-head span{font-family:var(--font-mono);font-size:calc(10.5px * var(--font-scale, 1));color:var(--ink-faint);}
+.day-cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;}
+.day-cal-wd{font-family:var(--font-mono);font-size:calc(9.5px * var(--font-scale, 1));color:var(--ink-faint);text-align:center;}
+.day-cal-cell{aspect-ratio:1/1;border-radius:4px;display:flex;flex-direction:column;justify-content:space-between;padding:2px 3px;min-width:0;
+  --cal-mix:calc(12% + var(--t, 0%) * .88);
+  background:color-mix(in srgb, var(--cal-color) var(--cal-mix), var(--surface-alt));color:var(--ink);font-family:var(--font-mono);}
+.day-cal-cell .d{font-size:calc(8.5px * var(--font-scale, 1));line-height:1;opacity:.75;}
+.day-cal-cell .v{font-size:calc(9.5px * var(--font-scale, 1));line-height:1;text-align:right;font-weight:600;}
+.day-cal-cell.is-strong{color:var(--surface);}
+.day-cal-cell.is-empty{background:repeating-linear-gradient(45deg, var(--border) 0 3px, var(--surface) 3px 6px);}
+.day-cal-cell.is-future{background:transparent;border:1px dashed var(--border);color:var(--ink-faint);}
+.day-cal-cell.is-best{outline:2px solid var(--positive);outline-offset:1px;}
+.day-cal-cell.is-worst{outline:2px solid var(--danger);outline-offset:1px;}
+.day-cal-cell.is-selected{outline:2px solid var(--ink);outline-offset:1px;}
+.day-cal-scale{display:flex;align-items:center;gap:6px;margin-top:8px;font-family:var(--font-mono);font-size:calc(10px * var(--font-scale, 1));color:var(--ink-faint);}
+.day-cal-scale .ramp{flex:1;height:6px;border-radius:3px;
+  background:linear-gradient(90deg, color-mix(in srgb, var(--cal-color) 12%, var(--surface-alt)), var(--cal-color));}
+@supports (color: oklch(from red l 0 none)){
+  .day-cal-cell{background:color-mix(in oklch, var(--cal-color) var(--cal-mix), oklch(from var(--surface-alt) l 0 none));}
+  .day-cal-scale .ramp{background:linear-gradient(90deg in oklch, color-mix(in oklch, var(--cal-color) 12%, oklch(from var(--surface-alt) l 0 none)), var(--cal-color));}
+}
+.day-cal-keys{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;margin-top:12px;font-size:calc(11.5px * var(--font-scale, 1));color:var(--ink-muted);}
+.day-cal-keys span{display:inline-flex;align-items:center;gap:6px;}
+.day-cal-keys i{width:10px;height:10px;border-radius:3px;display:inline-block;}
+.day-cal-keys .k-best{outline:2px solid var(--positive);outline-offset:-2px;}
+.day-cal-keys .k-worst{outline:2px solid var(--danger);outline-offset:-2px;}
+.day-cal-keys .k-sel{outline:2px solid var(--ink);outline-offset:-2px;}
+.day-cal-keys .k-empty{background:repeating-linear-gradient(45deg, var(--border) 0 3px, var(--surface) 3px 6px);
+  -webkit-print-color-adjust:exact;print-color-adjust:exact;}

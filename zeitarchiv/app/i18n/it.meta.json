@@ -2760,10 +2760,6 @@
       "status": "machine",
       "source": "45de06cbbda3"
     },
-    "Jetzt <strong x-text=\"fmt(kpi.speicher_soc_now, 0) + ' %'\"></strong>": {
-      "status": "machine",
-      "source": "2a07c0c23bfd"
-    },
     "Autarkie-Trend anzeigen": {
       "status": "machine",
       "source": "6ee41fe3fc2d"
@@ -17991,6 +17987,18 @@
     "Ohne Betrag": {
       "status": "machine",
       "source": "b8a2ac49c8f7"
+    },
+    "Akku <strong x-text=\"fmt(kpi.speicher_soc_now, 0) + ' %'\"></strong>": {
+      "status": "machine",
+      "source": "38fa7f55db21"
+    },
+    "Tagesansicht öffnen": {
+      "status": "machine",
+      "source": "68d78c6c1b64"
+    },
+    "Tagesverlauf": {
+      "status": "machine",
+      "source": "afba36ef4e34"
     }
   },
   "js": {
@@ -22805,6 +22813,46 @@
     "{count} Datenpunkt": {
       "status": "machine",
       "source": "24135ed707b5"
+    },
+    "Summe {value} kWh": {
+      "status": "machine",
+      "source": "87c35765d1b0"
+    },
+    "Tag anklicken für Details": {
+      "status": "machine",
+      "source": "0fa5fca3b673"
+    },
+    "Tag anklicken, um ihn anzuzeigen": {
+      "status": "machine",
+      "source": "6fe940f2f519"
+    },
+    "ausgewählt": {
+      "status": "machine",
+      "source": "46f51d0496e0"
+    },
+    "gezeigter Tag": {
+      "status": "machine",
+      "source": "52b4fc1d9eb4"
+    },
+    "höchster Verbrauch": {
+      "status": "machine",
+      "source": "1a2ea9b93fbb"
+    },
+    "niedrigster Verbrauch": {
+      "status": "machine",
+      "source": "3045761119ce"
+    },
+    "kWh/Tag": {
+      "status": "machine",
+      "source": "b13d0245ea46"
+    },
+    "stärkster Tag": {
+      "status": "machine",
+      "source": "77573e901cf9"
+    },
+    "schwächster Tag": {
+      "status": "machine",
+      "source": "50b1a56e98b9"
     }
   }
 }

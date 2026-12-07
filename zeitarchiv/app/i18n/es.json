@@ -726,7 +726,6 @@
     "Bezug": "Importación",
     "Für diesen Zeitraum liegen keine Werte &gt; 0 vor.": "No hay valores &gt; 0 en este periodo.",
     "Quelle": "Origen",
-    "Jetzt <strong x-text=\"fmt(kpi.speicher_soc_now, 0) + ' %'\"></strong>": "Ahora <strong x-text=\"fmt(kpi.speicher_soc_now, 0) + ' %'\"></strong>",
     "Autarkie-Trend anzeigen": "Mostrar tendencia de autosuficiencia",
     "Eigenverbrauch-Trend anzeigen": "Mostrar tendencia de autoconsumo",
     "Speicher-SOC-Trend anzeigen": "Mostrar tendencia SOC del almacenamiento",
@@ -4757,7 +4756,10 @@
     "Monatliche Übersicht über die geladene Energie je Tag, auf Wunsch mit Betrag. Mit „Abgegeben von“ oder „Geladen von“ kommt eine Unterschriftszeile dazu, z. B. zum Abrechnen mit Nachbarn oder für einen Dienstwagen. Aufrufbar aus dem Energiebericht eines Monats.": "Resumen mensual de la energía cargada por día, con importe si se desea. Con «Suministrado por» o «Cargado por» se añade una línea de firma, p. ej. para liquidar con vecinos o para un coche de empresa. Se abre desde el informe energético de un mes.",
     "Ladebericht — {name}, {period}": "Informe de carga — {name}, {period}",
     "Geladen {period}": "Cargado {period}",
-    "Ohne Betrag": "Sin importe"
+    "Ohne Betrag": "Sin importe",
+    "Akku <strong x-text=\"fmt(kpi.speicher_soc_now, 0) + ' %'\"></strong>": "Batería <strong x-text=\"fmt(kpi.speicher_soc_now, 0) + ' %'\"></strong>",
+    "Tagesansicht öffnen": "Abrir vista del día",
+    "Tagesverlauf": "Evolución diaria"
   },
   "js": {
     "Anzahl": "Cantidad",
@@ -6070,6 +6072,16 @@
       "source_other": "{count} Datenpunkte",
       "one": "{count} punto de datos",
       "other": "{count} puntos de datos"
-    }
+    },
+    "Summe {value} kWh": "Total {value} kWh",
+    "Tag anklicken für Details": "Haz clic en un día para ver detalles",
+    "Tag anklicken, um ihn anzuzeigen": "Haz clic en un día para mostrarlo",
+    "ausgewählt": "seleccionado",
+    "gezeigter Tag": "día mostrado",
+    "höchster Verbrauch": "consumo más alto",
+    "niedrigster Verbrauch": "consumo más bajo",
+    "kWh/Tag": "kWh/día",
+    "stärkster Tag": "día más fuerte",
+    "schwächster Tag": "día más débil"
   }
 }

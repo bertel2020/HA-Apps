@@ -567,6 +567,29 @@ def test_tageskalender_markiert_rekordtage_und_laesst_zukunft_leer(monkeypatch) 
     assert [c["label"] for c in service._report_day_calendar({}, 0, NOW, None)] == ["Verbrauch"]  # noqa: SLF001
 
 
+def test_dashboard_tagesverlauf_waehlt_monat_und_tag(monkeypatch) -> None:
+    """Karte „Tagesverlauf“ im Dashboard: Monat zeigt den Monat (Versatz wie gewählt), Tag den Monat
+    des Tages samt selected_day; Stunde/Jahr und eine abgeschaltete Karte liefern nichts."""
+    service = _coverage_service({})
+    seen: list[int] = []
+
+    def fake_calendar(config, month_offset, now, read_cache):
+        seen.append(month_offset)
+        return [{"label": "Verbrauch"}]
+
+    monkeypatch.setattr(service, "_report_day_calendar", fake_calendar)
+    month = service.compute_day_calendar({}, "month", -2, NOW)
+    assert month["month_offset"] == -2 and month["selected_day"] is None
+    assert (month["year"], month["month"]) == (2024, 2)
+    # 20 Tage vor dem 15.4. ist der 26.3.: Monat März (Versatz -1), Tag 26.
+    day = service.compute_day_calendar({}, "day", -20, NOW)
+    assert (day["month_offset"], day["selected_day"], day["month"]) == (-1, 26, 3)
+    assert seen == [-2, -1]
+    for range_key in ("hour", "year"):
+        assert service.compute_day_calendar({}, range_key, 0, NOW)["calendars"] == []
+    assert service.compute_day_calendar({"show_tageskalender": False}, "month", 0, NOW)["calendars"] == []
+
+
 def test_bericht_abschnitte_haben_vorgaben() -> None:
     config = ed._empty_config()  # noqa: SLF001
     assert config["bericht_tageskalender"] is False
@@ -644,10 +667,13 @@ def test_ladezustand_stunden_werden_zu_tagen() -> None:
 
 
 def test_druckseiten_css_setzt_seitenzaehler_und_escaped_text() -> None:
-    css = ed.print_page_css('Energiebericht "Nov" </style>', "Energiebericht", "November 2026")
+    css = ed.print_page_css('Energiebericht "Nov" </style>')
     assert 'content:"Seite " counter(page) " von " counter(pages)' in css
     assert '\\"Nov\\"' in css and "</style>" not in css
-    assert "@page:first{@top-left{content:none}" in css
+    # Oben leere Randboxen auf jeder Seite: Chrome lässt seine eigene Kopfzeile nur weg, wenn die
+    # Seite am oberen Rand eigene Randboxen hat (content:none erzeugt keine).
+    assert '@top-left{content:""}@top-center{content:""}@top-right{content:""}' in css
+    assert "content:none" not in css and "@page:first" not in css
 
 
 def test_spezifischer_ertrag_je_erzeuger_und_gesamt() -> None:

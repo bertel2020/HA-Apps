@@ -12,8 +12,19 @@
 
 ## Unreleased
 
+### New
+
+- **Energy dashboard**: "Daily overview" card with the day calendar from the monthly report
+  - Power yield and consumption per day, strongest and weakest day marked
+  - In the Month and Day views; in "Day" the shown day is outlined
+  - Clicking a day shows both values, "Open day view" jumps to that day
+  - Can be switched off in the setup under "Visible tiles"
+
 ### Changed
 
+- **Energy dashboard**: the current battery level now sits in the row next to the forecast instead of in the "Self-sufficiency &amp; storage" card
+- **Energy report**: printout without a header, title and page number are in the footer; Chrome no longer prints its own header on the first page either
+- **Day calendar**: in dark mode the cells keep their hue and only get lighter or darker instead of turning brownish
 - **Energy report**: monthly charts show days instead of weeks
   - One narrow bar per day, the comparison month only appears as an average line
   - New below: generation and consumption as a running total, with the comparison month up to the same day

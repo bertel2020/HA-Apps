@@ -488,6 +488,7 @@
           <label class="filter-chip"><input type="checkbox" name="show_kostenanalyse" {% if config.show_kostenanalyse %}checked{% endif %}><span>{{ _("Kostenanalyse") }}</span></label>
           <label class="filter-chip"><input type="checkbox" name="show_co2" {% if config.show_co2 %}checked{% endif %}><span>{{ _("CO2-Bilanz") }}</span></label>
           <label class="filter-chip"><input type="checkbox" name="show_tageslastprofil" {% if config.show_tageslastprofil %}checked{% endif %}><span>{{ _("Tageslastprofil") }}</span></label>
+          <label class="filter-chip"><input type="checkbox" name="show_tageskalender" {% if config.show_tageskalender %}checked{% endif %}><span>{{ _("Tagesverlauf") }}</span></label>
           <label class="filter-chip"><input type="checkbox" name="show_bilanz_datenqualitaet" {% if config.show_bilanz_datenqualitaet %}checked{% endif %}><span>{{ _("Bilanz &amp; Datenqualität") }}</span></label>
         </div>
         {% call hint_body() %}{{ _("Energiefluss ist immer sichtbar — alle anderen Kacheln lassen sich hier einzeln ausblenden.") }}{% endcall %}

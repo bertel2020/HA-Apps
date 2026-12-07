@@ -379,6 +379,11 @@
       trendsLoading: false,
       trendsError: false,
       heatmap: {rows: [], max_value: 0},
+      // Karte „Tagesverlauf“ (loadDayCalendar()): Kalender des Monats bzw. des Monats des gezeigten Tages.
+      // dayCalSel = in der Monatsansicht angeklickter Tag (nur Markierung + Detailzeile, kein Laden).
+      dayCal: {calendars: [], selected_day: null, year: null, month: null, title: ''},
+      dayCalSel: null,
+      _dayCalSeq: 0,
       tile: {kpi: null, title: '', mode: 'bar', loading: false, error: false, data: null},
       get canGoForward() { return this.offset < 0; },
 
@@ -1132,6 +1137,7 @@
         // Die Heatmap ist ein eigener, unabhängiger Abruf (eigener Fehlerpfad, eigene Laufnummer): Sie startet
         // gleichzeitig mit den Hauptdaten statt erst danach. Vorher kamen beide nacheinander (zweimal ca. 110 ms).
         this.loadHeatmap();
+        this.loadDayCalendar();
         try {
           const params = new URLSearchParams({range: this.range, offset: String(this.offset)});
           const res = await fetch(`energiedashboard/data?${params}`);
@@ -1230,6 +1236,83 @@
           // einfach aus (heatmap.rows bleibt leer), keine eigene Fehleranzeige
           // nötig für eine zusätzliche, nicht zentrale Kachel.
         }
+      },
+
+      // Karte „Tagesverlauf“: eigener Abruf wie die Heatmap (eigene Laufnummer). Stunde/Jahr haben keinen
+      // Kalender, die Karte verschwindet dann über x-show (calendars leer) ohne Anfrage.
+      async loadDayCalendar() {
+        const seq = ++this._dayCalSeq;
+        const keepSel = this.range === 'month' && this.dayCal.month_offset === this.offset ? this.dayCalSel : null;
+        if (!this.$root.querySelector('.edash-daycal-card') || (this.range !== 'month' && this.range !== 'day')) {
+          this.dayCal = {calendars: [], selected_day: null, year: null, month: null, title: ''};
+          this.dayCalSel = null;
+          return;
+        }
+        try {
+          const params = new URLSearchParams({range: this.range, offset: String(this.offset)});
+          const res = await fetch(`energiedashboard/day-calendar?${params}`);
+          if (seq !== this._dayCalSeq) return;
+          if (!res.ok) { this.dayCal = {calendars: [], selected_day: null, year: null, month: null, title: ''}; return; }
+          const data = await res.json();
+          if (seq !== this._dayCalSeq) return;
+          this.dayCal = data;
+          this.dayCalSel = keepSel;
+        } catch (e) {
+          // Wie die Heatmap: still ausblenden, keine eigene Fehleranzeige.
+        }
+      },
+      dayCalSelected() {
+        return this.range === 'day' ? this.dayCal.selected_day : this.dayCalSel;
+      },
+      dayCalSum(cal) {
+        return cal.cells.reduce((sum, c) => sum + (c.value || 0), 0);
+      },
+      dayCalCellClass(c) {
+        const sel = this.dayCalSelected() === c.day;
+        return {
+          'is-future': c.future,
+          'is-empty': !c.future && c.value == null,
+          'is-strong': c.value != null && c.t > 0.6,
+          'is-selected': sel,
+          'is-best': c.best && !sel,
+          'is-worst': c.worst && !sel,
+        };
+      },
+      _dayCalDate(day) {
+        return new Date(Date.UTC(this.dayCal.year, this.dayCal.month - 1, day, 12))
+          .toLocaleDateString(window.ZA_FORMAT, {weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'});
+      },
+      dayCalAria(cal, c) {
+        const value = c.value != null ? this.fmt(c.value, 1) + ' kWh' : t('keine Daten');
+        return `${cal.label}, ${this._dayCalDate(c.day)}: ${value}`;
+      },
+      // Monatsansicht: Klick markiert den Tag (erneuter Klick hebt auf). Tagesansicht: Klick zeigt den Tag.
+      pickDayCal(c) {
+        if (c.future) return;
+        if (this.range === 'day') { this.openDayCal(c.day); return; }
+        this.dayCalSel = this.dayCalSel === c.day ? null : c.day;
+      },
+      dayCalDetail() {
+        const day = this.dayCalSel;
+        if (day == null || !this.dayCal.calendars.length) return null;
+        const parts = this.dayCal.calendars.map((cal) => {
+          const c = cal.cells[day - 1];
+          const lowerBetter = cal.lower_is_better;
+          let note = '';
+          if (c && c.best) note = lowerBetter ? t('niedrigster Verbrauch') : t('stärkster Tag');
+          else if (c && c.worst) note = lowerBetter ? t('höchster Verbrauch') : t('schwächster Tag');
+          return {label: cal.label, value: c && c.value != null ? this.fmt(c.value, 1) + ' kWh' : '—', note};
+        });
+        return {title: this._dayCalDate(day), parts};
+      },
+      openDayCal(day) {
+        const target = day ?? this.dayCalSel;
+        if (target == null || this.dayCal.year == null) return;
+        const pad = (n) => String(n).padStart(2, '0');
+        this.range = 'day';
+        this.offset = dayOffsetFor(`${this.dayCal.year}-${pad(this.dayCal.month)}-${pad(target)}`);
+        syncUrlWithPeriod(this.range, this.offset);
+        this.load();
       },
 
       // Kurzhinweis neben dem Kachel-Titel: bei Monat/Jahr sind die Zeilen

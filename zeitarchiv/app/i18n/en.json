@@ -726,7 +726,6 @@
     "Bezug": "Import",
     "Für diesen Zeitraum liegen keine Werte &gt; 0 vor.": "There are no values &gt; 0 for this period.",
     "Quelle": "Source",
-    "Jetzt <strong x-text=\"fmt(kpi.speicher_soc_now, 0) + ' %'\"></strong>": "Now <strong x-text=\"fmt(kpi.speicher_soc_now, 0) + ' %'\"></strong>",
     "Autarkie-Trend anzeigen": "Show self-sufficiency trend",
     "Eigenverbrauch-Trend anzeigen": "Show self-consumption trend",
     "Speicher-SOC-Trend anzeigen": "Show storage SOC trend",
@@ -4757,7 +4756,10 @@
     "Monatliche Übersicht über die geladene Energie je Tag, auf Wunsch mit Betrag. Mit „Abgegeben von“ oder „Geladen von“ kommt eine Unterschriftszeile dazu, z. B. zum Abrechnen mit Nachbarn oder für einen Dienstwagen. Aufrufbar aus dem Energiebericht eines Monats.": "Monthly overview of the energy charged per day, with an amount if you like. With “Supplied by” or “Charged by” a signature line is added, e.g. to settle up with neighbours or for a company car. Opened from the energy report of a month.",
     "Ladebericht — {name}, {period}": "Charging report — {name}, {period}",
     "Geladen {period}": "Charged {period}",
-    "Ohne Betrag": "No amount"
+    "Ohne Betrag": "No amount",
+    "Akku <strong x-text=\"fmt(kpi.speicher_soc_now, 0) + ' %'\"></strong>": "Battery <strong x-text=\"fmt(kpi.speicher_soc_now, 0) + ' %'\"></strong>",
+    "Tagesansicht öffnen": "Open day view",
+    "Tagesverlauf": "Daily overview"
   },
   "js": {
     "Anzahl": "Count",
@@ -6070,6 +6072,16 @@
       "source_other": "{count} Datenpunkte",
       "one": "{count} data point",
       "other": "{count} data points"
-    }
+    },
+    "Summe {value} kWh": "Total {value} kWh",
+    "Tag anklicken für Details": "Click a day for details",
+    "Tag anklicken, um ihn anzuzeigen": "Click a day to show it",
+    "ausgewählt": "selected",
+    "gezeigter Tag": "shown day",
+    "höchster Verbrauch": "highest consumption",
+    "niedrigster Verbrauch": "lowest consumption",
+    "kWh/Tag": "kWh/day",
+    "stärkster Tag": "strongest day",
+    "schwächster Tag": "weakest day"
   }
 }

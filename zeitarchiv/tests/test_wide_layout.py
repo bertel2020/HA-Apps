@@ -149,7 +149,7 @@ def test_energy_and_weather_pages_use_the_full_width_inside_the_switch_block() -
         assert css.count(rule) == 1, name
         assert css[: css.index(rule)].rstrip().endswith("@media (min-width:1200px){"), name
     energy = (PAGE_CSS / "energiedashboard.css").read_text(encoding="utf-8")
-    assert energy.count(':root[data-page-layout="wide"] .edash-soc-now[data-tooltip]::after{left:auto;right:0;}') == 1
+    assert energy.count(':root[data-page-layout="wide"] .edash-kpi-row .edash-kpi-button:nth-last-child(-n+2)[data-tooltip]::after{left:auto;right:0;}') == 1
     js = (STATIC / "js" / "energiedashboard.js").read_text(encoding="utf-8")
     assert "sankeyWideMinHeight" in js and "isWideLayout() && wrap ? wrap.clientWidth / 3 : 0" in js
 

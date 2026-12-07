@@ -282,6 +282,8 @@ def _empty_config() -> dict:
         "show_kostenanalyse": True,
         "show_co2": True,
         "show_tageslastprofil": True,
+        # Karte „Tagesverlauf“ (Tageskalender wie im Monatsbericht), nur in Monat und Tag sichtbar.
+        "show_tageskalender": True,
         "show_bilanz_datenqualitaet": True,
         # Verbraucheranteile standardmäßig je Einzelgerät — Gruppierung ist
         # ein Opt-in, weil sie einzelne Geräte hinter Gruppennamen verbirgt
@@ -410,10 +412,15 @@ def _css_string(text: str) -> str:
     return f'"{escaped}"'
 
 
-def print_page_css(footer_left: str, header_left: str, header_right: str) -> str:
+def print_page_css(footer_left: str) -> str:
     """@page-Regeln für die Druckblätter (Energiebericht, Ladebeleg): unten links ein Titel,
-    unten rechts „Seite x von y“, ab Seite 2 oben eine dünne Kopfzeile. Chrome/Edge ab 131
-    drucken diese Randboxen; Firefox und Safari ignorieren sie und drucken wie bisher.
+    unten rechts „Seite x von y“. Chrome/Edge ab 131 drucken diese Randboxen; Firefox und
+    Safari ignorieren sie und drucken wie bisher.
+
+    Oben bleibt der Rand leer, aber mit leeren Randboxen statt keinen: Chrome blendet seine
+    eigene Kopfzeile (Datum, Seitentitel) je Seitenrand aus, sobald die Seite dort eigene
+    Randboxen hat. Mit ``content:none`` auf Seite 1 druckte Chrome dort seine Kopfzeile; eine
+    eigene Kopfzeile ab Seite 2 wiederholte nur die Fußzeile (Forum, Dezember 2026).
 
     Seitenzähler: die Übersetzung von „Seite {page} von {pages}“ wird an den Platzhaltern
     zerlegt, damit counter(page)/counter(pages) an der Stelle stehen, die die Sprache vorgibt."""
@@ -431,9 +438,7 @@ def print_page_css(footer_left: str, header_left: str, header_right: str) -> str
         "@page{size:A4;margin:14mm 12mm 16mm;"
         f"@bottom-left{{content:{_css_string(footer_left)};{box}}}"
         f"@bottom-right{{content:{' '.join(parts)};{box}}}"
-        f"@top-left{{content:{_css_string(header_left)};{box}}}"
-        f"@top-right{{content:{_css_string(header_right)};{box}}}}}"
-        "@page:first{@top-left{content:none}@top-right{content:none}}"
+        '@top-left{content:""}@top-center{content:""}@top-right{content:""}}'
     )
 
 
@@ -1667,7 +1672,7 @@ class EnergieDashboardService:
                     "worst": value is not None and value == worst and best != worst,
                 })
             calendars.append({
-                "label": label, "color": color, "low": low, "high": high,
+                "label": label, "color": color, "low": low, "high": high, "lower_is_better": lower_is_better,
                 # Leere Felder vor dem 1. (Mo = 0) als Liste: im Bericht-Template überdeckt die
                 # Kontextvariable `range` die eingebaute range().
                 "lead": first.weekday(), "lead_cells": [None] * first.weekday(), "cells": cells,
@@ -4380,6 +4385,7 @@ class EnergieDashboardService:
             show_kostenanalyse: str = Form(""),
             show_co2: str = Form(""),
             show_tageslastprofil: str = Form(""),
+            show_tageskalender: str = Form(""),
             show_bilanz_datenqualitaet: str = Form(""),
             show_sankey_legende: str = Form(""),
             bericht_kurzfazit: str = Form(""),
@@ -4601,6 +4607,7 @@ class EnergieDashboardService:
                 "show_kostenanalyse": show_kostenanalyse == "on",
                 "show_co2": show_co2 == "on",
                 "show_tageslastprofil": show_tageslastprofil == "on",
+                "show_tageskalender": show_tageskalender == "on",
                 "show_bilanz_datenqualitaet": show_bilanz_datenqualitaet == "on",
                 "show_sankey_legende": show_sankey_legende == "on",
                 "bericht_kurzfazit": bericht_kurzfazit == "on",
@@ -4708,7 +4715,6 @@ class EnergieDashboardService:
                     "print_css": print_page_css(
                         tr("Ladebericht {name} · {period}", name=self._display_name(row["entity_id"], row.get("name", "")),
                            period=f"{month_name} {window_start.year}"),
-                        tr("Ladebericht"), f"{month_name} {window_start.year}",
                     ),
                     "day_labels": {
                         d["date"]: formats.day_month_label(d["date"].day, tr(_MONTH_NAMES_DE[d["date"].month - 1])[:3])
@@ -4843,7 +4849,7 @@ class EnergieDashboardService:
                     "period_title": period_title,
                     "period_range_text": period_range_text,
                     "print_css": print_page_css(
-                        tr("Energiebericht {period} · Zeitarchiv", period=period_title), tr("Energiebericht"), period_title,
+                        tr("Energiebericht {period} · Zeitarchiv", period=period_title),
                     ),
                     "current": current,
                     "comparisons": comparisons,
@@ -4998,4 +5004,41 @@ class EnergieDashboardService:
                 return self.compute_heatmap_weekday(config, range, offset)
             return self.compute_heatmap(config)
 
+        @router.get("/energiedashboard/day-calendar")
+        def energiedashboard_day_calendar(range: str = "month", offset: int = 0) -> dict:  # noqa: A002
+            # Karte „Tagesverlauf“: derselbe Tageskalender wie im Monatsbericht. Monat zeigt den
+            # Monat selbst, Tag den Monat dieses Tages (der Tag kommt als selected_day mit);
+            # Stunde und Jahr haben keinen Kalender.
+            config = _load_config(deps.index)
+            if not _is_configured(config):
+                raise HTTPException(status_code=409, detail=tr("Noch nicht eingerichtet"))
+            return self.compute_day_calendar(config, range, offset)
+
         return router
+
+    def compute_day_calendar(self, config: dict, range_key: str, offset: int, now: datetime | None = None) -> dict:
+        """Tageskalender fürs Dashboard (Karte „Tagesverlauf“): bei ``month`` der gewählte Monat,
+        bei ``day`` der Monat dieses Tages mit ``selected_day``. Sonst und mit abgeschalteter
+        Karte eine leere Liste."""
+        empty = {"calendars": [], "selected_day": None, "month_offset": None, "title": ""}
+        if range_key not in ("month", "day") or not config.get("show_tageskalender", True):
+            return empty
+        tz = self.deps.tz
+        now = (now or datetime.now(tz)).astimezone(tz)
+        selected_day = None
+        if range_key == "day":
+            day_start, _we, _ne = query_mod._window("day", now, offset)  # noqa: SLF001 — siehe Modul-Docstring
+            month_offset = (day_start.year - now.year) * 12 + (day_start.month - now.month)
+            selected_day = day_start.day
+        else:
+            month_offset = offset
+        month_start, _we, _ne = query_mod._window("month", now, month_offset)  # noqa: SLF001
+        calendars = self._report_day_calendar(config, month_offset, now, query_mod.QueryReadCache())
+        return {
+            "calendars": calendars,
+            "selected_day": selected_day,
+            "month_offset": month_offset,
+            "year": month_start.year,
+            "month": month_start.month,
+            "title": f"{tr(_MONTH_NAMES_DE[month_start.month - 1])} {month_start.year}",
+        }

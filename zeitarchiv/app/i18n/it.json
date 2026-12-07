@@ -726,7 +726,6 @@
     "Bezug": "Prelievo",
     "Für diesen Zeitraum liegen keine Werte &gt; 0 vor.": "Per questo periodo non ci sono valori &gt; 0.",
     "Quelle": "Fonte",
-    "Jetzt <strong x-text=\"fmt(kpi.speicher_soc_now, 0) + ' %'\"></strong>": "Ora <strong x-text=\"fmt(kpi.speicher_soc_now, 0) + ' %'\"></strong>",
     "Autarkie-Trend anzeigen": "Mostra andamento autosufficienza",
     "Eigenverbrauch-Trend anzeigen": "Mostra andamento autoconsumo",
     "Speicher-SOC-Trend anzeigen": "Mostra andamento SOC accumulo",
@@ -4757,7 +4756,10 @@
     "Monatliche Übersicht über die geladene Energie je Tag, auf Wunsch mit Betrag. Mit „Abgegeben von“ oder „Geladen von“ kommt eine Unterschriftszeile dazu, z. B. zum Abrechnen mit Nachbarn oder für einen Dienstwagen. Aufrufbar aus dem Energiebericht eines Monats.": "Riepilogo mensile dell’energia caricata per giorno, con importo se desiderato. Con «Fornito da» o «Caricato da» si aggiunge una riga per la firma, ad es. per i conti con i vicini o per un’auto aziendale. Si apre dal report energetico di un mese.",
     "Ladebericht — {name}, {period}": "Report di ricarica — {name}, {period}",
     "Geladen {period}": "Caricato {period}",
-    "Ohne Betrag": "Senza importo"
+    "Ohne Betrag": "Senza importo",
+    "Akku <strong x-text=\"fmt(kpi.speicher_soc_now, 0) + ' %'\"></strong>": "Batteria <strong x-text=\"fmt(kpi.speicher_soc_now, 0) + ' %'\"></strong>",
+    "Tagesansicht öffnen": "Apri vista giornaliera",
+    "Tagesverlauf": "Andamento giornaliero"
   },
   "js": {
     "Anzahl": "Numero",
@@ -6070,6 +6072,16 @@
       "source_other": "{count} Datenpunkte",
       "one": "{count} punto dati",
       "other": "{count} punti dati"
-    }
+    },
+    "Summe {value} kWh": "Totale {value} kWh",
+    "Tag anklicken für Details": "Clicca su un giorno per i dettagli",
+    "Tag anklicken, um ihn anzuzeigen": "Clicca su un giorno per mostrarlo",
+    "ausgewählt": "selezionato",
+    "gezeigter Tag": "giorno mostrato",
+    "höchster Verbrauch": "consumo più alto",
+    "niedrigster Verbrauch": "consumo più basso",
+    "kWh/Tag": "kWh/giorno",
+    "stärkster Tag": "giorno più forte",
+    "schwächster Tag": "giorno più debole"
   }
 }

@@ -12,8 +12,19 @@
 
 ## Unreleased
 
+### Neu
+
+- **Energiedashboard**: Karte „Tagesverlauf“ mit dem Tageskalender aus dem Monatsbericht
+  - Stromertrag und Verbrauch je Tag, stärkster und schwächster Tag markiert
+  - In den Ansichten Monat und Tag; bei „Tag“ ist der gezeigte Tag umrandet
+  - Ein Klick auf einen Tag zeigt beide Werte, „Tagesansicht öffnen“ springt zu diesem Tag
+  - Im Setup unter „Sichtbare Kacheln“ abschaltbar
+
 ### Geändert
 
+- **Energiedashboard**: Der aktuelle Akkustand steht jetzt in der Zeile neben der Prognose statt in der Karte „Autarkie &amp; Speicher“
+- **Energiebericht**: Ausdruck ohne Kopfzeile, Titel und Seitenzahl stehen in der Fußzeile; Chrome druckt auch auf der ersten Seite keine eigene Kopfzeile mehr
+- **Tageskalender**: Im dunklen Modus behalten die Felder ihren Farbton und werden nur heller oder dunkler, statt ins Bräunliche zu kippen
 - **Energiebericht**: Monatsdiagramme zeigen Tage statt Wochen
   - Ein schmaler Balken je Tag, der Vergleichsmonat erscheint nur noch als Ø-Linie
   - Neu darunter: Erzeugung und Verbrauch als laufende Summe, mit dem Vergleichsmonat bis zum selben Tag

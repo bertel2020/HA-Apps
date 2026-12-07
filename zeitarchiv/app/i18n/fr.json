@@ -726,7 +726,6 @@
     "Bezug": "Soutirage",
     "Für diesen Zeitraum liegen keine Werte &gt; 0 vor.": "Aucune valeur &gt; 0 pour cette période.",
     "Quelle": "Source",
-    "Jetzt <strong x-text=\"fmt(kpi.speicher_soc_now, 0) + ' %'\"></strong>": "Maintenant <strong x-text=\"fmt(kpi.speicher_soc_now, 0) + ' %'\"></strong>",
     "Autarkie-Trend anzeigen": "Afficher la tendance d'autonomie",
     "Eigenverbrauch-Trend anzeigen": "Afficher la tendance d'autoconsommation",
     "Speicher-SOC-Trend anzeigen": "Afficher la tendance SOC du stockage",
@@ -4757,7 +4756,10 @@
     "Monatliche Übersicht über die geladene Energie je Tag, auf Wunsch mit Betrag. Mit „Abgegeben von“ oder „Geladen von“ kommt eine Unterschriftszeile dazu, z. B. zum Abrechnen mit Nachbarn oder für einen Dienstwagen. Aufrufbar aus dem Energiebericht eines Monats.": "Aperçu mensuel de l’énergie rechargée par jour, avec un montant si souhaité. Avec « Fourni par » ou « Rechargé par », une ligne de signature s’ajoute, p. ex. pour régler avec des voisins ou pour une voiture de fonction. Accessible depuis le rapport énergétique d’un mois.",
     "Ladebericht — {name}, {period}": "Rapport de recharge — {name}, {period}",
     "Geladen {period}": "Rechargé {period}",
-    "Ohne Betrag": "Sans montant"
+    "Ohne Betrag": "Sans montant",
+    "Akku <strong x-text=\"fmt(kpi.speicher_soc_now, 0) + ' %'\"></strong>": "Batterie <strong x-text=\"fmt(kpi.speicher_soc_now, 0) + ' %'\"></strong>",
+    "Tagesansicht öffnen": "Ouvrir la vue du jour",
+    "Tagesverlauf": "Évolution journalière"
   },
   "js": {
     "Anzahl": "Nombre",
@@ -6070,6 +6072,16 @@
       "source_other": "{count} Datenpunkte",
       "one": "{count} point de données",
       "other": "{count} points de données"
-    }
+    },
+    "Summe {value} kWh": "Total {value} kWh",
+    "Tag anklicken für Details": "Cliquer sur un jour pour les détails",
+    "Tag anklicken, um ihn anzuzeigen": "Cliquer sur un jour pour l’afficher",
+    "ausgewählt": "sélectionné",
+    "gezeigter Tag": "jour affiché",
+    "höchster Verbrauch": "consommation la plus élevée",
+    "niedrigster Verbrauch": "consommation la plus faible",
+    "kWh/Tag": "kWh/jour",
+    "stärkster Tag": "jour le plus fort",
+    "schwächster Tag": "jour le plus faible"
   }
 }

@@ -726,7 +726,6 @@
     "Bezug": "Afname",
     "Für diesen Zeitraum liegen keine Werte &gt; 0 vor.": "Voor deze periode zijn er geen waarden &gt; 0.",
     "Quelle": "Bron",
-    "Jetzt <strong x-text=\"fmt(kpi.speicher_soc_now, 0) + ' %'\"></strong>": "Nu <strong x-text=\"fmt(kpi.speicher_soc_now, 0) + ' %'\"></strong>",
     "Autarkie-Trend anzeigen": "Trend zelfvoorziening tonen",
     "Eigenverbrauch-Trend anzeigen": "Trend eigen verbruik tonen",
     "Speicher-SOC-Trend anzeigen": "SOC-trend opslag tonen",
@@ -4757,7 +4756,10 @@
     "Monatliche Übersicht über die geladene Energie je Tag, auf Wunsch mit Betrag. Mit „Abgegeben von“ oder „Geladen von“ kommt eine Unterschriftszeile dazu, z. B. zum Abrechnen mit Nachbarn oder für einen Dienstwagen. Aufrufbar aus dem Energiebericht eines Monats.": "Maandoverzicht van de geladen energie per dag, desgewenst met bedrag. Met ‘Geleverd door’ of ‘Geladen door’ komt er een handtekeningregel bij, bijv. om af te rekenen met buren of voor een auto van de zaak. Te openen vanuit het energierapport van een maand.",
     "Ladebericht — {name}, {period}": "Laadrapport — {name}, {period}",
     "Geladen {period}": "Geladen {period}",
-    "Ohne Betrag": "Zonder bedrag"
+    "Ohne Betrag": "Zonder bedrag",
+    "Akku <strong x-text=\"fmt(kpi.speicher_soc_now, 0) + ' %'\"></strong>": "Accu <strong x-text=\"fmt(kpi.speicher_soc_now, 0) + ' %'\"></strong>",
+    "Tagesansicht öffnen": "Dagweergave openen",
+    "Tagesverlauf": "Dagverloop"
   },
   "js": {
     "Anzahl": "Aantal",
@@ -6070,6 +6072,16 @@
       "source_other": "{count} Datenpunkte",
       "one": "{count} datapunt",
       "other": "{count} datapunten"
-    }
+    },
+    "Summe {value} kWh": "Totaal {value} kWh",
+    "Tag anklicken für Details": "Klik op een dag voor details",
+    "Tag anklicken, um ihn anzuzeigen": "Klik op een dag om hem te tonen",
+    "ausgewählt": "geselecteerd",
+    "gezeigter Tag": "getoonde dag",
+    "höchster Verbrauch": "hoogste verbruik",
+    "niedrigster Verbrauch": "laagste verbruik",
+    "kWh/Tag": "kWh/dag",
+    "stärkster Tag": "sterkste dag",
+    "schwächster Tag": "zwakste dag"
   }
 }

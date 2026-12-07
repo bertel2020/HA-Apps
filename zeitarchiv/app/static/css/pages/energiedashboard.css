@@ -134,9 +134,6 @@
      Karte — unabhängig von Tag/Monat/Jahr, daher bewusst NICHT bei den
      Ringen (die den Ø über die gewählte Periode zeigen), sondern oben neben
      dem Titel, wo es klar als "immer aktuell" statt "diese Periode" liest. */
-  .edash-soc-now{display:flex;align-items:center;gap:5px;font-size:calc(11.5px * var(--font-scale, 1));color:var(--ink-muted);white-space:nowrap;}
-  .edash-soc-now strong{color:var(--ink);font-weight:600;}
-  .edash-soc-now-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--energy-battery-in);flex:none;}
   @media(max-width:820px){.edash-grid{grid-template-columns:repeat(2,1fr);}.edash-card.edash-span3,.edash-card.edash-ring-card,.edash-share-row{grid-column:span 2;}}
   @media(max-width:560px){
     .edash-grid{grid-template-columns:1fr;}
@@ -1279,9 +1276,8 @@
   :root[data-page-layout="wide"] .edash-verbraucher-card .edash-share-wrap{flex-direction:column;align-items:stretch;gap:14px;}
   :root[data-page-layout="wide"] .edash-verbraucher-card .edash-share-wrap .edash-share-donut{flex:0 0 auto;width:100%;max-width:220px;height:220px;margin:0 auto;}
   :root[data-page-layout="wide"] .edash-verbraucher-card .edash-share-wrap .tbl-wrap{min-width:0;width:100%;}
-  /* Tooltips am rechten Kartenrand (Speicherstand, die letzten zwei KPI-Kacheln) ragten bei 1440px-Rahmen über das
+  /* Tooltips am rechten Kartenrand (die letzten zwei KPI-Kacheln) ragten bei 1440px-Rahmen über das
      Fenster und erzeugten waagrechten Überlauf: wie .notice-mute-btn rechtsbündig öffnen. */
-  :root[data-page-layout="wide"] .edash-soc-now[data-tooltip]::after{left:auto;right:0;}
   :root[data-page-layout="wide"] .edash-kpi-row .edash-kpi-button:nth-last-child(-n+2)[data-tooltip]::after{left:auto;right:0;}
 }
 /* Ab 1500px etwas mehr Höhe, damit Diagramme und Heatmap im breiteren Rahmen nicht zu flachen Streifen werden. */
@@ -1296,3 +1292,27 @@
     /* Nach rechts mehr als nach links: Links schneidet die Tabelle die Fläche ab. */
     .edash-share-toggle::before{content:"";position:absolute;inset:-4px -9px -4px -2px;}
   }
+
+/* Karte „Tagesverlauf“: Grundregeln des Kalenders in app.css (.day-cal*); hier größer als im Bericht,
+   die Felder sind Knöpfe (Klick markiert den Tag bzw. zeigt ihn in der Tagesansicht). */
+.edash-daycal-card .day-cals{gap:20px 48px;justify-content:center;}
+.edash-daycal-card .day-cal{flex:0 1 340px;}
+.edash-daycal-card .day-cal-head{font-size:calc(13px * var(--font-scale, 1));}
+.edash-daycal-card .day-cal-grid{gap:5px;}
+.edash-daycal-card .day-cal-wd{font-size:calc(10.5px * var(--font-scale, 1));}
+.edash-daycal-card .day-cal-cell{border:0;border-radius:6px;padding:4px 5px;cursor:pointer;text-align:left;}
+.edash-daycal-card .day-cal-cell .d{font-size:calc(10px * var(--font-scale, 1));}
+.edash-daycal-card .day-cal-cell .v{font-size:calc(13px * var(--font-scale, 1));}
+.edash-daycal-card .day-cal-cell:hover:not(:disabled){filter:brightness(1.12);}
+.edash-daycal-card .day-cal-cell:focus-visible{outline:2px solid var(--accent-line);outline-offset:2px;}
+.edash-daycal-card .day-cal-cell.is-future{cursor:default;}
+.edash-daycal-hint{font-size:calc(11.5px * var(--font-scale, 1));color:var(--ink-faint);}
+.edash-daycal-detail{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 16px;margin-top:14px;
+  padding:10px 14px;border-radius:8px;background:var(--surface-alt);font-size:calc(13px * var(--font-scale, 1));}
+.edash-daycal-detail .lbl{color:var(--ink-muted);}
+.edash-daycal-detail .num{font-family:var(--font-mono);font-variant-numeric:tabular-nums;}
+.edash-daycal-detail .note{color:var(--ink-faint);}
+@media(max-width:560px){
+  .edash-daycal-card .day-cal{flex-basis:100%;}
+  .edash-daycal-card .day-cal-cell .v{font-size:calc(11.5px * var(--font-scale, 1));}
+}
