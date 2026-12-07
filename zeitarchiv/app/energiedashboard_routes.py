@@ -295,10 +295,22 @@ def _empty_config() -> dict:
         # _load_config() automatisch diesen False-Default — die Legende
         # erscheint also erst, wenn man sie hier einschaltet.
         "show_sankey_legende": False,
-        # Abschnitte des Energieberichts (Feld „Energiebericht“ im Setup). Verbraucheranteile und
-        # Kosten hängen weiter an den Kachel-Schaltern oben. Der Tageskalender ist neu und per
-        # Default aus; die übrigen gab es schon, sie bleiben für bestehende Installationen an.
+        # Abschnitte des Energieberichts (Karte „Energiebericht“ im Setup), je einer mit eigenem
+        # Schalter und in der Reihenfolge von bericht_reihenfolge (siehe BERICHT_ABSCHNITTE). Kosten,
+        # CO₂ und Verbraucheranteile hingen bis Dezember 2026 an den Kachel-Schaltern des Dashboards;
+        # _load_config() übernimmt deren Wert, solange die eigenen Schlüssel fehlen.
+        "bericht_reihenfolge": [],
         "bericht_kurzfazit": True,
+        "bericht_kennzahlen": True,
+        "bericht_speicher": True,
+        "bericht_kosten": True,
+        "bericht_co2": True,
+        "bericht_erzeuger": True,
+        "bericht_verbraucher": True,
+        "bericht_monatsverlauf": True,
+        # Unteroptionen: laufende Summe unter den Tagesbalken, Kosten-Spalte der Verbraucheranteile.
+        "bericht_laufende_summe": True,
+        "bericht_verbraucher_kosten": True,
         "bericht_detail": True,
         "bericht_tageskalender": False,
         "bericht_rekordtage": True,
@@ -307,7 +319,7 @@ def _empty_config() -> dict:
         # Textzeilen — neu, deshalb per Default aus.
         "bericht_speicher_detail": False,
         # Vergleich der Kennzahlen im Monatsbericht: "vormonat" (bisher), "vorjahr" (gleicher Monat
-        # im Vorjahr) oder "beide". Der Jahresbericht vergleicht ohnehin mit dem Vorjahr.
+        # im Vorjahr), "beide" oder "kein". Der Jahresbericht vergleicht mit dem Vorjahr, außer bei "kein".
         "bericht_vergleich": "vormonat",
         # Schwellenwert für die Verbraucher-Auffälligkeiten-Markierung (siehe
         # ANOMALIE_SCHWELLE_LABELS) — "50" (Default an, +50 %) statt "off",
@@ -325,7 +337,70 @@ def _empty_config() -> dict:
 
 
 LADEBELEG_PREISREGELN = ("fixed", "grid", "none")
-BERICHT_VERGLEICHE = ("vormonat", "vorjahr", "beide")
+BERICHT_VERGLEICHE = ("vormonat", "vorjahr", "beide", "kein")
+# Abschnitte des Energieberichts in der Standard-Reihenfolge; Schalter je Abschnitt: bericht_<id>.
+BERICHT_ABSCHNITTE = (
+    "kurzfazit", "kennzahlen", "detail", "speicher", "kosten", "co2", "erzeuger", "verbraucher",
+    "monatsverlauf", "tageskalender", "rekordtage", "auffaelligkeiten",
+)
+
+
+def _bericht_reihenfolge(stored) -> list[str]:
+    """Gespeicherte Reihenfolge der Bericht-Abschnitte, bereinigt: Unbekanntes und Doppeltes fällt
+    weg, fehlende (z. B. aus einer neueren Version hinzugekommene) Abschnitte kommen ans Ende."""
+    seen: list[str] = []
+    for key in stored if isinstance(stored, list) else []:
+        if key in BERICHT_ABSCHNITTE and key not in seen:
+            seen.append(key)
+    return seen + [key for key in BERICHT_ABSCHNITTE if key not in seen]
+
+
+def _bericht_setup_rows(config: dict) -> list[dict]:
+    """Zeilen der Abschnittsliste im Setup (Karte „Energiebericht“), in der gespeicherten Reihenfolge."""
+    co2 = config.get("co2") or {}
+    has_co2 = bool(co2.get("faktor_netzbezug_entity") or co2.get("faktor_netzbezug_fixed") is not None)
+    texts = {
+        "kurzfazit": (tr("Kurzfazit"), tr("Eine Zeile mit Autarkie, Kosten-Saldo und CO₂-Bilanz über den Kennzahlen.")),
+        "kennzahlen": (tr("Kennzahlen im Überblick"), tr("Kacheln für Erzeugung, Netzbezug, Verbrauch, Einspeisung, Autarkie und Eigenverbrauch.")),
+        "detail": (tr("Erzeugung &amp; Verbrauch im Detail"), tr("Tagesbalken, im Jahresbericht Monatsbalken, mit Ø-Linien.")),
+        "speicher": (tr("Speicher"), tr("Ladung, Entladung, Vollzyklen und Wirkungsgrad.")),
+        "kosten": (tr("Kosten"), tr("Netzbezug, Grundpreis, Einspeisung und Saldo.")),
+        "co2": (tr("CO₂-Bilanz"), tr("Ausstoß durch Netzbezug, vermiedenes CO₂ und Bilanz.")),
+        "erzeuger": (tr("Erzeuger"), tr("Anteile je Erzeuger, mit Anlagenleistung auch kWh/kWp. Erscheint ab zwei Erzeugern.")),
+        "verbraucher": (tr("Verbraucheranteile"), tr("kWh und Anteil je Verbraucher.")),
+        "monatsverlauf": (tr("Monatsverlauf"), tr("Tabelle mit Erzeugung, Verbrauch, Netzbezug und Autarkie je Monat.")),
+        "tageskalender": (tr("Tageskalender"), tr("Kalender des Monats, stärkster und schwächster Tag markiert.")),
+        "rekordtage": (tr("Stärkster &amp; schwächster Tag"), tr("Die Tage mit dem höchsten und niedrigsten Wert je Kennzahl.")),
+        "auffaelligkeiten": (tr("Auffälligkeiten"), tr("Verbraucher, die deutlich über ihrem Schnitt liegen.")),
+    }
+    badges = {"monatsverlauf": tr("nur Jahr"), "tageskalender": tr("nur Monat")}
+    subs = {
+        "detail": [("bericht_laufende_summe", tr("Laufende Summe (nur Monat)"))],
+        "speicher": [("bericht_speicher_detail", tr("Ausführlich: Ladezustand je Tag"))],
+        "verbraucher": [("bericht_verbraucher_kosten", tr("Kosten-Spalte"))],
+    }
+    rows = []
+    for key in _bericht_reihenfolge(config.get("bericht_reihenfolge")):
+        name, desc = texts[key]
+        rows.append({
+            "key": key, "name": name, "desc": desc, "badge": badges.get(key), "on": bool(config.get(f"bericht_{key}")),
+            "note": tr("Erscheint erst mit einem CO₂-Faktor (Karte „CO₂“ weiter unten).") if key == "co2" and not has_co2 else None,
+            "subs": [{"name": n, "label": label, "on": bool(config.get(n))} for n, label in subs.get(key, [])],
+        })
+    return rows
+
+
+def _bericht_abschnitte(config: dict) -> list[str]:
+    """Eingeschaltete Abschnitte in Bericht-Reihenfolge. Kosten und CO₂ direkt hintereinander werden
+    zu einem Block mit zwei Karten nebeneinander („kosten_co2“), wie vor der Trennung."""
+    active = [key for key in _bericht_reihenfolge(config.get("bericht_reihenfolge")) if config.get(f"bericht_{key}")]
+    merged: list[str] = []
+    for key in active:
+        if merged and {merged[-1], key} == {"kosten", "co2"}:
+            merged[-1] = "kosten_co2"
+        else:
+            merged.append(key)
+    return merged
 
 
 def _css_string(text: str) -> str:
@@ -414,6 +489,14 @@ def _load_config(index: Index) -> dict:
         config["speicher"] = [config["speicher"]]
     elif config.get("speicher") is None:
         config["speicher"] = []
+    # Migration (Dezember 2026): Kosten, CO₂ und Verbraucheranteile im Bericht folgten bisher den
+    # Dashboard-Kacheln. Ohne eigenen Schalter bleibt es beim bisherigen Verhalten.
+    for key, legacy in (
+        ("bericht_kosten", "show_kostenanalyse"), ("bericht_co2", "show_kostenanalyse"),
+        ("bericht_verbraucher", "show_verbraucheranteile"),
+    ):
+        if key not in data:
+            config[key] = bool(config.get(legacy, True))
     return config
 
 
@@ -1190,7 +1273,7 @@ class EnergieDashboardService:
     def _report_detail_charts(
         self, config: dict, range_key: str, offset: int, now: datetime,
         read_cache: query_mod.QueryReadCache, compare_offset: int | None = None,
-        compare_complete: bool = True,
+        compare_complete: bool = True, with_compare: bool = True, with_cumulative: bool = True,
     ) -> dict | None:
         """Fertige Chart-Geometrie für die zwei Balken-Charts in "Erzeugung &
         Verbrauch im Detail": Stromertrag (Eigenverbrauch/Einspeisung) und
@@ -1207,7 +1290,11 @@ class EnergieDashboardService:
         (Einstellung „Vergleich: Vorjahresmonat“ → offset - 12).
         compare_complete=False (Vergleichsperiode nur teilweise aufgezeichnet): im
         Monatsbericht keine Vorperioden-Ø-Linie und keine laufende Summe, sonst stünde
-        im Diagramm ein Vergleich, den der Hinweis darüber gerade ausblendet."""
+        im Diagramm ein Vergleich, den der Hinweis darüber gerade ausblendet.
+        with_compare=False (Vergleich „Kein“): keine Vorperiode, auch nicht im Jahresbericht.
+        with_cumulative=False: ohne laufende Summe (Unteroption im Setup)."""
+        if not with_compare:
+            compare_complete = False
         prev_offset = offset - 1 if compare_offset is None else compare_offset
         if not (config.get("erzeuger") or config.get("netzbezug")):
             return None
@@ -1216,7 +1303,10 @@ class EnergieDashboardService:
         # kalendarisch beschriftet und würden zwei Perioden mischen (Code-Review D-M2).
         continuous = False
         current = self._detail_bucket_series(config, range_key, offset, now, read_cache, continuous)
-        previous = self._detail_bucket_series(config, range_key, prev_offset, now, read_cache, continuous)
+        previous = (
+            self._detail_bucket_series(config, range_key, prev_offset, now, read_cache, continuous)
+            if with_compare else {}
+        )
 
         if range_key == "month":
             window_start, _window_end, _natural_end = query_mod._window(  # noqa: SLF001 — siehe Modul-Docstring
@@ -1243,7 +1333,7 @@ class EnergieDashboardService:
                 return [g[role] for g in groups]
 
             cumulative = None
-            if compare_complete:
+            if compare_complete and with_cumulative:
                 # Erzeugung = Eigenverbrauch + Einspeisung, Verbrauch = Netzbezug + Eigenversorgung,
                 # wie die Balken darüber (nicht die Rohserien, die bei Messfehlern abweichen).
                 def total_of(groups: list[dict], a: str, b: str) -> list[float]:
@@ -1267,9 +1357,11 @@ class EnergieDashboardService:
             }
 
         current_groups = self._year_scope_groups(current, self.deps.tz)
-        previous_groups = self._year_scope_groups(previous, self.deps.tz)
+        previous_groups = self._year_scope_groups(previous, self.deps.tz) if with_compare else None
 
-        def monthly_avg(groups: list[dict], comp_a: str, comp_b: str) -> float:
+        def monthly_avg(groups: list[dict] | None, comp_a: str, comp_b: str) -> float | None:
+            if groups is None:
+                return None
             total = sum(g[comp_a] + g[comp_b] for g in groups)
             return total / len(groups) if groups else 0.0
 
@@ -4242,6 +4334,7 @@ class EnergieDashboardService:
                     "config": config, "entity_options": self._entity_options(), "prefill_count": prefill_count,
                     "resolved_capacities": resolved_capacities,
                     "anomalie_schwelle_options": list(ANOMALIE_SCHWELLE_LABELS.items()),
+                    "bericht_rows": _bericht_setup_rows(config),
                     **deps.app_root_context(request),
                 },
             )
@@ -4295,6 +4388,16 @@ class EnergieDashboardService:
             bericht_rekordtage: str = Form(""),
             bericht_auffaelligkeiten: str = Form(""),
             bericht_speicher_detail: str = Form(""),
+            bericht_kennzahlen: str = Form(""),
+            bericht_speicher: str = Form(""),
+            bericht_kosten: str = Form(""),
+            bericht_co2: str = Form(""),
+            bericht_erzeuger: str = Form(""),
+            bericht_verbraucher: str = Form(""),
+            bericht_monatsverlauf: str = Form(""),
+            bericht_laufende_summe: str = Form(""),
+            bericht_verbraucher_kosten: str = Form(""),
+            bericht_reihenfolge: list[str] = Form([]),
             bericht_vergleich: str = Form("vormonat"),
             verbraucheranteile_gruppieren: str = Form(""),
             anomalie_schwelle: str = Form("50"),
@@ -4506,6 +4609,16 @@ class EnergieDashboardService:
                 "bericht_rekordtage": bericht_rekordtage == "on",
                 "bericht_auffaelligkeiten": bericht_auffaelligkeiten == "on",
                 "bericht_speicher_detail": bericht_speicher_detail == "on",
+                "bericht_kennzahlen": bericht_kennzahlen == "on",
+                "bericht_speicher": bericht_speicher == "on",
+                "bericht_kosten": bericht_kosten == "on",
+                "bericht_co2": bericht_co2 == "on",
+                "bericht_erzeuger": bericht_erzeuger == "on",
+                "bericht_verbraucher": bericht_verbraucher == "on",
+                "bericht_monatsverlauf": bericht_monatsverlauf == "on",
+                "bericht_laufende_summe": bericht_laufende_summe == "on",
+                "bericht_verbraucher_kosten": bericht_verbraucher_kosten == "on",
+                "bericht_reihenfolge": _bericht_reihenfolge(bericht_reihenfolge),
                 "bericht_vergleich": bericht_vergleich if bericht_vergleich in BERICHT_VERGLEICHE else "vormonat",
                 "verbraucheranteile_gruppieren": verbraucheranteile_gruppieren == "on",
                 "anomalie_schwelle": anomalie_schwelle,
@@ -4632,7 +4745,9 @@ class EnergieDashboardService:
             # Vergleiche der Kennzahlen (Einstellung „Vergleich“, nur Monatsbericht): Vormonat wie
             # bisher und/oder derselbe Monat im Vorjahr. Den Vorjahresmonat gibt es nur für
             # abgeschlossene Monate: der laufende Monat gegen einen vollen Vorjahresmonat wäre schief.
-            vergleich = config["bericht_vergleich"] if range == "month" else "vormonat"
+            vergleich = config["bericht_vergleich"]
+            if range != "month" and vergleich != "kein":
+                vergleich = "vormonat"
             comparisons = []
             year_ago = None
             if vergleich in ("vormonat", "beide"):
@@ -4646,14 +4761,14 @@ class EnergieDashboardService:
                     config, range, offset, now, self._compare_kpi(current["kpi"], year_ago["kpi"]),
                     current["kpi"], year_ago["kpi"], label=None, compare_offset=offset - 12,
                 ))
-            if not comparisons:
+            if not comparisons and vergleich != "kein":
                 # „Vorjahresmonat“ im laufenden Monat: lieber der Vormonat als gar kein Vergleich.
                 comparisons.append(self._report_comparison(
                     config, range, offset, now, kpi_compare, rolling_current_kpi, rolling_previous_kpi,
                     label=tr(COMPARE_LABELS[range]), compare_offset=None,
                 ))
-            # Detail-Diagramme vergleichen mit der zuerst genannten Periode.
-            chart_compare = comparisons[0]
+            # Detail-Diagramme vergleichen mit der zuerst genannten Periode; „Kein“ ohne Vergleich.
+            chart_compare = comparisons[0] if comparisons else None
             erzeuger_spez = self._report_specific_yield(config, current, year_ago)
             window_start, window_end, natural_end = query_mod._window(  # noqa: SLF001 — siehe Modul-Docstring
                 range, now.astimezone(self.deps.tz), offset,
@@ -4677,7 +4792,10 @@ class EnergieDashboardService:
                     )
                 else:
                     period_range_text = tr("1. Januar – 31. Dezember {year}", year=window_start.year)
-                monatsverlauf = self._monatsverlauf_for_year(config, window_start.year, now, read_cache)
+                monatsverlauf = (
+                    self._monatsverlauf_for_year(config, window_start.year, now, read_cache)
+                    if config["bericht_monatsverlauf"] else []
+                )
                 anomalien_report = self._anomalien_for_months(config, window_start.year, now, read_cache)
             else:
                 period_title = f"{tr(_MONTH_NAMES_DE[window_start.month - 1])} {window_start.year}"
@@ -4687,22 +4805,27 @@ class EnergieDashboardService:
                 )
                 monatsverlauf = []
                 anomalien_report = [{"month": None, **a} for a in (current.get("anomalien") or [])]
+            abschnitte = _bericht_abschnitte(config)
             detail_charts = (
                 self._report_detail_charts(
-                    config, range, offset, now, read_cache, chart_compare["compare_offset"],
-                    compare_complete=chart_compare["coverage"]["complete"],
+                    config, range, offset, now, read_cache,
+                    chart_compare["compare_offset"] if chart_compare else None,
+                    compare_complete=bool(chart_compare and chart_compare["coverage"]["complete"]),
+                    with_compare=chart_compare is not None,
+                    with_cumulative=config["bericht_laufende_summe"],
                 )
-                if config["bericht_detail"] else None
+                if "detail" in abschnitte else None
             )
             storage_detail = (
                 self._report_storage_detail(config, current["kpi"], range, offset, now, read_cache)
-                if config["bericht_speicher_detail"] and current["kpi"].get("speicher_entladen") is not None else None
+                if "speicher" in abschnitte and config["bericht_speicher_detail"]
+                and current["kpi"].get("speicher_entladen") is not None else None
             )
             day_calendar = (
                 self._report_day_calendar(config, offset, now, read_cache)
-                if range == "month" and config["bericht_tageskalender"] else []
+                if range == "month" and "tageskalender" in abschnitte else []
             )
-            staerkster_schwaechster = [] if not config["bericht_rekordtage"] else [
+            staerkster_schwaechster = [] if "rekordtage" not in abschnitte else [
                 row for row in self._staerkster_schwaechster_tag(config, range, offset, now, read_cache)
                 # Autarkie/Eigenverbrauch nur, wenn die KPI-Kachel selbst
                 # existiert (dieselbe Bedingung wie im KPI-Grid) — ein
@@ -4725,8 +4848,9 @@ class EnergieDashboardService:
                     "current": current,
                     "comparisons": comparisons,
                     "erzeuger_spez": erzeuger_spez,
-                    "compare_label": chart_compare["label"],
-                    "compare_coverage": chart_compare["coverage"],
+                    "abschnitte": abschnitte,
+                    "compare_label": chart_compare["label"] if chart_compare else "",
+                    "compare_coverage": chart_compare["coverage"] if chart_compare else {"complete": True},
                     "monatsverlauf": monatsverlauf,
                     "anomalien_report": anomalien_report,
                     "detail_charts": detail_charts,

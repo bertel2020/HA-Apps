@@ -53,7 +53,7 @@
   <div class="kpi-deltas">
     {%- for c in comparisons %}<span class="kpi-delta-key">{{ c.label }}</span>{{ delta_line(c, key, invert, pkt, true) }}{% endfor -%}
   </div>
-  {%- else -%}
+  {%- elif comparisons -%}
   {{ delta_line(comparisons[0], key, invert, pkt, false) }}
   {%- endif -%}
 {%- endmacro %}
@@ -86,7 +86,7 @@
         <span class="legend-item"><span class="swatch" style="background:var({{ comp_a_color }});"></span>{{ comp_a_label }}</span>
         <span class="legend-item"><span class="swatch" style="background:var({{ comp_b_color }});"></span>{{ comp_b_label }}</span>
         {% if chart.avg_y_previous is not none %}<span class="legend-item"><span class="swatch swatch-line"></span>Ø {{ compare_label }}</span>{% endif %}
-        <span class="legend-item"><span class="swatch swatch-line current"></span>Ø {{ period_title }}{% if chart.single %} {{ _("je Tag") }}{% endif %}</span>
+        <span class="legend-item"><span class="swatch swatch-line current"></span>Ø {{ period_title }}{% if chart.single %} {{ _("je Tag") if range == "month" else _("je Monat") }}{% endif %}</span>
       </div>
     </div>
     {# Links die kWh-Skala als HTML (die SVG wird per preserveAspectRatio=none
@@ -204,9 +204,14 @@
 
   {# Kurzfazit: die drei Werte, nach denen beim Weitergeben meist gefragt wird.
      Was nicht eingerichtet ist (keine Preise, kein CO₂-Faktor), fällt weg. #}
-  {% set show_cost_summary = config.show_kostenanalyse and current.kpi.net_cost is not none %}
-  {% set show_co2_summary = config.show_kostenanalyse and current.kpi.co2_ausstoss is not none and current.kpi.co2_vermieden is not none %}
-  {% if config.bericht_kurzfazit and (current.kpi.autarkie is not none or show_cost_summary or show_co2_summary) %}
+  {% set show_cost_summary = config.bericht_kosten and current.kpi.net_cost is not none %}
+  {% set show_co2_summary = config.bericht_co2 and current.kpi.co2_ausstoss is not none and current.kpi.co2_vermieden is not none %}
+  {% set has_cost = current.kpi.netzbezug_cost is not none or current.kpi.grundpreis_cost is not none %}
+  {% set has_co2 = current.kpi.co2_ausstoss is not none %}
+  {# Abschnitte in der Reihenfolge aus dem Setup (abschnitte, siehe _bericht_abschnitte()); jeder
+     Block prüft zusätzlich, ob es für ihn Daten gibt. #}
+  {% for sec in abschnitte %}
+  {% if sec == "kurzfazit" and (current.kpi.autarkie is not none or show_cost_summary or show_co2_summary) %}
   <div class="report-summary">
     {% if current.kpi.autarkie is not none %}<span>{{ _("Autarkie") }} <b>{{ current.kpi.autarkie | format_value(0) }} %</b></span>{% endif %}
     {% if show_cost_summary %}<span>{{ _("Saldo &#8213; {v1}", v1=(_("gespart") if current.kpi.net_cost < 0 else _("Kosten"))) }} <b>{{ '+' if current.kpi.net_cost < 0 else '' }}{{ (current.kpi.net_cost * -1) | format_money if current.kpi.net_cost < 0 else current.kpi.net_cost | format_money }}</b></span>{% endif %}
@@ -214,6 +219,7 @@
   </div>
   {% endif %}
 
+  {% if sec == "kennzahlen" %}
   <div class="section">
     <div class="section-title">{{ _("Kennzahlen im Überblick") }}</div>
     <div class="kpi-grid">
@@ -294,8 +300,9 @@
     </div>
     {% endfor %}
   </div>
+  {% endif %}
 
-  {% if detail_charts %}
+  {% if sec == "detail" and detail_charts %}
   <div class="section">
     <div class="section-title">{{ _("Erzeugung &amp; Verbrauch im Detail") }}</div>
     {{ detail_chart(_("Stromertrag"), detail_charts.stromertrag, "--energy-solar", _("Eigenverbrauch"), "--energy-export", config.einspeisung_name or _("Einspeisung")) }}
@@ -309,7 +316,7 @@
   </div>
   {% endif %}
 
-  {% if current.kpi.speicher_laden is not none or current.kpi.speicher_entladen is not none or current.kpi.speicher_soc is not none %}
+  {% if sec == "speicher" and (current.kpi.speicher_laden is not none or current.kpi.speicher_entladen is not none or current.kpi.speicher_soc is not none) %}
   <div class="section">
     <div class="section-title">
       <span class="section-title-icon"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="17" height="10" rx="2.5" fill="none" stroke="var(--energy-battery-in)" stroke-width="2"/><rect x="20" y="10" width="2.5" height="4" rx="1" fill="var(--energy-battery-in)"/><rect x="4.5" y="9.5" width="9" height="5" rx="1" fill="var(--energy-battery-in)" opacity=".6"/></svg></span>
@@ -364,13 +371,18 @@
   </div>
   {% endif %}
 
-  {% if config.show_kostenanalyse and (current.kpi.netzbezug_cost is not none or current.kpi.grundpreis_cost is not none or current.kpi.co2_ausstoss is not none) %}
+  {% if sec in ("kosten", "co2", "kosten_co2") and ((sec != "co2" and has_cost) or (sec != "kosten" and has_co2)) %}
+  {# Kosten und CO₂ haben je einen Schalter. Stehen beide direkt hintereinander, kommen sie als zwei
+     Karten nebeneinander (kosten_co2); ohne CO₂-Faktor fällt die CO₂-Karte weg statt leer dazustehen. #}
+  {% set show_cost_card = sec != "co2" and has_cost %}
+  {% set show_co2_card = sec != "kosten" and has_co2 %}
   <div class="section">
     <div class="section-title">
       <span class="section-title-icon"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="var(--accent-bar)" stroke-width="2"/><path d="M14.5 9 a4 4 0 1 0 0 6" stroke="var(--accent-bar)" stroke-width="2" fill="none" stroke-linecap="round"/><line x1="12" y1="6" x2="12" y2="18" stroke="var(--accent-bar)" stroke-width="1.4" stroke-linecap="round" opacity=".6"/></svg></span>
-      {{ _("Kosten &amp; CO₂-Bilanz") }}
+      {% if show_cost_card and show_co2_card %}{{ _("Kosten &amp; CO₂-Bilanz") }}{% elif show_cost_card %}{{ _("Kosten") }}{% else %}{{ _("CO₂-Bilanz") }}{% endif %}
     </div>
     <div class="two-col">
+      {% if show_cost_card %}
       <div class="stat-card">
         <div class="stat-title">{{ _("Kosten") }}</div>
         {% if current.kpi.netzbezug_cost is not none %}
@@ -398,6 +410,8 @@
         </div>
         {% endif %}
       </div>
+      {% endif %}
+      {% if show_co2_card %}
       {# 130 g CO2/km: grobe, oft zitierte Faustzahl für einen durchschnittlichen
          PKW (Herstellerangaben/UBA-Vergleiche schwanken je nach Fahrzeugmix
          zwischen ca. 120-150 g/km) — nur zur Einordnung einer sonst abstrakten
@@ -424,11 +438,12 @@
         </div>
         {% endif %}
       </div>
+      {% endif %}
     </div>
   </div>
   {% endif %}
 
-  {% if current.erzeuger_breakdown and current.erzeuger_breakdown | length > 1 %}
+  {% if sec == "erzeuger" and current.erzeuger_breakdown and current.erzeuger_breakdown | length > 1 %}
   {% set erz_total = current.erzeuger_breakdown | sum(attribute="value") %}
   <div class="section">
     <div class="section-title">
@@ -463,8 +478,8 @@
   </div>
   {% endif %}
 
-  {% if config.show_verbraucheranteile and current.verbraucher_breakdown %}
-  {% set show_kosten_col = current.verbraucher_breakdown | selectattr("kosten", "defined") | map(attribute="kosten") | select("number") | list | length > 0 %}
+  {% if sec == "verbraucher" and current.verbraucher_breakdown %}
+  {% set show_kosten_col = config.bericht_verbraucher_kosten and current.verbraucher_breakdown | selectattr("kosten", "defined") | map(attribute="kosten") | select("number") | list | length > 0 %}
   <div class="section">
     <div class="section-title">
       <span class="section-title-icon"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><g stroke="var(--chart-7)" stroke-width="2" fill="none" stroke-linecap="round" opacity=".5"><path d="M6 12 H12"/><path d="M12 12 L19 5"/><path d="M12 12 L19 19"/></g><circle cx="4" cy="12" r="3" fill="var(--chart-7)"/><circle cx="20.5" cy="5" r="2.3" fill="var(--chart-7)" opacity=".8"/><circle cx="20.5" cy="19" r="2.3" fill="var(--chart-7)" opacity=".8"/></svg></span>
@@ -499,7 +514,7 @@
   </div>
   {% endif %}
 
-  {% if monatsverlauf %}
+  {% if sec == "monatsverlauf" and monatsverlauf %}
   <div class="section">
     <div class="section-title">
       <span class="section-title-icon"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><polyline points="3,18 9,12 14,15 21,6" fill="none" stroke="var(--ink-faint)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="21" cy="6" r="2" fill="var(--ink-faint)"/></svg></span>
@@ -522,7 +537,7 @@
   </div>
   {% endif %}
 
-  {% if day_calendar %}
+  {% if sec == "tageskalender" and day_calendar %}
   {# Tageskalender (Option im Setup, Feld „Energiebericht“): Farbtiefe = Tageswert zwischen
      kleinstem und größtem Wert des Monats, siehe _report_day_calendar(). #}
   <div class="section">
@@ -552,7 +567,7 @@
   </div>
   {% endif %}
 
-  {% if staerkster_schwaechster %}
+  {% if sec == "rekordtage" and staerkster_schwaechster %}
   <div class="section">
     <div class="section-title">{{ _("Stärkster &amp; schwächster Tag") }}</div>
     <table class="report-table records-table">
@@ -605,8 +620,8 @@
   </div>
   {% endif %}
 
-  {% if config.bericht_auffaelligkeiten %}
-  <div class="section" style="margin-bottom:0;">
+  {% if sec == "auffaelligkeiten" %}
+  <div class="section">
     <div class="section-title">{{ _("Auffälligkeiten im Jahresverlauf") if range == "year" else _("Auffälligkeiten") }}</div>
     {% if anomalien_report %}
     <div class="anomaly-note">
@@ -622,7 +637,7 @@
     {% endif %}
   </div>
   {% endif %}
-
+  {% endfor %}
 
   <div class="report-foot">
     <span>{{ _("Zeitarchiv &middot; lokal erzeugt, keine Cloud-Übertragung") }}</span>

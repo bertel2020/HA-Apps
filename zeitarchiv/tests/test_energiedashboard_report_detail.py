@@ -475,6 +475,35 @@ def test_laufende_summe_vergleicht_bis_zum_selben_tag() -> None:
     assert full["previous_same_day"] == pytest.approx(31.0) and full["full_previous"]
 
 
+def test_bericht_reihenfolge_wird_bereinigt_und_kosten_co2_zusammengelegt() -> None:
+    """Unbekannte/doppelte Abschnitte fallen weg, fehlende kommen ans Ende. Kosten und CO₂ direkt
+    hintereinander werden ein Block mit zwei Karten."""
+    order = ed._bericht_reihenfolge(["co2", "unbekannt", "kosten", "co2"])  # noqa: SLF001
+    assert order[:2] == ["co2", "kosten"] and sorted(order) == sorted(ed.BERICHT_ABSCHNITTE)
+    config = {"bericht_reihenfolge": order, **{f"bericht_{k}": True for k in ed.BERICHT_ABSCHNITTE}}
+    config["bericht_kennzahlen"] = False
+    sections = ed._bericht_abschnitte(config)  # noqa: SLF001
+    assert sections[0] == "kosten_co2" and "kennzahlen" not in sections and "co2" not in sections
+
+
+def test_bericht_schalter_uebernehmen_bisherige_kachel_kopplung() -> None:
+    """Ohne eigene Schalter folgen Kosten, CO₂ und Verbraucheranteile im Bericht weiter den
+    Dashboard-Kacheln; ein gespeicherter eigener Schalter gewinnt."""
+    import json
+
+    class _Index:
+        def __init__(self, data: dict) -> None:
+            self.data = data
+
+        def get_setting(self, key, default=""):
+            return json.dumps(self.data)
+
+    old = ed._load_config(_Index({"show_kostenanalyse": False, "show_verbraucheranteile": False}))  # noqa: SLF001
+    assert not old["bericht_kosten"] and not old["bericht_co2"] and not old["bericht_verbraucher"]
+    new = ed._load_config(_Index({"show_kostenanalyse": False, "bericht_kosten": True}))  # noqa: SLF001
+    assert new["bericht_kosten"] and not new["bericht_co2"]
+
+
 class _IndexStub:
     def __init__(self, first_ts: dict[str, float | None]) -> None:
         self.first_ts = first_ts

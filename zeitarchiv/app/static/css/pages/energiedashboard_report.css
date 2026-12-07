@@ -248,6 +248,8 @@
   .legend-item .swatch{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
   .detail-bar-svg .avg-line{stroke:var(--border-strong);stroke-width:1.2;stroke-dasharray:4 3;}
   .detail-bar-svg .avg-line.current{stroke:var(--ink-muted);}
+  /* Abschnitte sind sortierbar: der letzte vor der Fußzeile, nicht mehr fest „Auffälligkeiten“, ohne Abstand. */
+  .page > .section:has(+ .report-foot){margin-bottom:0;}
   .cumulative-row{margin-top:4px;}
   .cumulative-row .detail-chart{margin-bottom:0;}
   /* Achsenbeschriftung absolut gesetzt: ohne Mindestbreite ragt „1.500 kWh“ in die Nachbarspalte. */

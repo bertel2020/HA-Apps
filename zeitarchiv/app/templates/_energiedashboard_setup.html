@@ -529,29 +529,46 @@
     <section class="settings-section edash-section-neutral" id="edash-bericht">
       <h2 class="settings-section-title">{{ _("Energiebericht") }}</h2>
       <p class="settings-section-description">{{ _("Welche Abschnitte der druckbare Monats- und Jahresbericht enthält.") }}</p>
-      {# Abschnitte des Energieberichts. Verbraucheranteile und Kosten folgen weiter den Kachel-
-         Schaltern in „Allgemein“; hier nur, was es ausschließlich im Bericht gibt.
-         #}
+      {# Abschnitte des Energieberichts: je einer mit Schalter, Reihenfolge = Reihenfolge im Bericht
+         (Pfeile verschieben die Zeile, das versteckte bericht_reihenfolge-Feld je Zeile trägt die neue
+         Reihenfolge beim Speichern mit). Unteroptionen als Chips unter ihrem Abschnitt. #}
       <div class="field" style="margin-bottom:0;">
         <label>{{ _("Abschnitte") }} {{ hint_button(_('Energiebericht')) }}</label>
-        <div class="edash-toggle-list">
-          <label class="filter-chip"><input type="checkbox" name="bericht_kurzfazit" {% if config.bericht_kurzfazit %}checked{% endif %}><span>{{ _("Kurzfazit") }}</span></label>
-          <label class="filter-chip"><input type="checkbox" name="bericht_detail" {% if config.bericht_detail %}checked{% endif %}><span>{{ _("Erzeugung &amp; Verbrauch im Detail") }}</span></label>
-          <label class="filter-chip"><input type="checkbox" name="bericht_tageskalender" {% if config.bericht_tageskalender %}checked{% endif %}><span>{{ _("Tageskalender") }}</span></label>
-          <label class="filter-chip"><input type="checkbox" name="bericht_rekordtage" {% if config.bericht_rekordtage %}checked{% endif %}><span>{{ _("Stärkster &amp; schwächster Tag") }}</span></label>
-          <label class="filter-chip"><input type="checkbox" name="bericht_auffaelligkeiten" {% if config.bericht_auffaelligkeiten %}checked{% endif %}><span>{{ _("Auffälligkeiten") }}</span></label>
-          <label class="filter-chip"><input type="checkbox" name="bericht_speicher_detail" {% if config.bericht_speicher_detail %}checked{% endif %}><span>{{ _("Speicher ausführlich") }}</span></label>
-        </div>
-        {% call hint_body() %}{{ _("Abschnitte im druckbaren Monats- und Jahresbericht. Der Tageskalender erscheint nur im Monatsbericht. Verbraucheranteile und Kosten folgen den Kacheln oben.") }}{% endcall %}
+        <ul class="ov-set-list edash-bericht-list">
+          {% for r in bericht_rows %}
+          <li x-data="{ on: {{ 'true' if r.on else 'false' }} }" :class="on ? '' : 'is-off'" class="{{ '' if r.on else 'is-off' }}">
+            <input type="hidden" name="bericht_reihenfolge" value="{{ r.key }}">
+            <input type="hidden" name="bericht_{{ r.key }}" :value="on ? 'on' : ''" value="{{ 'on' if r.on else '' }}">
+            <span class="edash-bericht-move">
+              <button type="button" class="ov-set-move" aria-label="{{ _('Nach oben') }}" @click="const li = $el.closest('li'); li.previousElementSibling && li.previousElementSibling.before(li)">↑</button>
+              <button type="button" class="ov-set-move" aria-label="{{ _('Nach unten') }}" @click="const li = $el.closest('li'); li.nextElementSibling && li.nextElementSibling.after(li)">↓</button>
+            </span>
+            <span class="nm">
+              <span class="edash-bericht-name">{{ r.name | safe }}</span>{% if r.badge %} <span class="tag">{{ r.badge }}</span>{% endif %}
+              <span class="edash-bericht-desc">{{ r.desc }}</span>
+              {% if r.note %}<span class="edash-bericht-note">{{ r.note }}</span>{% endif %}
+              {% if r.subs %}
+              <span class="edash-bericht-subs">
+                {% for sub in r.subs %}
+                <label class="filter-chip"><input type="checkbox" name="{{ sub.name }}" {% if sub.on %}checked{% endif %}><span>{{ sub.label }}</span></label>
+                {% endfor %}
+              </span>
+              {% endif %}
+            </span>
+            <button type="button" class="ov-set-toggle" :class="on && 'is-on'" role="switch" :aria-checked="on ? 'true' : 'false'" aria-label="{{ r.name | striptags }}" @click="on = !on"></button>
+          </li>
+          {% endfor %}
+        </ul>
+        {% call hint_body() %}{{ _("Abschnitte im druckbaren Monats- und Jahresbericht, in dieser Reihenfolge. Mit den Pfeilen sortieren. Abschnitte ohne Daten, etwa ohne Speicher, fallen im Bericht weg.") }}{% endcall %}
       </div>
       <div class="field" style="margin-bottom:0;margin-top:14px;">
         <label>{{ _("Vergleich") }} {{ hint_button(_('Vergleich im Energiebericht')) }}</label>
         <div class="edash-toggle-list">
-          {% for value, label in [("vormonat", _("Vormonat")), ("vorjahr", _("Vorjahresmonat")), ("beide", _("Beide"))] %}
+          {% for value, label in [("kein", _("Kein")), ("vormonat", _("Vormonat")), ("vorjahr", _("Vorjahresmonat")), ("beide", _("Beide"))] %}
           <label class="filter-chip"><input type="radio" name="bericht_vergleich" value="{{ value }}" {% if config.bericht_vergleich == value %}checked{% endif %}><span>{{ label }}</span></label>
           {% endfor %}
         </div>
-        {% call hint_body() %}{{ _("Womit die Kennzahlen im Monatsbericht verglichen werden. Der Vorjahresmonat zeigt bei PV und Heizung besser, ob sich wirklich etwas geändert hat; im laufenden Monat bleibt es beim Vormonat. Der Jahresbericht vergleicht immer mit dem Vorjahr.") }}{% endcall %}
+        {% call hint_body() %}{{ _("Womit die Kennzahlen im Monatsbericht verglichen werden. Der Vorjahresmonat zeigt bei PV und Heizung besser, ob sich wirklich etwas geändert hat; im laufenden Monat bleibt es beim Vormonat. Der Jahresbericht vergleicht mit dem Vorjahr. „Kein“ lässt Vergleiche in beiden Berichten weg.") }}{% endcall %}
       </div>
     </section>
 

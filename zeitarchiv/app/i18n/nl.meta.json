@@ -10213,6 +10213,86 @@
       "status": "machine",
       "source": "cc5f86a2c1e0"
     },
+    "Anteile je Erzeuger, mit Anlagenleistung auch kWh/kWp. Erscheint ab zwei Erzeugern.": {
+      "status": "machine",
+      "source": "dbd3ed989a61"
+    },
+    "Ausführlich: Ladezustand je Tag": {
+      "status": "machine",
+      "source": "e9fa24867751"
+    },
+    "Ausstoß durch Netzbezug, vermiedenes CO₂ und Bilanz.": {
+      "status": "machine",
+      "source": "1cf5e2eae9d7"
+    },
+    "Die Tage mit dem höchsten und niedrigsten Wert je Kennzahl.": {
+      "status": "machine",
+      "source": "3301742cbf5e"
+    },
+    "Eine Zeile mit Autarkie, Kosten-Saldo und CO₂-Bilanz über den Kennzahlen.": {
+      "status": "machine",
+      "source": "fdb38908f277"
+    },
+    "Erscheint erst mit einem CO₂-Faktor (Karte „CO₂“ weiter unten).": {
+      "status": "machine",
+      "source": "4a8d1dcb41f2"
+    },
+    "Kacheln für Erzeugung, Netzbezug, Verbrauch, Einspeisung, Autarkie und Eigenverbrauch.": {
+      "status": "machine",
+      "source": "73222911fde7"
+    },
+    "Kalender des Monats, stärkster und schwächster Tag markiert.": {
+      "status": "machine",
+      "source": "15d619d521c1"
+    },
+    "Kein": {
+      "status": "machine",
+      "source": "3db7ba4527d9"
+    },
+    "Kosten-Spalte": {
+      "status": "machine",
+      "source": "a446f830eb79"
+    },
+    "Ladung, Entladung, Vollzyklen und Wirkungsgrad.": {
+      "status": "machine",
+      "source": "95759e1448b1"
+    },
+    "Laufende Summe (nur Monat)": {
+      "status": "machine",
+      "source": "45659c618611"
+    },
+    "Netzbezug, Grundpreis, Einspeisung und Saldo.": {
+      "status": "machine",
+      "source": "16f93245e5dd"
+    },
+    "Tabelle mit Erzeugung, Verbrauch, Netzbezug und Autarkie je Monat.": {
+      "status": "machine",
+      "source": "1acc303b7df1"
+    },
+    "Tagesbalken, im Jahresbericht Monatsbalken, mit Ø-Linien.": {
+      "status": "machine",
+      "source": "4fbefa600b5a"
+    },
+    "Verbraucher, die deutlich über ihrem Schnitt liegen.": {
+      "status": "machine",
+      "source": "5dfc8c5cb97f"
+    },
+    "je Monat": {
+      "status": "machine",
+      "source": "2943f63ac716"
+    },
+    "kWh und Anteil je Verbraucher.": {
+      "status": "machine",
+      "source": "7553e9a56525"
+    },
+    "nur Jahr": {
+      "status": "machine",
+      "source": "dc681e4b0778"
+    },
+    "nur Monat": {
+      "status": "machine",
+      "source": "fede8ed6e343"
+    },
     "je Tag": {
       "status": "machine",
       "source": "e3454f381cac"
@@ -10257,9 +10337,9 @@
       "status": "machine",
       "source": "e785ff63121b"
     },
-    "Abschnitte im druckbaren Monats- und Jahresbericht. Der Tageskalender erscheint nur im Monatsbericht. Verbraucheranteile und Kosten folgen den Kacheln oben.": {
+    "Abschnitte im druckbaren Monats- und Jahresbericht, in dieser Reihenfolge. Mit den Pfeilen sortieren. Abschnitte ohne Daten, etwa ohne Speicher, fallen im Bericht weg.": {
       "status": "machine",
-      "source": "5f3a03227230"
+      "source": "9e36ef17e2c7"
     },
     "Kurzfazit": {
       "status": "machine",
@@ -17857,9 +17937,9 @@
       "status": "machine",
       "source": "95c70cda094b"
     },
-    "Womit die Kennzahlen im Monatsbericht verglichen werden. Der Vorjahresmonat zeigt bei PV und Heizung besser, ob sich wirklich etwas geändert hat; im laufenden Monat bleibt es beim Vormonat. Der Jahresbericht vergleicht immer mit dem Vorjahr.": {
+    "Womit die Kennzahlen im Monatsbericht verglichen werden. Der Vorjahresmonat zeigt bei PV und Heizung besser, ob sich wirklich etwas geändert hat; im laufenden Monat bleibt es beim Vormonat. Der Jahresbericht vergleicht mit dem Vorjahr. „Kein“ lässt Vergleiche in beiden Berichten weg.": {
       "status": "machine",
-      "source": "a000b524e1df"
+      "source": "bc22462725c6"
     },
     "kWh/kWp": {
       "status": "machine",

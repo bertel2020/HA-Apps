@@ -18,6 +18,11 @@
   - Ein schmaler Balken je Tag, der Vergleichsmonat erscheint nur noch als Ø-Linie
   - Neu darunter: Erzeugung und Verbrauch als laufende Summe, mit dem Vergleichsmonat bis zum selben Tag
   - Ist der Vergleichsmonat nur teilweise aufgezeichnet, entfallen Vergleichslinie und laufende Summe
+- **Energiebericht**: individueller einstellbar
+  - Jeder Abschnitt einzeln ein- und ausschaltbar und mit Pfeilen sortierbar; Kosten und CO₂ sind getrennte Abschnitte
+  - Vergleich „Kein“ lässt Vergleiche im Monats- und Jahresbericht weg
+  - Unteroptionen: laufende Summe, Speicher je Tag, Kosten-Spalte bei den Verbrauchern
+  - Der Bericht hängt nicht mehr an den Dashboard-Kacheln; bisherige Einstellungen werden übernommen
 - **Polnisch**: „Samowystarczalność“ statt „Autarkia“ für Autarkie, wie im Polnischen üblich
 
 ## 1.63.0 - 2026-12-06

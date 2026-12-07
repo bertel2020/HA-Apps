@@ -662,6 +662,19 @@
      Grid-Feld, da hier keine Breitenabstimmung mit Entitäts-Feldern nötig
      ist, nur eine Reihe einzeiliger Checkbox+Label-Paare. */
   .edash-toggle-list{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:4px;}
+  /* Abschnitte des Energieberichts: Liste wie „Kacheln der Übersicht“ (.ov-set-list), mit Beschreibung und Unteroptionen. */
+  .edash-bericht-list{margin-top:6px;}
+  .edash-bericht-list li{align-items:flex-start;padding:10px 12px;gap:10px;}
+  .edash-bericht-list li:first-child .ov-set-move:first-child,
+  .edash-bericht-list li:last-child .ov-set-move:last-child{opacity:.3;cursor:default;}
+  .edash-bericht-move{display:flex;flex-direction:column;gap:4px;flex:none;}
+  .edash-bericht-list .nm{display:flex;flex-direction:column;gap:3px;}
+  .edash-bericht-name{font-weight:600;}
+  .edash-bericht-desc{font-size:calc(12.5px * var(--font-scale, 1));color:var(--ink-muted);}
+  .edash-bericht-list li.is-off .edash-bericht-desc{color:var(--ink-faint);}
+  .edash-bericht-note{font-size:calc(12.5px * var(--font-scale, 1));color:var(--warning);}
+  .edash-bericht-subs{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;}
+  .edash-bericht-list .ov-set-toggle{margin-top:2px;}
   .edash-toggle-row{display:flex;align-items:center;gap:7px;font-size:calc(13px * var(--font-scale, 1));color:var(--ink);cursor:pointer;}
   .edash-toggle-row input[type="checkbox"]{margin:0;cursor:pointer;}
   .edash-field-grid .field .dd-picker-wrap,

@@ -18,6 +18,11 @@
   - One narrow bar per day, the comparison month only appears as an average line
   - New below: generation and consumption as a running total, with the comparison month up to the same day
   - If the comparison month is only partly recorded, the comparison line and the running total are left out
+- **Energy report**: more configurable
+  - Each section can be switched on or off on its own and sorted with arrows; costs and CO₂ are separate sections
+  - Comparison "None" leaves out comparisons in the monthly and yearly report
+  - Sub-options: running total, storage per day, cost column for consumers
+  - The report no longer depends on the dashboard tiles; existing settings are carried over
 - **Polish**: "Samowystarczalność" instead of "Autarkia" for self-sufficiency, as is common in Polish
 
 ## 1.63.0 - 2026-12-06
