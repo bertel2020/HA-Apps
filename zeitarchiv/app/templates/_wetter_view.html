@@ -207,6 +207,8 @@
 {% set show_overview = show_basis or show_compare or show_dayimage or show_monthly or show_course %}
 {% set show_precip_main = precip_modes and 'precip' not in hc %}
 {% set show_precip_months = precip_modes and 'precip_months' not in hc %}
+{# Teile des Charts „Niederschlag seit Jahresbeginn“: Summe oben, Tageswerte unten, jeder einzeln abschaltbar. #}
+{% set precip_parts = (['sum'] if 'precip_sum' not in hc else []) + (['daily'] if 'precip_daily' not in hc else []) %}
 {% set show_precip = show_precip_main or show_precip_months %}
 {% set show_klima_tiles = has_klima and 'klima' not in hc %}
 {% set show_tempcmp = has_klima and 'tempcmp' not in hc %}
@@ -473,7 +475,7 @@
     <div class="card wt-card">
       <div class="wt-controls">
         {% if show_precip_main %}<h2 class="wt-h2">{{ _("Niederschlag seit Jahresbeginn") }} {{ hint_button(_("Niederschlag seit Jahresbeginn")) }}</h2>
-        {% call hint_body() %}{{ _("Laufende Summe des Jahres gegen die Vorjahre und den Durchschnitt. Die Balken zeigen die Tageswerte auf einer eigenen Skala (rechts). Die Vergleichsjahre gelten für diese Karte und die Tabelle darunter.") }}{% endcall %}{% endif %}
+        {% call hint_body() %}{{ _("Oben die laufende Summe des Jahres gegen die Vorjahre und den Durchschnitt, darunter die Tageswerte auf eigener Skala. Beide Teile lassen sich in der Einrichtung einzeln ausblenden. Die Vergleichsjahre gelten für diese Karte und die Tabelle darunter.") }}{% endcall %}{% endif %}
         {% if precip_modes | length > 1 %}
         <div class="wt-seg" role="group" aria-label="{{ _('Art des Niederschlags') }}">
           <button type="button" :aria-pressed="(precipMode === 'mm').toString()" @click="setPrecipMode('mm')">{{ _("Menge") }}</button>
@@ -501,7 +503,7 @@
           </div>
         </template>
       </div>
-      <div class="wt-chart wt-chart-split" x-ref="precipChart"></div>
+      {% if precip_parts %}<div class="wt-chart wt-chart-split" x-ref="precipChart" data-parts="{{ precip_parts | join(' ') }}"></div>{% endif %}
       {% endif %}
       {% if show_precip_months %}
       <h3 class="wt-h3" x-show="precip && precip.months" x-cloak>{{ _("Niederschlag je Monat") }}</h3>

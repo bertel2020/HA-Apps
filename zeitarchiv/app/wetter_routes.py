@@ -137,6 +137,9 @@ CARD_OPTIONS = (
     ("monthly", N_("Monatsvergleich"), ("temperature", "precip_mm", "precip_dur")),
     ("course", N_("Tagesverlauf im Vergleich"), ("temperature", "precip_mm", "precip_dur", "illuminance")),
     ("precip", N_("Niederschlag"), ("precip_mm", "precip_dur")),
+    # Die beiden Teile des Charts „Niederschlag seit Jahresbeginn“; zeigen sich nur, wenn „precip“ sichtbar ist.
+    ("precip_sum", N_("Summe seit Jahresbeginn"), ("precip_mm", "precip_dur")),
+    ("precip_daily", N_("Tageswerte"), ("precip_mm", "precip_dur")),
     ("precip_months", N_("Niederschlag je Monat"), ("precip_mm", "precip_dur")),
     ("klima", N_("Temperatur & Klima"), ("@extras",)),
     ("tempcmp", N_("Temperaturen im Vergleich"), ("@extras",)),
@@ -167,7 +170,7 @@ CARD_SPLIT_CHILDREN = {
 #: absichtlich: Der Reiter „Heizen“ ist experimentell und steht in der Einrichtung in einem eigenen Block.
 CARD_GROUPS = (
     (N_("Übersicht"), ("basis", "compare", "dayimage", "monthly", "course")),
-    (N_("Niederschlag"), ("precip", "precip_months")),
+    (N_("Niederschlag"), ("precip", "precip_sum", "precip_daily", "precip_months")),
     (N_("Temperatur & Klima"), ("klima", "tempcmp", "humidcmp")),
     (N_("Wind & Sonne"), ("wind", "sunhours", "daylight", "daylight_days", "daylength", "pvlight")),
     (N_("Langzeit"), ("records", "kenntage", "monthyears", "yearmatrix")),

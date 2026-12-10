@@ -2972,9 +2972,9 @@
       "status": "machine",
       "source": "fed863ca5725"
     },
-    "Laufende Summe des Jahres gegen die Vorjahre und den Durchschnitt. Die Balken zeigen die Tageswerte auf einer eigenen Skala (rechts). Die Vergleichsjahre gelten für diese Karte und die Tabelle darunter.": {
+    "Oben die laufende Summe des Jahres gegen die Vorjahre und den Durchschnitt, darunter die Tageswerte auf eigener Skala. Beide Teile lassen sich in der Einrichtung einzeln ausblenden. Die Vergleichsjahre gelten für diese Karte und die Tabelle darunter.": {
       "status": "machine",
-      "source": "428d988d51ca"
+      "source": "59c7bb7d0f71"
     },
     "Tageswerte der letzten Tage oder eines eigenen Zeitraums. Der Vergleichszeitraum hat dieselbe Länge, Tag für Tag untereinander. Ab 61 Tagen stehen Wochenwerte. Menge oder Dauer wählst du in der Karte „Niederschlag seit Jahresbeginn“.": {
       "status": "machine",
@@ -15479,6 +15479,10 @@
     "Niederschlag seit Jahresbeginn": {
       "status": "machine",
       "source": "87c68b99a936"
+    },
+    "Summe seit Jahresbeginn": {
+      "status": "machine",
+      "source": "636b02d540e5"
     },
     "Rekorde": {
       "status": "machine",
