@@ -87,8 +87,8 @@ class _Energie:
             return {"series": [{"name": key, "values": [1.0, None, 3.0]}]}
         return {"series": [{"values": [1.0, 2.0, None]}, {"values": [0.5, None, None]}]}
 
-    def compute_heatmap(self, config: dict) -> dict:
-        self.heatmaps.append("week")
+    def compute_heatmap(self, config: dict, week_offset: int | None = None) -> dict:
+        self.heatmaps.append(("week", week_offset))
         return {"rows": [{"label": "Mo", "hours": [1.0] * 24}], "max_value": 1.0}
 
     def compute_heatmap_weekday(self, config: dict, range_key: str, offset: int) -> dict:
@@ -288,16 +288,19 @@ def test_the_share_ring_sends_only_the_leaves_or_the_positive_supply(energie: _E
 def test_the_load_profile_uses_the_cache_for_the_running_period_only(energie: _Energie, monkeypatch: pytest.MonkeyPatch) -> None:
     client = _client()
     week = client.get("/api/card/element", headers=AUTH, params={"key": "energie.heatmap", "range": "week"}).json()
-    assert week["range"] == "week" and energie.heatmaps == ["week"]
+    assert week["range"] == "week" and energie.heatmaps == [("week", 0)]
     _Index.snapshot = {"grid": {"rows": [], "max_value": 0, "cached": True}}
     try:
         cached = client.get("/api/card/element", headers=AUTH, params={"key": "energie.heatmap", "range": "month"}).json()
-        assert cached["heatmap"]["cached"] is True and energie.heatmaps == ["week"]
+        assert cached["heatmap"]["cached"] is True and energie.heatmaps == [("week", 0)]
         previous = client.get("/api/card/element", headers=AUTH, params={"key": "energie.heatmap", "range": "month", "offset": -2}).json()
         assert previous["heatmap"]["max_value"] == 2.0 and energie.heatmaps[-1] == ("month", -2)
     finally:
         _Index.snapshot = None
     assert client.get("/api/card/element", headers=AUTH, params={"key": "energie.heatmap", "offset": 1}).status_code == 422
+    # Woche mit Versatz: die gewählte Kalenderwoche wie im Dashboard, nicht immer die aktuelle.
+    client.get("/api/card/element", headers=AUTH, params={"key": "energie.heatmap", "range": "week", "offset": -3})
+    assert energie.heatmaps[-1] == ("week", -3)
     assert client.get("/api/card/element", headers=AUTH, params={"key": "energie.heatmap", "range": "decade"}).status_code == 400
 
 

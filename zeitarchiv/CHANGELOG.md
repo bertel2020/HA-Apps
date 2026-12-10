@@ -21,7 +21,7 @@
   - Calendar week Monday to Sunday, title with week number and dates, comparison with the previous week
   - Load profile of the chosen week, anomalies against the three weeks before
   - Tile popups switch between 7 daily and 168 hourly values; storage shows the state of charge per hour
-  - Also in the Lovelace card (shares, key figures, storage with the hourly state-of-charge curve) and for the AI assistant
+  - Also in the Lovelace card (shares, key figures, storage with the hourly state-of-charge curve, load profile of the selected week) and for the AI assistant
 - **Energy dashboard**: "Daily overview" card with the day calendar from the monthly report
   - Power yield and consumption per day, strongest and weakest day marked
   - In the Month and Day views; in "Day" the shown day is outlined

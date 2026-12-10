@@ -187,7 +187,8 @@ def _energie_heatmap(ctx: Context, options: Options) -> dict:
         raise ElementUnavailable(tr("Im Energiedashboard nicht eingerichtet"))
     range_key = options.range if options.range in ("week", "month", "year") else "week"
     if range_key == "week":
-        grid = ctx.energie.compute_heatmap(config)
+        # Wie im Dashboard: die sieben Tage (Mo–So) der gewählten Kalenderwoche, nicht die letzten sieben Tage.
+        grid = ctx.energie.compute_heatmap(config, week_offset=min(0, options.offset))
     else:
         offset = min(0, options.offset)
         cached = ctx.index.get_heatmap_weekday_snapshot(range_key) if offset == 0 else None
