@@ -935,6 +935,41 @@ class EnergieDashboardService:
         read_cache.memo[memo_key] = (series, stale)
         return series, stale
 
+    def _entity_hourly_series(
+        self, entity_id: str, window_start: datetime, window_end: datetime, now: datetime,
+        read_cache: query_mod.QueryReadCache,
+    ) -> tuple[dict[float, float], bool]:
+        """Wie _entity_series, aber in Stunden-Buckets über ein beliebiges Fenster (Woche mit Auflösung „Stunde“).
+        Zähler als Stunden-Delta, Messwerte (Ladestand, Preise) als Stundenmittel, beides aus
+        query_hourly_counter_series (Stunden-Rollup für abgeschlossene Monate, Hot Buffer für den laufenden).
+        Die Stunden-Rollup-Stufe pflegt sync_hourly_rollup_flags für alle Rollen; andere Entitäten
+        liefern für abgeschlossene Monate nichts. Der Veraltet-Status kommt unverändert aus _entity_series."""
+        if not entity_id:
+            return {}, False
+        memo_key = ("edash_entity_hourly", entity_id, window_start.timestamp(), window_end.timestamp())
+        cached = read_cache.memo.get(memo_key)
+        if cached is not None:
+            return cached
+        entity = self.deps.index.get_entity(entity_id)
+        if entity is None:
+            return {}, True
+        aggregation_type = entity["aggregation_type"]
+        if aggregation_type not in ("counter", "standard"):
+            return {}, False
+        scale = energy_unit_scale(entity["unit"]) if aggregation_type == "counter" else 1.0
+        raw = query_mod.query_hourly_counter_series(
+            self.deps.data_dir, self.deps.index, entity_id, window_start, window_end, self.deps.tz,
+            now.astimezone(self.deps.tz), read_cache, aggregation_type=aggregation_type,
+        )
+        series = {ts: value * scale for ts, value in raw.items() if window_start.timestamp() <= ts < window_end.timestamp()}
+        stale = True
+        if entity["last_ts"]:
+            stale = (now.timestamp() - entity["last_ts"]) > STALE_SECONDS
+        if entity["historic"]:
+            stale = False
+        read_cache.memo[memo_key] = (series, stale)
+        return series, stale
+
     @staticmethod
     def _series_total(series: dict[float, float]) -> float:
         return round(sum(series.values()), 3)
@@ -2015,11 +2050,15 @@ class EnergieDashboardService:
 
     def compute_flow(
         self, config: dict, range_key: str, offset: int, continuous: bool = False, skip_quality: bool = False,
-        read_cache: query_mod.QueryReadCache | None = None, with_detail: bool = False,
+        read_cache: query_mod.QueryReadCache | None = None, with_detail: bool = False, hourly: bool = False,
     ) -> dict:
         """with_detail: legt zusätzlich die Bucket-Serien je Zeile unter "detail" ab (Kachel-Popups, siehe
         compute_tile). Standardmäßig aus: /energiedashboard/data, Bericht und KI-Werkzeuge bekommen
         das Feld nicht, sie würden die Serien nur mitschleppen.
+
+        hourly: alle Rollen-Serien in Stunden- statt Tages-Buckets (nur Woche, Kachel-Popup mit Auflösung
+        „Stunde“, Roadmap 1.94). Summen und Zeilen bleiben dieselben, nur die Serien werden feiner; die
+        Stunden kommen aus der Stunden-Rollup-Stufe der Rollen (siehe _entity_hourly_series).
 
         read_cache optional von außen durchgereicht (main.py/hier unten:
         mehrere compute_flow()-Aufrufe desselben Requests teilen sich dann
@@ -2036,7 +2075,12 @@ class EnergieDashboardService:
             range_key, now.astimezone(self.deps.tz), offset, continuous,
         )
 
+        if hourly and (range_key != "week" or continuous):
+            raise ValueError("hourly nur für die kalendarische Woche")
+
         def entity_series(entity_id: str) -> tuple[dict[float, float], bool]:
+            if hourly:
+                return self._entity_hourly_series(entity_id, window_start, window_end, now, read_cache)
             return self._entity_series(entity_id, range_key, offset, now, read_cache, continuous=continuous)
         # Name des zentralen Sammelknotens — frei benennbar (Default "Haus"),
         # da es dafür keine feste HA-Konvention gibt (siehe Recherche zum
@@ -3628,6 +3672,7 @@ class EnergieDashboardService:
 
     def compute_tile(
         self, config: dict, kpi: str, range_key: str, offset: int, read_cache: query_mod.QueryReadCache | None = None,
+        resolution: str = "day",
     ) -> dict:
         """Daten für das Diagramm-Popup einer Kennzahlen-Kachel (Verbrauch, Speicher) auf der festen
         Achse aus energiedashboard_buckets: je Serie ein Wert je Achsenposition, ``None`` für Buckets,
@@ -3639,19 +3684,33 @@ class EnergieDashboardService:
         # Vorwärts über "jetzt" hinaus gibt es nichts; _window kappt ebenfalls auf 0. Ohne das fragte die Vorperiode
         # (offset - 1) dasselbe Fenster wie die aktuelle und hieße trotzdem "Vortag".
         offset = min(offset, 0)
+        # Auflösung „Stunde“ gibt es nur bei der Woche (Roadmap 1.94): 168 Stundenwerte statt 7 Tagesbalken.
+        hourly = resolution == "hour" and range_key == "week"
         if kpi in ("netzbezug", "einspeisung"):
-            return self.compute_single_tile(config, kpi, range_key, offset, read_cache)
-        flow = self.compute_flow(config, range_key, offset, skip_quality=True, read_cache=read_cache, with_detail=True)
+            return self.compute_single_tile(config, kpi, range_key, offset, read_cache, resolution=resolution)
+        flow = self.compute_flow(
+            config, range_key, offset, skip_quality=True, read_cache=read_cache, with_detail=True, hourly=hourly,
+        )
         tz = self.deps.tz
         window_start = datetime.fromtimestamp(flow["window_start_ts"], tz)
 
-        def values(series: dict[float, float]) -> list[float | None]:
-            return self._tile_nonneg(eb.align(series, {}, range_key, window_start, tz)["current"])
+        if hourly:
+            hours = self._week_hours(window_start)
 
-        axis = eb.axis_keys(range_key, window_start)
+            def values(series: dict[float, float]) -> list[float | None]:
+                return self._tile_nonneg([series.get(ts) for ts in hours])
+
+            axis = list(range(len(hours)))
+            labels = self._hour_labels(hours)
+        else:
+            def values(series: dict[float, float]) -> list[float | None]:
+                return self._tile_nonneg(eb.align(series, {}, range_key, window_start, tz)["current"])
+
+            axis = eb.axis_keys(range_key, window_start)
+            labels = self._tile_labels(range_key, axis, window_start)
         result: dict = {
             "kpi": kpi, "range": range_key, "offset": offset, "unit": "kWh",
-            "keys": axis, "labels": self._tile_labels(range_key, axis, window_start),
+            "resolution": "hour" if hourly else "day", "keys": axis, "labels": labels,
         }
         if kpi == "erzeugung":
             # Anteil an der Summe der gezeigten (auf 0 gekappten) Zeilen: die Kachel summiert ungekappt, ein
@@ -3683,7 +3742,10 @@ class EnergieDashboardService:
                 {"name": tr("Entladung"), "role": "entladen", "values": values(storage["entladen"])},
             ]
             result["units"] = storage["units"]
-            result["soc"] = self._tile_soc(config, range_key, offset, window_start, read_cache)
+            result["soc"] = (
+                self._tile_soc_hourly(config, window_start, hours, read_cache) if hourly
+                else self._tile_soc(config, range_key, offset, window_start, read_cache)
+            )
             result["total"] = {
                 "laden": round(sum(storage["laden"].values()), 3),
                 "entladen": round(sum(storage["entladen"].values()), 3),
@@ -3692,6 +3754,7 @@ class EnergieDashboardService:
 
     def compute_single_tile(
         self, config: dict, kpi: str, range_key: str, offset: int, read_cache: query_mod.QueryReadCache | None = None,
+        resolution: str = "day",
     ) -> dict:
         """Popup von Netzbezug und Einspeisung: genau eine Entität, deshalb ohne compute_flow. Aktueller Zeitraum
         plus der Vorzeitraum (kalendarisch, ``offset - 1``) auf derselben Achse. Die Prozentzahl der Kachel
@@ -3705,21 +3768,83 @@ class EnergieDashboardService:
         entity_id = config.get(kpi) or ""
         default_name = tr("Netzbezug") if kpi == "netzbezug" else tr("Einspeisung")
         name = config.get(f"{kpi}_name") or default_name
-        window_start = query_mod._window(range_key, now.astimezone(tz), offset)[0]  # noqa: SLF001 — siehe Modul-Docstring
+        window_start, window_end, _period_end = query_mod._window(range_key, now.astimezone(tz), offset)  # noqa: SLF001 — siehe Modul-Docstring
+        previous_label = tr(COMPARE_LABELS.get(range_key, N_("Vorperiode")))
+        if resolution == "hour" and range_key == "week":
+            # Stundenwerte der Woche, die Vorwoche nach Position (Stunde n der Woche) daneben. In einer Woche mit
+            # Zeitumstellung sind es 167 oder 169 Stunden; die Vorwoche wird dann am Ende gekürzt oder aufgefüllt.
+            hours = self._week_hours(window_start)
+            prev_start = query_mod._window(range_key, now.astimezone(tz), offset - 1)[0]  # noqa: SLF001
+            prev_hours = self._week_hours(prev_start)
+            current_h = (
+                self._entity_hourly_series(entity_id, window_start, window_end, now, cache)[0] if entity_id else {}
+            )
+            previous_h = (
+                self._entity_hourly_series(entity_id, prev_start, window_start, now, cache)[0] if entity_id else {}
+            )
+            prev_values = [previous_h.get(ts) for ts in prev_hours]
+            prev_values = (prev_values + [None] * len(hours))[: len(hours)]
+            return {
+                "kpi": kpi, "range": range_key, "offset": offset, "unit": "kWh", "resolution": "hour",
+                "keys": list(range(len(hours))), "labels": self._hour_labels(hours),
+                "entity_id": entity_id or None,
+                "series": [{"name": name, "entity_id": entity_id or None,
+                            "values": self._tile_nonneg([current_h.get(ts) for ts in hours])}] if entity_id else [],
+                "previous": {"name": previous_label, "values": self._tile_nonneg(prev_values)} if entity_id else None,
+                "total": round(max(sum(current_h.values()), 0.0), 3),
+            }
         current = self._entity_series(entity_id, range_key, offset, now, cache)[0] if entity_id else {}
         previous = self._entity_series(entity_id, range_key, offset - 1, now, cache)[0] if entity_id else {}
         aligned = eb.align(current, previous, range_key, window_start, tz)
         aligned = {key: self._tile_nonneg(value) if key != "keys" else value for key, value in aligned.items()}
         axis = aligned["keys"]
-        previous_label = tr(COMPARE_LABELS.get(range_key, N_("Vorperiode")))
         return {
-            "kpi": kpi, "range": range_key, "offset": offset, "unit": "kWh",
+            "kpi": kpi, "range": range_key, "offset": offset, "unit": "kWh", "resolution": "day",
             "keys": axis, "labels": self._tile_labels(range_key, axis, window_start),
             "entity_id": entity_id or None,
             "series": [{"name": name, "entity_id": entity_id or None, "values": aligned["current"]}] if entity_id else [],
             "previous": {"name": previous_label, "values": aligned["previous"]} if entity_id else None,
             "total": round(max(sum(current.values()), 0.0), 3),
         }
+
+    def _week_hours(self, window_start: datetime) -> list[float]:
+        """Anfang jeder Stunde der Woche ab ``window_start`` (lokaler Montag 0:00) bis zum nächsten Montag 0:00:
+        168 Stunden, in einer Woche mit Zeitumstellung 167 oder 169. In absoluten Sekunden gezählt, damit die
+        doppelte Stunde im Oktober zweimal und die fehlende im März gar nicht vorkommt."""
+        start = window_start.timestamp()
+        end = (window_start.replace(tzinfo=None) + timedelta(days=7)).replace(tzinfo=self.deps.tz).timestamp()
+        return [float(ts) for ts in range(int(start), int(end), 3600)]
+
+    def _hour_labels(self, hours: list[float]) -> list[str]:
+        """„Mo 30. 14:00“ je Stunde: Tag und Uhrzeit, weil die Achse über sieben Tage läuft."""
+        labels = []
+        for ts in hours:
+            local = datetime.fromtimestamp(ts, self.deps.tz)
+            labels.append(f"{tr(_WEEKDAY_LABELS[local.weekday()])} {local.day}. {local.hour:02d}:00")
+        return labels
+
+    def _tile_soc_hourly(
+        self, config: dict, window_start: datetime, hours: list[float], read_cache: query_mod.QueryReadCache | None,
+    ) -> list[float | None] | None:
+        """Ladestand je Stunde über die Woche (Auflösung „Stunde“, Roadmap 1.94), kapazitätsgewichtet wie
+        _tile_soc. Stunden ohne Messwert bleiben Lücke, nicht 0 %."""
+        if not hours:
+            return None
+        now = datetime.now(self.deps.tz)
+        cache = read_cache if read_cache is not None else query_mod.QueryReadCache()
+        window_end = datetime.fromtimestamp(hours[-1] + 3600, self.deps.tz)
+        weighted: dict[float, list[tuple[float, float]]] = {}
+        for sp in config.get("speicher") or []:
+            soc_id = sp.get("soc_entity_id")
+            if not soc_id:
+                continue
+            series, _stale = self._entity_hourly_series(soc_id, window_start, window_end, now, cache)
+            weight = self._resolve_speicher_capacity(sp, now, cache) or 1.0
+            for ts, mean in series.items():
+                weighted.setdefault(ts, []).append((mean, weight))
+        if not weighted:
+            return None
+        return [round(self._capacity_weighted_avg(weighted[ts]), 1) if ts in weighted else None for ts in hours]
 
     def _tile_soc(
         self, config: dict, range_key: str, offset: int, window_start: datetime,
@@ -4700,7 +4825,7 @@ class EnergieDashboardService:
             return current
 
         @router.get("/energiedashboard/tile")
-        def energiedashboard_tile(kpi: str, range: str = "day", offset: int = 0) -> dict:  # noqa: A002
+        def energiedashboard_tile(kpi: str, range: str = "day", offset: int = 0, resolution: str = "day") -> dict:  # noqa: A002
             # Beim ersten Öffnen eines Kachel-Popups geladen (wie /trends), nicht in /data mitgeschleppt.
             # Nur über den Ingress erreichbar: nginx.conf leitet dort alles weiter, der öffentliche Port
             # liefert 404 — bewusst KEIN Eintrag in PUBLIC_ENDPOINTS.
@@ -4710,7 +4835,9 @@ class EnergieDashboardService:
             config = _load_config(deps.index)
             if not _is_configured(config):
                 raise HTTPException(status_code=409, detail=tr("Noch nicht eingerichtet"))
-            return self.compute_tile(config, kpi, range, offset)
+            if resolution not in ("day", "hour"):
+                raise HTTPException(status_code=400, detail=tr("Ungültiger Zeitraum"))
+            return self.compute_tile(config, kpi, range, offset, resolution=resolution)
 
         @router.get("/energiedashboard/ladebeleg", response_class=HTMLResponse)
         def energiedashboard_ladebeleg(request: Request, entity_id: str = Query(...), offset: int = Query(0)):

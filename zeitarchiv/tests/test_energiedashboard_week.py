@@ -67,7 +67,9 @@ def _zaehler(a: _Anlage, entity_id: str, *werte: tuple[float, float], laufend: t
         archiv = a.tmp / "archive" / entity_id
         archiv.mkdir(parents=True, exist_ok=True)
         pq.write_table(tabelle, archiv / f"{jahr}-{monat:02d}.parquet")
-        rollup.append_completed_month(a.tmp, entity_id, "counter", tabelle, jahr, monat, TZ)
+        # hourly_rollup wie bei jeder Rolle im Betrieb (sync_hourly_rollup_flags): die Auflösung „Stunde“ der Woche
+        # liest abgeschlossene Monate aus dieser Stufe.
+        rollup.append_completed_month(a.tmp, entity_id, "counter", tabelle, jahr, monat, TZ, hourly_rollup=True)
 
 
 @pytest.fixture()
@@ -334,3 +336,76 @@ def test_week_title(iso_week, start, offset, erwartet) -> None:
         f" new Date({start_ts} * 1000), zone));"
     )
     assert _node(script).strip() == erwartet
+
+
+# --- Auflösung „Stunde“ (P5) ------------------------------------------------------------------------
+
+
+def _service(anlage):
+    a, config = anlage
+    return a.service, config
+
+
+def test_tile_hourly_resolution_has_168_hours_and_same_total(anlage) -> None:
+    service, config = _service(anlage)
+    # Vorwoche KW 49 (30.11.–6.12.): November aus der Stunden-Rollup-Stufe, Dezember aus dem Hot Buffer.
+    taeglich = service.compute_tile(config, "verbrauch", "week", -1)
+    stuendlich = service.compute_tile(config, "verbrauch", "week", -1, resolution="hour")
+    assert taeglich["resolution"] == "day" and stuendlich["resolution"] == "hour"
+    assert len(stuendlich["keys"]) == len(stuendlich["labels"]) == 168
+    assert stuendlich["labels"][0] == "Mo 30. 00:00" and stuendlich["labels"][-1] == "So 6. 23:00"
+    for tag_reihe, stunden_reihe in zip(taeglich["series"], stuendlich["series"]):
+        assert sum(v or 0 for v in stunden_reihe["values"]) == pytest.approx(sum(v or 0 for v in tag_reihe["values"]))
+    # Zeilen und Summe bleiben, nur die Serien werden feiner.
+    assert stuendlich["total"] == taeglich["total"]
+    # Tag 2 (Di 1.12., 2 kWh) verteilt sich auf 2–22 Uhr.
+    netz = next(r for r in stuendlich["series"] if r["kind"] != "device" and r["entity_id"] != "sensor.waschmaschine")
+    dienstag = netz["values"][24:48]
+    assert dienstag[0] == pytest.approx(0) and dienstag[5] > 0
+
+
+def test_single_tile_hourly_has_previous_week_by_position(anlage) -> None:
+    service, config = _service(anlage)
+    data = service.compute_tile(config, "netzbezug", "week", -1, resolution="hour")
+    assert data["resolution"] == "hour" and len(data["series"][0]["values"]) == 168
+    assert data["previous"]["name"] == "Vorwoche" and len(data["previous"]["values"]) == 168
+    # KW 49 = 20 kWh, KW 48 = 10 kWh; Stunde 3 der Woche (Mo 3:00) gegen Mo 3:00 der Vorwoche: 1/20 gegen 1/20.
+    assert sum(v or 0 for v in data["series"][0]["values"]) == pytest.approx(20)
+    assert sum(v or 0 for v in data["previous"]["values"]) == pytest.approx(10)
+    assert data["series"][0]["values"][3] == pytest.approx(0.1)
+    assert data["previous"]["values"][3] == pytest.approx(0.05)
+
+
+def test_hourly_resolution_only_for_week(anlage) -> None:
+    service, config = _service(anlage)
+    data = service.compute_tile(config, "verbrauch", "month", 0, resolution="hour")
+    assert data["resolution"] == "day"
+    with pytest.raises(ValueError):
+        service.compute_flow(config, "month", 0, hourly=True)
+
+
+def test_week_hours_follow_dst() -> None:
+    service = ed.EnergieDashboardService.__new__(ed.EnergieDashboardService)
+    service.deps = type("D", (), {"tz": TZ})()
+    herbst = _dt.datetime(2026, 10, 19, tzinfo=TZ)  # Woche mit dem 25.10. (Zeitumstellung, Stunde doppelt)
+    fruehling = _dt.datetime(2026, 3, 23, tzinfo=TZ)  # Woche mit dem 29.3. (Stunde fehlt)
+    assert len(service._week_hours(herbst)) == 169  # noqa: SLF001
+    assert len(service._week_hours(fruehling)) == 167  # noqa: SLF001
+    labels = service._hour_labels(service._week_hours(herbst))  # noqa: SLF001
+    assert labels.count("So 25. 02:00") == 2
+
+
+def test_frontend_resolution_switch_only_for_week() -> None:
+    # Der Schalter steht nur bei der Woche, die Anfrage trägt die Auflösung nur dann.
+    assert "tileHasResolution() {\n        return this.range === 'week';" in JS
+    assert "if (this.tileHasResolution()) params.set('resolution', this.tile.resolution);" in JS
+    assert 'x-show="tileHasResolution()"' in VIEW
+    assert "@click=\"setTileResolution('hour')\"" in VIEW
+    # Stundenwerte sind immer eine Linie, deshalb kein Knopf „Balken“.
+    assert 'x-show="!tileHourly()"' in VIEW
+    assert "const isLine = hourly ? !isShare" in JS
+
+
+def test_route_rejects_unknown_resolution() -> None:
+    quelle = (APP / "energiedashboard_routes.py").read_text(encoding="utf-8")
+    assert 'if resolution not in ("day", "hour"):' in quelle

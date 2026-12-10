@@ -299,6 +299,8 @@
   .edash-tile-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);padding:10px 8px 4px;}
   .edash-tile-sub{margin:1px 0 0;font-size:calc(12px * var(--font-scale, 1));color:var(--ink-faint);}
   .edash-tile-chart{height:390px;width:100%;}
+  .edash-tile-switches{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-bottom:8px;}
+  .edash-tile-switches .edash-tile-modes{margin:0;}
   .edash-tile-modes{display:flex;width:fit-content;margin-left:auto;gap:4px;background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;padding:3px;margin-bottom:8px;}
   .edash-tile-modes button{font-family:var(--font-mono);font-size:calc(11.5px * var(--font-scale, 1));padding:5px 10px;border-radius:6px;border:0;background:transparent;color:var(--ink-faint);cursor:pointer;}
   .edash-tile-modes button.is-active{background:var(--surface);color:var(--ink);box-shadow:var(--shadow);font-weight:600;}

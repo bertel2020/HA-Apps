@@ -413,7 +413,7 @@
       dayCal: {calendars: [], selected_day: null, year: null, month: null, title: ''},
       dayCalSel: null,
       _dayCalSeq: 0,
-      tile: {kpi: null, title: '', mode: 'bar', loading: false, error: false, data: null},
+      tile: {kpi: null, title: '', mode: 'bar', resolution: 'day', loading: false, error: false, data: null},
       get canGoForward() { return this.offset < 0; },
 
       // Bilanz (Grundlast plausibel) und Datenqualität (die übrigen Checks)
@@ -832,11 +832,38 @@
       // nur die Kacheln dahinter).
       async openTile(kpi) {
         const title = {speicher: t('Speicher'), verbrauch: t('Verbrauch'), erzeugung: t('Erzeugung'), netzbezug: t('Netzbezug'), einspeisung: t('Einspeisung')}[kpi];
-        this.tile = {kpi, title, mode: this.storedTileMode(kpi), loading: true, error: false, data: null};
+        this.tile = {kpi, title, mode: this.storedTileMode(kpi), resolution: this.storedTileResolution(), loading: true, error: false, data: null};
         this.$refs.tileDialog.showModal();
+        await this.loadTile();
+      },
+
+      // Auflösung Tag/Stunde gibt es nur bei der Woche (Roadmap 1.94): 7 Tagesbalken oder 168 Stundenwerte.
+      // Gilt für alle Kacheln gemeinsam und bleibt für die Sitzung, wie der Ansichtsmodus.
+      tileHasResolution() {
+        return this.range === 'week';
+      },
+      storedTileResolution() {
+        try {
+          return window.sessionStorage.getItem('edash.tileResolution') === 'hour' ? 'hour' : 'day';
+        } catch (e) {
+          return 'day';
+        }
+      },
+      async setTileResolution(resolution) {
+        if (this.tile.resolution === resolution) return;
+        this.tile.resolution = resolution;
+        try { window.sessionStorage.setItem('edash.tileResolution', resolution); } catch (e) { /* ohne Speicher weiter */ }
+        this.tile.loading = true;
+        this.tile.error = false;
+        await this.loadTile();
+      },
+
+      async loadTile() {
+        const kpi = this.tile.kpi;
         const token = ++tileFetchToken;
         try {
           const params = new URLSearchParams({kpi, range: this.range, offset: String(this.offset)});
+          if (this.tileHasResolution()) params.set('resolution', this.tile.resolution);
           const res = await fetch(`energiedashboard/tile?${params}`);
           if (token !== tileFetchToken) return;
           if (!res.ok) { this.tile.loading = false; this.tile.error = true; return; }
@@ -844,6 +871,9 @@
           if (token !== tileFetchToken) return;
           this.tile.data = data;
           this.tile.loading = false;
+          // Bei jedem Laden vom gespeicherten Modus aus: nach der Stundenansicht (ohne Umschalter) soll der Tag wieder
+          // in der gewählten Ansicht stehen, nicht im Ersatz „Balken“.
+          this.tile.mode = this.storedTileMode(kpi);
           if (!this.tileHasModes() || (this.tile.mode === 'share' && !this.tileHasShare())) this.tile.mode = 'bar';
           await this.$nextTick();
           this.renderTileChart();
@@ -858,7 +888,7 @@
       closeTile() {
         tileFetchToken += 1;
         this.disposeTileChart();
-        this.tile = {kpi: null, title: '', mode: 'bar', loading: false, error: false, data: null};
+        this.tile = {kpi: null, title: '', mode: 'bar', resolution: 'day', loading: false, error: false, data: null};
       },
 
       disposeTileChart() {
@@ -882,8 +912,13 @@
       },
       tileHasModes() {
         if (!this.tile.data) return false;
+        // Stundenwerte der Woche sind immer eine Linie (168 Balken wären nur Striche); übrig bleibt der Anteil in %.
+        if (this.tileHourly()) return this.tileHasShare();
         if (this.tile.kpi === 'netzbezug' || this.tile.kpi === 'einspeisung') return true;
         return this.tileStacks() && this.tile.data.series.length > 1;
+      },
+      tileHourly() {
+        return !!this.tile.data && this.tile.data.resolution === 'hour';
       },
 
       storedTileMode(kpi) {
@@ -976,7 +1011,8 @@
         // Anteil in %), sonst bliebe das Diagramm in einer Ansicht, aus der es keinen Weg zurück gibt.
         const mode = this.tileHasModes() ? this.tile.mode : 'bar';
         const isShare = stacks && this.tileHasShare() && mode === 'share';
-        const isLine = mode === 'line' && data.kpi !== 'speicher';
+        const hourly = data.resolution === 'hour';
+        const isLine = hourly ? !isShare : (mode === 'line' && data.kpi !== 'speicher');
         const singleColor = {netzbezug: palette.grid, einspeisung: palette.exportColor}[data.kpi];
         const colorsList = data.kpi === 'speicher' ? [palette.storage, palette.storageOut]
           : (singleColor ? [singleColor] : this.tileSeriesColors(data.series));
@@ -998,7 +1034,10 @@
           grid: {left: 8, right: 12, top: 52, bottom: 4, containLabel: true},
           legend: {top: 0, left: 64, right: 8, type: 'scroll', textStyle: {color: ink, fontFamily: fontMono(), fontSize: scaledFont(11)}, itemWidth: 10, itemHeight: 10},
           tooltip: {trigger: 'axis', axisPointer: {type: isLine ? 'line' : 'shadow'}, valueFormatter: fmt},
-          xAxis: {type: 'category', data: data.labels, axisLabel: {color: ink, fontFamily: fontMono(), fontSize: scaledFont(11)}, axisLine: {lineStyle: {color: gridLine}}},
+          // Stunden der Woche: Beschriftung nur am Tagesanfang und ohne Uhrzeit, der Tooltip zeigt Tag und Stunde.
+          xAxis: {type: 'category', data: data.labels, axisLabel: hourly
+            ? {color: ink, fontFamily: fontMono(), fontSize: scaledFont(11), interval: (_i, value) => value.endsWith(' 00:00'), hideOverlap: true, formatter: (value) => value.replace(/ \d\d:00$/, '')}
+            : {color: ink, fontFamily: fontMono(), fontSize: scaledFont(11)}, axisLine: {lineStyle: {color: gridLine}}},
           yAxis: [{
             type: 'value', name: unit.trim(), nameTextStyle: {color: ink, fontFamily: fontMono(), fontSize: scaledFont(11)}, max: isShare ? 100 : undefined,
             axisLabel: {color: ink, fontFamily: fontMono(), fontSize: scaledFont(11), formatter: (value) => this.fmt(value)}, splitLine: {lineStyle: {color: gridLine}},
@@ -1013,6 +1052,7 @@
             stack: stacks && !isLine ? 'total' : undefined,
             data: columns[i],
             symbolSize: 4,
+            showSymbol: !hourly,
             barMaxWidth: 22,
           })).concat(hasSoc ? [{
             name: t('Ladestand'), type: 'line', yAxisIndex: 1, data: data.soc, symbol: 'none', lineStyle: {width: 2},
