@@ -2727,7 +2727,9 @@
         const high = nullable(p.high, scale);
         const hasAvg = p.avg_years.length >= 2;
         const dailyMax = Math.max(0, ...p.daily.filter((v) => v != null)) * scale;
-        // Rechte Achse für die Balken: nur das untere Drittel der Höhe, damit sie die Summenlinien nicht verdecken.
+        // Zwei Teilcharts mit gemeinsamer Zeitachse: oben die Summen (laufendes Jahr, Vorjahre, Ø), unten die Tageswerte
+        // über die volle Höhe ihres Teils. Früher teilten sich beide eine Fläche, die Balken bekamen über eine rechte Achse
+        // nur das untere Drittel und blieben dadurch klein.
         const dayStep = niceStep(dailyMax / 3);
         const dayTop = Math.max(dayStep, Math.ceil(dailyMax / dayStep) * dayStep);
         const bandName = t('Spanne {from}–{to}', {from: p.avg_years[0], to: p.avg_years[p.avg_years.length - 1]});
@@ -2771,30 +2773,47 @@
           name: String(p.year), type: 'line', data: cumulative, symbol: 'none', z: 5,
           lineStyle: {color: colors.cur, width: 3}, itemStyle: {color: colors.cur},
         }, {
-          name: t('Tageswert'), type: 'bar', yAxisIndex: 1, data: nullable(p.daily, scale), barMaxWidth: 6, barMinWidth: 3,
+          name: t('Tageswert'), type: 'bar', xAxisIndex: 1, yAxisIndex: 1, data: nullable(p.daily, scale), barMaxWidth: 6, barMinWidth: 3,
           itemStyle: {color: colors.cur, opacity: 0.85},
         });
         const precipMin = chartWidth(element) < 520 ? 100 : 34;
-        const grid = gridForLegend(element, legend.map((entry) => (typeof entry === 'string' ? entry : entry.name)), {right: 34}, precipMin);
+        const grid = gridForLegend(element, legend.map((entry) => (typeof entry === 'string' ? entry : entry.name)), {}, precipMin);
         growForLegend(element, grid, precipMin);
+        // Beide Teile brauchen denselben linken Rand, sonst stehen Balken und Linien nicht über demselben Tag:
+        // containLabel würde jeden Teil nach seinen eigenen Beschriftungen einrücken. Der Rand folgt daher der längsten Zahl.
+        const sumMax = Math.max(0, ...[p.cumulative, p.previous, p.high, ...Object.values(p.older || {})]
+          .filter(Boolean).flat().filter((v) => v != null)) * scale;
+        const labelChars = Math.max(num(sumMax * 1.25, 0).length, num(dayTop, dayStep < 1 ? 1 : 0).length);
+        const left = Math.round(grid.left + labelChars * scaledFont(11) * 0.62 + 8);
+        const fontPx = scaledFont(11);
+        // Oben die Summen bis 46 % über dem unteren Rand, unten die Tageswerte ab 67 % der Höhe; dazwischen Platz für die Einheit,
+        // die über der Achse der Tageswerte steht und sonst an der Null der Summen klebt.
+        const sumGrid = {left, right: grid.right, top: grid.top, bottom: '46%'};
+        const dayGrid = {left, right: grid.right, top: '67%', bottom: grid.bottom + fontPx + 12};
+        const monthLines = {show: true, interval: (index) => index > 0 && MONTH_STARTS.includes(index), lineStyle: {color: colors.grid, opacity: 0.6}};
+        const xBase = {type: 'category', data: labels, boundaryGap: false, ...axisStyle(colors), splitLine: monthLines};
         const chart = chartFor('precip', element);
         chart.setOption({
-          animation: false, grid, legend: legendBox(colors, legend),
-          xAxis: {
-            type: 'category', data: labels, boundaryGap: false, ...axisStyle(colors),
-            axisLabel: {
-              color: colors.text, fontSize: scaledFont(11),
-              interval: (index) => MONTH_STARTS.includes(index),
-              formatter: (_value, index) => monthName(slotDate(index).month, element.clientWidth < 520 ? 'narrow' : 'short'),
-            },
-            splitLine: {show: false},
-          },
-          yAxis: [
-            {type: 'value', min: 0, name: unit, nameTextStyle: {color: colors.text}, ...axisStyle(colors)},
+          animation: false, grid: [sumGrid, dayGrid], legend: legendBox(colors, legend),
+          axisPointer: {link: [{xAxisIndex: 'all'}]},
+          xAxis: [
+            {...xBase, gridIndex: 0, axisLabel: {show: false}},
             {
-              type: 'value', min: 0, max: dayTop * 3, interval: dayStep, splitLine: {show: false},
-              axisLine: {show: false}, axisTick: {show: false},
-              axisLabel: {color: colors.text, fontSize: scaledFont(11), formatter: (value) => (value <= dayTop ? num(value, dayStep < 1 ? 1 : 0) : '')},
+              ...xBase, gridIndex: 1,
+              axisLabel: {
+                color: colors.text, fontSize: fontPx,
+                interval: (index) => MONTH_STARTS.includes(index),
+                formatter: (_value, index) => monthName(slotDate(index).month, element.clientWidth < 520 ? 'narrow' : 'short'),
+              },
+            },
+          ],
+          yAxis: [
+            {gridIndex: 0, type: 'value', min: 0, splitNumber: 4, name: unit, nameTextStyle: {color: colors.text}, ...axisStyle(colors)},
+            {
+              gridIndex: 1, type: 'value', min: 0, max: dayTop, interval: dayStep,
+              name: t('{unit}/Tag', {unit}), nameTextStyle: {color: colors.text, align: 'left', padding: [0, 0, 0, -(left - 4)]},
+              ...axisStyle(colors),
+              axisLabel: {color: colors.text, fontSize: fontPx, formatter: (value) => num(value, dayStep < 1 ? 1 : 0)},
             },
           ],
           tooltip: tooltipBox(colors, (params) => {
@@ -2810,17 +2829,7 @@
           series,
         }, true);
         // Ein eben erst sichtbar gewordener Reiter hat beim Anlegen noch keine Breite gehabt.
-        requestAnimationFrame(() => {
-          chart.resize();
-          // Die Balken haben eine eigene Skala: Die Einheit steht über der obersten Marke der rechten Achse.
-          const y = chart.convertToPixel({yAxisIndex: 1}, dayTop);
-          if (Number.isFinite(y)) {
-            chart.setOption({graphic: [{
-              type: 'text', right: 2, top: Math.max(0, y - scaledFont(11) - 8), silent: true,
-              style: {text: t('{unit}/Tag', {unit}), fill: colors.text, fontSize: scaledFont(11)},
-            }]});
-          }
-        });
+        requestAnimationFrame(() => chart.resize());
         this.drawPrecipTable(colors);
       },
 

@@ -30,6 +30,9 @@
 
 ### Changed
 
+- **Weather dashboard**: "Precipitation since the start of the year" split into two parts, one above the other
+  - The total with previous years and Ø on top, the daily values with their own scale below
+  - The daily bars are much taller and no longer cover any line
 - **Energy dashboard**: the current battery level now sits in the row next to the forecast instead of in the "Self-sufficiency &amp; storage" card
 - **Energy report**: printout without a header, title and page number are in the footer; Chrome no longer prints its own header on the first page either
 - **Day calendar**: in dark mode the cells keep their hue and only get lighter or darker instead of turning brownish

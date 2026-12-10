@@ -30,6 +30,9 @@
 
 ### Geändert
 
+- **Wetterdashboard**: „Niederschlag seit Jahresbeginn“ in zwei Teilen übereinander
+  - Oben die Summe mit Vorjahren und Ø, unten die Tageswerte mit eigener Skala
+  - Die Tagesbalken sind dadurch deutlich höher und überdecken keine Linie mehr
 - **Energiedashboard**: Der aktuelle Akkustand steht jetzt in der Zeile neben der Prognose statt in der Karte „Autarkie &amp; Speicher“
 - **Energiebericht**: Ausdruck ohne Kopfzeile, Titel und Seitenzahl stehen in der Fußzeile; Chrome druckt auch auf der ersten Seite keine eigene Kopfzeile mehr
 - **Tageskalender**: Im dunklen Modus behalten die Felder ihren Farbton und werden nur heller oder dunkler, statt ins Bräunliche zu kippen

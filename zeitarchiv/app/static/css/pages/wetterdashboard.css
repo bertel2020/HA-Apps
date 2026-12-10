@@ -135,6 +135,8 @@
   .wt-day-sub{font-size:calc(12px * var(--font-scale, 1));color:var(--ink-muted);font-variant-numeric:tabular-nums;}
   .wt-chart-tall{height:360px;}
   .wt-chart-short{height:200px;}
+  /* Niederschlag seit Jahresbeginn: zwei Teilcharts übereinander (Summe, Tageswerte), daher etwas höher als „tall“. */
+  .wt-chart-split{height:400px;}
   .wt-table tr.wt-row-current td{background:var(--surface-alt);font-weight:600;}
   .wt-matrix{min-height:160px;}
   .wt-controls select{font:inherit;font-size:calc(13px * var(--font-scale, 1));padding:3px 6px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--ink);}
@@ -302,6 +304,7 @@
 
   @media (max-width:640px){
     .wt-chart-tall{height:300px;}
+    .wt-chart-split{height:340px;}
     .wt-chart.wt-kk-chart{height:190px;}
     .wt-table th:first-child,.wt-table td:first-child{min-width:78px;max-width:100px;white-space:normal;}
     .wt-table th,.wt-table td{padding-left:8px;padding-right:8px;}
@@ -627,6 +630,7 @@
 @media (min-width:1500px){
   :root[data-page-layout="wide"] #wetter-root .wt-chart{height:340px;}
   :root[data-page-layout="wide"] #wetter-root .wt-chart.wt-chart-tall{height:400px;}
+  :root[data-page-layout="wide"] #wetter-root .wt-chart.wt-chart-split{height:440px;}
   :root[data-page-layout="wide"] #wetter-root .wt-chart.wt-chart-short{height:230px;}
   :root[data-page-layout="wide"] #wetter-root .wt-chart.wt-kk-chart{height:190px;}
   :root[data-page-layout="wide"] #wetter-root .wt-day-dialog .wt-chart{height:220px;}
