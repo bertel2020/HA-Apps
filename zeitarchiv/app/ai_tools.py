@@ -47,7 +47,7 @@ REQUEST_TIMEOUT_SECONDS = 20.0
 MAX_TEXT_LENGTH = 80
 DEFAULT_DECIMALS = 3
 PERIODS = ("hour", "day", "week", "month", "year", "decade")
-ENERGY_PERIODS = ("day", "month", "year")
+ENERGY_PERIODS = ("day", "week", "month", "year")
 SEARCH_TYPES = ("counter", "standard", "switch", "state")
 SERIES_METRICS = ("avg", "min", "max", "total")
 #: Bis hierher zählt ein Zählerrückgang als "kürzlich" (cleanup.COUNTER_WINDOW_DAYS).
@@ -873,7 +873,7 @@ TOOL_TEXTS: dict[str, tuple[str, str, str]] = {
     ),
     "get_energy_overview": (
         "Zeitarchiv: Energiebilanz", "Zeitarchiv: Energy overview",
-        "Energy balance of the household for a day, month or year: generation, consumption, grid import and "
+        "Energy balance of the household for a day, ISO week (Monday to Sunday), month or year: generation, consumption, grid import and "
         "export, self-sufficiency, battery, each generator, the largest consumers, and the costs (including what was saved). "
         "Use it for 'what did electricity cost in 2025', 'how much did the solar system produce'. costs are "
         "null with a note when no prices are configured; they are not zero. Only available when the energy "

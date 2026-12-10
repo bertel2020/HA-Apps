@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import json
+import re
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -427,9 +428,13 @@ def test_energy_overview_shapes_costs_and_never_invents_zero(ctx, monkeypatch) -
     unpriced = ai_tools.get_energy_overview(_with(ctx, energy_service=_FakeEnergy({"verbrauch": 8.0})), "day")
     assert unpriced["costs"]["net_cost"] is None and "not zero" in unpriced["costs"]["note"]
 
-    with pytest.raises(ai_tools.AiToolError) as week:
-        ai_tools.get_energy_overview(_with(ctx, energy_service=_FakeEnergy({})), "week")
-    assert week.value.code == "invalid_period"
+    # Die ISO-Woche gibt es seit Roadmap 1.94 auch hier, Stunde und Jahrzehnt nicht.
+    week = ai_tools.get_energy_overview(_with(ctx, energy_service=_FakeEnergy({"verbrauch": 8.0})), "week")
+    assert week["period"] == "week" and re.fullmatch(r"\d{4}-W\d{2}", week["period_label"])
+    for period in ("hour", "decade"):
+        with pytest.raises(ai_tools.AiToolError) as invalid:
+            ai_tools.get_energy_overview(_with(ctx, energy_service=_FakeEnergy({})), period)
+        assert invalid.value.code == "invalid_period"
 
 
 def _with(ctx, **changes):

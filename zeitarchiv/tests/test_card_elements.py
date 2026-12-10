@@ -271,16 +271,16 @@ def test_the_weather_year_overview_is_a_chart_with_its_own_metrics(energie: _Ene
 def test_the_share_ring_sends_only_the_leaves_or_the_positive_supply(energie: _Energie) -> None:
     client = _client()
     listed = {item["key"]: item for item in client.get("/api/card/elements", headers=AUTH).json()["elements"]}
-    assert listed["energie.anteile"]["ranges"] == ["day", "month", "year"] and listed["energie.anteile"]["sides"] == ["verbrauch", "versorgung"]
+    assert listed["energie.anteile"]["ranges"] == ["day", "week", "month", "year"] and listed["energie.anteile"]["sides"] == ["verbrauch", "versorgung"]
     use = client.get("/api/card/element", headers=AUTH, params={"key": "energie.anteile", "range": "year", "offset": -1}).json()
     assert use["renderer"] == "energie.anteile" and use["side"] == "verbrauch"
     assert [item["name"] for item in use["items"]] == ["Herd", "Grundlast"]  # ohne die Zählersumme
     assert energie.flows[-1] == ("year", -1)
     supply = client.get("/api/card/element", headers=AUTH, params={"key": "energie.anteile", "side": "versorgung"}).json()
     assert [item["name"] for item in supply["items"]] == ["PV", "Netz"]  # ohne den negativen Speicher
-    # Die Woche gibt es beim Ring nicht: sie fällt auf den Monat zurück.
-    client.get("/api/card/element", headers=AUTH, params={"key": "energie.anteile", "range": "week"})
-    assert energie.flows[-1] == ("month", 0)
+    # Die ISO-Woche geht seit Roadmap 1.94 durch (vorher fiel sie auf den Monat zurück).
+    client.get("/api/card/element", headers=AUTH, params={"key": "energie.anteile", "range": "week", "offset": -1})
+    assert energie.flows[-1] == ("week", -1)
 
 
 def test_the_load_profile_uses_the_cache_for_the_running_period_only(energie: _Energie, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -312,6 +312,9 @@ def test_the_energy_key_figures_carry_value_change_and_a_sparkline(energie: _Ene
     assert items["erzeugung"]["spark"] == [1.5, 2.0, None]  # Summe der Zeilen, Lücke bleibt Lücke
     assert items["netzbezug"]["spark"] == [1.0, None, 3.0]
     assert body["compare_label"]
+    week = client.get("/api/card/element", headers=AUTH, params={"key": "energie.kennzahlen", "range": "week", "offset": -2}).json()
+    assert week["range"] == "week" and energie.flows[-1] == ("week", -2) and week["compare_label"] == "Vorwoche"
+    assert listed["energie.kennzahlen"]["ranges"] == ["day", "week", "month", "year"]
 
 
 def test_the_sparkline_can_be_left_out_and_costs_nothing_then(energie: _Energie) -> None:
@@ -400,11 +403,14 @@ def test_the_storage_card_is_offered_with_a_storage_and_carries_the_charge_curve
     assert client.get("/api/card/element", headers=AUTH, params={"key": "energie.speicher"}).status_code == 409
     monkeypatch.setattr(card_elements, "_energie_config", lambda ctx: {"erzeuger": [], "speicher": [{"name": "Akku"}]})
     listed = {item["key"]: item for item in client.get("/api/card/elements", headers=AUTH).json()["elements"]}
-    assert listed["energie.speicher"]["kind"] == "kpi" and listed["energie.speicher"]["ranges"] == ["day", "month", "year"]
+    assert listed["energie.speicher"]["kind"] == "kpi" and listed["energie.speicher"]["ranges"] == ["day", "week", "month", "year"]
     day = client.get("/api/card/element", headers=AUTH, params={"key": "energie.speicher", "range": "day"}).json()
     assert day["renderer"] == "energie.speicher" and day["level"] == 72.0 and day["soc"] == [40.0, None, 72.0]
     assert day["item"]["value"] == 1.5 and day["compare_label"]
     month = client.get("/api/card/element", headers=AUTH, params={"key": "energie.speicher", "range": "month"}).json()
     assert month["soc"] == [] and month["level"] == 72.0
+    # Woche: Kennzahl mit „Vorwoche“, aber ohne Kurve (die gibt es in der Karte nur beim Tag).
+    week = client.get("/api/card/element", headers=AUTH, params={"key": "energie.speicher", "range": "week"}).json()
+    assert week["range"] == "week" and week["soc"] == [] and week["compare_label"] == "Vorwoche"
     past = client.get("/api/card/element", headers=AUTH, params={"key": "energie.speicher", "range": "day", "offset": -1, "sparkline": "false"}).json()
     assert past["level"] == 55.0 and past["soc"] == []  # vergangen: Durchschnitt; ohne Verlauf keine Kurve

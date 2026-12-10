@@ -166,7 +166,7 @@ def _energie_shares(ctx: Context, options: Options) -> dict:
     config = _energie_config(ctx)
     if config is None:
         raise ElementUnavailable(tr("Im Energiedashboard nicht eingerichtet"))
-    range_key = options.range if options.range in ("day", "month", "year") else "month"
+    range_key = options.range if options.range in ("day", "week", "month", "year") else "month"
     flow = ctx.energie.compute_flow(config, range_key, min(0, options.offset))
     side = options.side if options.side in SIDES else SIDES[0]
     if side == "verbrauch":
@@ -272,7 +272,7 @@ def _energie_storage(ctx: Context, options: Options) -> dict:
     config = _energie_config(ctx)
     if config is None or not config.get("speicher"):
         raise ElementUnavailable(tr("Im Energiedashboard nicht eingerichtet"))
-    range_key = options.range if options.range in ("day", "month", "year") else "day"
+    range_key = options.range if options.range in ("day", "week", "month", "year") else "day"
     offset = min(0, options.offset)
     energie = ctx.energie
     read_cache = query_mod.QueryReadCache()
@@ -295,7 +295,7 @@ def _energie_kpis(ctx: Context, options: Options) -> dict:
     config = _energie_config(ctx)
     if config is None:
         raise ElementUnavailable(tr("Im Energiedashboard nicht eingerichtet"))
-    range_key = options.range if options.range in ("day", "month", "year") else "day"
+    range_key = options.range if options.range in ("day", "week", "month", "year") else "day"
     offset = min(0, options.offset)
     keys = [key for key in dict.fromkeys(options.values or KPI_DEFAULT) if key in KPI_VALUES][:MAX_VALUES] or list(KPI_DEFAULT)
     if not config.get("speicher"):
@@ -421,17 +421,17 @@ ELEMENTS: dict[str, Element] = {
             key="energie.anteile", group="energie", kind="chart",
             title=lambda: tr("Energie: Anteile"),
             available=_energie_zeitraeume_available, build=_energie_shares,
-            ranges=("day", "month", "year"), sides=SIDES,
+            ranges=("day", "week", "month", "year"), sides=SIDES,
         ),
         Element(
             key="energie.kennzahlen", group="energie", kind="kpi",
             title=lambda: tr("Energie: Kennzahlen"),
-            available=_energie_zeitraeume_available, build=_energie_kpis, ranges=("day", "month", "year"), values=_energie_kpi_values,
+            available=_energie_zeitraeume_available, build=_energie_kpis, ranges=("day", "week", "month", "year"), values=_energie_kpi_values,
         ),
         Element(
             key="energie.speicher", group="energie", kind="kpi",
             title=lambda: tr("Energie: Speicher"),
-            available=_energie_storage_available, build=_energie_storage, ranges=("day", "month", "year"),
+            available=_energie_storage_available, build=_energie_storage, ranges=("day", "week", "month", "year"),
         ),
         Element(
             key="energie.rekorde", group="energie", kind="kpi",
