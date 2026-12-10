@@ -5282,6 +5282,8 @@
     "Verglichen wird mit dem gleichen Wochentag der letzten drei Wochen.": "Porównanie z tym samym dniem tygodnia z ostatnich trzech tygodni.",
     "Verglichen wird mit demselben Monat der Vorjahre, ohne Vorjahresdaten mit den letzten drei Monaten.": "Porównanie z tym samym miesiącem poprzednich lat, a bez danych z poprzedniego roku z ostatnimi trzema miesiącami.",
     "Verglichen wird mit den letzten drei Jahren.": "Porównanie z ostatnimi trzema latami.",
+    "Verglichen wird mit den letzten drei Wochen.": "Porównanie z ostatnimi trzema tygodniami.",
+    "KW {week}": "Tydzień {week}",
     "Die laufende Periode ist noch nicht vollständig, Auffälligkeiten können daher erst später erscheinen.": "Bieżący okres nie jest jeszcze kompletny, więc nieprawidłowości mogą pojawić się dopiero później.",
     "Alle {count} Prüfungen unauffällig.": "Wszystkie kontrole ({count}) bez zastrzeżeń.",
     "Keine Auffälligkeiten": "Brak nieprawidłowości",

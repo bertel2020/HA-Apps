@@ -5144,6 +5144,8 @@
     "Verglichen wird mit dem gleichen Wochentag der letzten drei Wochen.": "Compara-se com o mesmo dia da semana das últimas três semanas.",
     "Verglichen wird mit demselben Monat der Vorjahre, ohne Vorjahresdaten mit den letzten drei Monaten.": "Compara-se com o mesmo mês dos anos anteriores; sem dados do ano anterior, com os últimos três meses.",
     "Verglichen wird mit den letzten drei Jahren.": "Compara-se com os últimos três anos.",
+    "Verglichen wird mit den letzten drei Wochen.": "Compara-se com as últimas três semanas.",
+    "KW {week}": "Semana {week}",
     "Die laufende Periode ist noch nicht vollständig, Auffälligkeiten können daher erst später erscheinen.": "O período atual ainda não está completo, pelo que as anomalias podem só aparecer mais tarde.",
     "Alle {count} Prüfungen unauffällig.": "As {count} verificações estão sem anomalias.",
     "Keine Auffälligkeiten": "Sem anomalias",

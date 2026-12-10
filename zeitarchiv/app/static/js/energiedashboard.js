@@ -207,6 +207,7 @@
       const day = start.toLocaleDateString(window.ZA_FORMAT, zone({day: '2-digit', month: '2-digit', year: 'numeric'}));
       return t('{range} Uhr', {range: `${day} · ${fmtTime(start)}–${fmtTime(end)}`});
     }
+    if (data.range === 'week') return weekLabel(data, start, zone);
     let opts = {weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric'};
     if (data.range === 'month') opts = {month: 'long', year: 'numeric'};
     if (data.range === 'year') opts = {year: 'numeric'};
@@ -214,6 +215,25 @@
     if (data.offset === 0 && CURRENT_PERIOD_SUFFIX_RANGES.has(data.range)) {
       const end = new Date(data.window_end_ts * 1000);
       label += ' · ' + t('bis {date}', {date: end.toLocaleDateString(window.ZA_FORMAT, zone({day: '2-digit', month: '2-digit'}))});
+    }
+    return label;
+  }
+
+  // Woche: „KW 49 · 30. Nov. – 6. Dez. 2026“, über die Jahresgrenze „KW 53 · 28. Dez. 2026 – 3. Jan. 2027“.
+  // KW und ISO-Jahr rechnet der Server (iso_week), hier wird nur formatiert. Das Ende ist der Sonntag, auch bei
+  // der laufenden Woche (window_end_ts liegt dort bei „jetzt“, der Zusatz „bis …“ sagt, wie weit sie reicht).
+  // Sonntag 12 Uhr statt Mitternacht: bleibt auch in einer Woche mit Zeitumstellung sicher im richtigen Tag.
+  function weekLabel(data, start, zone) {
+    const end = new Date(start.getTime() + (6 * 24 + 12) * 3600000);
+    const sameYear = window.ServerTime.parts(start.getTime() / 1000).year === window.ServerTime.parts(end.getTime() / 1000).year;
+    const dayMonth = {day: 'numeric', month: 'short'};
+    const full = {day: 'numeric', month: 'short', year: 'numeric'};
+    const from = start.toLocaleDateString(window.ZA_FORMAT, zone(sameYear ? dayMonth : full));
+    const to = end.toLocaleDateString(window.ZA_FORMAT, zone(full));
+    let label = `${t('KW {week}', {week: data.iso_week})} · ${from} – ${to}`;
+    if (data.offset === 0) {
+      const now = new Date(data.window_end_ts * 1000);
+      label += ' · ' + t('bis {date}', {date: now.toLocaleDateString(window.ZA_FORMAT, zone({day: '2-digit', month: '2-digit'}))});
     }
     return label;
   }
@@ -295,7 +315,7 @@
   // Perioden-Klick soll die eine Dashboard-Seite im Verlauf ERSETZEN, nicht
   // einen eigenen Schritt anlegen (sonst müsste man sich durch jede einzelne
   // Vor/Zurück-Navigation zurückklicken, um die Seite zu verlassen).
-  const RANGE_KEYS = ['hour', 'day', 'month', 'year'];
+  const RANGE_KEYS = ['hour', 'day', 'week', 'month', 'year'];
 
   function readInitialRangeOffset() {
     const params = new URLSearchParams(window.location.search);
@@ -323,12 +343,21 @@
     return Math.min(0, days);
   }
 
+  // Versatz in Wochen vom angezeigten Montag (cur: {year, month, day}) zur ISO-Woche des Tages JJJJ-MM-TT.
+  // In UTC gerechnet, damit eine Woche mit Zeitumstellung (167/169 Stunden) nicht um eine Woche danebenrundet.
+  function weekDeltaFor(dateStr, cur) {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const target = Date.UTC(y, m - 1, d);
+    const monday = target - ((new Date(target).getUTCDay() + 6) % 7) * 86400000;
+    return Math.round((monday - Date.UTC(cur.year, cur.month - 1, cur.day)) / (7 * 86400000));
+  }
+
   window.energieFlow = function energieFlow() {
     const initialPeriod = readInitialRangeOffset();
     return {
       // Reiter „Übersicht“ (der Energiefluss), „Verbraucher“ und „Langzeit“ (energie-langzeit.js).
       tab: 'over',
-      ranges: [{key: 'hour', label: t('Stunde')}, {key: 'day', label: t('Tag')}, {key: 'month', label: t('Monat')}, {key: 'year', label: t('Jahr')}],
+      ranges: [{key: 'hour', label: t('Stunde')}, {key: 'day', label: t('Tag')}, {key: 'week', label: t('Woche')}, {key: 'month', label: t('Monat')}, {key: 'year', label: t('Jahr')}],
       range: initialPeriod.range,
       offset: initialPeriod.offset,
       loading: false,
@@ -570,7 +599,7 @@
       },
       // Rückruf des Kalenders (calendarPicker(..., onJump)): Datum JJJJ-MM-TT in
       // einen Versatz zum angezeigten Zeitraum umrechnen. Je nach Zeitraum zählt
-      // nur Jahr, Jahr+Monat oder der Tag; bei „Stunde“ bleibt die Uhrzeit.
+      // nur Jahr, Jahr+Monat, die ISO-Woche oder der Tag; bei „Stunde“ bleibt die Uhrzeit.
       jumpTo(dateStr) {
         if (this.windowStart == null) return;
         const [y, m, d] = dateStr.split('-').map(Number);
@@ -578,6 +607,7 @@
         let delta;
         if (this.range === 'year') delta = y - cur.year;
         else if (this.range === 'month') delta = (y - cur.year) * 12 + (m - cur.month);
+        else if (this.range === 'week') delta = weekDeltaFor(dateStr, cur);
         else {
           const days = Math.round((Date.UTC(y, m - 1, d) - Date.UTC(cur.year, cur.month - 1, cur.day)) / 86400000);
           delta = this.range === 'hour' ? days * 24 : days;

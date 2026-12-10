@@ -5144,6 +5144,8 @@
     "Verglichen wird mit dem gleichen Wochentag der letzten drei Wochen.": "Vergeleken wordt met dezelfde weekdag van de laatste drie weken.",
     "Verglichen wird mit demselben Monat der Vorjahre, ohne Vorjahresdaten mit den letzten drei Monaten.": "Vergeleken wordt met dezelfde maand van vorige jaren, zonder gegevens van vorig jaar met de laatste drie maanden.",
     "Verglichen wird mit den letzten drei Jahren.": "Vergeleken met de afgelopen drie jaar.",
+    "Verglichen wird mit den letzten drei Wochen.": "Vergeleken met de afgelopen drie weken.",
+    "KW {week}": "Week {week}",
     "Die laufende Periode ist noch nicht vollständig, Auffälligkeiten können daher erst später erscheinen.": "De lopende periode is nog niet compleet, afwijkingen kunnen daarom pas later verschijnen.",
     "Alle {count} Prüfungen unauffällig.": "Alle {count} controles zonder afwijkingen.",
     "Keine Auffälligkeiten": "Geen afwijkingen",

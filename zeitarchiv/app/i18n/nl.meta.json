@@ -19467,6 +19467,14 @@
       "status": "machine",
       "source": "b40a2324bcf6"
     },
+    "Verglichen wird mit den letzten drei Wochen.": {
+      "status": "machine",
+      "source": "8a88d3a7d600"
+    },
+    "KW {week}": {
+      "status": "machine",
+      "source": "82cb7cf56ae6"
+    },
     "Die laufende Periode ist noch nicht vollständig, Auffälligkeiten können daher erst später erscheinen.": {
       "status": "machine",
       "source": "6371d56828d2"

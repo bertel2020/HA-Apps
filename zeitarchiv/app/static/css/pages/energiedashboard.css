@@ -173,7 +173,12 @@
        bei langen Übersetzungen um, statt den Knopf zu verdrängen. */
     .edash-period-controls{flex:1 1 100%;display:grid;grid-template-columns:minmax(0,1fr) auto;
       justify-items:center;align-items:center;gap:10px 8px;}
-    .edash-period-pills{grid-column:1 / -1;}
+    /* Fünf Zeiträume (seit „Woche“) über die volle Breite, jeder Knopf so breit wie sein Text plus ein Anteil
+       am Rest: mit dem Desktop-Abstand (10 px je Seite) wurde die Leiste auf Polnisch („Godzina“, „Tydzień“,
+       „Miesiąc“) bei 375 px 18 px zu breit, auf Italienisch und Französisch wenige Pixel. Gleich breite
+       Spalten schnitten dagegen „Settimana“ ab. */
+    .edash-period-pills{grid-column:1 / -1;justify-self:stretch;gap:2px;}
+    .edash-period-pills button{flex:1 1 auto;padding:5px 2px;white-space:nowrap;}
     .edash-period-nav{min-width:0;}
     .edash-period-nav-label{min-width:0;}
   }
