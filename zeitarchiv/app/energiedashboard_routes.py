@@ -103,9 +103,10 @@ _MONTH_NAMES_DE = (
     N_("Januar"), N_("Februar"), N_("März"), N_("April"), N_("Mai"), N_("Juni"),
     N_("Juli"), N_("August"), N_("September"), N_("Oktober"), N_("November"), N_("Dezember"),
 )
-# Energiebericht (siehe /energiedashboard/report): nur für Monat/Jahr
-# sinnvoll — Stunde/Tag sind zu kurze Zeiträume für einen druckbaren
-# Rückblick (siehe ROADMAP.md 1.7).
+# Energiebericht (siehe /energiedashboard/report): gerechnet wird er nur für
+# Monat/Jahr — Stunde/Tag/Woche sind zu kurze Zeiträume für einen druckbaren
+# Rückblick (siehe ROADMAP.md 1.7). Die Route nimmt sie trotzdem an und zeigt
+# dann den Monatsbericht des Monats, in dem der Zeitraum endet.
 REPORT_RANGE_KEYS = ("month", "year")
 # Perioden-Vergleich: immer rollierend (zwei aneinander anschließende
 # Fenster fester Länge, siehe compute_flow(..., continuous=True) in
@@ -4870,8 +4871,17 @@ class EnergieDashboardService:
             return self.compute_tile(config, kpi, range, offset, resolution=resolution)
 
         @router.get("/energiedashboard/ladebeleg", response_class=HTMLResponse)
-        def energiedashboard_ladebeleg(request: Request, entity_id: str = Query(...), offset: int = Query(0)):
+        def energiedashboard_ladebeleg(
+            request: Request, entity_id: str = Query(...), offset: int = Query(0),
+            from_range: str | None = None, from_offset: int | None = None,
+        ):
             # Druckblatt wie der Energiebericht (eigene Seite ohne App-Rahmen), immer ein Kalendermonat.
+            # from_range/from_offset: Ausgangsansicht des Dashboards, die der Bericht mitgibt; der Beleg reicht sie
+            # nur weiter, damit „← Energiedashboard“ im Bericht danach noch dorthin zurückführt.
+            report_back = (
+                f"&from_range={from_range}&from_offset={from_offset}"
+                if from_range in RANGE_KEYS and from_offset is not None else ""
+            )
             config = _load_config(deps.index)
             if not _is_configured(config):
                 raise HTTPException(status_code=409, detail=tr("Noch nicht eingerichtet"))
@@ -4905,6 +4915,7 @@ class EnergieDashboardService:
                     },
                     "name": self._display_name(row["entity_id"], row.get("name", "")),
                     "offset": offset,
+                    "report_back": report_back,
                     "period_title": f"{month_name} {window_start.year}",
                     "period_range_text": tr(
                         "1.–{day}. {month} {year}", day=display_end.day, month=month_name, year=window_start.year,
@@ -4932,8 +4943,8 @@ class EnergieDashboardService:
             # Eigenständige, druckoptimierte Seite (kein Ingress-Rahmen/Topnav,
             # siehe _energiedashboard_report.html) statt einer neuen PDF-
             # Bibliothek als Abhängigkeit — "Drucken → Als PDF speichern" ist
-            # bereits im Browser eingebaut (ROADMAP.md 1.7). Nur Monat/Jahr
-            # ergeben als Rückblick Sinn, siehe REPORT_RANGE_KEYS.
+            # bereits im Browser eingebaut (ROADMAP.md 1.7). Gerechnet wird nur
+            # Monat/Jahr (REPORT_RANGE_KEYS), Stunde/Tag/Woche werden unten umgebogen.
             if range not in RANGE_KEYS:
                 raise HTTPException(status_code=400, detail=tr("Ungültiger Zeitraum für den Energiebericht"))
             config = _load_config(deps.index)

@@ -159,6 +159,8 @@
   </div>
 {% endmacro %}
 
+{# Ausgangsansicht des Dashboards, reist durch alle Links dieser Seite (Zeitraumleiste, Ladebelege) mit. #}
+{% set nav_back = "&from_range=" ~ period_nav.from_range ~ "&from_offset=" ~ period_nav.from_offset %}
 <div class="toolbar">
   {# range/offset mitgeben, damit das Dashboard beim Zurückspringen genau den
      Zeitraum zeigt, aus dem heraus der Bericht geöffnet wurde (liest sie per
@@ -169,7 +171,7 @@
      die Ladebelege als lose Textzeile unter der Leiste und „Abschnitte anpassen“ als bloßer Text. #}
   <div class="toolbar-actions">
     {% for b in ladebelege %}
-    <a class="btn" href="{{ app_root }}/energiedashboard/ladebeleg?entity_id={{ b.entity_id | urlencode }}&offset={{ offset }}">
+    <a class="btn" href="{{ app_root }}/energiedashboard/ladebeleg?entity_id={{ b.entity_id | urlencode }}&offset={{ offset }}{{ nav_back }}">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="9" y1="12" x2="15" y2="12"/></svg>
       {{ b.label }}
     </a>
@@ -192,7 +194,6 @@
 {# Eigene Zeitraumauswahl des Berichts, unabhängig vom Dashboard (der Bericht-Knopf dort steht in jedem Zeitraum).
    Links statt Knöpfe: der Bericht wird auf dem Server gerechnet, jeder Wechsel ist ein neuer Seitenaufruf.
    from_range/from_offset reisen mit, damit „← Energiedashboard“ zur Ausgangsansicht zurückführt. #}
-{% set nav_back = "&from_range=" ~ period_nav.from_range ~ "&from_offset=" ~ period_nav.from_offset %}
 {% set nav_base = app_root ~ "/energiedashboard/report?range=" %}
 <nav class="report-period" aria-label="{{ _('Zeitraum') }}">
   <span class="report-period-pills">
