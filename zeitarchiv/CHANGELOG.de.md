@@ -14,6 +14,9 @@
 
 ### Neu
 
+- **Energiebericht**: Der Monatsbericht je Verbraucher heißt wahlweise Ladebericht oder Verbrauchsbericht
+  - Passt so auch für Heizung oder Warmwasser; der Name des Verbrauchers steht groß als Überschrift
+  - Vorschlag beim Einschalten nach dem Namen (Wallbox, Auto → Ladebericht), bestehende Berichte bleiben Ladeberichte
 - **Energiedashboard**: Zeitraum „Woche“ zwischen Tag und Monat
   - Kalenderwoche Montag bis Sonntag, Titel mit KW und Datum, Vergleich mit der Vorwoche
   - Tageslastprofil der gewählten Woche, Auffälligkeiten gegen die drei Wochen davor

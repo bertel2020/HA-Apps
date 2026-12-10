@@ -17976,10 +17976,6 @@
       "status": "machine",
       "source": "22f132f9523a"
     },
-    "Monatliche Übersicht über die geladene Energie je Tag, auf Wunsch mit Betrag. Mit „Abgegeben von“ oder „Geladen von“ kommt eine Unterschriftszeile dazu, z. B. zum Abrechnen mit Nachbarn oder für einen Dienstwagen. Aufrufbar aus dem Energiebericht eines Monats.": {
-      "status": "machine",
-      "source": "ae730c4fad24"
-    },
     "Ladebericht — {name}, {period}": {
       "status": "machine",
       "source": "8a91be9afd12"
@@ -18003,6 +17999,50 @@
     "Tagesverlauf": {
       "status": "machine",
       "source": "afba36ef4e34"
+    },
+    "Bezeichnung": {
+      "status": "machine",
+      "source": "75baf11236e6"
+    },
+    "Bezogen von": {
+      "status": "machine",
+      "source": "cd9ff2adfe8e"
+    },
+    "In diesem Monat wurde nichts verbraucht.": {
+      "status": "machine",
+      "source": "70a458816a87"
+    },
+    "Monatliche Übersicht über die Energie dieses Verbrauchers je Tag, auf Wunsch mit Betrag. Als Ladebericht (Wallbox, Auto) oder Verbrauchsbericht (z. B. Heizung, Warmwasser). Mit „Abgegeben von“ oder dem Empfänger kommt eine Unterschriftszeile dazu, z. B. zum Abrechnen mit Nachbarn oder für einen Dienstwagen. Aufrufbar aus dem Energiebericht eines Monats.": {
+      "status": "machine",
+      "source": "485148a34758"
+    },
+    "Monatsbericht": {
+      "status": "machine",
+      "source": "eb7cd0f583db"
+    },
+    "Monatsbericht erstellen": {
+      "status": "machine",
+      "source": "4cd743ca2c5c"
+    },
+    "Verbrauchsbericht": {
+      "status": "machine",
+      "source": "ca2be0e45f02"
+    },
+    "Verbrauchsbericht {name}": {
+      "status": "machine",
+      "source": "0c661cb19096"
+    },
+    "Verbrauchsbericht {name} · {period}": {
+      "status": "machine",
+      "source": "53788cc99d4a"
+    },
+    "Verbrauchsbericht — {name}, {period}": {
+      "status": "machine",
+      "source": "5e19b2d3d655"
+    },
+    "Verbraucht {period}": {
+      "status": "machine",
+      "source": "f5fc0fef81e6"
     }
   },
   "js": {

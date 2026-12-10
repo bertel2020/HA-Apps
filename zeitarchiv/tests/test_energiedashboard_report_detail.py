@@ -13,12 +13,16 @@ Tages-Buckets liefert)."""
 from __future__ import annotations
 
 import datetime as _dt
+import json
+import re
 import shutil
+import subprocess
 import tempfile
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import _paths  # noqa: F401
+from _paths import TEMPLATES
 
 
 try:
@@ -600,7 +604,8 @@ def test_ladebeleg_eingabe_wird_geprueft() -> None:
     assert ed._parse_ladebeleg("") is None  # noqa: SLF001
     assert ed._parse_ladebeleg("kein json") is None  # noqa: SLF001
     beleg = ed._parse_ladebeleg('{"abgabe": " Rainer ", "empfaenger": "Joanna", "preisregel": "fixed", "preis_ct": "30,5"}')  # noqa: SLF001
-    assert beleg == {"abgabe": "Rainer", "empfaenger": "Joanna", "preisregel": "fixed", "preis_fest": 0.305}
+    # Ohne Bezeichnung ein Ladebericht: so waren alle Berichte vor Roadmap 1.95 gemeint.
+    assert beleg == {"art": "laden", "abgabe": "Rainer", "empfaenger": "Joanna", "preisregel": "fixed", "preis_fest": 0.305}
     # Unbekannte Preisregel fällt auf „fixed“ zurück, ein negativer Preis gilt als nicht eingetragen.
     beleg = ed._parse_ladebeleg('{"preisregel": "mischpreis", "preis_ct": "-3"}')  # noqa: SLF001
     assert beleg["preisregel"] == "fixed" and beleg["preis_fest"] is None
@@ -687,3 +692,52 @@ def test_spezifischer_ertrag_je_erzeuger_und_gesamt() -> None:
     config["erzeuger"][1].pop("kwp")
     assert ed.EnergieDashboardService._report_specific_yield(config, current, None)["total"] is None  # noqa: SLF001
     assert ed.EnergieDashboardService._report_specific_yield({"erzeuger": [{"entity_id": "x"}]}, current, None) is None  # noqa: SLF001
+
+
+# --- Bezeichnung Laden/Verbrauch (Roadmap 1.95) ---------------------------------------------------
+
+
+def test_monatsbericht_bezeichnung_laden_oder_verbrauch() -> None:
+    assert ed._parse_ladebeleg('{"art": "verbrauch"}')["art"] == "verbrauch"  # noqa: SLF001
+    assert ed._parse_ladebeleg('{"art": "laden"}')["art"] == "laden"  # noqa: SLF001
+    assert ed._parse_ladebeleg('{"art": "heizung"}')["art"] == "laden"  # noqa: SLF001
+    texte = ed._ladebeleg_texts  # noqa: SLF001
+    assert texte({"ladebeleg": {"art": "verbrauch"}})["bericht"] == "Verbrauchsbericht"
+    assert texte({"ladebeleg": {"art": "verbrauch"}})["abschnitt"] == "Tageswerte"
+    assert texte({"ladebeleg": {}})["bericht"] == "Ladebericht"  # gespeichert vor 1.95
+    # Beide Wortsätze haben dieselben Schlüssel und Platzhalter, die Vorlage kann jeden einsetzen.
+    laden, verbrauch = ed.LADEBELEG_TEXTE["laden"], ed.LADEBELEG_TEXTE["verbrauch"]
+    assert laden.keys() == verbrauch.keys()
+    for key in laden:
+        assert re.findall(r"{\w+}", laden[key]) == re.findall(r"{\w+}", verbrauch[key])
+
+
+def test_monatsbericht_vorlage_nimmt_den_wortsatz() -> None:
+    vorlage = (TEMPLATES / "_energiedashboard_ladebeleg.html").read_text(encoding="utf-8")
+    # Keine festen Ladetexte mehr; der Name des Verbrauchers ist die Überschrift.
+    for fest in ('_("Ladebericht")', '_("Ladungen")', '_("Geladen von")', '_("In diesem Monat wurde nicht geladen.")'):
+        assert fest not in vorlage
+    assert "<h1>{{ name }}</h1>" in vorlage and "{{ texts.bericht }} &middot;" in vorlage
+    bericht = (TEMPLATES / "_energiedashboard_report.html").read_text(encoding="utf-8")
+    assert "{{ b.label }}" in bericht and 'Ladebericht {name}", name=b.name' not in bericht
+
+
+def test_monatsbericht_vorgabe_aus_dem_namen() -> None:
+    """Setup: Wallbox und Auto bekommen beim Einschalten einen Ladebericht, alles andere einen Verbrauchsbericht."""
+    setup = (TEMPLATES / "_energiedashboard_setup.html").read_text(encoding="utf-8")
+    regex = re.search(r"return (/.*?/)\.test\(text\)", setup).group(1)
+    faelle = {
+        "Wallbox Garage": "laden", "sensor.wallbox_energy": "laden", "E-Auto": "laden", "sensor.ev_charger": "laden",
+        "Heizung": "verbrauch", "Wärmepumpe": "verbrauch", "Warmwasser": "verbrauch", "Automatik-Pumpe": "verbrauch",
+    }
+    skript = f"const r = {regex}; const f = {json.dumps(faelle)};" + (
+        "const bad = Object.entries(f).filter(([t, art]) => (r.test(t.toLowerCase()) ? 'laden' : 'verbrauch') !== art);"
+        "console.log(JSON.stringify(bad));"
+    )
+    if shutil.which("node") is None:
+        pytest.skip("node fehlt")
+    out = subprocess.run(["node", "-e", skript], capture_output=True, text=True, check=True).stdout
+    assert json.loads(out) == []
+    # Gespeichert wird die Bezeichnung, ohne Auswahl die Vorgabe.
+    assert "art: row.beleg_art || belegArtGuess(row)" in setup
+    assert 'beleg_art: row.ladebeleg ? (row.ladebeleg.art || "laden") : ""' in setup

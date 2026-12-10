@@ -30,7 +30,9 @@ def test_on_a_phone_navigation_and_report_button_share_one_row() -> None:
     mobil = css[start:]
     mobil = mobil[: mobil.index("\n  }\n")]
     assert "display:grid;grid-template-columns:minmax(0,1fr) auto;" in mobil
-    assert ".edash-period-pills{grid-column:1 / -1;}" in mobil
+    # Seit der Woche (fünf Knöpfe, Roadmap 1.94) füllt die Auswahl die Zeile, die Knöpfe teilen sie sich.
+    assert ".edash-period-pills{grid-column:1 / -1;justify-self:stretch;gap:2px;}" in mobil
+    assert ".edash-period-pills button{flex:1 1 auto;" in mobil
     assert ".edash-period-nav-label{min-width:0;}" in mobil
 
 

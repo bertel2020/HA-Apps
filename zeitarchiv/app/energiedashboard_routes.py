@@ -345,6 +345,23 @@ def _empty_config() -> dict:
 
 
 LADEBELEG_PREISREGELN = ("fixed", "grid", "none")
+#: Bezeichnung des Monatsberichts je Verbraucher (Roadmap 1.95): „Laden“ für Wallbox und Auto, „Verbrauch“ für Heizung,
+#: Warmwasser usw. Je Art ein fester Wortsatz statt freiem Text, damit alle Sprachen ihn übersetzen können.
+LADEBELEG_ARTEN = ("laden", "verbrauch")
+LADEBELEG_TEXTE = {
+    "laden": {
+        "bericht": N_("Ladebericht"), "titel": N_("Ladebericht — {name}, {period}"),
+        "fuss": N_("Ladebericht {name} · {period}"), "link": N_("Ladebericht {name}"),
+        "abschnitt": N_("Ladungen"), "empfaenger": N_("Geladen von"),
+        "leer": N_("In diesem Monat wurde nicht geladen."), "summe": N_("Geladen {period}"),
+    },
+    "verbrauch": {
+        "bericht": N_("Verbrauchsbericht"), "titel": N_("Verbrauchsbericht — {name}, {period}"),
+        "fuss": N_("Verbrauchsbericht {name} · {period}"), "link": N_("Verbrauchsbericht {name}"),
+        "abschnitt": N_("Tageswerte"), "empfaenger": N_("Bezogen von"),
+        "leer": N_("In diesem Monat wurde nichts verbraucht."), "summe": N_("Verbraucht {period}"),
+    },
+}
 BERICHT_VERGLEICHE = ("vormonat", "vorjahr", "beide", "kein")
 # Abschnitte des Energieberichts in der Standard-Reihenfolge; Schalter je Abschnitt: bericht_<id>.
 BERICHT_ABSCHNITTE = (
@@ -464,11 +481,19 @@ def _parse_ladebeleg(raw: str) -> dict | None:
     preisregel = data.get("preisregel") if data.get("preisregel") in LADEBELEG_PREISREGELN else "fixed"
     preis_ct = _parse_float(str(data.get("preis_ct") or ""))
     return {
+        # Ohne Angabe „laden“: Berichte von vor 1.95 waren alle Ladeberichte und sollen es bleiben.
+        "art": data.get("art") if data.get("art") in LADEBELEG_ARTEN else "laden",
         "abgabe": str(data.get("abgabe") or "").strip()[:60],
         "empfaenger": str(data.get("empfaenger") or "").strip()[:60],
         "preisregel": preisregel,
         "preis_fest": round(preis_ct / 100, 4) if preis_ct is not None and preis_ct >= 0 else None,
     }
+
+
+def _ladebeleg_texts(row: dict) -> dict[str, str]:
+    """Wortsatz (unübersetzte Schlüssel) zur Bezeichnung des Monatsberichts eines Verbrauchers, siehe LADEBELEG_TEXTE."""
+    art = (row.get("ladebeleg") or {}).get("art")
+    return LADEBELEG_TEXTE[art if art in LADEBELEG_ARTEN else "laden"]
 
 
 def _load_config(index: Index) -> dict:
@@ -4864,6 +4889,15 @@ class EnergieDashboardService:
                 {
                     "row": row,
                     "beleg": row["ladebeleg"],
+                    # Wortsatz nach Bezeichnung (Laden/Verbrauch), Platzhalter hier schon eingesetzt.
+                    "texts": {
+                        **{key: tr(text) for key, text in _ladebeleg_texts(row).items() if "{" not in text},
+                        "titel": tr(
+                            _ladebeleg_texts(row)["titel"], name=self._display_name(row["entity_id"], row.get("name", "")),
+                            period=f"{month_name} {window_start.year}",
+                        ),
+                        "summe": tr(_ladebeleg_texts(row)["summe"], period=f"{month_name} {window_start.year}"),
+                    },
                     "name": self._display_name(row["entity_id"], row.get("name", "")),
                     "offset": offset,
                     "period_title": f"{month_name} {window_start.year}",
@@ -4871,7 +4905,7 @@ class EnergieDashboardService:
                         "1.–{day}. {month} {year}", day=display_end.day, month=month_name, year=window_start.year,
                     ),
                     "print_css": print_page_css(
-                        tr("Ladebericht {name} · {period}", name=self._display_name(row["entity_id"], row.get("name", "")),
+                        tr(_ladebeleg_texts(row)["fuss"], name=self._display_name(row["entity_id"], row.get("name", "")),
                            period=f"{month_name} {window_start.year}"),
                     ),
                     "day_labels": {
@@ -5022,7 +5056,10 @@ class EnergieDashboardService:
                     "storage_detail": storage_detail,
                     # Ladebelege nur im Monatsbericht verlinken (ein Beleg gilt immer für einen Monat).
                     "ladebelege": [
-                        {"entity_id": v["entity_id"], "name": self._display_name(v["entity_id"], v.get("name", ""))}
+                        {
+                            "entity_id": v["entity_id"],
+                            "label": tr(_ladebeleg_texts(v)["link"], name=self._display_name(v["entity_id"], v.get("name", ""))),
+                        }
                         for v in config.get("verbraucher") or [] if v.get("ladebeleg")
                     ] if range == "month" else [],
                     "staerkster_schwaechster": staerkster_schwaechster,

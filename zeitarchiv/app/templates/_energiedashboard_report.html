@@ -171,7 +171,7 @@
     {% for b in ladebelege %}
     <a class="btn" href="{{ app_root }}/energiedashboard/ladebeleg?entity_id={{ b.entity_id | urlencode }}&offset={{ offset }}">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="9" y1="12" x2="15" y2="12"/></svg>
-      {{ _("Ladebericht {name}", name=b.name) }}
+      {{ b.label }}
     </a>
     {% endfor %}
     <a class="btn" href="{{ app_root }}/energiedashboard?setup=bericht" title="{{ _('Abschnitte anpassen') }}">

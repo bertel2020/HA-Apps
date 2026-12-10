@@ -1,11 +1,12 @@
 {% extends "base.html" %}
-{% block title %}{{ _("Ladebericht — {name}, {period}", name=name, period=period_title) }}{% endblock %}
+{% block title %}{{ texts.titel }}{% endblock %}
 {% block page_css %}
 <link rel="stylesheet" href="{{ asset('css/pages/energiedashboard_report.css') }}">
 {# Eigene Fußzeile beim Drucken (Titel, „Seite x von y“), oben leer, siehe print_page_css(). #}
 <style>{{ print_css | safe }}</style>
 {% endblock %}
-{# Ladebericht je Verbraucher (Setup → Verbraucher → „Ladebericht erstellen“; intern „Ladebeleg“), immer
+{# Wortsatz (texts) nach der Bezeichnung des Verbrauchers, Laden oder Verbrauch (Roadmap 1.95, LADEBELEG_TEXTE);
+   der Name des Verbrauchers ist die Überschrift. Ladebericht je Verbraucher (Setup → Verbraucher → „Ladebericht erstellen“; intern „Ladebeleg“), immer
    ein Kalendermonat. Gleicher Seitenrahmen wie der Energiebericht, siehe dort. Betrag nur mit Preisregel,
    Unterschriftszeile nur mit „Abgegeben von“/„Geladen von“: ohne beides ist es eine reine Übersicht. #}
 {% block topnav %}{% endblock %}
@@ -33,20 +34,20 @@
   <div class="report-head">
     {{ report_mark() }}
     <div class="report-head-title">
-      <h1>{{ _("Ladebericht") }}</h1>
-      <div class="period">{{ name }} &middot; {{ period_range_text }}</div>
+      <h1>{{ name }}</h1>
+      <div class="period">{{ texts.bericht }} &middot; {{ period_range_text }}</div>
     </div>
   </div>
 
   {% if beleg.abgabe or beleg.empfaenger %}
   <div class="receipt-parties">
     {% if beleg.abgabe %}<div><small>{{ _("Abgegeben von") }}</small>{{ beleg.abgabe }}</div>{% endif %}
-    {% if beleg.empfaenger %}<div><small>{{ _("Geladen von") }}</small>{{ beleg.empfaenger }}</div>{% endif %}
+    {% if beleg.empfaenger %}<div><small>{{ texts.empfaenger }}</small>{{ beleg.empfaenger }}</div>{% endif %}
   </div>
   {% endif %}
 
   <div class="section">
-    <div class="section-title">{{ _("Ladungen") }}</div>
+    <div class="section-title">{{ texts.abschnitt }}</div>
     {% if days %}
     <table class="report-table">
       <thead><tr><th>{{ _("Tag") }}</th><th>{{ _("kWh") }}</th>{% if beleg.preisregel == "fixed" and price is not none %}<th>{{ _("Preis") }}</th><th>{{ _("Betrag") }}</th>{% endif %}</tr></thead>
@@ -66,13 +67,13 @@
       </tbody>
     </table>
     {% else %}
-    <div class="quality-plausible-line">{{ _("In diesem Monat wurde nicht geladen.") }}</div>
+    <div class="quality-plausible-line">{{ texts.leer }}</div>
     {% endif %}
   </div>
 
   {% if beleg.preisregel == "none" %}
   <div class="receipt-total">
-    <span>{{ _("Geladen {period}", period=period_title) }}</span>
+    <span>{{ texts.summe }}</span>
     <b>{{ total_kwh | format_value(1) }} kWh</b>
   </div>
   {% else %}

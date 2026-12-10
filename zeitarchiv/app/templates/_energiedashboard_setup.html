@@ -226,6 +226,8 @@
     beleg_abgabe: row.ladebeleg?.abgabe || "",
     beleg_empfaenger: row.ladebeleg?.empfaenger || "",
     beleg_preisregel: row.ladebeleg?.preisregel || "fixed",
+    // Gespeichert ohne Bezeichnung = Ladebericht (vor 1.95); "" heißt: noch nie eingeschaltet, Vorgabe beim Einschalten.
+    beleg_art: row.ladebeleg ? (row.ladebeleg.art || "laden") : "",
     beleg_preis_ct: row.ladebeleg?.preis_fest != null ? String(Math.round(row.ladebeleg.preis_fest * 10000) / 100) : "",
   })),
   // Eigenständige, per Namen referenzierte Gruppen-Liste (siehe group-picker.js) —
@@ -393,10 +395,16 @@
       }
     }
   },
+  // Vorgabe der Bezeichnung beim ersten Einschalten des Monatsberichts (Roadmap 1.95): Wallbox und Auto bekommen einen
+  // Ladebericht, alles andere einen Verbrauchsbericht. Nur ein Vorschlag, im Dialog umschaltbar.
+  belegArtGuess(row) {
+    const text = `${row.name || ""} ${row.entity_id || ""}`.toLowerCase();
+    return /wallbox|lade|laden|charg|auto\b|\bev\b|_ev_|\bcar\b|fahrzeug|vehicle|wb\b/.test(text) ? "laden" : "verbrauch";
+  },
   addVerbraucher() {
     const key = "v" + Date.now() + Math.random();
     const row = {entity_id: "", name: "", gruppe: "", parent: "", _key: key,
-                 beleg: false, beleg_abgabe: "", beleg_empfaenger: "", beleg_preisregel: "fixed", beleg_preis_ct: ""};
+                 beleg: false, beleg_abgabe: "", beleg_empfaenger: "", beleg_preisregel: "fixed", beleg_preis_ct: "", beleg_art: ""};
     this.verbraucher.push(row);
     this.draftRow = {...row};
     this.activePopup = key;
@@ -917,16 +925,23 @@
                     {# Ladebericht (intern „beleg“): druckbares Monatsblatt für diesen Verbraucher, z. B. eine Wallbox;
                        Betrag und Unterschriftszeile nur bei Bedarf. #}
                     <div class="field">
-                      <label>{{ _("Ladebericht") }} {{ hint_button(_('Ladebericht')) }}</label>
+                      <label>{{ _("Monatsbericht") }} {{ hint_button(_('Monatsbericht')) }}</label>
                       <div class="edash-toggle-list">
-                        <label class="filter-chip"><input type="checkbox" x-model="draftRow.beleg"><span>{{ _("Ladebericht erstellen") }}</span></label>
+                        <label class="filter-chip"><input type="checkbox" x-model="draftRow.beleg" @change="if (draftRow.beleg && !draftRow.beleg_art) draftRow.beleg_art = belegArtGuess(draftRow)"><span>{{ _("Monatsbericht erstellen") }}</span></label>
                       </div>
-                      {% call hint_body() %}{{ _("Monatliche Übersicht über die geladene Energie je Tag, auf Wunsch mit Betrag. Mit „Abgegeben von“ oder „Geladen von“ kommt eine Unterschriftszeile dazu, z. B. zum Abrechnen mit Nachbarn oder für einen Dienstwagen. Aufrufbar aus dem Energiebericht eines Monats.") }}{% endcall %}
+                      {% call hint_body() %}{{ _("Monatliche Übersicht über die Energie dieses Verbrauchers je Tag, auf Wunsch mit Betrag. Als Ladebericht (Wallbox, Auto) oder Verbrauchsbericht (z. B. Heizung, Warmwasser). Mit „Abgegeben von“ oder dem Empfänger kommt eine Unterschriftszeile dazu, z. B. zum Abrechnen mit Nachbarn oder für einen Dienstwagen. Aufrufbar aus dem Energiebericht eines Monats.") }}{% endcall %}
                     </div>
                     <template x-if="draftRow.beleg">
                       <div class="edash-dialog-fields">
+                        <div class="field">
+                          <label>{{ _("Bezeichnung") }}</label>
+                          <div class="edash-toggle-list">
+                            <label class="filter-chip"><input type="radio" value="laden" x-model="draftRow.beleg_art"><span>{{ _("Ladebericht") }}</span></label>
+                            <label class="filter-chip"><input type="radio" value="verbrauch" x-model="draftRow.beleg_art"><span>{{ _("Verbrauchsbericht") }}</span></label>
+                          </div>
+                        </div>
                         <div class="field"><label>{{ _("Abgegeben von") }}</label><input type="text" x-model="draftRow.beleg_abgabe" maxlength="60"></div>
-                        <div class="field"><label>{{ _("Geladen von") }}</label><input type="text" x-model="draftRow.beleg_empfaenger" maxlength="60"></div>
+                        <div class="field"><label x-show="draftRow.beleg_art !== 'verbrauch'">{{ _("Geladen von") }}</label><label x-show="draftRow.beleg_art === 'verbrauch'">{{ _("Bezogen von") }}</label><input type="text" x-model="draftRow.beleg_empfaenger" maxlength="60"></div>
                         <div class="field">
                           <label>{{ _("Preis") }}</label>
                           <div class="edash-toggle-list">
@@ -960,7 +975,7 @@
           <input type="hidden" name="verbraucher_entity_id" :value="row.entity_id">
           <input type="hidden" name="verbraucher_gruppe" :value="row.gruppe">
           <input type="hidden" name="verbraucher_parent" :value="row.parent || ''">
-          <input type="hidden" name="verbraucher_beleg" :value="row.beleg ? JSON.stringify({abgabe: row.beleg_abgabe, empfaenger: row.beleg_empfaenger, preisregel: row.beleg_preisregel, preis_ct: row.beleg_preis_ct}) : ''">
+          <input type="hidden" name="verbraucher_beleg" :value="row.beleg ? JSON.stringify({abgabe: row.beleg_abgabe, empfaenger: row.beleg_empfaenger, preisregel: row.beleg_preisregel, preis_ct: row.beleg_preis_ct, art: row.beleg_art || belegArtGuess(row)}) : ''">
         </span>
       </template>
       <template x-for="(g, gi) in gruppen" :key="'hidden-' + gi + '-' + g">

@@ -14,6 +14,9 @@
 
 ### New
 
+- **Energy report**: the monthly report per consumer can be called a charging report or a consumption report
+  - So it also fits heating or hot water; the consumer's name is the large heading
+  - Suggested from the name when switched on (wallbox, car → charging report); existing reports stay charging reports
 - **Energy dashboard**: "Week" period between day and month
   - Calendar week Monday to Sunday, title with week number and dates, comparison with the previous week
   - Load profile of the chosen week, anomalies against the three weeks before
