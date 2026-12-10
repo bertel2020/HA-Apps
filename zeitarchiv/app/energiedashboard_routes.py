@@ -93,7 +93,8 @@ _backfill_progress = JobProgress("hourly-backfill", label=N_("Stunden-Rollup"))
 SETTING_EFFICIENCY_CACHE = "energiedashboard_speicher_efficiency_cache"
 EFFICIENCY_CACHE_TTL_SECONDS = 6 * 60 * 60
 
-RANGE_LABELS = {"hour": N_("Stunde"), "day": N_("Tag"), "month": N_("Monat"), "year": N_("Jahr")}
+# Reihenfolge = Reihenfolge der Knöpfe. "week" ist die ISO-Woche Mo–So (siehe query._window), unabhängig von der Sprache.
+RANGE_LABELS = {"hour": N_("Stunde"), "day": N_("Tag"), "week": N_("Woche"), "month": N_("Monat"), "year": N_("Jahr")}
 RANGE_KEYS = tuple(RANGE_LABELS)
 # Eigene Kopie statt Import von main.py._MONTH_NAMES_DE — dort modul-privat
 # (Unterstrich-Präfix), und eine einzelne kurze Konstante rechtfertigt keine
@@ -113,7 +114,9 @@ REPORT_RANGE_KEYS = ("month", "year")
 # Labels bewusst weiter "Vortag/Vormonat/Vorjahr" (nicht "letzte 24 Std."
 # o. ä.): auf ±1 Tag/Monat/Jahr genau ist das rollierende Fenster ohnehin
 # dasselbe, nur ohne Kalendergrenze als Bezugspunkt.
-COMPARE_LABELS = {"hour": N_("Vorstunde"), "day": N_("Vortag"), "month": N_("Vormonat"), "year": N_("Vorjahr")}
+COMPARE_LABELS = {
+    "hour": N_("Vorstunde"), "day": N_("Vortag"), "week": N_("Vorwoche"), "month": N_("Vormonat"), "year": N_("Vorjahr"),
+}
 
 # Ab diesem Sensor-Alter gilt ein Wert als "seit Längerem keine neuen Daten"
 # und fließt als Warnung in die Bilanz-Kachel ein — unabhängig vom gerade
@@ -138,14 +141,14 @@ STORAGE_CHECK_MIN_COVERAGE = 0.9
 COMPARE_MIN_COVERAGE = 0.9
 
 # Sparkline-Verfeinerung für die noch laufende Periode (siehe _entity_series):
-# "Monat" bucketet auf Tagesebene, "Jahr" auf Monatsebene — der jeweils
-# LETZTE (noch nicht abgeschlossene) Bucket ist am 1. eines Monats/Jahres
+# "Woche" und "Monat" bucketen auf Tagesebene, "Jahr" auf Monatsebene — der jeweils
+# LETZTE (noch nicht abgeschlossene) Bucket ist am Montag bzw. am 1. eines Monats/Jahres
 # dadurch der EINZIGE Bucket, eine Sparkline (braucht >=2 Punkte) bleibt also
 # tagelang leer. Der feinere Zeitraum hier deckt exakt denselben Zeitraum ab
 # (query_series("day"/"month", offset=0) beginnt an derselben Kalendergrenze
 # wie der laufende Tages-/Monats-Bucket), ersetzt also nur dessen Auflösung,
 # ohne die Summe zu verändern.
-_FINER_RANGE = {"month": "day", "year": "month"}
+_FINER_RANGE = {"week": "day", "month": "day", "year": "month"}
 
 # Kennzahlen-Kacheln mit Diagramm-Popup (compute_tile). Netzbezug und Einspeisung sind genau eine Entität und
 # brauchen keinen compute_flow-Lauf (compute_single_tile).
@@ -171,7 +174,8 @@ TILE_KPIS = ("erzeugung", "netzbezug", "einspeisung", "verbrauch", "speicher")
 #   year           32,3 ms   34,1 ms      NEIN ("decade" scannt zehn Jahre)
 #
 # Für die ausgelassenen Fälle bleibt es bei den Einzelabfragen (siehe den
-# Fallback in _anomaly_baseline).
+# Fallback in _anomaly_baseline). "week" fehlt aus einem anderen Grund: Wochen
+# liegen quer zu Monaten, kein gröberer Zeitraum hat je Woche genau einen Bucket.
 _COARSER_RANGE = {"hour": "day", "month": "year"}
 
 # Tageslastprofil-Heatmap: datetime.weekday() liefert 0=Montag.
@@ -236,8 +240,10 @@ ANOMALIE_BASELINE_PERIODS = 3
 # "Tag" ist es der gleiche Wochentag der Vorwochen (Sa gegen die letzten drei
 # Sa, nicht gegen Do/Fr/Fr), bei "Stunde" dieselbe Uhrzeit der Vortage (Mittag
 # gegen die letzten drei Mittage, nicht gegen die drei Stunden davor), beim Monat
-# derselbe Monat der Vorjahre (Jahreszeiten), beim Jahr die Jahre davor.
-ANOMALIE_BASELINE_STEP = {"hour": 24, "day": 7, "month": 12}
+# derselbe Monat der Vorjahre (Jahreszeiten), bei Woche und Jahr die unmittelbar
+# vorangehenden (eine Woche hat keinen „gleichen Wochentag“, die drei Vorwochen
+# liegen jahreszeitlich noch nah genug).
+ANOMALIE_BASELINE_STEP = {"hour": 24, "day": 7, "week": 1, "month": 12}
 # Perioden, bei denen der Vergleich auf die unmittelbar vorangehenden zurückfällt, wenn es im
 # gewählten Abstand keine Daten gibt (Monat: kein Vorjahr). Ein Verbraucher mit Jahreszeiten
 # (Wärmepumpe) wäre sonst im Oktober gegen Juli bis September stets „+1000 %“.
@@ -2518,10 +2524,9 @@ class EnergieDashboardService:
             (bis zu 456 kWh Abweichung an echten Daten).
             """
             if not coarse_offsets:
-                # Kein gröberer Zeitraum hinterlegt (kann nur passieren, wenn
-                # RANGE_KEYS um einen Wert wächst, den _COARSER_RANGE nicht
-                # kennt) — dann wie bisher je Periode einzeln, langsamer aber
-                # korrekt.
+                # Kein gröberer Zeitraum hinterlegt (Tag, Woche, Jahr; siehe
+                # _COARSER_RANGE) — dann je Periode einzeln, dort gemessen
+                # günstiger als eine gröbere Abfrage.
                 serien = [
                     self._entity_series(entity_id, range_key, offset - i * step, now, read_cache)[0]
                     for i in range(1, ANOMALIE_BASELINE_PERIODS + 1)
@@ -3363,11 +3368,11 @@ class EnergieDashboardService:
         for e in speicher_per_entity:
             if not e["has_both"]:
                 continue
-            # Monat/Jahr: nur über einen (fast) vollständig archivierten Zeitraum. Beginnt das
+            # Woche/Monat/Jahr: nur über einen (fast) vollständig archivierten Zeitraum. Beginnt das
             # Archiv mitten im Monat, kann ein bei Archivbeginn gefüllter Speicher scheinbar mehr
             # entladen als laden; die SOC-Korrektur unten deckt nur den Ladestand im Fenster ab,
             # nicht den vor dem ersten archivierten Wert.
-            if range_key in ("month", "year") and (
+            if range_key in ("week", "month", "year") and (
                 self._storage_coverage(e["entity_ids"], window_start, window_end, now) < STORAGE_CHECK_MIN_COVERAGE
             ):
                 continue
@@ -3543,6 +3548,12 @@ class EnergieDashboardService:
             "unit": "kWh",
             "window_start_ts": window_start.timestamp(),
             "window_end_ts": window_end.timestamp(),
+            # Kalenderwoche für den Titel („KW 53 · 28. Dez. 2026 – 3. Jan. 2027“): ISO-Woche und ISO-Jahr kommen
+            # vom Server, damit das Frontend keine ISO-Rechnung braucht (ISO-Jahr ≠ Kalenderjahr an der Jahresgrenze).
+            **(
+                {"iso_week": window_start.isocalendar()[1], "iso_year": window_start.isocalendar()[0]}
+                if range_key == "week" else {}
+            ),
             "nodes": nodes,
             "links": links,
             "green_ratio": green_ratio,
@@ -3757,7 +3768,8 @@ class EnergieDashboardService:
         if range_key == "day":
             return [f"{key:02d}:00" for key in axis]
         if range_key == "week":
-            return [tr(_WEEKDAY_LABELS[key]) for key in axis]
+            # Wochentag + Datum ("Mo 30.", "Di 1."): die Woche geht oft über einen Monatswechsel.
+            return [f"{tr(_WEEKDAY_LABELS[key])} {(window_start + timedelta(days=key)).day}." for key in axis]
         if range_key == "year":
             return [tr(_MONTH_NAMES_DE[key - 1])[:3] for key in axis]
         if range_key == "decade":
