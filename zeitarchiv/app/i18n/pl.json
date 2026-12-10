@@ -1,5 +1,6 @@
 {
   "app": {
+    "bis {date}": "do {date}",
     "Zeitraum nur für dieses Popup, das Dashboard bleibt unverändert.": "Okres dotyczy tylko tego okna, dashboard pozostaje bez zmian.",
     "Als Seite öffnen": "Otwórz jako stronę",
     "Im Stapel nach unten": "W dół stosu",

@@ -164,7 +164,7 @@
      Zeitraum zeigt, aus dem heraus der Bericht geöffnet wurde (liest sie per
      readInitialRangeOffset(), siehe energiedashboard.js), statt auf die
      Standardansicht ('Tag', heute) zurückzufallen. #}
-  <a href="{{ app_root }}/energiedashboard?range={{ range }}&offset={{ offset }}">{{ _("&larr; Energiedashboard") }}</a>
+  <a href="{{ app_root }}/energiedashboard?range={{ period_nav.from_range }}&offset={{ period_nav.from_offset }}">{{ _("&larr; Energiedashboard") }}</a>
   {# Rechts eine Buttongruppe: Ladebelege (nur Monatsbericht), Abschnitte, Drucken. Vorher standen
      die Ladebelege als lose Textzeile unter der Leiste und „Abschnitte anpassen“ als bloßer Text. #}
   <div class="toolbar-actions">
@@ -188,6 +188,24 @@
     </button>
   </div>
 </div>
+
+{# Eigene Zeitraumauswahl des Berichts, unabhängig vom Dashboard (der Bericht-Knopf dort steht in jedem Zeitraum).
+   Links statt Knöpfe: der Bericht wird auf dem Server gerechnet, jeder Wechsel ist ein neuer Seitenaufruf.
+   from_range/from_offset reisen mit, damit „← Energiedashboard“ zur Ausgangsansicht zurückführt. #}
+{% set nav_back = "&from_range=" ~ period_nav.from_range ~ "&from_offset=" ~ period_nav.from_offset %}
+{% set nav_base = app_root ~ "/energiedashboard/report?range=" %}
+<nav class="report-period" aria-label="{{ _('Zeitraum') }}">
+  <span class="report-period-pills">
+    <a href="{{ nav_base }}month&offset={{ period_nav.month_offset }}{{ nav_back }}"{% if range == 'month' %} class="is-active" aria-current="page"{% endif %}>{{ _("Monat") }}</a>
+    <a href="{{ nav_base }}year&offset={{ period_nav.year_offset }}{{ nav_back }}"{% if range == 'year' %} class="is-active" aria-current="page"{% endif %}>{{ _("Jahr") }}</a>
+  </span>
+  <span class="report-period-nav">
+    <a href="{{ nav_base }}{{ range }}&offset={{ offset - 1 }}{{ nav_back }}" title="{{ _('Vorherige Periode') }}" aria-label="{{ _('Vorherige Periode') }}">&lsaquo;</a>
+    <span class="report-period-label">{{ period_nav.label }}</span>
+    {% if offset < 0 %}<a href="{{ nav_base }}{{ range }}&offset={{ offset + 1 }}{{ nav_back }}" title="{{ _('Nächste Periode') }}" aria-label="{{ _('Nächste Periode') }}">&rsaquo;</a>
+    {% else %}<span class="is-disabled" aria-hidden="true">&rsaquo;</span>{% endif %}
+  </span>
+</nav>
 
 <div class="page">
   <div class="report-head">

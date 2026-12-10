@@ -1,5 +1,9 @@
 {
   "app": {
+    "bis {date}": {
+      "status": "machine",
+      "source": "3d7271b5d469"
+    },
     "Zeitraum nur für dieses Popup, das Dashboard bleibt unverändert.": {
       "status": "machine",
       "source": "10f57a0083c1"

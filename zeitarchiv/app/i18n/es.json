@@ -1,5 +1,6 @@
 {
   "app": {
+    "bis {date}": "hasta el {date}",
     "Zeitraum nur für dieses Popup, das Dashboard bleibt unverändert.": "Periodo solo para esta ventana emergente; el panel no cambia.",
     "Als Seite öffnen": "Abrir como página",
     "Im Stapel nach unten": "Bajar en la pila",

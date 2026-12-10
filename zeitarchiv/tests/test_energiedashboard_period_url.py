@@ -55,8 +55,12 @@ ROUTES_SOURCE = (APP / "energiedashboard_routes.py").read_text(encoding="utf-8")
 def test_report_back_link_carries_its_own_range_and_offset() -> None:
     """Nutzerwunsch: 'zurück zum Energiedashboard' aus dem Bericht heraus
     soll denselben Zeitraum zeigen, aus dem der Bericht geöffnet wurde —
-    nicht die Standardansicht."""
-    assert '<a href="{{ app_root }}/energiedashboard?range={{ range }}&offset={{ offset }}">' in REPORT_TEMPLATE
+    nicht die Standardansicht. Seit der eigenen Zeitraumleiste im Bericht reist die Ausgangsansicht als
+    from_range/from_offset mit, damit Blättern im Bericht den Rücksprung nicht verschiebt."""
+    assert (
+        '<a href="{{ app_root }}/energiedashboard?range={{ period_nav.from_range }}&offset={{ period_nav.from_offset }}">'
+        in REPORT_TEMPLATE
+    )
 
 
 def test_report_route_passes_offset_into_the_template_context() -> None:

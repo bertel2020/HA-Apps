@@ -1,5 +1,6 @@
 {
   "app": {
+    "bis {date}": "jusqu'au {date}",
     "Zeitraum nur für dieses Popup, das Dashboard bleibt unverändert.": "Période valable uniquement pour cette fenêtre, le tableau de bord reste inchangé.",
     "Als Seite öffnen": "Ouvrir comme page",
     "Im Stapel nach unten": "Descendre dans la pile",

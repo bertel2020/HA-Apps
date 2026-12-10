@@ -30,6 +30,9 @@
 
 ### Geändert
 
+- **Energiebericht**: Der Bericht-Knopf im Energiedashboard ist jetzt in jedem Zeitraum da
+  - Stunde, Tag und Woche öffnen den Monatsbericht dieses Monats
+  - Über dem Bericht eine eigene Zeitraumleiste (Monat | Jahr, ‹ ›), die nicht mitgedruckt wird; „← Energiedashboard“ führt zurück zur Ausgangsansicht
 - **Energiedashboard**: Kosten je Verbraucher heißen jetzt „Netzpreis“ und sind abschaltbar
   - Gerechnet als Verbrauch × Netzbezug-Preis, als käme alles aus dem Netz; eine Fußnote sagt das und nennt daneben, was für den Netzbezug tatsächlich bezahlt wurde
   - Ein Schalter im Setup unter „Kosten“ gilt für Dashboard, Energiebericht und KI-Assistent und ersetzt den Bericht-Schalter „Kosten-Spalte“

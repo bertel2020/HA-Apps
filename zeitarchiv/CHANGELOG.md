@@ -30,6 +30,9 @@
 
 ### Changed
 
+- **Energy report**: the report button in the energy dashboard is now there for every period
+  - Hour, day and week open the monthly report of that month
+  - The report has its own period bar (Month | Year, ‹ ›) above it, not printed; "← Energy dashboard" returns to where you came from
 - **Energy dashboard**: Cost per consumer is now labeled "Grid price" and can be switched off
   - Calculated as consumption × grid import price, as if everything came from the grid; a footnote says so and shows what was actually paid for grid import
   - One switch in the setup under "Costs" applies to the dashboard, the energy report and the AI assistant, replacing the report option "Cost column"

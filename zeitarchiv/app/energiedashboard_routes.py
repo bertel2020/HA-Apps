@@ -4925,18 +4925,36 @@ class EnergieDashboardService:
             )
 
         @router.get("/energiedashboard/report", response_class=HTMLResponse)
-        def energiedashboard_report(request: Request, range: str = "year", offset: int = 0) -> HTMLResponse:  # noqa: A002
+        def energiedashboard_report(
+            request: Request, range: str = "year", offset: int = 0,  # noqa: A002
+            from_range: str | None = None, from_offset: int | None = None,
+        ) -> HTMLResponse:
             # Eigenständige, druckoptimierte Seite (kein Ingress-Rahmen/Topnav,
             # siehe _energiedashboard_report.html) statt einer neuen PDF-
             # Bibliothek als Abhängigkeit — "Drucken → Als PDF speichern" ist
             # bereits im Browser eingebaut (ROADMAP.md 1.7). Nur Monat/Jahr
             # ergeben als Rückblick Sinn, siehe REPORT_RANGE_KEYS.
-            if range not in REPORT_RANGE_KEYS:
+            if range not in RANGE_KEYS:
                 raise HTTPException(status_code=400, detail=tr("Ungültiger Zeitraum für den Energiebericht"))
             config = _load_config(deps.index)
             if not _is_configured(config):
                 raise HTTPException(status_code=409, detail=tr("Noch nicht eingerichtet"))
             now = datetime.now(self.deps.tz)
+            offset = min(offset, 0)
+            # Rücksprung ins Dashboard: immer die Ansicht, aus der der Bericht geöffnet wurde, auch nachdem im
+            # Bericht weitergeblättert wurde. Die Zeitraumleiste des Berichts reicht from_range/from_offset deshalb
+            # unverändert weiter; fehlen sie (erster Aufruf aus dem Dashboard), ist es der aufgerufene Zeitraum.
+            if from_range not in RANGE_KEYS or from_offset is None:
+                from_range, from_offset = range, offset
+            # Der Bericht-Knopf im Dashboard steht in jedem Zeitraum. Stunde/Tag/Woche öffnen den Monatsbericht des
+            # Monats, in dem der Zeitraum endet (bei einer laufenden Woche: heute, nicht der künftige Sonntag).
+            if range not in REPORT_RANGE_KEYS:
+                try:
+                    _start, window_end, _natural = query_mod._window(range, now, offset)  # noqa: SLF001 — siehe Modul-Docstring
+                except query_mod.InvalidPeriodError as exc:
+                    raise HTTPException(status_code=400, detail=str(exc)) from exc
+                ref = window_end - timedelta(microseconds=1)
+                range, offset = "month", (ref.year * 12 + ref.month) - (now.year * 12 + now.month)
             read_cache = query_mod.QueryReadCache()
             current = self.compute_flow(config, range, offset, read_cache=read_cache)
             # Dieselbe Regel wie /energiedashboard/data (siehe
@@ -5008,6 +5026,19 @@ class EnergieDashboardService:
                 )
                 monatsverlauf = []
                 anomalien_report = [{"month": None, **a} for a in (current.get("anomalien") or [])]
+            # Zeitraumleiste über dem Bericht (Monat | Jahr, ‹ Zeitraum ›), unabhängig vom Dashboard. Monat → Jahr
+            # bleibt im Jahr des Monats; Jahr → Monat zeigt den Dezember, im laufenden Jahr den aktuellen Monat.
+            period_nav = {
+                "label": period_title + (
+                    " · " + tr("bis {date}", date=formats.format_day_month(display_end)) if offset == 0 else ""
+                ),
+                "month_offset": offset if range == "month" else (
+                    0 if offset == 0 else (window_start.year * 12 + 12) - (now.year * 12 + now.month)
+                ),
+                "year_offset": window_start.year - now.year,
+                "from_range": from_range,
+                "from_offset": from_offset,
+            }
             abschnitte = _bericht_abschnitte(config)
             detail_charts = (
                 self._report_detail_charts(
@@ -5045,6 +5076,7 @@ class EnergieDashboardService:
                     "range_label": RANGE_LABELS[range],
                     "period_title": period_title,
                     "period_range_text": period_range_text,
+                    "period_nav": period_nav,
                     "print_css": print_page_css(
                         tr("Energiebericht {period} · Zeitarchiv", period=period_title),
                     ),
