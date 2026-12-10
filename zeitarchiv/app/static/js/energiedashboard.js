@@ -1352,6 +1352,8 @@
       // ohne eigene Datumsformatierung wiederverwendet.
       heatmapNote() {
         if (this.range === 'month' || this.range === 'year') return t('Ø je Wochentag · {period}',{period: this.periodText});
+        // Woche: die Zeilen sind die sieben Tage der gewählten Woche (compute_heatmap mit week_offset).
+        if (this.range === 'week') return this.periodText;
         return t('letzte 7 Tage');
       },
 

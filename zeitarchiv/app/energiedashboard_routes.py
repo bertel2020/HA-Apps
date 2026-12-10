@@ -4055,8 +4055,12 @@ class EnergieDashboardService:
 
     def compute_heatmap(
         self, config: dict, days: int = HEATMAP_DAYS, read_cache: query_mod.QueryReadCache | None = None,
+        week_offset: int | None = None,
     ) -> dict:
-        """Tageslastprofil: Verbrauch je Stunde für die letzten `days` Tage.
+        """Tageslastprofil: Verbrauch je Stunde für die letzten `days` Tage, mit ``week_offset`` stattdessen für
+        die sieben Tage (Mo–So) der ISO-Woche mit diesem Versatz (Zeitraum „Woche“ im Dashboard). Tage dieser
+        Woche, die noch kommen, bleiben als Zeile mit leeren Zellen stehen, damit die Woche immer sieben Zeilen
+        hat; ihre Beschriftung trägt dann das Datum („Mo 30.“), weil die Woche über einen Monatswechsel gehen kann.
         Kein zweiter Datenpfad — nutzt dieselbe (kumulierte) "Verbrauch"-
         Sparkline wie die KPI-Kachel je Tag und rechnet sie durch
         Rückwärts-Differenzieren wieder in einzelne Stunden-Deltas um, statt
@@ -4074,7 +4078,21 @@ class EnergieDashboardService:
             read_cache = query_mod.QueryReadCache()
         rows: list[dict] = []
         max_value = 0.0
-        for offset in range(0, -days, -1):
+        if week_offset is not None:
+            now_local = datetime.now(self.deps.tz)
+            week_start = query_mod._window("week", now_local, min(week_offset, 0))[0]  # noqa: SLF001 — siehe Modul-Docstring
+            # Versatz jedes Wochentags zu heute in Tagen, über das Kalenderdatum (nicht über Sekunden, sonst
+            # verrutscht ein Tag in einer Woche mit Zeitumstellung); neueste zuerst wie im Zweig unten.
+            day_offsets = [
+                ((week_start + timedelta(days=i)).date() - now_local.date()).days for i in range(6, -1, -1)
+            ]
+        else:
+            day_offsets = list(range(0, -days, -1))
+        for offset in day_offsets:
+            if offset > 0:
+                day_local = datetime.combine(now_local.date() + timedelta(days=offset), datetime.min.time())
+                rows.append({"label": f"{tr(_WEEKDAY_LABELS[day_local.weekday()])} {day_local.day}.", "hours": [None] * 24})
+                continue
             flow = self.compute_flow(config, "day", offset, skip_quality=True, read_cache=read_cache)
             cumulative = flow["kpi_series"]["verbrauch"]
             # Nach lokaler Stunde einsortieren statt nach Position: Fehlt eine Stunde (HA-Ausfall 02–05 Uhr), bleibt
@@ -4089,7 +4107,8 @@ class EnergieDashboardService:
                 hourly[hour] = round((hourly[hour] or 0.0) + delta, 3)
                 max_value = max(max_value, hourly[hour])
             day_local = datetime.fromtimestamp(flow["window_start_ts"], self.deps.tz)
-            rows.append({"label": tr(_WEEKDAY_LABELS[day_local.weekday()]), "hours": hourly})
+            label = tr(_WEEKDAY_LABELS[day_local.weekday()])
+            rows.append({"label": f"{label} {day_local.day}." if week_offset is not None else label, "hours": hourly})
         rows.reverse()  # älteste Tag zuerst
         return {"rows": rows, "max_value": round(max_value, 3)}
 
@@ -4997,12 +5016,15 @@ class EnergieDashboardService:
             return self.langzeit.compute_consumers(config, body)
 
         @router.get("/energiedashboard/heatmap")
-        def energiedashboard_heatmap(range: str = "week", offset: int = 0) -> dict:  # noqa: A002
+        def energiedashboard_heatmap(range: str = "day", offset: int = 0) -> dict:  # noqa: A002
             config = _load_config(deps.index)
             if not _is_configured(config):
                 raise HTTPException(status_code=409, detail=tr("Noch nicht eingerichtet"))
-            # Tag/Woche: unverändert sieben konkrete Kalendertage (Kachel ist
-            # hier bewusst vom Zeitraum-Umschalter entkoppelt). Monat/Jahr:
+            # Stunde/Tag: die letzten sieben Kalendertage (Kachel ist hier
+            # bewusst vom Zeitraum-Umschalter entkoppelt). Woche: die sieben
+            # Tage der gewählten Woche (bis 1.94 gab es den Zeitraum nicht,
+            # der Vorgabewert "week" stand für die letzten sieben Tage und
+            # heißt deshalb jetzt "day"). Monat/Jahr:
             # Wochentags-Mittel über den gesamten gewählten Zeitraum, siehe
             # compute_heatmap_weekday(). offset=0 kommt dabei nach Möglichkeit
             # aus dem täglich im Hintergrund berechneten Cache (siehe
@@ -5014,6 +5036,9 @@ class EnergieDashboardService:
                     if cached is not None:
                         return cached["grid"]
                 return self.compute_heatmap_weekday(config, range, offset)
+            # Woche: die sieben Tage der gewählten Woche; Stunde/Tag weiter die letzten sieben Tage.
+            if range == "week":
+                return self.compute_heatmap(config, week_offset=offset)
             return self.compute_heatmap(config)
 
         @router.get("/energiedashboard/day-calendar")
