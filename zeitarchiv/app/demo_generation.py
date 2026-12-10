@@ -1921,8 +1921,15 @@ def write_entity(
     # symcon_import._classify_months). Für eine brandneue Entität stimmt das
     # erst NACH dem ersten Aufruf — deshalb erst die abgeschlossenen Monate,
     # dann getrennt der laufende.
+    # include_existing_months: Holt das Ergänzen nach dem Monatswechsel Werte des Vormonats nach (Rechner schlief über
+    # Mitternacht), hat die Rotation diesen Monat oft schon archiviert. Ohne die Option landete er in to_skip und die
+    # nachgeholten Werte gingen verloren; das Energiedashboard zeigte dann am Monatsletzten eine fehlende letzte Stunde
+    # und die erste Stunde des neuen Monats doppelt. Ergänzt werden nur unbekannte Zeitstempel, Vorhandenes bleibt.
     if past_rows:
-        import_rows(data_dir, index, past_rows, entity_id, tz, source_label="demo", accepts_state=True)
+        import_rows(
+            data_dir, index, past_rows, entity_id, tz, source_label="demo", accepts_state=True,
+            include_existing_months=True,
+        )
     if current_rows:
         import_rows(data_dir, index, current_rows, entity_id, tz, source_label="demo", accepts_state=True)
 
