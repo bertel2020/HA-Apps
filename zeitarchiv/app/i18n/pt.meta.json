@@ -15488,6 +15488,10 @@
       "status": "machine",
       "source": "636b02d540e5"
     },
+    "Tageswerte seit Jahresbeginn": {
+      "status": "machine",
+      "source": "5f3c70107b49"
+    },
     "Rekorde": {
       "status": "machine",
       "source": "1f74171d18c1"

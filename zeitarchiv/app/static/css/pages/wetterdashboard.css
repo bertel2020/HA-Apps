@@ -304,7 +304,7 @@
 
   @media (max-width:640px){
     .wt-chart-tall{height:300px;}
-    .wt-chart-split{height:340px;}
+    .wt-chart-split{height:400px;}
     .wt-chart.wt-kk-chart{height:190px;}
     .wt-table th:first-child,.wt-table td:first-child{min-width:78px;max-width:100px;white-space:normal;}
     .wt-table th,.wt-table td{padding-left:8px;padding-right:8px;}

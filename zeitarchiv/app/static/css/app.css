@@ -778,6 +778,8 @@ input[type="date"],input[type="time"],input[type="datetime-local"],input[type="m
 /* Das Kästchen selbst ist unsichtbar, den Tastaturfokus zeigt deshalb die Pille. */
 .filter-chip input:focus-visible + span{outline:2px solid var(--accent-line);outline-offset:2px;}
 .edash-dep-off,.wt-dep-off{opacity:.4;}
+/* Unterpunkt einer Karte in der Kartenauswahl des Wetterdashboards (z. B. Teile des Niederschlags-Charts). */
+.wt-chip-sub::before{content:"↳";color:var(--ink-muted);margin-right:2px;}
 .chip:disabled{opacity:.35;cursor:default;}
 
 /* Filtermenü (Entitätenliste und CSV-Export): ein Knopf, darunter Kopf (Titel, Zurücksetzen), scrollender Mittelteil mit einer Zeile je Gruppe.

@@ -514,7 +514,16 @@
     <span class="wt-chip-tab">{{ tab_label }}</span>
     <div class="wt-chips">
       {% for key, label in cards %}
+      {% set parent = (card_parents or {}).get(key) %}
+      {% if parent %}
+      {# Unterpunkt einer anderen Karte: wirkt nur, solange diese angehakt ist, und ist bis dahin ausgegraut. #}
+      <label class="filter-chip wt-chip-sub" x-show="cardAvailable('{{ key }}')"
+             x-data="{on: document.querySelector('[name=show_card][value={{ parent }}]').checked}"
+             @change.window="on = document.querySelector('[name=show_card][value={{ parent }}]').checked"
+             :class="{'wt-dep-off': !on}" :inert="!on"><input type="checkbox" name="show_card" value="{{ key }}" {% if key not in config.hidden_cards %}checked{% endif %}><span>{{ label }}</span></label>
+      {% else %}
       <label class="filter-chip" x-show="cardAvailable('{{ key }}')"><input type="checkbox" name="show_card" value="{{ key }}" {% if key not in config.hidden_cards %}checked{% endif %}><span>{{ label }}</span></label>
+      {% endif %}
       {% endfor %}
     </div>
   </div>

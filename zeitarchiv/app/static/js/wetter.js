@@ -2789,27 +2789,46 @@
         const precipMin = chartWidth(element) < 520 ? 100 : 34;
         const grid = gridForLegend(element, showSum ? legend.map((entry) => (typeof entry === 'string' ? entry : entry.name)) : [], {}, precipMin);
         const fontPx = scaledFont(11);
-        // Höhen der Teile aus der Höhe laut Stylesheet (auch bei verborgenem Reiter lesbar), zuzüglich dem Platz,
-        // den eine mehrzeilige Legende braucht: oben die Summen bis 54 % der Höhe, unten die Tageswerte ab 67 %;
-        // dazwischen steht die Einheit der Tageswerte, die sonst an der Null der Summen klebt.
+        // Zeichenfläche aus der Höhe laut Stylesheet (auch bei verborgenem Reiter lesbar), ohne Legende, Monatsnamen und
+        // die Lücke, in der die Einheit der Tageswerte steht: 60 % für die Summen, 40 % für die Tageswerte. Eine
+        // mehrzeilige Legende kommt oben dazu und nimmt keinem Teil Höhe weg.
         element.style.height = '';
         const base = element.clientHeight || parseFloat(getComputedStyle(element).height) || 400;
-        const height = base + Math.max(0, grid.top - precipMin);
         const bottom = grid.bottom + fontPx + 12;
-        const sumHeight = Math.round(height * 0.54 - grid.top);
-        const dayHeight = Math.round(height * 0.33 - bottom);
+        const gap = fontPx + 20;
+        const plot = Math.max(120, base - precipMin - bottom - gap);
+        const sumHeight = Math.round(plot * 0.6);
+        const dayHeight = plot - sumHeight;
         const nameTop = fontPx + 14;  // Platz für die Einheit, wenn die Tageswerte allein stehen
-        // Beide Teile brauchen denselben linken Rand, sonst stehen Balken und Linien nicht über demselben Tag:
-        // containLabel würde jeden Teil nach seinen eigenen Beschriftungen einrücken. Der Rand folgt daher der längsten Zahl.
+        // Summenachse mit fester Schrittweite und Zahlen wie in der App; ECharts wählte sonst bei kleinen Summen
+        // Zwischenmarken wie 0.5, die breiter waren als der geschätzte Rand.
         const sumMax = Math.max(0, ...[p.cumulative, p.previous, p.high, ...Object.values(p.older || {})]
           .filter(Boolean).flat().filter((v) => v != null)) * scale;
-        const labelChars = Math.max(showSum ? num(sumMax * 1.25, 0).length : 1, showDaily ? num(dayTop, dayStep < 1 ? 1 : 0).length : 1);
+        const sumStep = niceStep(sumMax / 4);
+        const sumTop = Math.max(sumStep, Math.ceil(sumMax / sumStep) * sumStep);
+        const sumLabel = (value) => num(value, sumStep < 1 ? 1 : 0);
+        const dayLabel = (value) => num(value, dayStep < 1 ? 1 : 0);
+        // Beide Teile brauchen denselben linken Rand, sonst stehen Balken und Linien nicht über demselben Tag:
+        // containLabel würde jeden Teil nach seinen eigenen Beschriftungen einrücken. Der Rand folgt der längsten Marke.
+        const labelChars = Math.max(showSum ? sumLabel(sumTop).length : 1, showDaily ? dayLabel(dayTop).length : 1);
         const left = Math.round(grid.left + labelChars * fontPx * 0.62 + 8);
         const grids = [];
         if (showSum) grids.push({left, right: grid.right, top: grid.top, height: sumHeight});
-        if (showDaily) grids.push({left, right: grid.right, top: showSum ? Math.round(height * 0.67) : nameTop, height: dayHeight});
+        if (showDaily) grids.push({left, right: grid.right, top: showSum ? grid.top + sumHeight + gap : nameTop, height: dayHeight});
         const last = grids[grids.length - 1];
         element.style.height = (last.top + last.height + bottom) + 'px';
+        // Die Höhe steht jetzt fest im Element: Wechselt die Breite über einen Breakpoint (Handy gedreht, Fenster
+        // aufgezogen), zeichnet der Chart neu, statt mit der alten Höhe und Legendenhöhe stehen zu bleiben.
+        this._precipNarrow = chartWidth(element) < 520;
+        if (!this._precipWatch) {
+          this._precipWatch = true;
+          const redraw = () => { if (this.precip && this.$refs.precipChart) this.drawPrecip(); };
+          ['(max-width:640px)', '(min-width:1500px)'].forEach((query) => window.matchMedia(query).addEventListener('change', redraw));
+          window.addEventListener('resize', () => {
+            const el = this.$refs.precipChart;
+            if (el && el.clientWidth && (chartWidth(el) < 520) !== this._precipNarrow) redraw();
+          });
+        }
         const monthLines = {show: true, interval: (index) => index > 0 && MONTH_STARTS.includes(index), lineStyle: {color: colors.grid, opacity: 0.6}};
         const monthLabels = {
           color: colors.text, fontSize: fontPx,
@@ -2822,13 +2841,18 @@
           axisLabel: index === grids.length - 1 ? monthLabels : {show: false},
         }));
         const yAxis = [];
-        if (showSum) yAxis.push({gridIndex: 0, type: 'value', min: 0, splitNumber: 4, name: unit, nameTextStyle: {color: colors.text}, ...axisStyle(colors)});
+        if (showSum) {
+          yAxis.push({
+            gridIndex: 0, type: 'value', min: 0, max: sumTop, interval: sumStep, name: unit, nameTextStyle: {color: colors.text},
+            ...axisStyle(colors), axisLabel: {color: colors.text, fontSize: fontPx, formatter: sumLabel},
+          });
+        }
         if (showDaily) {
           yAxis.push({
             gridIndex: dayIndex, type: 'value', min: 0, max: dayTop, interval: dayStep,
             name: t('{unit}/Tag', {unit}), nameTextStyle: {color: colors.text, align: 'left', padding: [0, 0, 0, -(left - 4)]},
             ...axisStyle(colors),
-            axisLabel: {color: colors.text, fontSize: fontPx, formatter: (value) => num(value, dayStep < 1 ? 1 : 0)},
+            axisLabel: {color: colors.text, fontSize: fontPx, formatter: dayLabel},
           });
         }
         const chart = chartFor('precip', element);

@@ -2041,3 +2041,20 @@ def test_daily_course_summary_leaves_out_the_unfinished_day_when_comparing(servi
     assert compared["summary"] == {"kind": "sum", "days": 1, "value": 2.0, "compare": 1.0}
     plain = service.compute_daily_course("precip", start=date(2026, 8, 19), end=date(2026, 8, 20), compare="", now_local=NOW)
     assert plain["summary"]["value"] == pytest.approx(3.5)  # ohne Vergleich zählt der heutige Tag mit
+
+
+def test_precip_chart_parts_are_sub_items_of_the_precip_card(client) -> None:
+    """Summe und Tageswerte wirken nur innerhalb der Karte „Niederschlag“: In der Einrichtung stehen sie als
+    Unterpunkte, die ausgegraut sind, solange „Niederschlag“ abgewählt ist; im Dashboard steuern sie die Teile."""
+    from app.main import index
+
+    assert wetter_routes.CARD_PARENTS == {"precip_sum": "precip", "precip_daily": "precip"}
+    assert set(wetter_routes.CARD_PARENTS) <= set(wetter_routes.CARD_KEYS)
+    index.get_or_create_entity("sensor.wetter_test_temp", "sensor", "measurement", "°C")
+    index.get_or_create_entity("sensor.wetter_test_regen", "sensor", "total_increasing", "mm")
+    html = client.get("/wetterdashboard/setup").text
+    for key in ("precip_sum", "precip_daily"):
+        chip = html[html.rindex("<label", 0, html.index(f'value="{key}"')):html.index(f'value="{key}"')]
+        assert "wt-chip-sub" in chip and "[value=precip]" in chip and ':inert="!on"' in chip
+    chip = html[html.rindex("<label", 0, html.index('value="precip"')):html.index('value="precip"')]
+    assert "wt-chip-sub" not in chip

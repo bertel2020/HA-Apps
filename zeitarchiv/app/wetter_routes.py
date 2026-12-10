@@ -137,9 +137,10 @@ CARD_OPTIONS = (
     ("monthly", N_("Monatsvergleich"), ("temperature", "precip_mm", "precip_dur")),
     ("course", N_("Tagesverlauf im Vergleich"), ("temperature", "precip_mm", "precip_dur", "illuminance")),
     ("precip", N_("Niederschlag"), ("precip_mm", "precip_dur")),
-    # Die beiden Teile des Charts „Niederschlag seit Jahresbeginn“; zeigen sich nur, wenn „precip“ sichtbar ist.
+    # Die beiden Teile des Charts „Niederschlag seit Jahresbeginn“; wirken nur, solange „precip“ sichtbar ist
+    # (die Einrichtung zeigt sie als abhängige Unterpunkte, siehe CARD_PARENTS).
     ("precip_sum", N_("Summe seit Jahresbeginn"), ("precip_mm", "precip_dur")),
-    ("precip_daily", N_("Tageswerte"), ("precip_mm", "precip_dur")),
+    ("precip_daily", N_("Tageswerte seit Jahresbeginn"), ("precip_mm", "precip_dur")),
     ("precip_months", N_("Niederschlag je Monat"), ("precip_mm", "precip_dur")),
     ("klima", N_("Temperatur & Klima"), ("@extras",)),
     ("tempcmp", N_("Temperaturen im Vergleich"), ("@extras",)),
@@ -158,6 +159,9 @@ CARD_OPTIONS = (
     ("heating", N_("Heizen"), ("@heating",)),
 )
 CARD_KEYS = tuple(key for key, _label, _needs in CARD_OPTIONS)
+#: Karten, die nur innerhalb einer anderen Karte etwas zeigen; die Einrichtung graut sie aus, solange die
+#: übergeordnete Karte abgewählt ist.
+CARD_PARENTS = {"precip_sum": "precip", "precip_daily": "precip"}
 #: Karten, die früher mehrere Blöcke zugleich ein- und ausgeblendet haben. Wer die Karte ausgeblendet hatte,
 #: behält alle ihre Blöcke ausgeblendet, bis er sie einzeln einschaltet (siehe „cards_detail“ in _load_config).
 CARD_SPLIT_CHILDREN = {
@@ -2745,6 +2749,7 @@ class WetterService:
                         for labels in [{key: label for key, label, _needs in CARD_OPTIONS}]
                     ],
                     "card_needs": {key: list(needs) for key, _label, needs in CARD_OPTIONS},
+                    "card_parents": CARD_PARENTS,
                     "block_options": [("kenntage", tr("Kenntage"))] + [
                         (key, tr("Sonnenscheindauer") if key == "illuminance" else tr(ROLE_LABELS[key]))
                         for key in BLOCK_KEYS if key != "kenntage"
