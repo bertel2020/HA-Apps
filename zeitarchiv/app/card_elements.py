@@ -264,8 +264,9 @@ def _energie_storage_available(ctx: Context) -> bool:
 
 
 def _energie_storage(ctx: Context, options: Options) -> dict:
-    """Die größere Speicher-Karte: Saldo, Ladestand, Ladung und Entladung wie die Kennzahl, dazu bei einem Tag die Kurve
-    des Ladestands (nur dort ist sie ein Verlauf; bei Monat und Jahr wäre es ein grober Mittelwert je Bucket)."""
+    """Die größere Speicher-Karte: Saldo, Ladestand, Ladung und Entladung wie die Kennzahl, dazu bei Tag und Woche die
+    Kurve des Ladestands je Stunde (bei Monat und Jahr wäre es ein grober Mittelwert je Bucket). Abschaltbar über
+    „Verlauf anzeigen“ (sparkline)."""
     from .energiedashboard_routes import COMPARE_LABELS
     from .storage import query as query_mod
 
@@ -280,11 +281,22 @@ def _energie_storage(ctx: Context, options: Options) -> dict:
     compare, current, _previous = energie.compute_period_comparison(config, range_key, offset, flow, read_cache)
     item = _storage_item(tr("Speicher"), compare.get("speicher_netto") or {}, current, offset)
     soc = []
+    soc_days: list[dict] = []
     if range_key == "day" and options.sparkline:
         soc = (energie.compute_tile(config, "speicher", range_key, offset, read_cache).get("soc")) or []
+    elif range_key == "week" and options.sparkline:
+        # Woche: Ladestand je Stunde (168 Werte, mit Zeitumstellung 167/169) wie im Kachel-Popup, dazu die Tagesanfänge,
+        # an denen die Karte Trennlinien und Mo–So zeichnet (Roadmap 1.94, Variante B).
+        tile = energie.compute_tile(config, "speicher", range_key, offset, read_cache, resolution="hour")
+        soc = tile.get("soc") or []
+        if soc:
+            soc_days = [
+                {"at": index, "label": label.split(" ", 1)[0]}
+                for index, label in enumerate(tile.get("labels") or []) if label.endswith(" 00:00")
+            ]
     now = offset == 0
     level = current.get("speicher_soc_now") if now else current.get("speicher_soc")
-    return {"renderer": "energie.speicher", "item": item, "level": level, "soc": soc, "range": range_key,
+    return {"renderer": "energie.speicher", "item": item, "level": level, "soc": soc, "soc_days": soc_days, "range": range_key,
             "compare_label": tr(COMPARE_LABELS[range_key])}
 
 

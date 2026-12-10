@@ -77,9 +77,11 @@ class _Energie:
         compare = {"erzeugung": {"pct": 12.0, "abs": 2.3}, "verbrauch": {"pct": None, "abs": None}, "netzbezug": {"pct": -7.0, "abs": -1.2}, "einspeisung": {"pct": 31.0, "abs": 1.0}, "speicher_netto": {"pct": None, "abs": 0.8}}
         return compare, kpi, before
 
-    def compute_tile(self, config: dict, key: str, range_key: str, offset: int, read_cache) -> dict:
+    def compute_tile(self, config: dict, key: str, range_key: str, offset: int, read_cache, resolution: str = "day") -> dict:
         self.tiles.append(key)
         if key == "speicher":
+            if range_key == "week" and resolution == "hour":
+                return {"soc": [50.0] * 48, "labels": [f"{d} {h:02d}:00" for d in ("Mo 7.", "Di 8.") for h in range(24)]}
             return {"soc": [40.0, None, 72.0] if range_key == "day" else None}
         if key in ("netzbezug", "einspeisung"):
             return {"series": [{"name": key, "values": [1.0, None, 3.0]}]}
@@ -409,8 +411,11 @@ def test_the_storage_card_is_offered_with_a_storage_and_carries_the_charge_curve
     assert day["item"]["value"] == 1.5 and day["compare_label"]
     month = client.get("/api/card/element", headers=AUTH, params={"key": "energie.speicher", "range": "month"}).json()
     assert month["soc"] == [] and month["level"] == 72.0
-    # Woche: Kennzahl mit „Vorwoche“, aber ohne Kurve (die gibt es in der Karte nur beim Tag).
+    # Woche: Ladestand je Stunde mit den Tagesanfängen für die Marken der Karte, abschaltbar wie beim Tag.
     week = client.get("/api/card/element", headers=AUTH, params={"key": "energie.speicher", "range": "week"}).json()
-    assert week["range"] == "week" and week["soc"] == [] and week["compare_label"] == "Vorwoche"
+    assert week["range"] == "week" and len(week["soc"]) == 48 and week["compare_label"] == "Vorwoche"
+    assert week["soc_days"] == [{"at": 0, "label": "Mo"}, {"at": 24, "label": "Di"}]
+    week_off = client.get("/api/card/element", headers=AUTH, params={"key": "energie.speicher", "range": "week", "sparkline": "false"}).json()
+    assert week_off["soc"] == [] and week_off["soc_days"] == []
     past = client.get("/api/card/element", headers=AUTH, params={"key": "energie.speicher", "range": "day", "offset": -1, "sparkline": "false"}).json()
     assert past["level"] == 55.0 and past["soc"] == []  # vergangen: Durchschnitt; ohne Verlauf keine Kurve

@@ -21,7 +21,7 @@
   - Kalenderwoche Montag bis Sonntag, Titel mit KW und Datum, Vergleich mit der Vorwoche
   - Tageslastprofil der gewählten Woche, Auffälligkeiten gegen die drei Wochen davor
   - In den Kachel-Popups umschaltbar zwischen 7 Tageswerten und 168 Stundenwerten, beim Speicher mit dem Ladestand je Stunde
-  - Auch in der Lovelace-Karte (Anteile, Kennzahlen, Speicher) und für den KI-Assistenten
+  - Auch in der Lovelace-Karte (Anteile, Kennzahlen, Speicher mit Ladestand-Kurve je Stunde) und für den KI-Assistenten
 - **Energiedashboard**: Karte „Tagesverlauf“ mit dem Tageskalender aus dem Monatsbericht
   - Stromertrag und Verbrauch je Tag, stärkster und schwächster Tag markiert
   - In den Ansichten Monat und Tag; bei „Tag“ ist der gezeigte Tag umrandet

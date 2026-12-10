@@ -109,6 +109,7 @@ console.log(JSON.stringify({
   records: win.ElementKpiRender.energyRecords({enough: true, unit: 'kWh', records: [{key: 'erzeugung', label: 'Stärkster Erzeugungstag', value: 61.234, date: '2026-06-14'}]}),
   notYet: win.ElementKpiRender.energyRecords({enough: false, records: []}),
   storage: win.ElementKpiRender.energyStorage({level: 72, soc: [40, 55, 72], compare_label: 'x', item: {label: 'Speicher', unit: 'kWh', value: 1.5, abs: 0.8, better: null, lines: [{label: 'Ladung', value: 4, unit: 'kWh'}]}}),
+  storageWeek: win.ElementKpiRender.energyStorage({level: 72, soc: [40, 55, null, 60, 72, 80], soc_days: [{at: 0, label: 'Mo'}, {at: 2, label: 'Di<b>'}, {at: 5, label: 'Mi'}, {at: 9, label: 'xx'}], compare_label: 'x', item: {label: 'Speicher', unit: 'kWh', value: 1.5}}),
   quotas: win.ElementKpiRender.energyKpis([
     {key: 'autarkie', label: 'Autarkie', unit: '%', value: 46.7, pct: null, abs: 2.5, delta_unit: 'PP', better: 'up', spark: []},
     {key: 'speicher', label: 'Speicher', unit: 'kWh', value: -1.2, pct: null, abs: 0.8, better: null, spark: [],
@@ -161,3 +162,16 @@ def test_the_storage_card_fills_the_battery_by_the_charge_and_draws_the_curve(lo
     html = longterm["storage"]
     assert 'class="stor-batt"' in html and 'width="30.2"' in html  # 72 % von 42 Einheiten
     assert "1,5" in html and "▲ +0,8 kWh" in html and "Ladung 4,0" in html and "<polyline" in html
+
+
+def test_the_week_curve_gets_day_marks_and_weekday_names(longterm: dict) -> None:
+    """Woche (Roadmap 1.94, Variante B): höhere Kurve, Trennlinie an jedem Tagesanfang außer dem ersten, die Namen
+    darunter so breit wie ihr Abschnitt; ein Tagesanfang außerhalb der Werte fällt weg, Namen werden maskiert."""
+    html = longterm["storageWeek"]
+    assert 'class="kpi-spark kpi-spark-week" viewBox="0 0 120 40"' in html
+    assert html.count('class="kpi-spark-sep"') == 2
+    assert '<div class="kpi-spark-days" aria-hidden="true"><span style="flex:2 1 0">Mo</span>' in html
+    assert '<span style="flex:3 1 0">Di&lt;b&gt;</span><span style="flex:1 1 0">Mi</span></div>' in html
+    assert "xx" not in html
+    # Ohne Tagesanfänge bleibt die flache Kurve wie beim Tag.
+    assert 'class="kpi-spark" viewBox="0 0 120 26"' in longterm["storage"] and "kpi-spark-days" not in longterm["storage"]
