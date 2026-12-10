@@ -30,6 +30,9 @@
 
 ### Geändert
 
+- **Energiedashboard**: Kosten je Verbraucher heißen jetzt „Netzpreis“ und sind abschaltbar
+  - Gerechnet als Verbrauch × Netzbezug-Preis, als käme alles aus dem Netz; eine Fußnote sagt das und nennt daneben, was für den Netzbezug tatsächlich bezahlt wurde
+  - Ein Schalter im Setup unter „Kosten“ gilt für Dashboard, Energiebericht und KI-Assistent und ersetzt den Bericht-Schalter „Kosten-Spalte“
 - **Wetterdashboard**: „Niederschlag seit Jahresbeginn“ in zwei Teilen übereinander
   - Oben die Summe mit Vorjahren und Ø, unten die Tageswerte mit eigener Skala
   - Die Tagesbalken sind dadurch deutlich höher und überdecken keine Linie mehr

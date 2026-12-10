@@ -303,6 +303,11 @@ def _empty_config() -> dict:
         # _load_config() automatisch diesen False-Default — die Legende
         # erscheint also erst, wenn man sie hier einschaltet.
         "show_sankey_legende": False,
+        # Kosten je Verbraucher (Verbrauch × Netzbezug-Preis, als käme alles aus dem Netz) in Dashboard,
+        # Energiebericht und KI-Assistent. Ein Richtwert, keine echten Kosten — deshalb abschaltbar.
+        # Ersetzt seit Dezember 2026 den Bericht-Chip „Kosten-Spalte“ (bericht_verbraucher_kosten),
+        # dessen Wert _load_config() übernimmt.
+        "show_verbraucher_kosten": True,
         # Abschnitte des Energieberichts (Karte „Energiebericht“ im Setup), je einer mit eigenem
         # Schalter und in der Reihenfolge von bericht_reihenfolge (siehe BERICHT_ABSCHNITTE). Kosten,
         # CO₂ und Verbraucheranteile hingen bis Dezember 2026 an den Kachel-Schaltern des Dashboards;
@@ -316,9 +321,8 @@ def _empty_config() -> dict:
         "bericht_erzeuger": True,
         "bericht_verbraucher": True,
         "bericht_monatsverlauf": True,
-        # Unteroptionen: laufende Summe unter den Tagesbalken, Kosten-Spalte der Verbraucheranteile.
+        # Unteroption: laufende Summe unter den Tagesbalken.
         "bericht_laufende_summe": True,
-        "bericht_verbraucher_kosten": True,
         "bericht_detail": True,
         "bericht_tageskalender": False,
         "bericht_rekordtage": True,
@@ -402,7 +406,6 @@ def _bericht_setup_rows(config: dict) -> list[dict]:
     subs = {
         "detail": [("bericht_laufende_summe", tr("Laufende Summe (nur Monat)"))],
         "speicher": [("bericht_speicher_detail", tr("Ausführlich: Ladezustand je Tag"))],
-        "verbraucher": [("bericht_verbraucher_kosten", tr("Kosten-Spalte"))],
     }
     rows = []
     for key in _bericht_reihenfolge(config.get("bericht_reihenfolge")):
@@ -533,6 +536,8 @@ def _load_config(index: Index) -> dict:
     ):
         if key not in data:
             config[key] = bool(config.get(legacy, True))
+    if "show_verbraucher_kosten" not in data:
+        config["show_verbraucher_kosten"] = bool(data.get("bericht_verbraucher_kosten", True))
     return config
 
 
@@ -4583,7 +4588,7 @@ class EnergieDashboardService:
             bericht_verbraucher: str = Form(""),
             bericht_monatsverlauf: str = Form(""),
             bericht_laufende_summe: str = Form(""),
-            bericht_verbraucher_kosten: str = Form(""),
+            show_verbraucher_kosten: str = Form(""),
             bericht_reihenfolge: list[str] = Form([]),
             bericht_vergleich: str = Form("vormonat"),
             verbraucheranteile_gruppieren: str = Form(""),
@@ -4805,7 +4810,7 @@ class EnergieDashboardService:
                 "bericht_verbraucher": bericht_verbraucher == "on",
                 "bericht_monatsverlauf": bericht_monatsverlauf == "on",
                 "bericht_laufende_summe": bericht_laufende_summe == "on",
-                "bericht_verbraucher_kosten": bericht_verbraucher_kosten == "on",
+                "show_verbraucher_kosten": show_verbraucher_kosten == "on",
                 "bericht_reihenfolge": _bericht_reihenfolge(bericht_reihenfolge),
                 "bericht_vergleich": bericht_vergleich if bericht_vergleich in BERICHT_VERGLEICHE else "vormonat",
                 "verbraucheranteile_gruppieren": verbraucheranteile_gruppieren == "on",

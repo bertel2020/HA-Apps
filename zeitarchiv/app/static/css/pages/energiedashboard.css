@@ -578,6 +578,9 @@
   /* Auf-/Zuklappen-Pfeil an Gruppen- und Zählerzeilen: ohne Rahmen, nimmt den Platz des Farbpunkts ein. */
   .edash-share-toggle{background:none;border:0;padding:0;margin-right:6px;width:14px;color:var(--ink-muted);cursor:pointer;font:inherit;line-height:1;vertical-align:middle;}
   .edash-share-table tr.edash-share-rest td.label{font-style:italic;color:var(--ink-muted);}
+  .edash-share-table td.edash-share-cost{color:var(--ink-muted);}
+  .edash-share-footnote{margin:8px 0 0;font-size:12px;line-height:1.45;color:var(--ink-muted);}
+  .edash-share-footnote strong{color:var(--ink);font-weight:600;}
   .edash-share-table tr.edash-share-meter td.label .edash-share-link,.edash-share-table tr.edash-share-meter td.label span{font-weight:600;}
   /* white-space:nowrap zusätzlich zum bestehenden text-align:right — ohne
      das brach "100 %"/Währungswerte bei schmalerer Kartenbreite (z. B. mit

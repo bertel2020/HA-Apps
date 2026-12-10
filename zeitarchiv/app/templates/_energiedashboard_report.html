@@ -479,14 +479,14 @@
   {% endif %}
 
   {% if sec == "verbraucher" and current.verbraucher_breakdown %}
-  {% set show_kosten_col = config.bericht_verbraucher_kosten and current.verbraucher_breakdown | selectattr("kosten", "defined") | map(attribute="kosten") | select("number") | list | length > 0 %}
+  {% set show_kosten_col = config.show_verbraucher_kosten and current.verbraucher_breakdown | selectattr("kosten", "defined") | map(attribute="kosten") | select("number") | list | length > 0 %}
   <div class="section">
     <div class="section-title">
       <span class="section-title-icon"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><g stroke="var(--chart-7)" stroke-width="2" fill="none" stroke-linecap="round" opacity=".5"><path d="M6 12 H12"/><path d="M12 12 L19 5"/><path d="M12 12 L19 19"/></g><circle cx="4" cy="12" r="3" fill="var(--chart-7)"/><circle cx="20.5" cy="5" r="2.3" fill="var(--chart-7)" opacity=".8"/><circle cx="20.5" cy="19" r="2.3" fill="var(--chart-7)" opacity=".8"/></svg></span>
       {{ _("Verbraucheranteile") }}
     </div>
     <table class="report-table value-table">
-      <thead><tr><th>{{ _("Verbraucher") }}</th><th>{{ _("kWh") }}</th><th>{{ _("Anteil") }}</th>{% if show_kosten_col %}<th>{{ _("Kosten") }}</th>{% endif %}</tr></thead>
+      <thead><tr><th>{{ _("Verbraucher") }}</th><th>{{ _("kWh") }}</th><th>{{ _("Anteil") }}</th>{% if show_kosten_col %}<th>{{ _("Netzpreis") }}&nbsp;¹</th>{% endif %}</tr></thead>
       <tbody>
         {% set total_kwh = namespace(v=0) %}
         {% set total_kosten = namespace(v=0) %}
@@ -511,6 +511,11 @@
         </tr>
       </tbody>
     </table>
+    {% if show_kosten_col %}
+    {# Richtwert, keine echten Kosten (siehe show_verbraucher_kosten): der tatsächliche Netzbezug steht daneben. #}
+    <p class="share-footnote">¹ {{ _("Verbrauch × Netzbezug-Preis, als käme alles aus dem Netz. PV und Akku sind nicht abgezogen.") }}
+      {% if current.kpi.netzbezug_cost is not none %}{{ _("Tatsächlich für Netzbezug bezahlt:") }} <strong>{{ current.kpi.netzbezug_cost | format_money }}</strong>{% endif %}</p>
+    {% endif %}
   </div>
   {% endif %}
 

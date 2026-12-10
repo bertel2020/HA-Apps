@@ -437,6 +437,17 @@ def test_energy_overview_shapes_costs_and_never_invents_zero(ctx, monkeypatch) -
         assert invalid.value.code == "invalid_period"
 
 
+def test_energy_overview_leaves_out_consumer_cost_when_switched_off(ctx, monkeypatch) -> None:
+    """Kosten je Verbraucher sind ein Richtwert zum Netzpreis; im Setup abgeschaltet, fehlt das Feld ganz."""
+    from app import energiedashboard_routes as energy
+
+    load = energy._load_config  # noqa: SLF001
+    monkeypatch.setattr(energy, "_is_configured", lambda config: True)
+    monkeypatch.setattr(energy, "_load_config", lambda index: {**load(index), "show_verbraucher_kosten": False})
+    out = ai_tools.get_energy_overview(_with(ctx, energy_service=_FakeEnergy({"verbrauch": 8.0, "netzbezug_cost": 3.0})), "day")
+    assert out["top_consumers"] == [{"name": "Wärmepumpe", "kwh": 12.5}]
+
+
 def _with(ctx, **changes):
     import dataclasses
 

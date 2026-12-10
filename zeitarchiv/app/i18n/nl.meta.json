@@ -10249,9 +10249,29 @@
       "status": "machine",
       "source": "3db7ba4527d9"
     },
-    "Kosten-Spalte": {
+    "Kosten je Verbraucher": {
       "status": "machine",
-      "source": "a446f830eb79"
+      "source": "0ad7f3352a7e"
+    },
+    "Zum Netzpreis zeigen": {
+      "status": "machine",
+      "source": "d1b526bb915d"
+    },
+    "Rechnet jeden Verbraucher so, als käme sein ganzer Strom aus dem Netz. Das ist ein Richtwert, nicht das, was du bezahlt hast. Gilt für Dashboard, Energiebericht und KI-Assistent.": {
+      "status": "machine",
+      "source": "92ed1c1b5603"
+    },
+    "Netzpreis": {
+      "status": "machine",
+      "source": "4de8c5efe864"
+    },
+    "Verbrauch × Netzbezug-Preis, als käme alles aus dem Netz. PV und Akku sind nicht abgezogen.": {
+      "status": "machine",
+      "source": "2b2d95ce2ef1"
+    },
+    "Tatsächlich für Netzbezug bezahlt:": {
+      "status": "machine",
+      "source": "355a5c3fca53"
     },
     "Ladung, Entladung, Vollzyklen und Wirkungsgrad.": {
       "status": "machine",

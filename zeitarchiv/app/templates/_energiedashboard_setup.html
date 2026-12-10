@@ -1056,6 +1056,16 @@
           </template>
         </button>
       </div>
+      {# Kosten je Verbraucher sind ein Richtwert (Verbrauch × Netzbezug-Preis), keine echten Kosten:
+         ein Schalter für Dashboard, Energiebericht und KI-Assistent. Ersetzt den früheren Bericht-Chip
+         „Kosten-Spalte“; Kostenanalyse und Ladebericht bleiben unberührt. #}
+      <div class="field" style="margin-bottom:0;margin-top:14px;">
+        <label>{{ _("Kosten je Verbraucher") }} {{ hint_button(_('Kosten je Verbraucher')) }}</label>
+        <div class="edash-toggle-list">
+          <label class="filter-chip"><input type="checkbox" name="show_verbraucher_kosten" {% if config.show_verbraucher_kosten %}checked{% endif %}><span>{{ _("Zum Netzpreis zeigen") }}</span></label>
+        </div>
+        {% call hint_body() %}{{ _("Rechnet jeden Verbraucher so, als käme sein ganzer Strom aus dem Netz. Das ist ein Richtwert, nicht das, was du bezahlt hast. Gilt für Dashboard, Energiebericht und KI-Assistent.") }}{% endcall %}
+      </div>
 
       {# Preis-Entitäten liefern €/kWh und werden genau so gespeichert; der
          feste Preis wird bewusst in Cent/kWh EINGEGEBEN (z. B. "29" statt

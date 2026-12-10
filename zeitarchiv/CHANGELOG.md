@@ -30,6 +30,9 @@
 
 ### Changed
 
+- **Energy dashboard**: Cost per consumer is now labeled "Grid price" and can be switched off
+  - Calculated as consumption × grid import price, as if everything came from the grid; a footnote says so and shows what was actually paid for grid import
+  - One switch in the setup under "Costs" applies to the dashboard, the energy report and the AI assistant, replacing the report option "Cost column"
 - **Weather dashboard**: "Precipitation since the start of the year" split into two parts, one above the other
   - The total with previous years and Ø on top, the daily values with their own scale below
   - The daily bars are much taller and no longer cover any line

@@ -636,7 +636,7 @@
           <div class="edash-share-donut" x-ref="shareChartEl"></div>
           <div class="tbl-wrap">
             <table class="dt edash-share-table">
-              <thead><tr><th>{{ _("Verbraucher") }}</th><th>{{ _("kWh") }}</th><th>{{ _("Anteil") }}</th><th x-show="verbraucherHasKosten">{{ _("Kosten") }}</th></tr></thead>
+              <thead><tr><th>{{ _("Verbraucher") }}</th><th>{{ _("kWh") }}</th><th>{{ _("Anteil") }}</th>{% if config.show_verbraucher_kosten %}<th class="edash-share-cost" x-show="verbraucherHasKosten">{{ _("Netzpreis") }}&nbsp;¹</th>{% endif %}</tr></thead>
               <tbody>
                 <template x-for="(item, idx) in visibleVerbraucherBreakdown()" :key="item.name">
                   <tr :class="{'edash-share-child': item.parent, 'edash-share-deep': item.level > 1, 'edash-share-rest': item.rest, 'edash-share-meter': isSummenzeile(item)}"
@@ -651,7 +651,7 @@
                     </td>
                     <td x-text="fmt(item.value, 1)"></td>
                     <td x-text="fmt(item.share, 0) + ' %'"></td>
-                    <td x-show="verbraucherHasKosten" x-text="fmtCurrency(item.kosten)"></td>
+                    {% if config.show_verbraucher_kosten %}<td class="edash-share-cost" x-show="verbraucherHasKosten" x-text="fmtCurrency(item.kosten)"></td>{% endif %}
                   </tr>
                 </template>
                 <tr class="edash-share-more-row" x-show="verbraucherRows.length > 8">
@@ -661,8 +661,14 @@
                   </td>
                 </tr>
               </tbody>
-              <tfoot><tr><td class="label"><strong>{{ _("Gesamt") }}</strong></td><td><strong x-text="fmt(kpi.verbrauch, 1)"></strong></td><td><strong>100 %</strong></td><td x-show="verbraucherHasKosten"><strong x-text="fmtCurrency(verbraucherKostenTotal())"></strong></td></tr></tfoot>
+              <tfoot><tr><td class="label"><strong>{{ _("Gesamt") }}</strong></td><td><strong x-text="fmt(kpi.verbrauch, 1)"></strong></td><td><strong>100 %</strong></td>{% if config.show_verbraucher_kosten %}<td class="edash-share-cost" x-show="verbraucherHasKosten"><strong x-text="fmtCurrency(verbraucherKostenTotal())"></strong></td>{% endif %}</tr></tfoot>
             </table>
+            {% if config.show_verbraucher_kosten %}
+            {# Die Spalte ist ein Richtwert (Verbrauch × Netzbezug-Preis), keine echten Kosten — deshalb
+               die Fußnote mit dem tatsächlichen Netzbezug zum Vergleich. Abschaltbar im Setup unter „Kosten“. #}
+            <p class="edash-share-footnote" x-show="verbraucherHasKosten">¹ {{ _("Verbrauch × Netzbezug-Preis, als käme alles aus dem Netz. PV und Akku sind nicht abgezogen.") }}
+              <span x-show="kpi.netzbezug_cost != null">{{ _("Tatsächlich für Netzbezug bezahlt:") }} <strong x-text="fmtCurrency(kpi.netzbezug_cost)"></strong></span></p>
+            {% endif %}
           </div>
         </div>
       </div>

@@ -105,6 +105,8 @@
   .compare-note-days{display:flex;flex-wrap:wrap;gap:2px;margin-top:7px;}
   .compare-note-days i{width:6px;height:10px;border-radius:1.5px;background:var(--border-strong);}
   .compare-note-days i.on{background:var(--warning);}
+  .share-footnote{margin:8px 0 0;font-size:calc(11.5px * var(--font-scale, 1));line-height:1.45;color:var(--ink-muted);}
+  .share-footnote strong{color:var(--ink);font-weight:600;}
   /* Speicher ausführlich */
   .bat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--border);
     border:1px solid var(--border);border-radius:10px;overflow:hidden;}

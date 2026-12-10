@@ -737,8 +737,12 @@ def get_energy_overview(ctx: AiToolContext, period: str, on_date: str | None = N
     end = datetime.fromtimestamp(flow["window_end_ts"], ctx.tz)
     costs = {name: kpi.get(key) for key, name in _ENERGY_COST_KEYS.items()}
     has_prices = any(value is not None for value in costs.values())
+    # Kosten je Verbraucher sind Verbrauch × Netzbezug-Preis, ein Richtwert. Ist er im Setup abgeschaltet,
+    # fehlt das Feld ganz (None hieße „kein Preis“).
+    with_cost = config.get("show_verbraucher_kosten", True)
     consumers = _share_only_allowed(ctx, [
-        {"name": clean_text(item["name"]), "kwh": item["value"], "cost": item.get("kosten"), "entity_id": item.get("entity_id")}
+        {"name": clean_text(item["name"]), "kwh": item["value"],
+         **({"cost": item.get("kosten")} if with_cost else {}), "entity_id": item.get("entity_id")}
         for item in flow.get("verbraucher_breakdown", []) if item.get("level", 0) == 0
     ])
     # Erzeuger einzeln (Dach-PV, Balkonkraftwerk …): sonst ist "Photovoltaik" nicht von einem

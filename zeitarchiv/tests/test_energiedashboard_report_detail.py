@@ -508,6 +508,24 @@ def test_bericht_schalter_uebernehmen_bisherige_kachel_kopplung() -> None:
     assert new["bericht_kosten"] and not new["bericht_co2"]
 
 
+def test_kosten_je_verbraucher_uebernehmen_den_alten_bericht_chip() -> None:
+    """Der Schalter „Kosten je Verbraucher“ ersetzt den Bericht-Chip „Kosten-Spalte“: wer ihn
+    ausgeschaltet hatte, bekommt den neuen Schalter aus; sonst gilt die Vorgabe an."""
+    import json
+
+    class _Index:
+        def __init__(self, data: dict) -> None:
+            self.data = data
+
+        def get_setting(self, key, default=""):
+            return json.dumps(self.data)
+
+    assert ed._load_config(_Index({}))["show_verbraucher_kosten"]  # noqa: SLF001
+    assert not ed._load_config(_Index({"bericht_verbraucher_kosten": False}))["show_verbraucher_kosten"]  # noqa: SLF001
+    kept = ed._load_config(_Index({"bericht_verbraucher_kosten": False, "show_verbraucher_kosten": True}))  # noqa: SLF001
+    assert kept["show_verbraucher_kosten"] and "bericht_verbraucher_kosten" not in kept
+
+
 class _IndexStub:
     def __init__(self, first_ts: dict[str, float | None]) -> None:
         self.first_ts = first_ts
