@@ -569,6 +569,9 @@
         // Auf/Ab-Buttons in der "Angezeigte Namen"-Liste änderbar sein, was ein
         // Set nicht abbilden kann.
         selectedEntityIds: [...SELECTED_ENTITY_IDS],
+        // Zuletzt gespeicherte Auswahl: der Hinweis auf fehlende Entitäten (_missing_entities.html,
+        // note live) richtet sich danach, denn Speichern lädt die Seite nicht neu.
+        savedEntityIds: [...SELECTED_ENTITY_IDS],
         // Ausgeblendete Serien — eigene Liste statt eines Flags je Eintrag,
         // weil selectedEntityIds bewusst ein flaches Array von IDs ist (siehe
         // Kommentar oben). Die Entität bleibt ausgewählt und behält ihren
@@ -3918,6 +3921,7 @@
               window.location.href = `${BASE}/charts/${data.id}`;
               return;
             }
+            this.savedEntityIds = [...this.selectedEntityIds];
             this.savedMessage = t('✓ Gespeichert');
             this.editing = false;
             setTimeout(() => { this.savedMessage = ''; }, 2000);

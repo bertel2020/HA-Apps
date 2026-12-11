@@ -295,6 +295,9 @@
         // erst über "Anpassen" umschalten zu müssen.
         editing: !TABLE_ID || new URLSearchParams(location.search).has('edit'),
         columns: INITIAL_COLUMNS.map(c => ({decimals: 'auto', year_over_year: false, hidden: false, group_label: '', heatmap: false, width: null, in_sum: true, ...c, uid: uid(), offset: Math.min(c.offset || 0, 0)})),
+        // Entitäten der zuletzt gespeicherten Zeilen (wie table_entity_ids() in entity_usage.py): der Hinweis auf
+        // fehlende Entitäten (_missing_entities.html, note live) richtet sich danach, denn Speichern lädt nicht neu.
+        savedEntityIds: INITIAL_ROWS.flatMap(r => r.entity_ids || []),
         rows: INITIAL_ROWS.map(r => ({
           formula_unit: '', aggregation: 'auto', hidden: false, show_label: false, accent: false,
           percent_of_total: false, hide_if_empty: false, hide_line: false, sum_mode: 'auto', display_format: 'auto',
@@ -1107,6 +1110,7 @@
               window.location.href = `${BASE}/tables/${data.id}`;
               return;
             }
+            this.savedEntityIds = body.rows.flatMap(r => r.entity_ids);
             this.savedMessage = t('✓ Gespeichert');
             this.editing = false;
             setTimeout(() => { this.savedMessage = ''; }, 2000);

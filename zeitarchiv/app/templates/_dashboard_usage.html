@@ -4,7 +4,8 @@
    übrigen Optionen-Popovern bleiben. Rein informativ: Links öffnen das
    Dashboard (das Standard-Dashboard als Übersichtsseite, wie die Topnav und der Rücklink), Zuordnungen werden weiterhin dort verwaltet. #}
 {% from "_missing_entities.html" import note with context %}
-{{ note(missing_ids) }}
+{# Im Chart- und Tabellen-Editor folgt der Hinweis dem Speichern (savedEntityIds in chart_editor.js/table_editor.js). #}
+{{ note(missing_ids, live=true) }}
 <div class="dashboard-usage">
   <span class="dashboard-usage-label">{{ _("Verwendet in") }}</span>
   {% if not dashboard_usage %}

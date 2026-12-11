@@ -7,11 +7,28 @@
 {%- endif -%}
 {%- endmacro %}
 
-{% macro note(ids) -%}
+{# ``live``: der Hinweis folgt nach dem Speichern ohne Neuladen der gespeicherten Auswahl
+   (``savedEntityIds`` der umgebenden Alpine-Komponente). Die Beschriftung kommt je Anzahl fertig
+   übersetzt vom Server, damit die Skript-Kataloge keinen eigenen Eintrag brauchen. #}
+{% macro note(ids, live=false) -%}
 {%- if ids -%}
+{%- if live -%}
+{%- set labels = {} -%}
+{%- for n in range(1, (ids | length) + 1) -%}
+{%- if labels.update({n: "⚠ " ~ _n("Entität fehlt", "{count} Entitäten fehlen", n)}) -%}{%- endif -%}
+{%- endfor -%}
+<div class="missing-note" role="status"
+     x-data='{ missingAll: {{ ids | tojson }}, missingLabels: {{ labels | tojson }},
+               get missingNow() { return this.missingAll.filter(id => savedEntityIds.includes(id)); } }'
+     x-show="missingNow.length">
+  <span class="missing-badge" x-text="missingLabels[missingNow.length]">⚠ {{ _n("Entität fehlt", "{count} Entitäten fehlen", (ids | length)) }}</span>
+  <span class="missing-note-ids" x-text="missingNow.join(', ')">{{ ids | join(', ') }}</span>
+</div>
+{%- else -%}
 <div class="missing-note" role="status">
   <span class="missing-badge">⚠ {{ _n("Entität fehlt", "{count} Entitäten fehlen", (ids | length)) }}</span>
   <span class="missing-note-ids">{{ ids | join(', ') }}</span>
 </div>
+{%- endif -%}
 {%- endif -%}
 {%- endmacro %}
