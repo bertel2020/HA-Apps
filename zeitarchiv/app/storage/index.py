@@ -3702,6 +3702,97 @@ class Index:
                 (dashboard_id, pin_id),
             )
 
+    # Alle Einstellungen, die an einer Werte-Kachel hängen — dieselbe Liste wie in duplicate_dashboard().
+    _PIN_SETTING_COLUMNS = (
+        "grid_cols", "grid_rows", "show_legend", "show_sparkline", "sparkline_resolution", "decimals", "title",
+        "show_age", "stale_mode", "show_period", "range_key", "continuous", "primary_metric", "stats_metrics",
+        "state_view",
+    )
+
+    def transfer_entity_pin(
+        self, dashboard_id: int, pin_id: int, target_dashboard_id: int, section_id: int | None, move: bool
+    ) -> int:
+        """Kopiert (move=False) oder verschiebt (move=True) eine Werte-Kachel mit all ihren Einstellungen an
+        das Ende einer Sektion des Ziel-Dashboards (section_id None = „ohne Sektion“, also vor der ersten
+        Sektion). Gibt die ID der neuen Kachel zurück.
+
+        Verschoben wird als „neue Zeile einfügen, alte löschen“ und nicht per UPDATE der dashboard_id: in einem
+        Dashboard, das duplicate_dashboard() erzeugt hat, trägt item_id noch die Zeilen-ID des Originals, und ein
+        UPDATE liefe in UNIQUE(dashboard_id, item_type, item_id, item_entity_id).
+
+        Die Größe wird beim Wechsel zwischen normalem und Präzisem Modus umgerechnet (verdoppelt bzw. halbiert,
+        aufgerundet) und auf das Maximum des Ziels gekappt. Ausnahmen: LookupError (Quelle/Ziel/Sektion
+        unbekannt), PermissionError (Ziel oder, beim Verschieben, Quelle fixiert), OverflowError (Ziel voll)."""
+        columns = ", ".join(self._PIN_SETTING_COLUMNS)
+        with self._lock, self._conn:
+            src = self._conn.execute(
+                f"SELECT item_entity_id, {columns} FROM dashboard_pins "
+                "WHERE dashboard_id = ? AND item_type = 'entity' AND item_id = ?",
+                (dashboard_id, pin_id),
+            ).fetchone()
+            source_dash = self._conn.execute("SELECT * FROM dashboards WHERE id = ?", (dashboard_id,)).fetchone()
+            target_dash = self._conn.execute("SELECT * FROM dashboards WHERE id = ?", (target_dashboard_id,)).fetchone()
+            if src is None or source_dash is None or target_dash is None:
+                raise LookupError("tile or dashboard not found")
+            if target_dash["locked"] or (move and source_dash["locked"]):
+                raise PermissionError("dashboard locked")
+            same_place = move and dashboard_id == target_dashboard_id
+            count = self._conn.execute(
+                "SELECT COUNT(*) FROM dashboard_pins WHERE dashboard_id = ? AND item_type != 'section'",
+                (target_dashboard_id,),
+            ).fetchone()[0]
+            if count >= self.DASHBOARD_TILE_LIMIT and not same_place:
+                raise OverflowError("dashboard full")
+
+            # Einfügeposition: direkt vor dem nächsten Trenner nach der Ziel-Sektion, sonst ans Ende.
+            if section_id is None:
+                start = -1
+            else:
+                section = self._conn.execute(
+                    "SELECT position FROM dashboard_pins WHERE id = ? AND dashboard_id = ? AND item_type = 'section'",
+                    (section_id, target_dashboard_id),
+                ).fetchone()
+                if section is None:
+                    raise LookupError("section not found")
+                start = section["position"]
+            nxt = self._conn.execute(
+                "SELECT MIN(position) FROM dashboard_pins WHERE dashboard_id = ? AND item_type = 'section' AND position > ?",
+                (target_dashboard_id, start),
+            ).fetchone()[0]
+            if nxt is None:
+                nxt = (self._conn.execute(
+                    "SELECT MAX(position) FROM dashboard_pins WHERE dashboard_id = ?", (target_dashboard_id,)
+                ).fetchone()[0] or 0) + 1
+            else:
+                self._conn.execute(
+                    "UPDATE dashboard_pins SET position = position + 1 WHERE dashboard_id = ? AND position >= ?",
+                    (target_dashboard_id, nxt),
+                )
+
+            values = {name: src[name] for name in self._PIN_SETTING_COLUMNS}
+            if bool(source_dash["precise_mode"]) != bool(target_dash["precise_mode"]):
+                for key in ("grid_cols", "grid_rows"):
+                    if values[key] is not None:
+                        values[key] = values[key] * 2 if target_dash["precise_mode"] else -(-values[key] // 2)
+            if values["grid_cols"] is not None:
+                precise = 2 if target_dash["precise_mode"] else 1
+                values["grid_cols"] = min(values["grid_cols"], int(target_dash["grid_columns"]) * precise)
+                values["grid_rows"] = min(values["grid_rows"], 3 * precise)
+
+            cursor = self._conn.execute(
+                f"INSERT INTO dashboard_pins (dashboard_id, item_type, item_id, item_entity_id, position, {columns}) "
+                f"VALUES (?, 'entity', 0, ?, ?, {', '.join('?' for _ in values)})",
+                (target_dashboard_id, src["item_entity_id"], nxt, *values.values()),
+            )
+            new_id = cursor.lastrowid
+            self._conn.execute("UPDATE dashboard_pins SET item_id = ? WHERE id = ?", (new_id, new_id))
+            if move:
+                self._conn.execute(
+                    "DELETE FROM dashboard_pins WHERE dashboard_id = ? AND item_type = 'entity' AND item_id = ?",
+                    (dashboard_id, pin_id),
+                )
+            return new_id
+
     def list_entity_pin_dashboards(self, entity_id: str) -> list[dict]:
         """Dashboards, auf denen eine Werte-Kachel dieser Entität liegt — wie
         list_item_dashboards() für Chart/Tabelle, aber über item_entity_id

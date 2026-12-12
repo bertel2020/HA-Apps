@@ -4778,7 +4778,23 @@
     "Verbrauchsbericht {name}": "Report di consumo {name}",
     "Verbrauchsbericht {name} · {period}": "Report di consumo {name} · {period}",
     "Verbrauchsbericht — {name}, {period}": "Report di consumo — {name}, {period}",
-    "Verbraucht {period}": "Consumato {period}"
+    "Verbraucht {period}": "Consumato {period}",
+    "Das Ziel-Dashboard ist voll ({limit} Kacheln).": "La dashboard di destinazione è piena ({limit} riquadri).",
+    "Auf ein Dashboard übertragen": "Trasferisci su una dashboard",
+    "Kopieren nach …": "Copia in …",
+    "Verschieben nach …": "Sposta in …",
+    "Kachel übertragen": "Trasferisci riquadro",
+    "Kachel kopieren": "Copia riquadro",
+    "Kachel verschieben": "Sposta riquadro",
+    "„{name}“ — die Einstellungen der Kachel werden mitgenommen.": "«{name}»: le impostazioni del riquadro vengono mantenute.",
+    "Die Dashboards konnten nicht geladen werden.": "Impossibile caricare le dashboard.",
+    "Ziel-Dashboard": "Dashboard di destinazione",
+    "fixiert": "bloccata",
+    "voll": "piena",
+    "Ohne Sektion": "Senza sezione",
+    "(ohne Namen)": "(senza nome)",
+    "Die Kachel wird am Ende der Sektion eingefügt.": "Il riquadro viene aggiunto alla fine della sezione.",
+    "Verschieben": "Sposta"
   },
   "js": {
     "Anzahl": "Numero",
@@ -6103,6 +6119,15 @@
     "niedrigster Verbrauch": "consumo più basso",
     "kWh/Tag": "kWh/giorno",
     "stärkster Tag": "giorno più forte",
-    "schwächster Tag": "giorno più debole"
+    "schwächster Tag": "giorno più debole",
+    "Dieses Dashboard ist fixiert.": "Questa dashboard è bloccata.",
+    "Das Quell-Dashboard ist fixiert.": "La dashboard di origine è bloccata.",
+    "Dieses Dashboard ist voll ({limit} Kacheln).": "Questa dashboard è piena ({limit} riquadri).",
+    "Übertragen fehlgeschlagen.": "Trasferimento non riuscito.",
+    "{used} von {limit} Kacheln belegt": "{used} di {limit} riquadri occupati",
+    "Kachel nach „{name}“ verschoben": "Riquadro spostato in «{name}»",
+    "Kachel nach „{name}“ kopiert": "Riquadro copiato in «{name}»",
+    "Zum Dashboard": "Vai alla dashboard",
+    "Schließen": "Chiudi"
   }
 }

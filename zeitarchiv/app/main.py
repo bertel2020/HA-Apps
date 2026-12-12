@@ -4086,6 +4086,58 @@ def dashboard_unpin_entity(request: Request, pin_id: int, dashboard_id: int = 1)
     return templates.TemplateResponse(request, "_dashboard_tiles.html", _dashboard_tiles_context(dashboard_id))
 
 
+@app.get("/dashboard/transfer-targets")
+def dashboard_transfer_targets() -> dict:
+    """Für den Zieldialog „Kopieren/Verschieben nach …“ einer Werte-Kachel: alle Dashboards mit Belegung,
+    Sperre und ihren Sektionen (nur Werte-Kachel-Ziele; Sektionen zählen nicht zum Limit)."""
+    targets = []
+    for dash in index.list_dashboards():
+        pins = index.list_dashboard_pins(dash["id"])
+        targets.append({
+            "id": dash["id"],
+            "name": dash["name"],
+            "locked": bool(dash["locked"]),
+            "used": sum(1 for p in pins if p["item_type"] != "section"),
+            "sections": [{"id": p["id"], "title": p["title"] or ""} for p in pins if p["item_type"] == "section"],
+        })
+    return {"limit": index.DASHBOARD_TILE_LIMIT, "targets": targets}
+
+
+@app.post("/dashboard/entity/{pin_id}/transfer", response_class=HTMLResponse)
+async def dashboard_entity_transfer(request: Request, pin_id: int, dashboard_id: int = 1) -> HTMLResponse:
+    form = await request.form()
+
+    def apply():
+        try:
+            target_id = int(form.get("target_dashboard_id", ""))
+            section_raw = str(form.get("section_id", "")).strip()
+            section_id = int(section_raw) if section_raw else None
+        except ValueError as err:
+            raise HTTPException(status_code=422, detail=tr("Ungültige Angaben")) from err
+        move = form.get("mode") == "move"
+        try:
+            index.transfer_entity_pin(dashboard_id, pin_id, target_id, section_id, move)
+        except LookupError as err:
+            raise HTTPException(status_code=404, detail=tr("Dashboard-Kachel nicht gefunden")) from err
+        except PermissionError as err:
+            raise HTTPException(status_code=423, detail=tr("Dashboard ist fixiert — Layout-Änderungen sind gesperrt")) from err
+        except OverflowError as err:
+            raise HTTPException(
+                status_code=409,
+                detail=tr("Das Ziel-Dashboard ist voll ({limit} Kacheln).", limit=index.DASHBOARD_TILE_LIMIT),
+            ) from err
+        target = index.get_dashboard(target_id)
+        response = templates.TemplateResponse(
+            request, "_dashboard_tiles.html", _dashboard_tiles_context(dashboard_id)
+        )
+        response.headers["HX-Trigger"] = json.dumps(
+            {"tileTransferred": {"move": move, "target_id": target_id, "target_name": target["name"]}}
+        )
+        return response
+
+    return await run_in_threadpool(apply)
+
+
 class _ResizeDashboardEntityTileBody(BaseModel):
     dashboard_id: int = 1
     pin_id: int

@@ -4778,7 +4778,23 @@
     "Verbrauchsbericht {name}": "Relatório de consumo {name}",
     "Verbrauchsbericht {name} · {period}": "Relatório de consumo {name} · {period}",
     "Verbrauchsbericht — {name}, {period}": "Relatório de consumo — {name}, {period}",
-    "Verbraucht {period}": "Consumido {period}"
+    "Verbraucht {period}": "Consumido {period}",
+    "Das Ziel-Dashboard ist voll ({limit} Kacheln).": "O painel de destino está cheio ({limit} mosaicos).",
+    "Auf ein Dashboard übertragen": "Transferir para um painel",
+    "Kopieren nach …": "Copiar para …",
+    "Verschieben nach …": "Mover para …",
+    "Kachel übertragen": "Transferir mosaico",
+    "Kachel kopieren": "Copiar mosaico",
+    "Kachel verschieben": "Mover mosaico",
+    "„{name}“ — die Einstellungen der Kachel werden mitgenommen.": "«{name}» — as definições do mosaico são mantidas.",
+    "Die Dashboards konnten nicht geladen werden.": "Não foi possível carregar os painéis.",
+    "Ziel-Dashboard": "Painel de destino",
+    "fixiert": "bloqueado",
+    "voll": "cheio",
+    "Ohne Sektion": "Sem secção",
+    "(ohne Namen)": "(sem nome)",
+    "Die Kachel wird am Ende der Sektion eingefügt.": "O mosaico é adicionado no fim da secção.",
+    "Verschieben": "Mover"
   },
   "js": {
     "Anzahl": "Quantidade",
@@ -6103,6 +6119,15 @@
     "niedrigster Verbrauch": "consumo mais baixo",
     "kWh/Tag": "kWh/dia",
     "stärkster Tag": "dia mais forte",
-    "schwächster Tag": "dia mais fraco"
+    "schwächster Tag": "dia mais fraco",
+    "Dieses Dashboard ist fixiert.": "Este painel está bloqueado.",
+    "Das Quell-Dashboard ist fixiert.": "O painel de origem está bloqueado.",
+    "Dieses Dashboard ist voll ({limit} Kacheln).": "Este painel está cheio ({limit} mosaicos).",
+    "Übertragen fehlgeschlagen.": "Falha na transferência.",
+    "{used} von {limit} Kacheln belegt": "{used} de {limit} mosaicos em uso",
+    "Kachel nach „{name}“ verschoben": "Mosaico movido para «{name}»",
+    "Kachel nach „{name}“ kopiert": "Mosaico copiado para «{name}»",
+    "Zum Dashboard": "Ir para o painel",
+    "Schließen": "Fechar"
   }
 }

@@ -18076,6 +18076,70 @@
     "Verbraucht {period}": {
       "status": "machine",
       "source": "f5fc0fef81e6"
+    },
+    "Das Ziel-Dashboard ist voll ({limit} Kacheln).": {
+      "status": "machine",
+      "source": "db34aa87f7c9"
+    },
+    "Auf ein Dashboard übertragen": {
+      "status": "machine",
+      "source": "21e1ddbd2fda"
+    },
+    "Kopieren nach …": {
+      "status": "machine",
+      "source": "dab13ca562e3"
+    },
+    "Verschieben nach …": {
+      "status": "machine",
+      "source": "db03a7d60d31"
+    },
+    "Kachel übertragen": {
+      "status": "machine",
+      "source": "2e2604db614a"
+    },
+    "Kachel kopieren": {
+      "status": "machine",
+      "source": "f841326fc4b3"
+    },
+    "Kachel verschieben": {
+      "status": "machine",
+      "source": "e893f01478e0"
+    },
+    "„{name}“ — die Einstellungen der Kachel werden mitgenommen.": {
+      "status": "machine",
+      "source": "11dadaeba8ca"
+    },
+    "Die Dashboards konnten nicht geladen werden.": {
+      "status": "machine",
+      "source": "c26cc0dc92b8"
+    },
+    "Ziel-Dashboard": {
+      "status": "machine",
+      "source": "84b378639d6e"
+    },
+    "fixiert": {
+      "status": "machine",
+      "source": "f6ca7a0fe6d8"
+    },
+    "voll": {
+      "status": "machine",
+      "source": "ffcdb1c83484"
+    },
+    "Ohne Sektion": {
+      "status": "machine",
+      "source": "b6ef40ffb100"
+    },
+    "(ohne Namen)": {
+      "status": "machine",
+      "source": "4ef20fce40b1"
+    },
+    "Die Kachel wird am Ende der Sektion eingefügt.": {
+      "status": "machine",
+      "source": "acbe48776c4b"
+    },
+    "Verschieben": {
+      "status": "machine",
+      "source": "99ae9f51daf6"
     }
   },
   "js": {
@@ -22940,6 +23004,42 @@
     "schwächster Tag": {
       "status": "machine",
       "source": "50b1a56e98b9"
+    },
+    "Dieses Dashboard ist fixiert.": {
+      "status": "machine",
+      "source": "27018c1a9fc4"
+    },
+    "Das Quell-Dashboard ist fixiert.": {
+      "status": "machine",
+      "source": "8d682c954a50"
+    },
+    "Dieses Dashboard ist voll ({limit} Kacheln).": {
+      "status": "machine",
+      "source": "90a26a847c88"
+    },
+    "Übertragen fehlgeschlagen.": {
+      "status": "machine",
+      "source": "8a2ca1d4c6d9"
+    },
+    "{used} von {limit} Kacheln belegt": {
+      "status": "machine",
+      "source": "73e7f427ade0"
+    },
+    "Kachel nach „{name}“ verschoben": {
+      "status": "machine",
+      "source": "f6a134bbe1a5"
+    },
+    "Kachel nach „{name}“ kopiert": {
+      "status": "machine",
+      "source": "12ff7dcad16a"
+    },
+    "Zum Dashboard": {
+      "status": "machine",
+      "source": "d20a0a712cc3"
+    },
+    "Schließen": {
+      "status": "machine",
+      "source": "f902bfec1969"
     }
   }
 }

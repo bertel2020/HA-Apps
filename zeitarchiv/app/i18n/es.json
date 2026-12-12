@@ -4778,7 +4778,23 @@
     "Verbrauchsbericht {name}": "Informe de consumo {name}",
     "Verbrauchsbericht {name} · {period}": "Informe de consumo {name} · {period}",
     "Verbrauchsbericht — {name}, {period}": "Informe de consumo — {name}, {period}",
-    "Verbraucht {period}": "Consumido {period}"
+    "Verbraucht {period}": "Consumido {period}",
+    "Das Ziel-Dashboard ist voll ({limit} Kacheln).": "El panel de destino está lleno ({limit} mosaicos).",
+    "Auf ein Dashboard übertragen": "Transferir a un panel",
+    "Kopieren nach …": "Copiar a …",
+    "Verschieben nach …": "Mover a …",
+    "Kachel übertragen": "Transferir mosaico",
+    "Kachel kopieren": "Copiar mosaico",
+    "Kachel verschieben": "Mover mosaico",
+    "„{name}“ — die Einstellungen der Kachel werden mitgenommen.": "«{name}»: los ajustes del mosaico se conservan.",
+    "Die Dashboards konnten nicht geladen werden.": "No se pudieron cargar los paneles.",
+    "Ziel-Dashboard": "Panel de destino",
+    "fixiert": "bloqueado",
+    "voll": "lleno",
+    "Ohne Sektion": "Sin sección",
+    "(ohne Namen)": "(sin nombre)",
+    "Die Kachel wird am Ende der Sektion eingefügt.": "El mosaico se añade al final de la sección.",
+    "Verschieben": "Mover"
   },
   "js": {
     "Anzahl": "Cantidad",
@@ -6103,6 +6119,15 @@
     "niedrigster Verbrauch": "consumo más bajo",
     "kWh/Tag": "kWh/día",
     "stärkster Tag": "día más fuerte",
-    "schwächster Tag": "día más débil"
+    "schwächster Tag": "día más débil",
+    "Dieses Dashboard ist fixiert.": "Este panel está bloqueado.",
+    "Das Quell-Dashboard ist fixiert.": "El panel de origen está bloqueado.",
+    "Dieses Dashboard ist voll ({limit} Kacheln).": "Este panel está lleno ({limit} mosaicos).",
+    "Übertragen fehlgeschlagen.": "Error al transferir.",
+    "{used} von {limit} Kacheln belegt": "{used} de {limit} mosaicos en uso",
+    "Kachel nach „{name}“ verschoben": "Mosaico movido a «{name}»",
+    "Kachel nach „{name}“ kopiert": "Mosaico copiado a «{name}»",
+    "Zum Dashboard": "Ir al panel",
+    "Schließen": "Cerrar"
   }
 }

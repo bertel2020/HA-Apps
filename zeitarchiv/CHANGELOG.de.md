@@ -27,6 +27,9 @@
   - In den Ansichten Monat und Tag; bei „Tag“ ist der gezeigte Tag umrandet
   - Ein Klick auf einen Tag zeigt beide Werte, „Tagesansicht öffnen“ springt zu diesem Tag
   - Im Setup unter „Sichtbare Kacheln“ abschaltbar
+- **Dashboards**: Werte-Kacheln auf ein anderes Dashboard kopieren oder verschieben
+  - In den Kachel-Einstellungen: „Kopieren nach …“ oder „Verschieben nach …“, mit Ziel-Dashboard und Sektion
+  - Die Kachel behält alle ihre Einstellungen und kommt ans Ende der Sektion
 
 ### Geändert
 

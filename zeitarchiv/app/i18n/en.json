@@ -4778,7 +4778,23 @@
     "Verbrauchsbericht {name}": "Consumption report {name}",
     "Verbrauchsbericht {name} · {period}": "Consumption report {name} · {period}",
     "Verbrauchsbericht — {name}, {period}": "Consumption report — {name}, {period}",
-    "Verbraucht {period}": "Consumed {period}"
+    "Verbraucht {period}": "Consumed {period}",
+    "Das Ziel-Dashboard ist voll ({limit} Kacheln).": "The target dashboard is full ({limit} tiles).",
+    "Auf ein Dashboard übertragen": "Transfer to a dashboard",
+    "Kopieren nach …": "Copy to …",
+    "Verschieben nach …": "Move to …",
+    "Kachel übertragen": "Transfer tile",
+    "Kachel kopieren": "Copy tile",
+    "Kachel verschieben": "Move tile",
+    "„{name}“ — die Einstellungen der Kachel werden mitgenommen.": "“{name}” — the tile’s settings come along.",
+    "Die Dashboards konnten nicht geladen werden.": "The dashboards could not be loaded.",
+    "Ziel-Dashboard": "Target dashboard",
+    "fixiert": "locked",
+    "voll": "full",
+    "Ohne Sektion": "No section",
+    "(ohne Namen)": "(unnamed)",
+    "Die Kachel wird am Ende der Sektion eingefügt.": "The tile is added at the end of the section.",
+    "Verschieben": "Move"
   },
   "js": {
     "Anzahl": "Count",
@@ -6103,6 +6119,15 @@
     "niedrigster Verbrauch": "lowest consumption",
     "kWh/Tag": "kWh/day",
     "stärkster Tag": "strongest day",
-    "schwächster Tag": "weakest day"
+    "schwächster Tag": "weakest day",
+    "Dieses Dashboard ist fixiert.": "This dashboard is locked.",
+    "Das Quell-Dashboard ist fixiert.": "The source dashboard is locked.",
+    "Dieses Dashboard ist voll ({limit} Kacheln).": "This dashboard is full ({limit} tiles).",
+    "Übertragen fehlgeschlagen.": "Transfer failed.",
+    "{used} von {limit} Kacheln belegt": "{used} of {limit} tiles used",
+    "Kachel nach „{name}“ verschoben": "Tile moved to “{name}”",
+    "Kachel nach „{name}“ kopiert": "Tile copied to “{name}”",
+    "Zum Dashboard": "Go to dashboard",
+    "Schließen": "Close"
   }
 }

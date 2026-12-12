@@ -4908,7 +4908,23 @@
     "Verbrauchsbericht {name}": "Raport zużycia {name}",
     "Verbrauchsbericht {name} · {period}": "Raport zużycia {name} · {period}",
     "Verbrauchsbericht — {name}, {period}": "Raport zużycia — {name}, {period}",
-    "Verbraucht {period}": "Zużyto {period}"
+    "Verbraucht {period}": "Zużyto {period}",
+    "Das Ziel-Dashboard ist voll ({limit} Kacheln).": "Docelowy dashboard jest pełny ({limit} kafelków).",
+    "Auf ein Dashboard übertragen": "Przenieś na dashboard",
+    "Kopieren nach …": "Kopiuj do …",
+    "Verschieben nach …": "Przenieś do …",
+    "Kachel übertragen": "Przenieś kafelek",
+    "Kachel kopieren": "Kopiuj kafelek",
+    "Kachel verschieben": "Przenieś kafelek",
+    "„{name}“ — die Einstellungen der Kachel werden mitgenommen.": "„{name}” — ustawienia kafelka zostaną zachowane.",
+    "Die Dashboards konnten nicht geladen werden.": "Nie udało się wczytać dashboardów.",
+    "Ziel-Dashboard": "Docelowy dashboard",
+    "fixiert": "zablokowany",
+    "voll": "pełny",
+    "Ohne Sektion": "Bez sekcji",
+    "(ohne Namen)": "(bez nazwy)",
+    "Die Kachel wird am Ende der Sektion eingefügt.": "Kafelek zostanie dodany na końcu sekcji.",
+    "Verschieben": "Przenieś"
   },
   "js": {
     "Anzahl": "Liczba",
@@ -6287,6 +6303,15 @@
     "niedrigster Verbrauch": "najniższe zużycie",
     "kWh/Tag": "kWh/dzień",
     "stärkster Tag": "najmocniejszy dzień",
-    "schwächster Tag": "najsłabszy dzień"
+    "schwächster Tag": "najsłabszy dzień",
+    "Dieses Dashboard ist fixiert.": "Ten dashboard jest zablokowany.",
+    "Das Quell-Dashboard ist fixiert.": "Źródłowy dashboard jest zablokowany.",
+    "Dieses Dashboard ist voll ({limit} Kacheln).": "Ten dashboard jest pełny ({limit} kafelków).",
+    "Übertragen fehlgeschlagen.": "Przenoszenie nie powiodło się.",
+    "{used} von {limit} Kacheln belegt": "Zajęte kafelki: {used} z {limit}",
+    "Kachel nach „{name}“ verschoben": "Kafelek przeniesiony do „{name}”",
+    "Kachel nach „{name}“ kopiert": "Kafelek skopiowany do „{name}”",
+    "Zum Dashboard": "Przejdź do dashboardu",
+    "Schließen": "Zamknij"
   }
 }

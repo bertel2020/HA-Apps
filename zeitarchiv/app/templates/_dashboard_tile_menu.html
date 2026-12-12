@@ -219,6 +219,54 @@
           </div>
         </div>
 
+        {# Kopieren/Verschieben auf ein anderes (oder dasselbe) Dashboard — Zieldialog: tileTransfer() in entity-picker.js. #}
+        <div class="dtile-settings-section" x-data='tileTransfer({{ tile.pin_id }}, {{ dashboard_id }}, {{ href_base | tojson }})'>
+          <div class="dtile-decimals-picker-head">{{ _("Auf ein Dashboard übertragen") }}</div>
+          <div class="dtile-transfer-actions">
+            <button type="button" class="btn btn-sm" @click="show('copy')">{{ _("Kopieren nach …") }}</button>
+            <button type="button" class="btn btn-sm" @click="show('move')">{{ _("Verschieben nach …") }}</button>
+          </div>
+          <template x-teleport="body">
+            <div class="dtile-settings-overlay dtile-transfer-overlay" x-show="open" x-cloak role="dialog" aria-modal="true"
+                 aria-label="{{ _('Kachel übertragen') }}" @click.self="open = false" @keydown.escape.window="open = false">
+              <div class="dtile-settings-modal">
+                <div class="dtile-settings-header">
+                  <p class="dtile-settings-title" x-text='mode === "copy" ? {{ _("Kachel kopieren") | tojson }} : {{ _("Kachel verschieben") | tojson }}'></p>
+                  <button type="button" class="dtile-settings-close" @click="open = false" aria-label="{{ _('Schließen') }}">✕</button>
+                </div>
+                <div class="dtile-settings-body">
+                  <p class="dtile-transfer-note">{{ _("„{name}“ — die Einstellungen der Kachel werden mitgenommen.", name=tile.name) }}</p>
+                  <p class="dtile-transfer-error" x-show="failed" x-cloak>{{ _("Die Dashboards konnten nicht geladen werden.") }}</p>
+                  <div x-show="!failed">
+                    <div class="dtile-decimals-picker-head">{{ _("Ziel-Dashboard") }}</div>
+                    <select class="dtile-transfer-select" :value="targetId" @change="pick(Number($event.target.value))">
+                      <template x-for="d in targets" :key="d.id">
+                        <option :value="d.id" :selected="d.id === targetId"
+                                x-text='d.name + (d.locked ? " (" + {{ _("fixiert") | tojson }} + ")" : (d.used >= limit ? " (" + {{ _("voll") | tojson }} + ")" : ""))'></option>
+                      </template>
+                    </select>
+                    <div class="dtile-decimals-picker-head dtile-transfer-gap">{{ _("Sektion") }}</div>
+                    <div class="dtile-transfer-sections" role="radiogroup" aria-label="{{ _('Sektion') }}">
+                      <label class="dtile-transfer-section"><input type="radio" name="tt-section-{{ tile.pin_id }}" value="" x-model="sectionId"> <span>{{ _("Ohne Sektion") }}</span></label>
+                      <template x-for="s in (target() ? target().sections : [])" :key="s.id">
+                        <label class="dtile-transfer-section"><input type="radio" :name="'tt-section-{{ tile.pin_id }}'" :value="String(s.id)" x-model="sectionId"> <span x-text='s.title || {{ _("(ohne Namen)") | tojson }}'></span></label>
+                      </template>
+                    </div>
+                    <p class="dtile-transfer-note">{{ _("Die Kachel wird am Ende der Sektion eingefügt.") }}</p>
+                    <p class="dtile-transfer-note" x-show="target()" x-text="t('{used} von {limit} Kacheln belegt', {used: target() ? target().used : 0, limit: limit})"></p>
+                    <p class="dtile-transfer-error" x-show="problem() || error" x-text="problem() || error"></p>
+                  </div>
+                </div>
+                <div class="dtile-settings-footer">
+                  <button type="button" class="btn btn-sm" @click="open = false">{{ _("Abbrechen") }}</button>
+                  <button type="button" class="btn btn-sm primary" x-ref="go" :disabled="failed || busy || !!problem()"
+                          @click="submit($el)" x-text='mode === "copy" ? {{ _("Kopieren") | tojson }} : {{ _("Verschieben") | tojson }}'></button>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+
       </div>
       <div class="dtile-settings-footer">
         <button type="button" class="btn danger btn-sm" draggable="false"

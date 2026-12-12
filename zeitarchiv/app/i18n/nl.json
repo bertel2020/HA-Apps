@@ -4778,7 +4778,23 @@
     "Verbrauchsbericht {name}": "Verbruiksrapport {name}",
     "Verbrauchsbericht {name} · {period}": "Verbruiksrapport {name} · {period}",
     "Verbrauchsbericht — {name}, {period}": "Verbruiksrapport — {name}, {period}",
-    "Verbraucht {period}": "Verbruikt {period}"
+    "Verbraucht {period}": "Verbruikt {period}",
+    "Das Ziel-Dashboard ist voll ({limit} Kacheln).": "Het doeldashboard is vol ({limit} tegels).",
+    "Auf ein Dashboard übertragen": "Naar een dashboard overbrengen",
+    "Kopieren nach …": "Kopiëren naar …",
+    "Verschieben nach …": "Verplaatsen naar …",
+    "Kachel übertragen": "Tegel overbrengen",
+    "Kachel kopieren": "Tegel kopiëren",
+    "Kachel verschieben": "Tegel verplaatsen",
+    "„{name}“ — die Einstellungen der Kachel werden mitgenommen.": "‘{name}’ — de instellingen van de tegel gaan mee.",
+    "Die Dashboards konnten nicht geladen werden.": "De dashboards konden niet worden geladen.",
+    "Ziel-Dashboard": "Doeldashboard",
+    "fixiert": "vergrendeld",
+    "voll": "vol",
+    "Ohne Sektion": "Zonder sectie",
+    "(ohne Namen)": "(zonder naam)",
+    "Die Kachel wird am Ende der Sektion eingefügt.": "De tegel wordt aan het einde van de sectie toegevoegd.",
+    "Verschieben": "Verplaatsen"
   },
   "js": {
     "Anzahl": "Aantal",
@@ -6103,6 +6119,15 @@
     "niedrigster Verbrauch": "laagste verbruik",
     "kWh/Tag": "kWh/dag",
     "stärkster Tag": "sterkste dag",
-    "schwächster Tag": "zwakste dag"
+    "schwächster Tag": "zwakste dag",
+    "Dieses Dashboard ist fixiert.": "Dit dashboard is vergrendeld.",
+    "Das Quell-Dashboard ist fixiert.": "Het brondashboard is vergrendeld.",
+    "Dieses Dashboard ist voll ({limit} Kacheln).": "Dit dashboard is vol ({limit} tegels).",
+    "Übertragen fehlgeschlagen.": "Overbrengen mislukt.",
+    "{used} von {limit} Kacheln belegt": "{used} van {limit} tegels in gebruik",
+    "Kachel nach „{name}“ verschoben": "Tegel verplaatst naar ‘{name}’",
+    "Kachel nach „{name}“ kopiert": "Tegel gekopieerd naar ‘{name}’",
+    "Zum Dashboard": "Naar het dashboard",
+    "Schließen": "Sluiten"
   }
 }

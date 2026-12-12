@@ -1695,6 +1695,30 @@
   // ECharts-Instanzen zeigen dann auf längst entfernte DOM-Knoten, deshalb
   // hier verwerfen statt sie weiter zu behalten; neue Kacheln bekommen beim
   // erneuten setup() ihre eigene frische Instanz.
+  // Hinweis nach „Kopieren/Verschieben nach …“ einer Werte-Kachel (HX-Trigger tileTransferred vom Server) mit Link
+  // zum Ziel — beim Verschieben verschwindet die Kachel sonst einfach von der Seite.
+  document.addEventListener('tileTransferred', (e) => {
+    const d = e.detail || {};
+    const base = document.getElementById('dashboard-grid')?.dataset.appRoot || '';
+    document.querySelector('.dtile-transfer-toast')?.remove();
+    const toast = document.createElement('div');
+    toast.className = 'dtile-transfer-toast';
+    toast.setAttribute('role', 'status');
+    const text = document.createElement('span');
+    text.textContent = d.move ? t('Kachel nach „{name}“ verschoben', {name: d.target_name}) : t('Kachel nach „{name}“ kopiert', {name: d.target_name});
+    const link = document.createElement('a');
+    link.href = base + '/dashboards/' + encodeURIComponent(d.target_id);
+    link.textContent = t('Zum Dashboard');
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = '✕';
+    close.setAttribute('aria-label', t('Schließen'));
+    close.addEventListener('click', () => toast.remove());
+    toast.append(text, link, close);
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 8000);
+  });
+
   document.body.addEventListener('htmx:afterSettle', (e) => {
     if (e.target && e.target.id === 'dashboard-grid') {
       instances.forEach(disposeChart);

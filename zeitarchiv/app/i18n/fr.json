@@ -4778,7 +4778,23 @@
     "Verbrauchsbericht {name}": "Rapport de consommation {name}",
     "Verbrauchsbericht {name} · {period}": "Rapport de consommation {name} · {period}",
     "Verbrauchsbericht — {name}, {period}": "Rapport de consommation — {name}, {period}",
-    "Verbraucht {period}": "Consommé {period}"
+    "Verbraucht {period}": "Consommé {period}",
+    "Das Ziel-Dashboard ist voll ({limit} Kacheln).": "Le tableau de bord cible est plein ({limit} tuiles).",
+    "Auf ein Dashboard übertragen": "Transférer vers un tableau de bord",
+    "Kopieren nach …": "Copier vers …",
+    "Verschieben nach …": "Déplacer vers …",
+    "Kachel übertragen": "Transférer la tuile",
+    "Kachel kopieren": "Copier la tuile",
+    "Kachel verschieben": "Déplacer la tuile",
+    "„{name}“ — die Einstellungen der Kachel werden mitgenommen.": "« {name} » — les paramètres de la tuile sont repris.",
+    "Die Dashboards konnten nicht geladen werden.": "Impossible de charger les tableaux de bord.",
+    "Ziel-Dashboard": "Tableau de bord cible",
+    "fixiert": "verrouillé",
+    "voll": "plein",
+    "Ohne Sektion": "Sans section",
+    "(ohne Namen)": "(sans nom)",
+    "Die Kachel wird am Ende der Sektion eingefügt.": "La tuile est ajoutée à la fin de la section.",
+    "Verschieben": "Déplacer"
   },
   "js": {
     "Anzahl": "Nombre",
@@ -6103,6 +6119,15 @@
     "niedrigster Verbrauch": "consommation la plus faible",
     "kWh/Tag": "kWh/jour",
     "stärkster Tag": "jour le plus fort",
-    "schwächster Tag": "jour le plus faible"
+    "schwächster Tag": "jour le plus faible",
+    "Dieses Dashboard ist fixiert.": "Ce tableau de bord est verrouillé.",
+    "Das Quell-Dashboard ist fixiert.": "Le tableau de bord source est verrouillé.",
+    "Dieses Dashboard ist voll ({limit} Kacheln).": "Ce tableau de bord est plein ({limit} tuiles).",
+    "Übertragen fehlgeschlagen.": "Échec du transfert.",
+    "{used} von {limit} Kacheln belegt": "{used} tuiles sur {limit} utilisées",
+    "Kachel nach „{name}“ verschoben": "Tuile déplacée vers « {name} »",
+    "Kachel nach „{name}“ kopiert": "Tuile copiée vers « {name} »",
+    "Zum Dashboard": "Aller au tableau de bord",
+    "Schließen": "Fermer"
   }
 }

@@ -621,3 +621,22 @@
   :root[data-page-layout="wide"] .dashboard-grid.is-precise[data-columns="4"] .dtile[data-grid-cols="7"]{grid-column:span 7;}
   :root[data-page-layout="wide"] .dashboard-grid.is-precise[data-columns="4"] .dtile[data-grid-cols="8"]{grid-column:span 8;}
 }
+
+  /* Übertragen-Dialog (tileTransfer() in entity-picker.js) und Hinweis danach (dashboard-tiles.js). */
+  .dtile-transfer-overlay{z-index:110;}
+  .dtile-transfer-actions{display:flex;flex-wrap:wrap;gap:8px;}
+  .dtile-transfer-select{width:100%;}
+  .dtile-transfer-gap{margin-top:14px;}
+  .dtile-transfer-sections{display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto;}
+  .dtile-transfer-section{display:flex;align-items:center;gap:8px;padding:6px 10px;border:1px solid var(--border);border-radius:8px;cursor:pointer;}
+  .dtile-transfer-section:has(input:checked){border-color:var(--accent-line);background:var(--accent-line-soft);}
+  .dtile-transfer-note{margin:10px 0 0;color:var(--ink-muted);font-size:calc(13px * var(--font-scale, 1));}
+  .dtile-transfer-error{margin:10px 0 0;color:var(--danger, #b3261e);font-size:calc(13px * var(--font-scale, 1));}
+  .dtile-transfer-toast{
+    position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:120;display:flex;align-items:center;gap:14px;
+    max-width:calc(100% - 32px);padding:10px 14px;background:var(--surface);border:1px solid var(--border-strong);
+    border-radius:10px;box-shadow:var(--shadow);color:var(--ink);font-size:calc(14px * var(--font-scale, 1));
+  }
+  .dtile-transfer-toast a{color:var(--accent-line);font-weight:600;white-space:nowrap;}
+  .dtile-transfer-toast button{border:0;background:none;color:var(--ink-faint);cursor:pointer;padding:0 2px;}
+  .dtile-settings-body > .dtile-transfer-note:first-child{margin:0 0 14px;}

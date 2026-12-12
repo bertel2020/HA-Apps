@@ -31,6 +31,75 @@ function dashboardAddTile(pinBase, dashboardId) {
   };
 }
 
+// Zieldialog „Kopieren/Verschieben nach …“ einer Werte-Kachel (_dashboard_tile_menu.html). Die Dashboards mit Belegung,
+// Sperre und Sektionen kommen erst beim Öffnen vom Server (GET dashboard/transfer-targets), nicht in jedem Kachelmenü.
+// Gesendet wird per htmx.ajax, weil htmx von Alpine erzeugte (teleportierte) Knoten nicht von selbst verarbeitet; der
+// Server antwortet mit dem neuen Raster der Quelle und dem Ereignis tileTransferred (Hinweis in dashboard-tiles.js).
+function tileTransfer(pinId, dashboardId, base) {
+  return {
+    open: false, mode: 'copy', targets: [], limit: 30, targetId: dashboardId, sectionId: '', error: '', failed: false, busy: false,
+    async show(mode) {
+      this.mode = mode;
+      this.error = '';
+      this.failed = false;
+      this.open = true;
+      if (!this.targets.length) {
+        try {
+          const res = await fetch(base + 'dashboard/transfer-targets');
+          if (!res.ok) throw new Error(String(res.status));
+          const data = await res.json();
+          this.targets = data.targets;
+          this.limit = data.limit;
+        } catch (e) {
+          this.failed = true;
+          return;
+        }
+      }
+      const others = this.targets.filter((d) => d.id !== dashboardId && !d.locked && d.used < this.limit);
+      this.targetId = mode === 'move' && others.length ? others[0].id : dashboardId;
+      this.sectionId = '';
+    },
+    target() { return this.targets.find((d) => d.id === this.targetId) || null; },
+    source() { return this.targets.find((d) => d.id === dashboardId) || null; },
+    // Beim Verschieben innerhalb desselben Dashboards bleibt die Zahl der Kacheln gleich.
+    after() {
+      const d = this.target();
+      if (!d) return 0;
+      return d.used + (this.mode === 'move' && d.id === dashboardId ? 0 : 1);
+    },
+    problem() {
+      const d = this.target();
+      if (!d) return '';
+      if (d.locked) return t('Dieses Dashboard ist fixiert.');
+      if (this.mode === 'move' && this.source() && this.source().locked) return t('Das Quell-Dashboard ist fixiert.');
+      if (this.after() > this.limit) return t('Dieses Dashboard ist voll ({limit} Kacheln).', {limit: this.limit});
+      return '';
+    },
+    pick(id) { this.targetId = id; this.sectionId = ''; this.error = ''; },
+    submit(el) {
+      if (this.busy) return;
+      if (this.problem()) { this.error = this.problem(); return; }
+      this.error = '';
+      this.busy = true;
+      if (!el._transferErrorBound) {
+        el._transferErrorBound = true;
+        el.addEventListener('htmx:responseError', (event) => {
+          let msg = '';
+          try { msg = JSON.parse(event.detail.xhr.responseText).detail; } catch (e) { /* keine JSON-Antwort */ }
+          this.error = (typeof msg === 'string' && msg) ? msg : t('Übertragen fehlgeschlagen.');
+        });
+        // Netzwerkfehler und Zeitüberschreitung melden kein responseError; danach darf der Knopf wieder benutzt werden.
+        ['htmx:sendError', 'htmx:timeout'].forEach((name) => el.addEventListener(name, () => { this.error = t('Übertragen fehlgeschlagen.'); }));
+        el.addEventListener('htmx:afterRequest', () => { this.busy = false; });
+      }
+      htmx.ajax('POST', base + 'dashboard/entity/' + encodeURIComponent(pinId) + '/transfer?dashboard_id=' + encodeURIComponent(dashboardId), {
+        source: el, target: '#dashboard-grid', swap: 'outerHTML',
+        values: {target_dashboard_id: this.targetId, section_id: this.sectionId, mode: this.mode},
+      });
+    },
+  };
+}
+
 // Wiederverwendbare Alpine-Komponente für ein durchsuchbares
 // Einzel-Entität-Dropdown mit Leeren-Button (Feld-innenliegendes "✕") und
 // verzögertem Tooltip (Entity-ID). Gemeinsame Basis für Einstellungen →
