@@ -624,7 +624,7 @@
 
   /* Übertragen-Dialog (tileTransfer() in entity-picker.js) und Hinweis danach (dashboard-tiles.js). */
   .dtile-transfer-overlay{z-index:110;}
-  .dtile-transfer-actions{display:flex;flex-wrap:wrap;gap:8px;}
+  .dtile-settings-action{display:inline-flex;align-items:center;justify-content:center;}
   .dtile-transfer-select{width:100%;}
   .dtile-transfer-gap{margin-top:14px;}
   .dtile-transfer-sections{display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto;}
