@@ -339,7 +339,7 @@ class InfluxImportService:
         return influxdb_import.fetch_history_rows(
             entity_id, start, end, config.base_url, config.database, config.auth, config.verify_tls,
             state_mapper=mapper, should_cancel=None if dry else self._cancel.is_set,
-            retention_policy=config.retention_policy,
+            retention_policy=config.retention_policy, counter=self._is_counter(entity_id),
         )
 
     def _sections(

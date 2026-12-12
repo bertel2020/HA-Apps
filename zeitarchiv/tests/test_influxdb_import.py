@@ -69,7 +69,7 @@ def test_query_filters_on_domain_and_object_tags_not_the_full_entity_id(monkeypa
     seen = _fake(monkeypatch, lambda params: b"")
     influxdb_import.fetch_history_rows("sensor.pv_leistung", START, START + timedelta(days=1), "http://i:8086", "ha")
     query = params_of(seen[0])["q"][0]
-    assert """"domain" = 'sensor' AND "entity_id" = 'pv_leistung'""" in query
+    assert """("domain" = 'sensor' OR "domain" = '') AND "entity_id" = 'pv_leistung'""" in query
     assert 'FROM /.*/' in query and 'SELECT "value"' in query
     assert params_of(seen[0])["db"] == ["ha"]
     assert params_of(seen[0])["chunked"] == ["true"]
@@ -455,7 +455,7 @@ def test_monthly_counts_sum_measurements_and_group_by_local_month(monkeypatch) -
     assert counts == {(2026, 1): 5, (2026, 2): 10}
     query = params_of(seen[0])["q"][0]
     assert 'count("value")' in query and "GROUP BY time(1d) fill(none)" in query
-    assert '"domain" = \'sensor\' AND "entity_id" = \'pv\'' in query
+    assert '("domain" = \'sensor\' OR "domain" = \'\') AND "entity_id" = \'pv\'' in query
 
 
 def test_monthly_counts_ignore_rows_outside_the_window_and_broken_rows(monkeypatch) -> None:
@@ -559,15 +559,109 @@ def test_a_policy_name_cannot_break_out_of_the_query(monkeypatch) -> None:
     assert 'FROM "a\\"b\\\\c"./.*/' in params_of(seen[0])["q"][0]
 
 
-def test_all_policies_read_every_policy_of_the_database(monkeypatch) -> None:
+def _two_policies(params):
+    return _policies(["autogen", "8736h0m0s", "168h0m0s", 1, True], ["infinite", "0s", "168h0m0s", 1, False])
+
+
+def test_all_policies_read_the_default_policy_and_the_others_only_before_its_first_point(monkeypatch) -> None:
+    """Verdichtete Policies (Continuous Query) nur vor dem ersten Rohpunkt:
+    im Überlappungsbereich würden sich Tages- und Rohwerte abwechseln."""
+    raw_start = BASE + 2 * 3_600_000
+
     def handler(params):
-        return _policies(["autogen", "8736h0m0s", "168h0m0s", 1, True], ["infinite", "0s", "168h0m0s", 1, False]) \
-            if params["q"][0].startswith("SHOW RETENTION") else b""
+        query = params["q"][0]
+        if query.startswith("SHOW RETENTION"):
+            return _two_policies(params)
+        if "first(" in query:
+            return _reply(_values("W", [[raw_start, 1.0]], columns=("time", "first")))
+        if 'FROM "autogen"' in query:
+            return _reply(_values("W", [[raw_start, 1.0], [raw_start + 60_000, 2.0]]))
+        return _reply(_values("W", [[BASE, 9.0], [BASE + 3_600_000, 8.0]]))
 
     seen = _fake(monkeypatch, handler)
+    result = influxdb_import.fetch_history_rows("sensor.a", START, START + timedelta(days=1), database="ha", retention_policy="*")
+    assert [v for _, v in result.rows] == [9.0, 8.0, 1.0, 2.0]
+    queries = [params_of(r)["q"][0] for r in seen]
+    assert queries[0] == 'SHOW RETENTION POLICIES ON "ha"'
+    assert all('FROM "autogen"./.*/' in q for q in queries[1].split("; "))  # erster Rohpunkt
+    assert f"AND time < {raw_start}ms" in next(q for q in queries if 'FROM "infinite"./.*/' in q)
+
+
+def test_all_policies_read_condensed_data_everywhere_when_there_is_no_raw_data(monkeypatch) -> None:
+    def handler(params):
+        query = params["q"][0]
+        if query.startswith("SHOW RETENTION"):
+            return _two_policies(params)
+        return _reply(_values("W", [[BASE, 9.0]])) if 'FROM "infinite"' in query and "first(" not in query else b""
+
+    seen = _fake(monkeypatch, handler)
+    end = START + timedelta(days=1)
+    result = influxdb_import.fetch_history_rows("sensor.a", START, end, database="ha", retention_policy="*")
+    assert [v for _, v in result.rows] == [9.0]
+    assert f"AND time < {int(end.timestamp() * 1000)}ms" in params_of(seen[-1])["q"][0]
+
+
+def test_all_policies_without_a_single_default_read_everything_together(monkeypatch) -> None:
+    seen = _fake(monkeypatch, lambda params: _policies(
+        ["a", "0s", "168h0m0s", 1, False], ["b", "0s", "168h0m0s", 1, False],
+    ) if params["q"][0].startswith("SHOW RETENTION") else b"")
     influxdb_import.fetch_history_rows("sensor.a", START, START + timedelta(days=1), database="ha", retention_policy="*")
-    assert params_of(seen[0])["q"][0] == 'SHOW RETENTION POLICIES ON "ha"'
-    assert 'FROM "autogen"./.*/, "infinite"./.*/ WHERE' in params_of(seen[1])["q"][0]
+    assert 'FROM "a"./.*/, "b"./.*/ WHERE' in params_of(seen[1])["q"][0]
+
+
+def test_monthly_counts_count_condensed_policies_only_before_the_first_raw_point(monkeypatch) -> None:
+    raw_start = _day(2026, 2, 1)
+
+    def handler(params):
+        query = params["q"][0]
+        if query.startswith("SHOW RETENTION"):
+            return _two_policies(params)
+        if "first(" in query:
+            return _reply(_values("W", [[raw_start, 1.0]], columns=("time", "first")))
+        if 'FROM "autogen"' in query:
+            return _reply(_values("W", [[_day(2026, 2, 3), 10]], columns=("time", "count")))
+        return _reply(_values("W", [[_day(2026, 1, 3), 288]], columns=("time", "count")))
+
+    seen = _fake(monkeypatch, handler)
+    counts = influxdb_import.fetch_monthly_counts(
+        "sensor.pv", datetime(2026, 1, 1, tzinfo=timezone.utc), datetime(2026, 3, 1, tzinfo=timezone.utc), BERLIN,
+        database="ha", retention_policy="*",
+    )
+    assert counts == {(2026, 1): 288, (2026, 2): 10}
+    assert f"AND time < {raw_start}ms" in next(params_of(r)["q"][0] for r in seen if 'FROM "infinite"' in params_of(r)["q"][0])
+
+
+# Tageswerte einer Continuous Query (``last(value) … GROUP BY time(1d)``)
+# stehen auf dem Tagesbeginn (UTC), tragen aber bei einem Zähler den Stand vom
+# Tagesende.
+
+DAY = 86_400_000
+
+
+def test_daily_counter_values_move_to_the_end_of_their_day(monkeypatch) -> None:
+    _fake(monkeypatch, lambda params: _reply(_values("kWh", [[BASE, 10.0], [BASE + DAY, 12.0]])))
+    result = influxdb_import.fetch_history_rows("sensor.pv", START, START + timedelta(days=3), counter=True)
+    assert [ts * 1000 for ts, _ in result.rows] == [BASE + DAY - 1000, BASE + 2 * DAY - 1000]
+
+
+def test_daily_values_stay_put_for_non_counters_and_raw_points_stay_put_for_counters(monkeypatch) -> None:
+    _fake(monkeypatch, lambda params: _reply(_values("kWh", [[BASE, 10.0], [BASE + DAY, 12.0]])))
+    plain = influxdb_import.fetch_history_rows("sensor.t", START, START + timedelta(days=3))
+    assert [ts * 1000 for ts, _ in plain.rows] == [BASE, BASE + DAY]
+    _fake(monkeypatch, lambda params: _reply(_values("kWh", [[BASE, 10.0], [BASE + 60_000, 12.0]])))
+    raw = influxdb_import.fetch_history_rows("sensor.pv", START, START + timedelta(days=3), counter=True)
+    assert [ts * 1000 for ts, _ in raw.rows] == [BASE, BASE + 60_000]
+
+
+def test_a_shifted_daily_value_belongs_to_the_section_it_ends_in(monkeypatch) -> None:
+    """Abschnitt beginnt mitten im UTC-Tag (lokaler Monatsbeginn): der
+    Tageswert vom Vortag 00:00 landet nach dem Verschieben im Abschnitt, der
+    vom letzten Tag fällt hinter das Ende und gehört zum nächsten."""
+    seen = _fake(monkeypatch, lambda params: _reply(_values("kWh", [[BASE - DAY, 5.0], [BASE, 10.0], [BASE + DAY, 12.0]])))
+    start, end = START - timedelta(hours=1), START + timedelta(days=1, hours=23)
+    result = influxdb_import.fetch_history_rows("sensor.pv", start, end, counter=True)
+    assert [ts * 1000 for ts, _ in result.rows] == [BASE - 1000, BASE + DAY - 1000]
+    assert f"time >= {int((start - timedelta(days=1)).timestamp() * 1000)}ms" in params_of(seen[0])["q"][0]
 
 
 def test_all_policies_with_a_single_policy_falls_back_to_the_default(monkeypatch) -> None:
@@ -591,3 +685,66 @@ def test_fetch_retention_policies_parses_name_duration_and_default(monkeypatch) 
         influxdb_import.RetentionPolicy("autogen", "8736h0m0s", True),
         influxdb_import.RetentionPolicy("infinite", "0s", False),
     ]
+
+
+# Verdichtete Daten einer Continuous Query (z. B. "archive"-Policy):
+# ``SELECT mean(value) AS mean_value … GROUP BY time(5m), entity_id`` schreibt
+# ein anderes Feld und lässt den Tag ``domain`` weg. Gegen eine echte
+# InfluxDB 1.8 geprüft: ein fehlender Tag vergleicht als '', nicht
+# vorhandene Felder kommen als null-Spalten zurück.
+
+
+def test_fetch_history_rows_reads_condensed_fields_and_prefers_value(monkeypatch) -> None:
+    columns = ("time", "value", "mean_value", "mean")
+    seen = _fake(monkeypatch, lambda params: _reply(
+        _values("W", [[BASE, None, 300.0, None], [BASE + 60_000, 5.0, 9.0, None]], columns=columns),
+        _values("kWh", [[BASE + 120_000, None, None, 7.0]], columns=columns),
+    ))
+    result = influxdb_import.fetch_history_rows("sensor.pv", START, START + timedelta(days=1))
+    assert [v for _, v in result.rows] == [300.0, 5.0, 7.0]
+    assert 'SELECT "value", "mean_value", "mean" FROM' in params_of(seen[0])["q"][0]
+
+
+def test_state_entities_still_read_only_the_text_field(monkeypatch) -> None:
+    seen = _fake(monkeypatch, lambda params: b"")
+    influxdb_import.fetch_history_rows("sensor.modus", START, START + timedelta(days=1), state_mapper=lambda s, ts: 1.0)
+    assert 'SELECT "state" FROM' in params_of(seen[0])["q"][0]
+
+
+def test_monthly_counts_add_up_the_count_of_every_field(monkeypatch) -> None:
+    _fake(monkeypatch, lambda params: _reply(_values(
+        "W", [[_day(2026, 1, 10), None, 4, None], [_day(2026, 1, 11), 2, None, None]],
+        columns=("time", "count", "count_1", "count_2"),
+    )))
+    counts = influxdb_import.fetch_monthly_counts(
+        "sensor.pv", datetime(2026, 1, 1, tzinfo=timezone.utc), datetime(2026, 2, 1, tzinfo=timezone.utc), BERLIN,
+    )
+    assert counts == {(2026, 1): 6}
+
+
+def test_fetch_availability_finds_condensed_series_without_a_domain_tag(monkeypatch) -> None:
+    def handler(params):
+        query = params["q"][0]
+        if "count(" in query:
+            return _reply(
+                _values("kWh", [[0, 2, None, None]], columns=("time", "count", "count_1", "count_2"), domain="", entity_id="solar"),
+                _values("W", [[0, None, 5, None]], columns=("time", "count", "count_1", "count_2"), domain="", entity_id="solar"),
+            )
+        stamp = 1000 if "first(" in query else 9000
+        return _reply(_values("kWh", [[stamp, 1.0]], columns=("time", "first"), domain="", entity_id="solar"))
+
+    seen = _fake(monkeypatch, handler)
+    result = influxdb_import.fetch_availability(["sensor.solar"], START, START + timedelta(days=1))
+    solar = result["sensor.solar"]
+    assert (solar.count, solar.first_ts, solar.last_ts) == (7, 1.0, 9.0)
+    queries = [params_of(r)["q"][0] for r in seen]
+    assert len(queries) == 3  # weiterhin drei Anfragen je Batch
+    assert all('"domain" =~ /^(sensor|)$/' in q for q in queries)
+    assert 'count("value"), count("mean_value"), count("mean")' in queries[0]
+    assert queries[1].count("SELECT first(") == 3 and queries[2].count("SELECT last(") == 3
+
+
+def test_fetch_availability_skips_a_domainless_series_when_the_object_id_is_ambiguous(monkeypatch) -> None:
+    _fake(monkeypatch, lambda params: _counts([("W", "", "pv", 9)]))
+    result = influxdb_import.fetch_availability(["sensor.pv", "input_number.pv"], START, START + timedelta(days=1))
+    assert not result["sensor.pv"].has_data and not result["input_number.pv"].has_data

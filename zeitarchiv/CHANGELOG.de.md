@@ -55,6 +55,13 @@
   - Der Bericht hängt nicht mehr an den Dashboard-Kacheln; bisherige Einstellungen werden übernommen
 - **Polnisch**: „Samowystarczalność“ statt „Autarkia“ für Autarkie, wie im Polnischen üblich
 
+### Behoben
+
+- **InfluxDB-Import**: Daten in einer weiteren Retention Policy werden jetzt gefunden, wenn eine Continuous Query sie verdichtet hat
+  - z. B. `mean(value) AS mean_value` oder nur nach `entity_id` gruppiert; bisher zeigte „Verfügbarkeit prüfen“ keine Daten
+  - Bei „Alle Retention Policies“ zählen verdichtete Daten nur vor Beginn der Rohdaten, Zähler springen dadurch nicht hin und her
+  - Tageswerte von Zählern liegen am Ende ihres Tages statt am Anfang, Tagesmengen landen nicht mehr auf dem Vortag
+
 ## 1.63.0 - 2026-12-06
 
 ### Neu
