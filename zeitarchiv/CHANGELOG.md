@@ -28,7 +28,7 @@
   - Clicking a day shows both values, "Open day view" jumps to that day
   - Can be switched off in the setup under "Visible tiles"
 - **Dashboards**: copy or move value tiles to another dashboard
-  - In the tile settings: "Copy to …" or "Move to …", with the target dashboard and section
+  - Two icons at the top of the tile settings (copy, move); pick the target dashboard and section
   - The tile keeps all its settings and is added at the end of the section
 
 ### Changed
