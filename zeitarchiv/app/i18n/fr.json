@@ -4793,7 +4793,8 @@
     "Ohne Sektion": "Sans section",
     "(ohne Namen)": "(sans nom)",
     "Die Kachel wird am Ende der Sektion eingefügt.": "La tuile est ajoutée à la fin de la section.",
-    "Verschieben": "Déplacer"
+    "Verschieben": "Déplacer",
+    "Ziel nicht gefunden — bitte Dialog neu öffnen": "Cible introuvable — rouvrez la boîte de dialogue"
   },
   "js": {
     "Anzahl": "Nombre",

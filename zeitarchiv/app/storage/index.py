@@ -3732,8 +3732,10 @@ class Index:
             ).fetchone()
             source_dash = self._conn.execute("SELECT * FROM dashboards WHERE id = ?", (dashboard_id,)).fetchone()
             target_dash = self._conn.execute("SELECT * FROM dashboards WHERE id = ?", (target_dashboard_id,)).fetchone()
-            if src is None or source_dash is None or target_dash is None:
-                raise LookupError("tile or dashboard not found")
+            if src is None or source_dash is None:
+                raise LookupError("tile not found")
+            if target_dash is None:
+                raise LookupError("target not found")
             if target_dash["locked"] or (move and source_dash["locked"]):
                 raise PermissionError("dashboard locked")
             same_place = move and dashboard_id == target_dashboard_id
@@ -3753,7 +3755,7 @@ class Index:
                     (section_id, target_dashboard_id),
                 ).fetchone()
                 if section is None:
-                    raise LookupError("section not found")
+                    raise LookupError("target not found")
                 start = section["position"]
             nxt = self._conn.execute(
                 "SELECT MIN(position) FROM dashboard_pins WHERE dashboard_id = ? AND item_type = 'section' AND position > ?",

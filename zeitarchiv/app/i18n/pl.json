@@ -4923,7 +4923,8 @@
     "Ohne Sektion": "Bez sekcji",
     "(ohne Namen)": "(bez nazwy)",
     "Die Kachel wird am Ende der Sektion eingefügt.": "Kafelek zostanie dodany na końcu sekcji.",
-    "Verschieben": "Przenieś"
+    "Verschieben": "Przenieś",
+    "Ziel nicht gefunden — bitte Dialog neu öffnen": "Nie znaleziono celu — otwórz okno ponownie"
   },
   "js": {
     "Anzahl": "Liczba",

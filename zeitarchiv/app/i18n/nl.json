@@ -4793,7 +4793,8 @@
     "Ohne Sektion": "Zonder sectie",
     "(ohne Namen)": "(zonder naam)",
     "Die Kachel wird am Ende der Sektion eingefügt.": "De tegel wordt aan het einde van de sectie toegevoegd.",
-    "Verschieben": "Verplaatsen"
+    "Verschieben": "Verplaatsen",
+    "Ziel nicht gefunden — bitte Dialog neu öffnen": "Doel niet gevonden — open het venster opnieuw"
   },
   "js": {
     "Anzahl": "Aantal",

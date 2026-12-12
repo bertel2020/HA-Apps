@@ -4793,7 +4793,8 @@
     "Ohne Sektion": "No section",
     "(ohne Namen)": "(unnamed)",
     "Die Kachel wird am Ende der Sektion eingefügt.": "The tile is added at the end of the section.",
-    "Verschieben": "Move"
+    "Verschieben": "Move",
+    "Ziel nicht gefunden — bitte Dialog neu öffnen": "Target not found — please reopen the dialog"
   },
   "js": {
     "Anzahl": "Count",

@@ -175,6 +175,27 @@ def test_routes_transfer_and_report_errors(client) -> None:
         app_index.delete_dashboard(target)
 
 
+def test_a_vanished_target_or_section_is_reported_as_such(client) -> None:
+    from app.main import index as app_index
+
+    app_index.get_or_create_entity("sensor.vanish", "sensor", "measurement", "°C")
+    source = app_index.create_dashboard("Quelle2")
+    target = app_index.create_dashboard("Ziel2")
+    try:
+        pin = app_index.pin_entity_to_dashboard(source, "sensor.vanish")
+        for form in (
+            {"target_dashboard_id": "999999", "section_id": ""},
+            {"target_dashboard_id": str(target), "section_id": "999999"},
+        ):
+            res = client.post(f"/dashboard/entity/{pin}/transfer?dashboard_id={source}", data={**form, "mode": "copy"})
+            assert res.status_code == 404
+            assert res.json()["detail"].startswith("Ziel nicht gefunden")
+        assert app_index.list_dashboard_pins(target) == []
+    finally:
+        app_index.delete_dashboard(source)
+        app_index.delete_dashboard(target)
+
+
 def test_value_tile_menu_offers_copy_and_move(client) -> None:
     from app.main import index as app_index
 
@@ -190,5 +211,7 @@ def test_value_tile_menu_offers_copy_and_move(client) -> None:
         assert "x-data='tileTransfer(" in page
         assert 'x-text=\'mode === "copy" ?' in page
         assert 'x-data="tileTransfer(' not in page
+        # Escape wird nur am Dialog behandelt (erst Zieldialog, dann Einstellungen), nicht zusätzlich am Overlay.
+        assert page.count("@keydown.escape.window") >= 1 and ':inert="open"' in page
     finally:
         app_index.delete_dashboard(dashboard)

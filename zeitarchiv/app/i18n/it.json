@@ -4793,7 +4793,8 @@
     "Ohne Sektion": "Senza sezione",
     "(ohne Namen)": "(senza nome)",
     "Die Kachel wird am Ende der Sektion eingefügt.": "Il riquadro viene aggiunto alla fine della sezione.",
-    "Verschieben": "Sposta"
+    "Verschieben": "Sposta",
+    "Ziel nicht gefunden — bitte Dialog neu öffnen": "Destinazione non trovata — riapri la finestra"
   },
   "js": {
     "Anzahl": "Numero",

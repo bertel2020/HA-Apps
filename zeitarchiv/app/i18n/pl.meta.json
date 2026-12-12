@@ -18135,6 +18135,10 @@
     "Verschieben": {
       "status": "machine",
       "source": "99ae9f51daf6"
+    },
+    "Ziel nicht gefunden — bitte Dialog neu öffnen": {
+      "status": "machine",
+      "source": "1cc87886ee60"
     }
   },
   "js": {

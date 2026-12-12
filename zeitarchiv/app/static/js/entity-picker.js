@@ -37,11 +37,12 @@ function dashboardAddTile(pinBase, dashboardId) {
 // Server antwortet mit dem neuen Raster der Quelle und dem Ereignis tileTransferred (Hinweis in dashboard-tiles.js).
 function tileTransfer(pinId, dashboardId, base) {
   return {
-    open: false, mode: 'copy', targets: [], limit: 30, targetId: dashboardId, sectionId: '', error: '', failed: false, busy: false,
+    open: false, mode: 'copy', targets: [], limit: 30, targetId: dashboardId, sectionId: '', error: '', failed: false, busy: false, selectEl: null,
     async show(mode) {
       this.mode = mode;
       this.error = '';
       this.failed = false;
+      this._opener = document.activeElement;
       this.open = true;
       if (!this.targets.length) {
         try {
@@ -58,6 +59,26 @@ function tileTransfer(pinId, dashboardId, base) {
       const others = this.targets.filter((d) => d.id !== dashboardId && !d.locked && d.used < this.limit);
       this.targetId = mode === 'move' && others.length ? others[0].id : dashboardId;
       this.sectionId = '';
+      this.focusTarget(25);
+    },
+    // Fokus ins Auswahlfeld des Zieldialogs; der Dialog dahinter ist währenddessen inert (:inert="open" im Template).
+    // Das Einblenden (x-show) und der Aufbau der Optionen kommen asynchron, deshalb ein paar Versuche statt eines einzigen.
+    focusTarget(tries) {
+      const el = this.selectEl;
+      if (!this.open || !el) return;
+      el.focus();
+      if (document.activeElement !== el && tries > 0) setTimeout(() => this.focusTarget(tries - 1), 40);
+    },
+    close() {
+      this.open = false;
+      // Der Auslöser ist bis zum Entfernen von inert nicht fokussierbar: ein paar Versuche statt eines einzigen.
+      const back = (tries) => {
+        const el = this._opener;
+        if (!el || !el.isConnected) return;
+        el.focus();
+        if (document.activeElement !== el && tries > 0) setTimeout(() => back(tries - 1), 40);
+      };
+      this.$nextTick(() => back(25));
     },
     target() { return this.targets.find((d) => d.id === this.targetId) || null; },
     source() { return this.targets.find((d) => d.id === dashboardId) || null; },
@@ -87,6 +108,8 @@ function tileTransfer(pinId, dashboardId, base) {
           let msg = '';
           try { msg = JSON.parse(event.detail.xhr.responseText).detail; } catch (e) { /* keine JSON-Antwort */ }
           this.error = (typeof msg === 'string' && msg) ? msg : t('Übertragen fehlgeschlagen.');
+          // Die Liste kann veraltet sein (gelöschtes Dashboard oder gelöschte Sektion): beim nächsten Öffnen neu laden.
+          if (event.detail.xhr.status === 404) this.targets = [];
         });
         // Netzwerkfehler und Zeitüberschreitung melden kein responseError; danach darf der Knopf wieder benutzt werden.
         ['htmx:sendError', 'htmx:timeout'].forEach((name) => el.addEventListener(name, () => { this.error = t('Übertragen fehlgeschlagen.'); }));

@@ -4793,7 +4793,8 @@
     "Ohne Sektion": "Sin sección",
     "(ohne Namen)": "(sin nombre)",
     "Die Kachel wird am Ende der Sektion eingefügt.": "El mosaico se añade al final de la sección.",
-    "Verschieben": "Mover"
+    "Verschieben": "Mover",
+    "Ziel nicht gefunden — bitte Dialog neu öffnen": "Destino no encontrado: vuelve a abrir el cuadro de diálogo"
   },
   "js": {
     "Anzahl": "Cantidad",

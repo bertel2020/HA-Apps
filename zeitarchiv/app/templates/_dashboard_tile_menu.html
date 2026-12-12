@@ -20,9 +20,10 @@
        kleinen Menü) — mehrere Einstellungen sollen sich in einem Aufruf
        ändern lassen. -->
   <div class="dtile-settings-overlay" title="" x-show="menuOpen" x-cloak role="dialog" aria-modal="true" aria-label="{{ _('Kachel-Einstellungen') }}"
-       @pointerdown.stop @click.self="menuOpen = false" @keydown.escape.window="menuOpen = false">
-    <div class="dtile-settings-modal" x-data='tileTransfer({{ tile.pin_id }}, {{ dashboard_id }}, {{ href_base | tojson }})'>
-      <div class="dtile-settings-header">
+       @pointerdown.stop @click.self="menuOpen = false">
+    <div class="dtile-settings-modal" x-data='tileTransfer({{ tile.pin_id }}, {{ dashboard_id }}, {{ href_base | tojson }})'
+         @keydown.escape.window="open ? close() : (menuOpen = false)">
+      <div class="dtile-settings-header" :inert="open">
         <p class="dtile-settings-title">{{ tile.name }}</p>
         {# Kopieren/Verschieben auf ein anderes (oder dasselbe) Dashboard — Zieldialog: tileTransfer() in entity-picker.js. #}
         <button type="button" class="dtile-settings-close dtile-settings-action" @click="show('copy')" aria-label="{{ _('Kopieren nach …') }}" title="{{ _('Kopieren nach …') }}">
@@ -33,7 +34,7 @@
         </button>
         <button type="button" class="dtile-settings-close" @click="menuOpen = false" aria-label="{{ _('Schließen') }}">✕</button>
       </div>
-      <div class="dtile-settings-body">
+      <div class="dtile-settings-body" :inert="open">
 
         <div class="dtile-settings-section">
           <div class="dtile-title-field">
@@ -228,18 +229,18 @@
 
         <template x-teleport="body">
           <div class="dtile-settings-overlay dtile-transfer-overlay" x-show="open" x-cloak role="dialog" aria-modal="true"
-               aria-label="{{ _('Kachel übertragen') }}" @click.self="open = false" @keydown.escape.window="open = false">
+               aria-label="{{ _('Kachel übertragen') }}" @click.self="close()">
             <div class="dtile-settings-modal">
               <div class="dtile-settings-header">
                 <p class="dtile-settings-title" x-text='mode === "copy" ? {{ _("Kachel kopieren") | tojson }} : {{ _("Kachel verschieben") | tojson }}'></p>
-                <button type="button" class="dtile-settings-close" @click="open = false" aria-label="{{ _('Schließen') }}">✕</button>
+                <button type="button" class="dtile-settings-close" @click="close()" aria-label="{{ _('Schließen') }}">✕</button>
               </div>
               <div class="dtile-settings-body">
                 <p class="dtile-transfer-note">{{ _("„{name}“ — die Einstellungen der Kachel werden mitgenommen.", name=tile.name) }}</p>
                 <p class="dtile-transfer-error" x-show="failed" x-cloak>{{ _("Die Dashboards konnten nicht geladen werden.") }}</p>
                 <div x-show="!failed">
                   <div class="dtile-decimals-picker-head">{{ _("Ziel-Dashboard") }}</div>
-                  <select class="dtile-transfer-select" :value="targetId" @change="pick(Number($event.target.value))">
+                  <select class="dtile-transfer-select" x-init="selectEl = $el" aria-label="{{ _('Ziel-Dashboard') }}" :value="targetId" @change="pick(Number($event.target.value))">
                     <template x-for="d in targets" :key="d.id">
                       <option :value="d.id" :selected="d.id === targetId"
                               x-text='d.name + (d.locked ? " (" + {{ _("fixiert") | tojson }} + ")" : (d.used >= limit ? " (" + {{ _("voll") | tojson }} + ")" : ""))'></option>
@@ -254,11 +255,11 @@
                   </div>
                   <p class="dtile-transfer-note">{{ _("Die Kachel wird am Ende der Sektion eingefügt.") }}</p>
                   <p class="dtile-transfer-note" x-show="target()" x-text="t('{used} von {limit} Kacheln belegt', {used: target() ? target().used : 0, limit: limit})"></p>
-                  <p class="dtile-transfer-error" x-show="problem() || error" x-text="problem() || error"></p>
+                  <p class="dtile-transfer-error" role="alert" x-show="problem() || error" x-text="problem() || error"></p>
                 </div>
               </div>
               <div class="dtile-settings-footer">
-                <button type="button" class="btn btn-sm" @click="open = false">{{ _("Abbrechen") }}</button>
+                <button type="button" class="btn btn-sm" @click="close()">{{ _("Abbrechen") }}</button>
                 <button type="button" class="btn btn-sm primary" x-ref="go" :disabled="failed || busy || !!problem()"
                         @click="submit($el)" x-text='mode === "copy" ? {{ _("Kopieren") | tojson }} : {{ _("Verschieben") | tojson }}'></button>
               </div>
@@ -267,7 +268,7 @@
         </template>
 
       </div>
-      <div class="dtile-settings-footer">
+      <div class="dtile-settings-footer" :inert="open">
         <button type="button" class="btn danger btn-sm" draggable="false"
                 hx-post="{{ href_base }}dashboard/unpin-entity/{{ tile.pin_id }}?dashboard_id={{ dashboard_id }}"
                 hx-target="#dashboard-grid" hx-swap="outerHTML"

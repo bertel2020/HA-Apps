@@ -4118,7 +4118,9 @@ async def dashboard_entity_transfer(request: Request, pin_id: int, dashboard_id:
         try:
             index.transfer_entity_pin(dashboard_id, pin_id, target_id, section_id, move)
         except LookupError as err:
-            raise HTTPException(status_code=404, detail=tr("Dashboard-Kachel nicht gefunden")) from err
+            # Ziel-Dashboard oder -Sektion kann inzwischen (etwa in einem anderen Tab) gelöscht sein.
+            detail = tr("Ziel nicht gefunden — bitte Dialog neu öffnen") if "target" in str(err) else tr("Dashboard-Kachel nicht gefunden")
+            raise HTTPException(status_code=404, detail=detail) from err
         except PermissionError as err:
             raise HTTPException(status_code=423, detail=tr("Dashboard ist fixiert — Layout-Änderungen sind gesperrt")) from err
         except OverflowError as err:
