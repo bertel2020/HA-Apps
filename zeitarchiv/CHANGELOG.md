@@ -63,7 +63,6 @@
 - **InfluxDB import**: data in an additional retention policy is now found when a continuous query condensed it
   - e.g. `mean(value) AS mean_value` or grouped only by `entity_id`; previously "Check availability" showed no data
   - With "All retention policies", condensed data is only used before the raw data starts, so counters don't jump back and forth
-  - Daily values of counters are placed at the end of their day instead of its start, so daily amounts no longer land on the previous day
 
 ## 1.63.0 - 2026-12-06
 

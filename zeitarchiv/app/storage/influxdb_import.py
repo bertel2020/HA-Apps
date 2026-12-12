@@ -362,9 +362,6 @@ def _entity_filter(entity_id: str) -> str:
     return f'("domain" = {_quote(domain)} OR "domain" = \'\') AND "entity_id" = {_quote(object_id)}'
 
 
-DAY_MS = 86_400_000
-
-
 def _policy_sources(
     retention_policy: str | None,
     base_url: str | None,
@@ -423,14 +420,6 @@ def _first_raw(
     return None if first is None else datetime.fromtimestamp(first / 1000.0, timezone.utc)
 
 
-def _is_daily_series(stamps: list[int]) -> bool:
-    """Tageswerte einer Continuous Query (``GROUP BY time(1d)``): InfluxDB
-    stempelt jeden Wert auf den Beginn seines UTC-Tags. Rohpunkte der
-    HA-Integration liegen praktisch nie alle millisekundengenau auf
-    Mitternacht; verlangt werden mindestens zwei Punkte."""
-    return len(stamps) >= 2 and all(stamp % DAY_MS == 0 for stamp in stamps)
-
-
 def fetch_history_rows(
     entity_id: str,
     start: datetime,
@@ -443,7 +432,6 @@ def fetch_history_rows(
     max_rows: int = MAX_IMPORT_ROWS_PER_ENTITY,
     should_cancel: Callable[[], bool] | None = None,
     retention_policy: str | None = None,
-    counter: bool = False,
 ) -> HistoryFetchResult:
     """Liest die Rohpunkte einer Entität zeitfensterweise über GET /query.
     Mehrere Serien und Measurements derselben Entität (Umbenennung,
@@ -454,15 +442,7 @@ def fetch_history_rows(
     Mit ``state_mapper`` (Zustands-Entität) wird das Textfeld ``state``
     gelesen, sonst das Zahlenfeld ``value``. ``max_rows`` gilt für diesen
     Aufruf (bei geteilter Historie je Abschnitt); ``should_cancel`` wird je
-    Antwortzeile geprüft und beendet den Abruf mit ``ImportCancelled``.
-
-    ``counter``: Tageswerte (siehe ``_is_daily_series``) tragen bei einem
-    Zähler den Stand vom Tagesende (``last()``/``max()``), aber den Stempel
-    des Tagesbeginns — sie werden auf 23:59:59 UTC desselben Tages gelegt,
-    sonst rechnete Zeitarchiv jede Tagesmenge dem Vortag zu. Damit ein
-    verschobener Punkt an einer Abschnittsgrenze nicht verloren geht, wird
-    dafür ab einem Tag vor ``start`` gelesen und danach auf ``[start, end)``
-    gekürzt."""
+    Antwortzeile geprüft und beendet den Abruf mit ``ImportCancelled``."""
     fields = _fields(state_mapper is not None)
     result = HistoryFetchResult()
     where = _entity_filter(entity_id)
@@ -472,17 +452,12 @@ def fetch_history_rows(
         first_raw = _first_raw(raw_sources, entity_id, fields, base_url, database, auth, verify_tls)
         if first_raw is not None:
             cutoff = min(end, first_raw)
-    shift = counter and state_mapper is None
-    query_start = start - timedelta(days=1) if shift else start
-    # Je Quelle und Measurement erst sammeln: ob eine Serie aus Tageswerten
-    # besteht, lässt sich nur an all ihren Punkten erkennen.
-    collected: list[tuple[list[tuple[int, object]], datetime]] = []
+    # Erst alle Quellen sammeln, dann zusammenführen: Rohdaten zuerst, damit
+    # sie bei gleichem Zeitstempel gewinnen.
+    collected: list[tuple[int, object]] = []
     # Sicherung für den Arbeitsspeicher schon beim Sammeln (gleiche Zeitstempel
     # aus mehreren Policies zählen einmal, wie im Ergebnis).
-    # Beim Verschieben wird ein Tag vor ``start`` mitgelesen und erst danach
-    # gekürzt; die genaue Grenze prüft dann das Ergebnis.
     stamps_seen: set = set()
-    collect_limit = 2 * max_rows if shift else max_rows
 
     def too_many() -> ValueError:
         return ValueError(
@@ -490,8 +465,7 @@ def fetch_history_rows(
         )
 
     def collect(source: str, until: datetime) -> None:
-        by_series: dict[str, list[tuple[int, object]]] = {}
-        window_start = query_start
+        window_start = start
         while window_start < until:
             window_end = min(window_start + HISTORY_CHUNK, until)
             query = (
@@ -513,52 +487,42 @@ def fetch_history_rows(
                         result.source_units.append(name)
                     columns = series.get("columns") or []
                     positions = [columns.index(f) for f in fields if f in columns]
-                    rows = by_series.setdefault(name, [])
                     for row in series.get("values") or []:
                         if not isinstance(row, list) or not row:
                             continue
                         raw = next((row[i] for i in positions if i < len(row) and row[i] is not None), None)
-                        rows.append((row[0], raw))
+                        collected.append((row[0], raw))
                         if raw is not None:
                             stamps_seen.add(row[0])
-                            if len(stamps_seen) > collect_limit:
+                            if len(stamps_seen) > max_rows:
                                 raise too_many()
             window_start = window_end
-        for rows in by_series.values():
-            if shift and _is_daily_series([stamp for stamp, _ in rows if isinstance(stamp, int)]):
-                rows = [(stamp + DAY_MS - 1000, raw) for stamp, raw in rows]
-            collected.append((rows, until))
 
     for source in raw_sources:
         collect(source, end)
-    if cutoff > query_start:
+    if cutoff > start:
         for source in condensed_sources:
             collect(source, cutoff)
 
     points: dict[float, float] = {}
-    low = start.timestamp() * 1000
-    for rows, until in collected:
-        high = until.timestamp() * 1000
-        for stamp, raw in rows:
-            if shift and not (isinstance(stamp, (int, float)) and low <= stamp < high):
-                continue  # Vortag nur für die Verschiebung gelesen, oder nach dem Verschieben draußen
-            ts = stamp / 1000.0
-            if state_mapper is not None:
-                value = state_mapper(raw, ts) if isinstance(raw, str) else None
-            else:
-                value = _clean_value(raw)
-            if value is None:
-                result.skipped += 1
-                result.discarded.append({"reason": tr("Wert ist nicht importierbar"), "timestamp_ms": stamp})
-                continue
-            if ts in points:
-                result.discarded.append(
-                    {"reason": tr("Zeitstempel ist doppelt oder nicht aufsteigend"), "timestamp_ms": stamp}
-                )
-                continue
-            points[ts] = value
-            if len(points) > max_rows:
-                raise too_many()
+    for stamp, raw in collected:
+        ts = stamp / 1000.0
+        if state_mapper is not None:
+            value = state_mapper(raw, ts) if isinstance(raw, str) else None
+        else:
+            value = _clean_value(raw)
+        if value is None:
+            result.skipped += 1
+            result.discarded.append({"reason": tr("Wert ist nicht importierbar"), "timestamp_ms": stamp})
+            continue
+        if ts in points:
+            result.discarded.append(
+                {"reason": tr("Zeitstempel ist doppelt oder nicht aufsteigend"), "timestamp_ms": stamp}
+            )
+            continue
+        points[ts] = value
+        if len(points) > max_rows:
+            raise too_many()
     result.rows = sorted(points.items())
     return result
 

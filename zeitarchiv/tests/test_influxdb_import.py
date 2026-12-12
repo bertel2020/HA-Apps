@@ -631,39 +631,6 @@ def test_monthly_counts_count_condensed_policies_only_before_the_first_raw_point
     assert f"AND time < {raw_start}ms" in next(params_of(r)["q"][0] for r in seen if 'FROM "infinite"' in params_of(r)["q"][0])
 
 
-# Tageswerte einer Continuous Query (``last(value) … GROUP BY time(1d)``)
-# stehen auf dem Tagesbeginn (UTC), tragen aber bei einem Zähler den Stand vom
-# Tagesende.
-
-DAY = 86_400_000
-
-
-def test_daily_counter_values_move_to_the_end_of_their_day(monkeypatch) -> None:
-    _fake(monkeypatch, lambda params: _reply(_values("kWh", [[BASE, 10.0], [BASE + DAY, 12.0]])))
-    result = influxdb_import.fetch_history_rows("sensor.pv", START, START + timedelta(days=3), counter=True)
-    assert [ts * 1000 for ts, _ in result.rows] == [BASE + DAY - 1000, BASE + 2 * DAY - 1000]
-
-
-def test_daily_values_stay_put_for_non_counters_and_raw_points_stay_put_for_counters(monkeypatch) -> None:
-    _fake(monkeypatch, lambda params: _reply(_values("kWh", [[BASE, 10.0], [BASE + DAY, 12.0]])))
-    plain = influxdb_import.fetch_history_rows("sensor.t", START, START + timedelta(days=3))
-    assert [ts * 1000 for ts, _ in plain.rows] == [BASE, BASE + DAY]
-    _fake(monkeypatch, lambda params: _reply(_values("kWh", [[BASE, 10.0], [BASE + 60_000, 12.0]])))
-    raw = influxdb_import.fetch_history_rows("sensor.pv", START, START + timedelta(days=3), counter=True)
-    assert [ts * 1000 for ts, _ in raw.rows] == [BASE, BASE + 60_000]
-
-
-def test_a_shifted_daily_value_belongs_to_the_section_it_ends_in(monkeypatch) -> None:
-    """Abschnitt beginnt mitten im UTC-Tag (lokaler Monatsbeginn): der
-    Tageswert vom Vortag 00:00 landet nach dem Verschieben im Abschnitt, der
-    vom letzten Tag fällt hinter das Ende und gehört zum nächsten."""
-    seen = _fake(monkeypatch, lambda params: _reply(_values("kWh", [[BASE - DAY, 5.0], [BASE, 10.0], [BASE + DAY, 12.0]])))
-    start, end = START - timedelta(hours=1), START + timedelta(days=1, hours=23)
-    result = influxdb_import.fetch_history_rows("sensor.pv", start, end, counter=True)
-    assert [ts * 1000 for ts, _ in result.rows] == [BASE - 1000, BASE + DAY - 1000]
-    assert f"time >= {int((start - timedelta(days=1)).timestamp() * 1000)}ms" in params_of(seen[0])["q"][0]
-
-
 def test_all_policies_with_a_single_policy_falls_back_to_the_default(monkeypatch) -> None:
     seen = _fake(monkeypatch, lambda params: _policies(["autogen", "0s", "168h0m0s", 1, True])
                  if params["q"][0].startswith("SHOW RETENTION") else b"")
