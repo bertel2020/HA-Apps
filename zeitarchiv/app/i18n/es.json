@@ -4794,7 +4794,11 @@
     "(ohne Namen)": "(sin nombre)",
     "Die Kachel wird am Ende der Sektion eingefügt.": "El mosaico se añade al final de la sección.",
     "Verschieben": "Mover",
-    "Ziel nicht gefunden — bitte Dialog neu öffnen": "Destino no encontrado: vuelve a abrir el cuadro de diálogo"
+    "Ziel nicht gefunden — bitte Dialog neu öffnen": "Destino no encontrado: vuelve a abrir el cuadro de diálogo",
+    "Vorschlag aus Home Assistant": "Propuesta de Home Assistant",
+    "Noch ist nichts geändert. Wähle aus, was ins Formular übernommen werden soll.": "Todavía no se ha cambiado nada. Elige qué pasar al formulario.",
+    "alle an/aus": "marcar/desmarcar todo",
+    "Bisher": "Antes"
   },
   "js": {
     "Anzahl": "Cantidad",
@@ -5970,7 +5974,6 @@
     "Schwelle {n} %": "Umbral {n} %",
     "Sonnenstunden (ab {n} % des klaren Himmels)": "Horas de sol (desde el {n} % de cielo despejado)",
     "Noch kein Katalog der Integration empfangen. Ohne ihn kennt Zeitarchiv die Rollen aus Home Assistant nicht.": "Todavía no se ha recibido el catálogo de la integración. Sin él, Zeitarchiv no conoce los roles de Home Assistant.",
-    "{done} Zuordnungen übernommen, {check} unsichere ausgelassen. Es wurde nichts gespeichert: prüfen, ändern und dann speichern.": "{done} asignaciones aplicadas, {check} dudosas omitidas. No se ha guardado nada: revisa, cambia y luego guarda.",
     "Nichts zu ergänzen: alle Rollen aus Home Assistant sind schon zugeordnet oder es gibt keine passenden archivierten Zähler.": "Nada que completar: todos los roles de Home Assistant ya están asignados o no hay contadores archivados que encajen.",
     "Balken": "Barras",
     "Linie": "Línea",
@@ -6128,6 +6131,36 @@
     "Kachel nach „{name}“ verschoben": "Mosaico movido a «{name}»",
     "Kachel nach „{name}“ kopiert": "Mosaico copiado a «{name}»",
     "Zum Dashboard": "Ir al panel",
-    "Schließen": "Cerrar"
+    "Schließen": "Cerrar",
+    "Netz": "Red",
+    "Entladung": "Descarga",
+    "Ladung": "Carga",
+    "neu": "nuevo",
+    "ersetzt": "sustituye",
+    "unsicher": "dudoso",
+    "Home Assistant nutzt hier einen anderen Zähler.": "Home Assistant usa aquí otro contador.",
+    "Laden und Entladen lassen sich nicht eindeutig zu einem Speicher zusammenführen.": "La carga y la descarga no se pueden unir claramente en un solo almacenamiento.",
+    "Home Assistant nennt mehrere Zähler, hier passt nur einer.": "Home Assistant indica varios contadores, aquí solo cabe uno.",
+    "{added} neu · {replaced} ersetzt · {skipped} ausgelassen": "{added} nuevos · {replaced} sustituidos · {skipped} omitidos",
+    "{count} Änderung ins Formular übernommen. Noch nicht gespeichert.": {
+      "source_other": "{count} Änderungen ins Formular übernommen. Noch nicht gespeichert.",
+      "one": "{count} cambio pasado al formulario. Aún sin guardar.",
+      "other": "{count} cambios pasados al formulario. Aún sin guardar."
+    },
+    "{count} Vorschlag": {
+      "source_other": "{count} Vorschläge",
+      "one": "{count} propuesta",
+      "other": "{count} propuestas"
+    },
+    "{count} vorhandener Eintrag bleibt unverändert": {
+      "source_other": "{count} vorhandene Einträge bleiben unverändert",
+      "one": "{count} entrada existente no cambia",
+      "other": "{count} entradas existentes no cambian"
+    },
+    "{count} Änderung übernehmen": {
+      "source_other": "{count} Änderungen übernehmen",
+      "one": "Aplicar {count} cambio",
+      "other": "Aplicar {count} cambios"
+    }
   }
 }

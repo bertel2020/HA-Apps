@@ -10,6 +10,15 @@
 >
 > 🇩🇪 [Änderungen auf Deutsch](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.de.md)
 
+## Unreleased
+
+### Changed
+
+- **Energy dashboard**: "Take from Home Assistant" shows a proposal first
+  - Before → new for each entry, choose with checkboxes; nothing changes until you confirm
+  - Also offers to replace grid import or feed-in if Home Assistant uses another counter, and lists uncertain entries (both not ticked)
+  - Entries taken over are marked and can be undone
+
 ## 1.64.0 - 2026-12-12
 
 ### New

@@ -4794,7 +4794,11 @@
     "(ohne Namen)": "(unnamed)",
     "Die Kachel wird am Ende der Sektion eingefügt.": "The tile is added at the end of the section.",
     "Verschieben": "Move",
-    "Ziel nicht gefunden — bitte Dialog neu öffnen": "Target not found — please reopen the dialog"
+    "Ziel nicht gefunden — bitte Dialog neu öffnen": "Target not found — please reopen the dialog",
+    "Vorschlag aus Home Assistant": "Proposal from Home Assistant",
+    "Noch ist nichts geändert. Wähle aus, was ins Formular übernommen werden soll.": "Nothing has been changed yet. Choose what to take into the form.",
+    "alle an/aus": "all on/off",
+    "Bisher": "Before"
   },
   "js": {
     "Anzahl": "Count",
@@ -5970,7 +5974,6 @@
     "Schwelle {n} %": "Threshold {n} %",
     "Sonnenstunden (ab {n} % des klaren Himmels)": "Sunshine hours (from {n} % of clear sky)",
     "Noch kein Katalog der Integration empfangen. Ohne ihn kennt Zeitarchiv die Rollen aus Home Assistant nicht.": "No catalog received from the integration yet. Without it Zeitarchiv does not know the roles from Home Assistant.",
-    "{done} Zuordnungen übernommen, {check} unsichere ausgelassen. Es wurde nichts gespeichert: prüfen, ändern und dann speichern.": "{done} assignments taken over, {check} uncertain ones skipped. Nothing has been saved: check, adjust, then save.",
     "Nichts zu ergänzen: alle Rollen aus Home Assistant sind schon zugeordnet oder es gibt keine passenden archivierten Zähler.": "Nothing to add: all roles from Home Assistant are already assigned or there are no matching archived counters.",
     "Balken": "Bar",
     "Linie": "Line",
@@ -6128,6 +6131,36 @@
     "Kachel nach „{name}“ verschoben": "Tile moved to “{name}”",
     "Kachel nach „{name}“ kopiert": "Tile copied to “{name}”",
     "Zum Dashboard": "Go to dashboard",
-    "Schließen": "Close"
+    "Schließen": "Close",
+    "Netz": "Grid",
+    "Entladung": "Discharging",
+    "Ladung": "Charging",
+    "neu": "new",
+    "ersetzt": "replaces",
+    "unsicher": "uncertain",
+    "Home Assistant nutzt hier einen anderen Zähler.": "Home Assistant uses a different counter here.",
+    "Laden und Entladen lassen sich nicht eindeutig zu einem Speicher zusammenführen.": "Charging and discharging cannot be clearly combined into one storage.",
+    "Home Assistant nennt mehrere Zähler, hier passt nur einer.": "Home Assistant names several counters, only one fits here.",
+    "{added} neu · {replaced} ersetzt · {skipped} ausgelassen": "{added} new · {replaced} replaced · {skipped} left out",
+    "{count} Änderung ins Formular übernommen. Noch nicht gespeichert.": {
+      "source_other": "{count} Änderungen ins Formular übernommen. Noch nicht gespeichert.",
+      "one": "{count} change taken into the form. Not saved yet.",
+      "other": "{count} changes taken into the form. Not saved yet."
+    },
+    "{count} Vorschlag": {
+      "source_other": "{count} Vorschläge",
+      "one": "{count} proposal",
+      "other": "{count} proposals"
+    },
+    "{count} vorhandener Eintrag bleibt unverändert": {
+      "source_other": "{count} vorhandene Einträge bleiben unverändert",
+      "one": "{count} existing entry stays unchanged",
+      "other": "{count} existing entries stay unchanged"
+    },
+    "{count} Änderung übernehmen": {
+      "source_other": "{count} Änderungen übernehmen",
+      "one": "Take {count} change",
+      "other": "Take {count} changes"
+    }
   }
 }

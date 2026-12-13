@@ -427,6 +427,14 @@ so a popup opened by accident can be closed safely without changing anything.
 The whole assignment is only saved for good with **"Save"** at the bottom of
 the page.
 
+**"Take from Home Assistant"** first shows what would go into the form from
+the roles of the Home Assistant energy dashboard: **before → new** for each
+proposal, with a checkbox, grouped into grid, generators, storage and
+consumers. Only unambiguous new entries are ticked in advance; replacing a
+counter you already chose and uncertain proposals have to be ticked by hand.
+Entries taken over are marked on their tiles and can be reverted with
+**"Undo"**; here too, nothing is saved until **"Save"**.
+
 The **"General"** area additionally sets the name of the central node
 (default "House"), the threshold for the anomaly marking (see
 [below](#status-data-quality-and-anomalies)) and **"Visible tiles"** — which

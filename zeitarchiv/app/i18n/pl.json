@@ -4924,7 +4924,11 @@
     "(ohne Namen)": "(bez nazwy)",
     "Die Kachel wird am Ende der Sektion eingefügt.": "Kafelek zostanie dodany na końcu sekcji.",
     "Verschieben": "Przenieś",
-    "Ziel nicht gefunden — bitte Dialog neu öffnen": "Nie znaleziono celu — otwórz okno ponownie"
+    "Ziel nicht gefunden — bitte Dialog neu öffnen": "Nie znaleziono celu — otwórz okno ponownie",
+    "Vorschlag aus Home Assistant": "Propozycja z Home Assistant",
+    "Noch ist nichts geändert. Wähle aus, was ins Formular übernommen werden soll.": "Nic nie zostało jeszcze zmienione. Wybierz, co przejąć do formularza.",
+    "alle an/aus": "wszystkie wł./wył.",
+    "Bisher": "Dotąd"
   },
   "js": {
     "Anzahl": "Liczba",
@@ -6116,7 +6120,6 @@
     "Schwelle {n} %": "Próg {n} %",
     "Sonnenstunden (ab {n} % des klaren Himmels)": "Godziny nasłonecznienia (od {n} % czystego nieba)",
     "Noch kein Katalog der Integration empfangen. Ohne ihn kennt Zeitarchiv die Rollen aus Home Assistant nicht.": "Nie otrzymano jeszcze katalogu z integracji. Bez niego Zeitarchiv nie zna ról z Home Assistant.",
-    "{done} Zuordnungen übernommen, {check} unsichere ausgelassen. Es wurde nichts gespeichert: prüfen, ändern und dann speichern.": "Przejęte przypisania: {done}, pominięte niepewne: {check}. Nic nie zostało zapisane: sprawdź, zmień i zapisz.",
     "Nichts zu ergänzen: alle Rollen aus Home Assistant sind schon zugeordnet oder es gibt keine passenden archivierten Zähler.": "Nie ma nic do uzupełnienia: wszystkie role z Home Assistant są już przypisane albo brak pasujących archiwizowanych liczników.",
     "Balken": "Słupki",
     "Linie": "Linia",
@@ -6312,6 +6315,44 @@
     "Kachel nach „{name}“ verschoben": "Kafelek przeniesiony do „{name}”",
     "Kachel nach „{name}“ kopiert": "Kafelek skopiowany do „{name}”",
     "Zum Dashboard": "Przejdź do dashboardu",
-    "Schließen": "Zamknij"
+    "Schließen": "Zamknij",
+    "Netz": "Sieć",
+    "Entladung": "Rozładowanie",
+    "Ladung": "Ładowanie",
+    "neu": "nowe",
+    "ersetzt": "zastępuje",
+    "unsicher": "niepewne",
+    "Home Assistant nutzt hier einen anderen Zähler.": "Home Assistant używa tu innego licznika.",
+    "Laden und Entladen lassen sich nicht eindeutig zu einem Speicher zusammenführen.": "Ładowania i rozładowania nie da się jednoznacznie połączyć w jeden magazyn energii.",
+    "Home Assistant nennt mehrere Zähler, hier passt nur einer.": "Home Assistant podaje kilka liczników, tutaj pasuje tylko jeden.",
+    "{added} neu · {replaced} ersetzt · {skipped} ausgelassen": "Nowe: {added} · zastąpione: {replaced} · pominięte: {skipped}",
+    "{count} Änderung ins Formular übernommen. Noch nicht gespeichert.": {
+      "source_other": "{count} Änderungen ins Formular übernommen. Noch nicht gespeichert.",
+      "one": "Przejęto do formularza {count} zmianę. Jeszcze nie zapisano.",
+      "few": "Przejęto do formularza {count} zmiany. Jeszcze nie zapisano.",
+      "many": "Przejęto do formularza {count} zmian. Jeszcze nie zapisano.",
+      "other": "Przejęto do formularza {count} zmiany. Jeszcze nie zapisano."
+    },
+    "{count} Vorschlag": {
+      "source_other": "{count} Vorschläge",
+      "one": "{count} propozycja",
+      "few": "{count} propozycje",
+      "many": "{count} propozycji",
+      "other": "{count} propozycji"
+    },
+    "{count} vorhandener Eintrag bleibt unverändert": {
+      "source_other": "{count} vorhandene Einträge bleiben unverändert",
+      "one": "{count} istniejący wpis pozostaje bez zmian",
+      "few": "{count} istniejące wpisy pozostają bez zmian",
+      "many": "{count} istniejących wpisów pozostaje bez zmian",
+      "other": "{count} istniejącego wpisu pozostaje bez zmian"
+    },
+    "{count} Änderung übernehmen": {
+      "source_other": "{count} Änderungen übernehmen",
+      "one": "Przejmij {count} zmianę",
+      "few": "Przejmij {count} zmiany",
+      "many": "Przejmij {count} zmian",
+      "other": "Przejmij {count} zmiany"
+    }
   }
 }

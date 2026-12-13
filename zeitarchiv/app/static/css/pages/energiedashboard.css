@@ -1326,3 +1326,36 @@
   .edash-daycal-card .day-cal{flex-basis:100%;}
   .edash-daycal-card .day-cal-cell .v{font-size:calc(11.5px * var(--font-scale, 1));}
 }
+
+  /* „Aus Home Assistant übernehmen“: Vorschlagsliste „bisher → neu“, Rückgängig-Zeile und Markierung an den Kacheln. */
+  .edash-ha-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:10px 14px;border-radius:10px;background:var(--accent-line-soft);font-size:calc(13.5px * var(--font-scale, 1));}
+  .edash-ha-tag{display:inline-block;flex:none;padding:0 6px;border-radius:5px;background:var(--accent-line-soft);color:var(--accent-line);font-size:calc(11px * var(--font-scale, 1));font-weight:600;text-transform:none;letter-spacing:0;}
+  .edash-ha-tag.is-warn{background:var(--warning-soft);color:var(--warning);}
+  .edash-ha-group{margin-top:18px;}
+  .edash-ha-group-head{display:flex;align-items:center;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--border-strong);}
+  .edash-ha-group-head h3{margin:0;font-size:calc(13.5px * var(--font-scale, 1));}
+  .edash-ha-dot{width:9px;height:9px;border-radius:50%;flex:none;}
+  .edash-ha-count{color:var(--ink-faint);font-size:calc(12px * var(--font-scale, 1));}
+  .edash-ha-all{margin-left:auto;border:0;background:none;padding:2px 0;color:var(--accent-line);font:inherit;font-size:calc(12px * var(--font-scale, 1));cursor:pointer;}
+  .edash-ha-row{display:grid;grid-template-columns:20px minmax(0,1fr) 18px minmax(0,1.35fr);gap:10px;align-items:start;padding:9px 0;border-bottom:1px solid var(--border);cursor:pointer;}
+  .edash-ha-row input{margin:3px 0 0;width:16px;height:16px;accent-color:var(--accent-line);}
+  .edash-ha-row.is-off .edash-ha-new{opacity:.6;}
+  .edash-ha-label{display:flex;align-items:center;gap:6px;color:var(--ink-faint);font-size:calc(11px * var(--font-scale, 1));text-transform:uppercase;letter-spacing:.04em;}
+  .edash-ha-name,.edash-ha-id,.edash-ha-reason,.edash-ha-part{display:block;overflow-wrap:anywhere;}
+  .edash-ha-name.is-empty{color:var(--ink-faint);font-style:italic;}
+  .edash-ha-id{font-family:var(--font-mono);font-size:calc(11.5px * var(--font-scale, 1));color:var(--ink-faint);}
+  .edash-ha-reason{color:var(--warning);font-size:calc(12px * var(--font-scale, 1));}
+  .edash-ha-arrow{color:var(--ink-faint);padding-top:16px;}
+  .edash-ha-kept{padding-top:7px;color:var(--ink-muted);font-size:calc(13px * var(--font-scale, 1));}
+  .edash-ha-kept ul{margin:6px 0 0;padding-left:20px;}
+  .edash-ha-foot{position:sticky;bottom:-20px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 -20px;padding:14px 0 20px;background:var(--surface);border-top:1px solid var(--border);}
+  .edash-ha-foot .hint-status,.edash-ha-dialog .detail-dialog-header .hint-status{margin:0;}
+  .edash-ha-buttons{display:flex;gap:8px;margin-left:auto;}
+  @media (max-width:640px){
+    .edash-ha-row{grid-template-columns:20px minmax(0,1fr);}
+    .edash-ha-row input{grid-row:span 2;}
+    .edash-ha-arrow{display:none;}
+    .edash-ha-new{grid-column:2;}
+    .edash-ha-buttons{width:100%;}
+    .edash-ha-buttons .btn{flex:1 1 auto;min-width:0;white-space:normal;}
+  }

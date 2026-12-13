@@ -363,7 +363,8 @@ def test_energy_setup_suggestions_cover_all_archived_entities_with_a_home_assist
         ]
         index.set_setting("energiedashboard_config", '{"netzbezug": "sensor.vs_bezug"}')
         again = client.get("/energiedashboard/setup/vorschlaege").json()
-        assert [p["assign"] for p in again["proposals"]] == ["erzeuger:sensor.vs_pv"]
+        # Auch ein belegtes Feld kommt mit: die Einrichtung zeigt den Unterschied und lässt ihn bestätigen.
+        assert [p["assign"] for p in again["proposals"]] == ["netzbezug:sensor.vs_bezug", "erzeuger:sensor.vs_pv"]
     finally:
         index.set_setting("energiedashboard_config", "")
         target.unlink(missing_ok=True)

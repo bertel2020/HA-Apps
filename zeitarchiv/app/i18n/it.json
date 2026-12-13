@@ -4794,7 +4794,11 @@
     "(ohne Namen)": "(senza nome)",
     "Die Kachel wird am Ende der Sektion eingefügt.": "Il riquadro viene aggiunto alla fine della sezione.",
     "Verschieben": "Sposta",
-    "Ziel nicht gefunden — bitte Dialog neu öffnen": "Destinazione non trovata — riapri la finestra"
+    "Ziel nicht gefunden — bitte Dialog neu öffnen": "Destinazione non trovata — riapri la finestra",
+    "Vorschlag aus Home Assistant": "Proposta da Home Assistant",
+    "Noch ist nichts geändert. Wähle aus, was ins Formular übernommen werden soll.": "Non è ancora stato modificato nulla. Scegli cosa riportare nel modulo.",
+    "alle an/aus": "tutti sì/no",
+    "Bisher": "Prima"
   },
   "js": {
     "Anzahl": "Numero",
@@ -5970,7 +5974,6 @@
     "Schwelle {n} %": "Soglia {n} %",
     "Sonnenstunden (ab {n} % des klaren Himmels)": "Ore di sole (dal {n} % del cielo sereno)",
     "Noch kein Katalog der Integration empfangen. Ohne ihn kennt Zeitarchiv die Rollen aus Home Assistant nicht.": "Nessun catalogo ricevuto ancora dall'integrazione. Senza di esso Zeitarchiv non conosce i ruoli di Home Assistant.",
-    "{done} Zuordnungen übernommen, {check} unsichere ausgelassen. Es wurde nichts gespeichert: prüfen, ändern und dann speichern.": "{done} assegnazioni riprese, {check} incerte saltate. Non è stato salvato nulla: controlla, modifica e poi salva.",
     "Nichts zu ergänzen: alle Rollen aus Home Assistant sind schon zugeordnet oder es gibt keine passenden archivierten Zähler.": "Niente da aggiungere: tutti i ruoli di Home Assistant sono già assegnati o non ci sono contatori archiviati adatti.",
     "Balken": "Barre",
     "Linie": "Linea",
@@ -6128,6 +6131,36 @@
     "Kachel nach „{name}“ verschoben": "Riquadro spostato in «{name}»",
     "Kachel nach „{name}“ kopiert": "Riquadro copiato in «{name}»",
     "Zum Dashboard": "Vai alla dashboard",
-    "Schließen": "Chiudi"
+    "Schließen": "Chiudi",
+    "Netz": "Rete",
+    "Entladung": "Scarica",
+    "Ladung": "Carica",
+    "neu": "nuovo",
+    "ersetzt": "sostituisce",
+    "unsicher": "incerto",
+    "Home Assistant nutzt hier einen anderen Zähler.": "Qui Home Assistant usa un altro contatore.",
+    "Laden und Entladen lassen sich nicht eindeutig zu einem Speicher zusammenführen.": "Carica e scarica non si possono unire chiaramente in un solo accumulo.",
+    "Home Assistant nennt mehrere Zähler, hier passt nur einer.": "Home Assistant indica più contatori, qui ne sta solo uno.",
+    "{added} neu · {replaced} ersetzt · {skipped} ausgelassen": "{added} nuovi · {replaced} sostituiti · {skipped} esclusi",
+    "{count} Änderung ins Formular übernommen. Noch nicht gespeichert.": {
+      "source_other": "{count} Änderungen ins Formular übernommen. Noch nicht gespeichert.",
+      "one": "{count} modifica riportata nel modulo. Non ancora salvata.",
+      "other": "{count} modifiche riportate nel modulo. Non ancora salvate."
+    },
+    "{count} Vorschlag": {
+      "source_other": "{count} Vorschläge",
+      "one": "{count} proposta",
+      "other": "{count} proposte"
+    },
+    "{count} vorhandener Eintrag bleibt unverändert": {
+      "source_other": "{count} vorhandene Einträge bleiben unverändert",
+      "one": "{count} voce esistente resta invariata",
+      "other": "{count} voci esistenti restano invariate"
+    },
+    "{count} Änderung übernehmen": {
+      "source_other": "{count} Änderungen übernehmen",
+      "one": "Riporta {count} modifica",
+      "other": "Riporta {count} modifiche"
+    }
   }
 }

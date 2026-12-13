@@ -4794,7 +4794,11 @@
     "(ohne Namen)": "(zonder naam)",
     "Die Kachel wird am Ende der Sektion eingefügt.": "De tegel wordt aan het einde van de sectie toegevoegd.",
     "Verschieben": "Verplaatsen",
-    "Ziel nicht gefunden — bitte Dialog neu öffnen": "Doel niet gevonden — open het venster opnieuw"
+    "Ziel nicht gefunden — bitte Dialog neu öffnen": "Doel niet gevonden — open het venster opnieuw",
+    "Vorschlag aus Home Assistant": "Voorstel uit Home Assistant",
+    "Noch ist nichts geändert. Wähle aus, was ins Formular übernommen werden soll.": "Er is nog niets gewijzigd. Kies wat in het formulier moet komen.",
+    "alle an/aus": "alles aan/uit",
+    "Bisher": "Eerder"
   },
   "js": {
     "Anzahl": "Aantal",
@@ -5970,7 +5974,6 @@
     "Schwelle {n} %": "Drempel {n} %",
     "Sonnenstunden (ab {n} % des klaren Himmels)": "Zonuren (vanaf {n} % van heldere hemel)",
     "Noch kein Katalog der Integration empfangen. Ohne ihn kennt Zeitarchiv die Rollen aus Home Assistant nicht.": "Nog geen catalogus van de integratie ontvangen. Zonder die kent Zeitarchiv de rollen uit Home Assistant niet.",
-    "{done} Zuordnungen übernommen, {check} unsichere ausgelassen. Es wurde nichts gespeichert: prüfen, ändern und dann speichern.": "{done} toewijzingen overgenomen, {check} onzekere overgeslagen. Er is niets opgeslagen: controleer, pas aan en sla dan op.",
     "Nichts zu ergänzen: alle Rollen aus Home Assistant sind schon zugeordnet oder es gibt keine passenden archivierten Zähler.": "Niets aan te vullen: alle rollen uit Home Assistant zijn al toegewezen of er zijn geen passende gearchiveerde tellers.",
     "Balken": "Staaf",
     "Linie": "Lijn",
@@ -6128,6 +6131,36 @@
     "Kachel nach „{name}“ verschoben": "Tegel verplaatst naar ‘{name}’",
     "Kachel nach „{name}“ kopiert": "Tegel gekopieerd naar ‘{name}’",
     "Zum Dashboard": "Naar het dashboard",
-    "Schließen": "Sluiten"
+    "Schließen": "Sluiten",
+    "Netz": "Net",
+    "Entladung": "Ontladen",
+    "Ladung": "Laden",
+    "neu": "nieuw",
+    "ersetzt": "vervangt",
+    "unsicher": "onzeker",
+    "Home Assistant nutzt hier einen anderen Zähler.": "Home Assistant gebruikt hier een andere teller.",
+    "Laden und Entladen lassen sich nicht eindeutig zu einem Speicher zusammenführen.": "Laden en ontladen zijn niet eenduidig tot één opslag samen te voegen.",
+    "Home Assistant nennt mehrere Zähler, hier passt nur einer.": "Home Assistant noemt meerdere tellers, hier past er maar één.",
+    "{added} neu · {replaced} ersetzt · {skipped} ausgelassen": "{added} nieuw · {replaced} vervangen · {skipped} weggelaten",
+    "{count} Änderung ins Formular übernommen. Noch nicht gespeichert.": {
+      "source_other": "{count} Änderungen ins Formular übernommen. Noch nicht gespeichert.",
+      "one": "{count} wijziging in het formulier overgenomen. Nog niet opgeslagen.",
+      "other": "{count} wijzigingen in het formulier overgenomen. Nog niet opgeslagen."
+    },
+    "{count} Vorschlag": {
+      "source_other": "{count} Vorschläge",
+      "one": "{count} voorstel",
+      "other": "{count} voorstellen"
+    },
+    "{count} vorhandener Eintrag bleibt unverändert": {
+      "source_other": "{count} vorhandene Einträge bleiben unverändert",
+      "one": "{count} bestaande regel blijft ongewijzigd",
+      "other": "{count} bestaande regels blijven ongewijzigd"
+    },
+    "{count} Änderung übernehmen": {
+      "source_other": "{count} Änderungen übernehmen",
+      "one": "{count} wijziging overnemen",
+      "other": "{count} wijzigingen overnemen"
+    }
   }
 }

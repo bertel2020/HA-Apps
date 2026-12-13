@@ -242,9 +242,14 @@
   // Kapazitäts-Sensoren leer) und deshalb in capacityLabel() zuerst geprüft.
   resolvedCapacities: {{ resolved_capacities | tojson }},
   // „Aus Home Assistant übernehmen“: holt die Zuordnungen aus den Rollen des Energie-Dashboards von Home Assistant und
-  // trägt sie in den noch ungespeicherten Stand ein (Felder nur, wenn leer; Listen werden angehängt; Entitäten mit
-  // vorhandener Rolle bleiben außen). Nur sichere Vorschläge; nichts wird gespeichert.
-  haBusy: false, haNote: "",
+  // zeigt sie erst als Liste „bisher → neu“. Ins (ungespeicherte) Formular kommt nur, was dort angehakt und bestätigt wird.
+  // Angehakt sind nur sichere neue Einträge; Ersetzen und Unsicheres muss man selbst wählen.
+  haBusy: false, haNote: "", haRows: [], haUndo: null, haMarks: {netzbezug: null, einspeisung: null},
+  haUsed() {
+    return new Set([this.netzbezug, this.einspeisung, ...this.erzeuger.map(r => r.entity_id), ...this.verbraucher.map(r => r.entity_id),
+      ...this.speicher.flatMap(sp => [sp.laden_entity_id, sp.entladen_entity_id, sp.soc_entity_id, sp.capacity_entity_id])].filter(Boolean));
+  },
+  haSingle(target) { return target === "netzbezug" || target === "einspeisung"; },
   async takeFromHa() {
     this.haBusy = true; this.haNote = "";
     try {
@@ -252,36 +257,114 @@
       if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
       if (!data.has_catalog) { this.haNote = t("Noch kein Katalog der Integration empfangen. Ohne ihn kennt Zeitarchiv die Rollen aus Home Assistant nicht."); this.haBusy = false; return; }
-      const used = new Set([this.netzbezug, this.einspeisung, ...this.erzeuger.map(r => r.entity_id), ...this.verbraucher.map(r => r.entity_id),
-        ...this.speicher.flatMap(sp => [sp.laden_entity_id, sp.entladen_entity_id, sp.soc_entity_id, sp.capacity_entity_id])].filter(Boolean));
-      let done = 0, check = 0;
-      for (const p of data.proposals) {
-        if (p.confidence !== "ok") { check += 1; continue; }
-        const [target, rest] = p.assign.split(":");
-        const ids = rest.split(",");
-        if (ids.some(id => id && used.has(id))) continue;
-        const key = target + Date.now() + Math.random();
-        if (target === "netzbezug" || target === "einspeisung") {
-          if (this[target]) continue;
-          this[target] = ids[0];
-        } else if (target === "erzeuger") {
-          this.erzeuger.push({entity_id: ids[0], name: this.nameFor(ids[0]), kwp: "", _key: key});
-        } else if (target === "verbraucher") {
-          this.verbraucher.push({entity_id: ids[0], name: this.nameFor(ids[0]), gruppe: "", parent: "", _key: key});
-        } else if (target === "speicher") {
-          this.speicher.push({name: this.nameFor(ids[0] || ids[1]), entladen_entity_id: ids[0] || "", laden_entity_id: ids[1] || "",
-            soc_entity_id: "", capacity_kwh: "", capacity_entity_id: "", _key: key});
-        } else continue;
-        ids.filter(Boolean).forEach(id => used.add(id));
-        done += 1;
-      }
-      this.haNote = done
-        ? t("{done} Zuordnungen übernommen, {check} unsichere ausgelassen. Es wurde nichts gespeichert: prüfen, ändern und dann speichern.", {done, check})
-        : t("Nichts zu ergänzen: alle Rollen aus Home Assistant sind schon zugeordnet oder es gibt keine passenden archivierten Zähler.");
+      this.haRows = this.haClassify(data.proposals);
+      if (this.haRows.length) openEdashDialog(this.$refs.haDialog);
+      else this.haNote = t("Nichts zu ergänzen: alle Rollen aus Home Assistant sind schon zugeordnet oder es gibt keine passenden archivierten Zähler.");
     } catch (e) {
       this.haNote = t("Vorschläge konnten nicht geladen werden.");
     }
     this.haBusy = false;
+  },
+  haClassify(proposals) {
+    const used = this.haUsed();
+    const parsed = proposals.map(p => {
+      const [target, rest] = p.assign.split(":");
+      return {key: p.assign, target, ids: rest.split(","), sure: p.confidence === "ok"};
+    });
+    const rows = [];
+    for (const p of parsed) {
+      const real = p.ids.filter(Boolean);
+      if (real.some(id => used.has(id))) continue;
+      const current = this.haSingle(p.target) ? this[p.target] : "";
+      // Steht im Feld schon einer der Zähler, die Home Assistant für diese Rolle nennt, gibt es nichts zu ersetzen.
+      if (current && parsed.some(o => o.target === p.target && o.ids[0] === current)) continue;
+      const kind = current ? "replace" : (p.sure ? "new" : "unsure");
+      rows.push({key: p.key, target: p.target, ids: p.ids, kind, old: current, checked: kind === "new"});
+    }
+    return rows;
+  },
+  get haGroups() {
+    const named = (list, fallback) => list.map(r => r.name || (r.entity_id ? this.nameFor(r.entity_id) : fallback));
+    const netz = [["netzbezug", t("Netzbezug")], ["einspeisung", t("Einspeisung")]]
+      .filter(([key]) => this[key] && !this.haRows.some(r => r.target === key))
+      .map(([key, label]) => label + ": " + this.nameFor(this[key]));
+    return [
+      {id: "netz", title: t("Netz"), color: "var(--energy-grid)", targets: ["netzbezug", "einspeisung"], kept: netz},
+      {id: "erzeuger", title: t("Erzeuger"), color: "var(--energy-solar)", targets: ["erzeuger"], kept: named(this.erzeuger, t("Erzeuger"))},
+      {id: "speicher", title: t("Speicher"), color: "var(--energy-battery-in)", targets: ["speicher"], kept: named(this.speicher, t("Speicher"))},
+      {id: "verbraucher", title: t("Verbraucher"), color: "var(--chart-7)", targets: ["verbraucher"], kept: named(this.verbraucher, t("Verbraucher"))},
+    ].map(g => ({...g, rows: this.haRows.filter(r => g.targets.includes(r.target))})).filter(g => g.rows.length);
+  },
+  haRole(row) {
+    return {netzbezug: t("Netzbezug"), einspeisung: t("Einspeisung"), erzeuger: t("Erzeuger"), speicher: t("Speicher"), verbraucher: t("Verbraucher")}[row.target];
+  },
+  haParts(row) {
+    const sides = row.target === "speicher" ? [t("Entladung"), t("Ladung")] : [""];
+    return row.ids.map((id, i) => ({id, side: sides[i]})).filter(part => part.id);
+  },
+  haReason(row) {
+    if (row.kind === "replace") return t("Home Assistant nutzt hier einen anderen Zähler.");
+    if (row.kind !== "unsure") return "";
+    if (row.target === "speicher") return t("Laden und Entladen lassen sich nicht eindeutig zu einem Speicher zusammenführen.");
+    return t("Home Assistant nennt mehrere Zähler, hier passt nur einer.");
+  },
+  // Netzbezug und Einspeisung sind Einzelfelder: ein Haken nimmt den anderen Vorschlägen desselben Felds ihren.
+  haPick(row) {
+    if (row.checked && this.haSingle(row.target)) this.haRows.forEach(r => { if (r !== row && r.target === row.target) r.checked = false; });
+  },
+  haToggleGroup(group) {
+    const first = group.rows.filter((r, i) => !this.haSingle(r.target) || group.rows.findIndex(o => o.target === r.target) === i);
+    const on = !first.every(r => group.rows.some(o => o.target === r.target && o.checked && (o === r || this.haSingle(r.target))));
+    group.rows.forEach(r => { r.checked = on && first.includes(r); });
+  },
+  haCount(kind) { return this.haRows.filter(r => r.checked && (kind ? r.kind === kind : true)).length; },
+  haSummary() {
+    const replaced = this.haCount("replace");
+    return t("{added} neu · {replaced} ersetzt · {skipped} ausgelassen",
+      {added: this.haCount() - replaced, replaced, skipped: this.haRows.length - this.haCount()});
+  },
+  haApply() {
+    const undo = this.haUndo || {fields: {}, keys: []};
+    const used = this.haUsed();
+    for (const row of this.haRows.filter(r => r.checked)) {
+      const ids = row.ids;
+      if (ids.some(id => id && used.has(id))) continue;
+      const key = row.target + Date.now() + Math.random();
+      if (this.haSingle(row.target)) {
+        const before = undo.fields[row.target] ? undo.fields[row.target].before : this[row.target];
+        undo.fields[row.target] = {before, after: ids[0]};
+        this.haMarks[row.target] = {id: ids[0], replaced: !!before};
+        this[row.target] = ids[0];
+      } else {
+        if (row.target === "erzeuger") {
+          this.erzeuger.push({entity_id: ids[0], name: this.nameFor(ids[0]), kwp: "", _key: key, _neu: true});
+        } else if (row.target === "verbraucher") {
+          this.verbraucher.push({entity_id: ids[0], name: this.nameFor(ids[0]), gruppe: "", parent: "", _key: key, _neu: true});
+        } else {
+          this.speicher.push({name: this.nameFor(ids[0] || ids[1]), entladen_entity_id: ids[0] || "", laden_entity_id: ids[1] || "",
+            soc_entity_id: "", capacity_kwh: "", capacity_entity_id: "", _key: key, _neu: true});
+        }
+        undo.keys.push(key);
+      }
+      ids.filter(Boolean).forEach(id => used.add(id));
+    }
+    this.haUndo = undo;
+    this.$refs.haDialog.close();
+  },
+  haApplied() {
+    return this.haUndo ? this.haUndo.keys.length + Object.keys(this.haUndo.fields).length : 0;
+  },
+  // Nimmt nur das Übernommene zurück: was seitdem von Hand geändert wurde, bleibt stehen.
+  haRevert() {
+    const keys = new Set(this.haUndo.keys);
+    const gone = new Set(this.verbraucher.filter(r => keys.has(r._key)).map(r => r.entity_id));
+    this.erzeuger = this.erzeuger.filter(r => !keys.has(r._key));
+    this.speicher = this.speicher.filter(r => !keys.has(r._key));
+    this.verbraucher = this.verbraucher.filter(r => !keys.has(r._key));
+    this.verbraucher.forEach(r => { if (gone.has(r.parent)) r.parent = ""; });
+    for (const [field, change] of Object.entries(this.haUndo.fields)) if (this[field] === change.after) this[field] = change.before;
+    this.haMarks = {netzbezug: null, einspeisung: null};
+    this.haUndo = null;
   },
   nameFor(id) {
     const o = this.entityOptions.find(o => o.entity_id === id);
@@ -456,7 +539,66 @@
   <div class="edash-ha-import">
     <button type="button" class="btn" @click="takeFromHa()" :disabled="haBusy">{{ _("Aus Home Assistant übernehmen") }}</button>
     <p class="hint hint-status" x-show="haNote" x-text="haNote" x-cloak></p>
+    <div class="edash-ha-banner" x-show="haApplied()" x-cloak>
+      <span x-text="t.n('{count} Änderung ins Formular übernommen. Noch nicht gespeichert.', '{count} Änderungen ins Formular übernommen. Noch nicht gespeichert.', haApplied())"></span>
+      <button type="button" class="btn" @click="haRevert()">{{ _("Rückgängig") }}</button>
+    </div>
   </div>
+  <dialog class="detail-dialog edash-ha-dialog" x-ref="haDialog" @click="if ($event.target === $el) $el.close()">
+    <div class="detail-dialog-header">
+      <div>
+        <h2>{{ _("Vorschlag aus Home Assistant") }}</h2>
+        <p class="hint-status">{{ _("Noch ist nichts geändert. Wähle aus, was ins Formular übernommen werden soll.") }}</p>
+      </div>
+      <button type="button" class="btn" @click="$refs.haDialog.close()" aria-label="{{ _('Schließen') }}">✕</button>
+    </div>
+    <template x-for="group in haGroups" :key="group.id">
+      <div class="edash-ha-group">
+        <div class="edash-ha-group-head">
+          <span class="edash-ha-dot" :style="'background:' + group.color"></span>
+          <h3 x-text="group.title"></h3>
+          <span class="edash-ha-count" x-text="t.n('{count} Vorschlag', '{count} Vorschläge', group.rows.length)"></span>
+          <button type="button" class="edash-ha-all" @click="haToggleGroup(group)">{{ _("alle an/aus") }}</button>
+        </div>
+        <template x-for="row in group.rows" :key="row.key">
+          <label class="edash-ha-row" :class="{'is-off': !row.checked}">
+            <input type="checkbox" x-model="row.checked" @change="haPick(row)">
+            <span>
+              <span class="edash-ha-label">{{ _("Bisher") }}</span>
+              <span class="edash-ha-name" :class="{'is-empty': !row.old}" x-text="row.old ? nameFor(row.old) : t('Nicht zugeordnet')"></span>
+              <span class="edash-ha-id" x-show="row.old" x-text="row.old"></span>
+            </span>
+            <span class="edash-ha-arrow" aria-hidden="true">→</span>
+            <span class="edash-ha-new">
+              <span class="edash-ha-label">
+                <span x-text="haRole(row)"></span>
+                <span class="edash-ha-tag" :class="{'is-warn': row.kind !== 'new'}" x-text="row.kind === 'new' ? t('neu') : (row.kind === 'replace' ? t('ersetzt') : t('unsicher'))"></span>
+              </span>
+              <template x-for="part in haParts(row)" :key="part.id">
+                <span class="edash-ha-part">
+                  <span class="edash-ha-name" x-text="(part.side ? part.side + ': ' : '') + nameFor(part.id)"></span>
+                  <span class="edash-ha-id" x-text="part.id"></span>
+                </span>
+              </template>
+              <span class="edash-ha-reason" x-show="haReason(row)" x-text="haReason(row)"></span>
+            </span>
+          </label>
+        </template>
+        <details class="edash-ha-kept" x-show="group.kept.length">
+          <summary x-text="t.n('{count} vorhandener Eintrag bleibt unverändert', '{count} vorhandene Einträge bleiben unverändert', group.kept.length)"></summary>
+          <ul><template x-for="(entry, i) in group.kept" :key="i"><li x-text="entry"></li></template></ul>
+        </details>
+      </div>
+    </template>
+    <div class="edash-ha-foot">
+      <span class="hint-status" x-text="haSummary()"></span>
+      <span class="edash-ha-buttons">
+        <button type="button" class="btn" @click="$refs.haDialog.close()">{{ _("Abbrechen") }}</button>
+        <button type="button" class="btn primary" @click="haApply()" :disabled="!haCount()"
+                x-text="t.n('{count} Änderung übernehmen', '{count} Änderungen übernehmen', haCount())"></button>
+      </span>
+    </div>
+  </dialog>
   {% if prefill_count %}<p class="hint hint-status">{{ _("{count} Zuordnungen aus dem Auswahl-Assistenten vorbelegt. Es wurde nichts gespeichert: prüfen und dann speichern.", count=prefill_count) }}</p>{% endif %}
   <form data-unsaved-guard hx-post="energiedashboard/setup" hx-target="#energiedashboard-root" hx-swap="innerHTML">
 
@@ -614,6 +756,7 @@
             <div class="edash-item-head">
               <span class="edash-item-glyph"><svg width="18" height="12" viewBox="0 0 28 18" aria-hidden="true"><path d="M3 9 C10 9 12 9 18 9" stroke="var(--energy-grid)" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/><circle cx="3" cy="9" r="3" fill="var(--energy-grid)"/><path d="M15 5 L20 9 L15 13" stroke="var(--energy-grid)" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/></svg></span>
               <span class="edash-item-name" x-text="netzbezugName || t('Netzbezug')"></span>
+              <span class="edash-ha-tag" x-cloak x-show="haMarks.netzbezug && haMarks.netzbezug.id === netzbezug" x-text="haMarks.netzbezug && haMarks.netzbezug.replaced ? t('ersetzt') : t('neu')"></span>
               <span class="edash-item-req">{{ _("Pflicht") }}</span>
             </div>
             <div class="edash-item-bottom">
@@ -628,6 +771,7 @@
             <div class="edash-item-head">
               <span class="edash-item-glyph"><svg width="18" height="12" viewBox="0 0 28 18" aria-hidden="true"><path d="M10 9 C16 9 18 9 25 9" stroke="var(--energy-export)" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/><circle cx="25" cy="9" r="3" fill="var(--energy-export)"/><path d="M13 5 L8 9 L13 13" stroke="var(--energy-export)" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/></svg></span>
               <span class="edash-item-name" x-text="einspeisungName || t('Einspeisung')"></span>
+              <span class="edash-ha-tag" x-cloak x-show="haMarks.einspeisung && haMarks.einspeisung.id === einspeisung" x-text="haMarks.einspeisung && haMarks.einspeisung.replaced ? t('ersetzt') : t('neu')"></span>
             </div>
             <div class="edash-item-bottom">
               <span class="edash-item-meta" :class="{'is-empty': !einspeisung}" x-text="einspeisung ? nameFor(einspeisung) : t('Nicht zugeordnet')"></span>
@@ -709,6 +853,7 @@
                         @dragstart="dragStart(erzeuger, idx)" @dragend="dragEnd()">⠿</span>
                   <span class="edash-item-glyph"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="var(--energy-solar)" opacity=".85"/><g stroke="var(--energy-solar)" stroke-width="2" stroke-linecap="round" opacity=".55"><line x1="12" y1="1" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="23"/><line x1="1" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="23" y2="12"/><line x1="4.2" y1="4.2" x2="6.3" y2="6.3"/><line x1="17.7" y1="17.7" x2="19.8" y2="19.8"/><line x1="4.2" y1="19.8" x2="6.3" y2="17.7"/><line x1="17.7" y1="6.3" x2="19.8" y2="4.2"/></g></svg></span>
                   <span class="edash-item-name" x-text="row.name || (row.entity_id ? nameFor(row.entity_id) : t('Erzeuger'))"></span>
+                  <span class="edash-ha-tag" x-cloak x-show="row._neu" x-text="t('neu')"></span>
                 </div>
                 <div class="edash-item-bottom">
                   <span class="edash-item-meta" :class="{'is-empty': !row.entity_id}" x-text="row.entity_id ? nameFor(row.entity_id) : t('Nicht zugeordnet')"></span>
@@ -782,6 +927,7 @@
                         @dragstart="dragStart(speicher, idx)" @dragend="dragEnd()">⠿</span>
                   <span class="edash-item-glyph"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="17" height="10" rx="2.5" fill="none" stroke="var(--energy-battery-in)" stroke-width="2"/><rect x="20" y="10" width="2.5" height="4" rx="1" fill="var(--energy-battery-in)"/><rect x="4.5" y="9.5" width="9" height="5" rx="1" fill="var(--energy-battery-in)" opacity=".6"/></svg></span>
                   <span class="edash-item-name" x-text="row.name || t('Speicher')"></span>
+                  <span class="edash-ha-tag" x-cloak x-show="row._neu" x-text="t('neu')"></span>
                 </div>
                 <div class="edash-item-bottom">
                   <span class="edash-item-meta" :class="{'is-empty': !row.capacity_entity_id && !row.capacity_kwh}"
@@ -874,6 +1020,7 @@
                         @dragstart="dragStart(verbraucher, idx)" @dragend="dragEnd()">⠿</span>
                   <span class="edash-item-glyph"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><g stroke="var(--chart-7)" stroke-width="2" fill="none" stroke-linecap="round" opacity=".5"><path d="M6 12 H12"/><path d="M12 12 L19 5"/><path d="M12 12 L19 19"/></g><circle cx="4" cy="12" r="3" fill="var(--chart-7)"/><circle cx="20.5" cy="5" r="2.3" fill="var(--chart-7)" opacity=".8"/><circle cx="20.5" cy="19" r="2.3" fill="var(--chart-7)" opacity=".8"/></svg></span>
                   <span class="edash-item-name" x-text="row.name || (row.entity_id ? nameFor(row.entity_id) : t('Verbraucher'))"></span>
+                  <span class="edash-ha-tag" x-cloak x-show="row._neu" x-text="t('neu')"></span>
                 </div>
                 <div class="edash-item-bottom">
                   <span class="edash-item-chip" x-show="row.gruppe" x-text="row.gruppe"></span>

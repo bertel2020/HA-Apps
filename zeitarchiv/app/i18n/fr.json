@@ -4794,7 +4794,11 @@
     "(ohne Namen)": "(sans nom)",
     "Die Kachel wird am Ende der Sektion eingefügt.": "La tuile est ajoutée à la fin de la section.",
     "Verschieben": "Déplacer",
-    "Ziel nicht gefunden — bitte Dialog neu öffnen": "Cible introuvable — rouvrez la boîte de dialogue"
+    "Ziel nicht gefunden — bitte Dialog neu öffnen": "Cible introuvable — rouvrez la boîte de dialogue",
+    "Vorschlag aus Home Assistant": "Proposition de Home Assistant",
+    "Noch ist nichts geändert. Wähle aus, was ins Formular übernommen werden soll.": "Rien n'a encore été modifié. Choisissez ce qui doit être repris dans le formulaire.",
+    "alle an/aus": "tout cocher/décocher",
+    "Bisher": "Avant"
   },
   "js": {
     "Anzahl": "Nombre",
@@ -5970,7 +5974,6 @@
     "Schwelle {n} %": "Seuil {n} %",
     "Sonnenstunden (ab {n} % des klaren Himmels)": "Heures d'ensoleillement (à partir de {n} % du ciel clair)",
     "Noch kein Katalog der Integration empfangen. Ohne ihn kennt Zeitarchiv die Rollen aus Home Assistant nicht.": "Aucun catalogue reçu de l'intégration pour l'instant. Sans lui, Zeitarchiv ne connaît pas les rôles de Home Assistant.",
-    "{done} Zuordnungen übernommen, {check} unsichere ausgelassen. Es wurde nichts gespeichert: prüfen, ändern und dann speichern.": "{done} attributions reprises, {check} incertaines ignorées. Rien n'a été enregistré : vérifiez, modifiez puis enregistrez.",
     "Nichts zu ergänzen: alle Rollen aus Home Assistant sind schon zugeordnet oder es gibt keine passenden archivierten Zähler.": "Rien à compléter : tous les rôles de Home Assistant sont déjà attribués ou il n'y a aucun compteur archivé correspondant.",
     "Balken": "Barres",
     "Linie": "Ligne",
@@ -6128,6 +6131,36 @@
     "Kachel nach „{name}“ verschoben": "Tuile déplacée vers « {name} »",
     "Kachel nach „{name}“ kopiert": "Tuile copiée vers « {name} »",
     "Zum Dashboard": "Aller au tableau de bord",
-    "Schließen": "Fermer"
+    "Schließen": "Fermer",
+    "Netz": "Réseau",
+    "Entladung": "Décharge",
+    "Ladung": "Charge",
+    "neu": "nouveau",
+    "ersetzt": "remplace",
+    "unsicher": "incertain",
+    "Home Assistant nutzt hier einen anderen Zähler.": "Home Assistant utilise ici un autre compteur.",
+    "Laden und Entladen lassen sich nicht eindeutig zu einem Speicher zusammenführen.": "La charge et la décharge ne peuvent pas être réunies clairement en un seul stockage.",
+    "Home Assistant nennt mehrere Zähler, hier passt nur einer.": "Home Assistant indique plusieurs compteurs, un seul convient ici.",
+    "{added} neu · {replaced} ersetzt · {skipped} ausgelassen": "{added} nouveaux · {replaced} remplacés · {skipped} ignorés",
+    "{count} Änderung ins Formular übernommen. Noch nicht gespeichert.": {
+      "source_other": "{count} Änderungen ins Formular übernommen. Noch nicht gespeichert.",
+      "one": "{count} modification reprise dans le formulaire. Pas encore enregistrée.",
+      "other": "{count} modifications reprises dans le formulaire. Pas encore enregistrées."
+    },
+    "{count} Vorschlag": {
+      "source_other": "{count} Vorschläge",
+      "one": "{count} proposition",
+      "other": "{count} propositions"
+    },
+    "{count} vorhandener Eintrag bleibt unverändert": {
+      "source_other": "{count} vorhandene Einträge bleiben unverändert",
+      "one": "{count} entrée existante reste inchangée",
+      "other": "{count} entrées existantes restent inchangées"
+    },
+    "{count} Änderung übernehmen": {
+      "source_other": "{count} Änderungen übernehmen",
+      "one": "Reprendre {count} modification",
+      "other": "Reprendre {count} modifications"
+    }
   }
 }

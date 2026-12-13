@@ -467,6 +467,15 @@ Popup lässt sich also gefahrlos wieder schließen, ohne etwas zu verändern.
 Endgültig gespeichert wird die gesamte Zuordnung erst mit **„Speichern"** am
 Seitenende.
 
+**„Aus Home Assistant übernehmen“** zeigt zuerst, was aus den Rollen des
+Energie-Dashboards von Home Assistant ins Formular käme: je Vorschlag
+**bisher → neu** mit Häkchen, gruppiert nach Netz, Erzeuger, Speicher und
+Verbraucher. Vorab angehakt sind nur eindeutige neue Einträge; das Ersetzen
+eines bereits gewählten Zählers und unsichere Vorschläge muss man selbst
+anhaken. Übernommene Einträge sind an den Kacheln markiert und lassen sich
+mit **„Rückgängig“** zurücknehmen, gespeichert wird auch hier erst mit
+**„Speichern“**.
+
 Der Bereich **„Allgemein"** legt zusätzlich den Namen des zentralen Knotens
 fest (Standard „Haus"), die Schwelle für die Auffälligkeiten-Markierung
 (siehe [unten](#status-datenqualität-und-auffälligkeiten)) sowie **„Sichtbare

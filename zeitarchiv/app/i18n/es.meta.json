@@ -18139,6 +18139,22 @@
     "Ziel nicht gefunden — bitte Dialog neu öffnen": {
       "status": "machine",
       "source": "1cc87886ee60"
+    },
+    "Vorschlag aus Home Assistant": {
+      "status": "machine",
+      "source": "01a4243cc779"
+    },
+    "Noch ist nichts geändert. Wähle aus, was ins Formular übernommen werden soll.": {
+      "status": "machine",
+      "source": "44da7a50eed8"
+    },
+    "alle an/aus": {
+      "status": "machine",
+      "source": "3ec22492db56"
+    },
+    "Bisher": {
+      "status": "machine",
+      "source": "fa34d4d50510"
     }
   },
   "js": {
@@ -22706,10 +22722,6 @@
       "status": "machine",
       "source": "0f017df351a4"
     },
-    "{done} Zuordnungen übernommen, {check} unsichere ausgelassen. Es wurde nichts gespeichert: prüfen, ändern und dann speichern.": {
-      "status": "machine",
-      "source": "f57c50e718eb"
-    },
     "Nichts zu ergänzen: alle Rollen aus Home Assistant sind schon zugeordnet oder es gibt keine passenden archivierten Zähler.": {
       "status": "machine",
       "source": "78cc4e713d03"
@@ -23037,6 +23049,62 @@
     "Schließen": {
       "status": "machine",
       "source": "f902bfec1969"
+    },
+    "Netz": {
+      "status": "machine",
+      "source": "8b1d62811143"
+    },
+    "Entladung": {
+      "status": "machine",
+      "source": "d80d682e4f06"
+    },
+    "Ladung": {
+      "status": "machine",
+      "source": "e2432e150a14"
+    },
+    "neu": {
+      "status": "machine",
+      "source": "1a8bb4a1e4a2"
+    },
+    "ersetzt": {
+      "status": "machine",
+      "source": "a8a1ea5fa366"
+    },
+    "unsicher": {
+      "status": "machine",
+      "source": "e1a9caa2a3da"
+    },
+    "Home Assistant nutzt hier einen anderen Zähler.": {
+      "status": "machine",
+      "source": "85db5367a619"
+    },
+    "Laden und Entladen lassen sich nicht eindeutig zu einem Speicher zusammenführen.": {
+      "status": "machine",
+      "source": "316bd17167aa"
+    },
+    "Home Assistant nennt mehrere Zähler, hier passt nur einer.": {
+      "status": "machine",
+      "source": "f7ef99e0f65f"
+    },
+    "{added} neu · {replaced} ersetzt · {skipped} ausgelassen": {
+      "status": "machine",
+      "source": "9ec02603cebb"
+    },
+    "{count} Änderung ins Formular übernommen. Noch nicht gespeichert.": {
+      "status": "machine",
+      "source": "6829d0d6129e"
+    },
+    "{count} Vorschlag": {
+      "status": "machine",
+      "source": "868f6ff67086"
+    },
+    "{count} vorhandener Eintrag bleibt unverändert": {
+      "status": "machine",
+      "source": "92c309c78269"
+    },
+    "{count} Änderung übernehmen": {
+      "status": "machine",
+      "source": "ae0b872cd35d"
     }
   }
 }

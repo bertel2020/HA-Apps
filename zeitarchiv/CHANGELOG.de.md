@@ -10,6 +10,15 @@
 >
 > 🇬🇧 [English version](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.md)
 
+## Unreleased
+
+### Geändert
+
+- **Energiedashboard**: „Aus Home Assistant übernehmen“ zeigt zuerst einen Vorschlag
+  - Je Eintrag bisher → neu mit Häkchen; geändert wird erst nach dem Bestätigen
+  - Nutzt Home Assistant für Netzbezug oder Einspeisung einen anderen Zähler, wird das Ersetzen angeboten; unsichere Einträge stehen mit dabei (beides nicht vorab angehakt)
+  - Übernommene Einträge sind markiert und lassen sich rückgängig machen
+
 ## 1.64.0 - 2026-12-12
 
 ### Neu
