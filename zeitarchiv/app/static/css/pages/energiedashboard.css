@@ -1328,7 +1328,11 @@
 }
 
   /* „Aus Home Assistant übernehmen“: Vorschlagsliste „bisher → neu“, Rückgängig-Zeile und Markierung an den Kacheln. */
-  .edash-ha-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding:10px 14px;border-radius:10px;background:var(--accent-line-soft);font-size:calc(13.5px * var(--font-scale, 1));}
+  .edash-ha-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:16px;}
+  .edash-ha-head .sub{margin:0;}
+  .edash-ha-head .btn{margin-left:auto;}
+  .edash-ha-import .hint-status{margin:0 0 14px;text-align:right;}
+  .edash-ha-banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;padding:10px 14px;border-radius:10px;background:var(--accent-line-soft);font-size:calc(13.5px * var(--font-scale, 1));}
   .edash-ha-tag{display:inline-block;flex:none;padding:0 6px;border-radius:5px;background:var(--accent-line-soft);color:var(--accent-line);font-size:calc(11px * var(--font-scale, 1));font-weight:600;text-transform:none;letter-spacing:0;}
   .edash-ha-tag.is-warn{background:var(--warning-soft);color:var(--warning);}
   .edash-ha-group{margin-top:18px;}

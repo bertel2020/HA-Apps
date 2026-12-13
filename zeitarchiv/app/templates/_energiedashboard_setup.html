@@ -535,9 +535,11 @@
   <div class="edash-title-row">
     <h1>{{ _("Energiedashboard") }}</h1>
   </div>
-  <p class="sub">{{ _("Wie euer Strom fließt — von der Erzeugung bis zum Verbraucher.") }}</p>
-  <div class="edash-ha-import">
+  <div class="edash-ha-head">
+    <p class="sub">{{ _("Wie euer Strom fließt — von der Erzeugung bis zum Verbraucher.") }}</p>
     <button type="button" class="btn" @click="takeFromHa()" :disabled="haBusy">{{ _("Aus Home Assistant übernehmen") }}</button>
+  </div>
+  <div class="edash-ha-import">
     <p class="hint hint-status" x-show="haNote" x-text="haNote" x-cloak></p>
     <div class="edash-ha-banner" x-show="haApplied()" x-cloak>
       <span x-text="t.n('{count} Änderung ins Formular übernommen. Noch nicht gespeichert.', '{count} Änderungen ins Formular übernommen. Noch nicht gespeichert.', haApplied())"></span>
