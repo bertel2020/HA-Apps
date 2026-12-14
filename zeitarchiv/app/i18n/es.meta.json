@@ -3056,10 +3056,6 @@
       "status": "machine",
       "source": "47dcfc27dff4"
     },
-    "Ziel-Zeitraster für die (manuelle oder automatische) Verdichtung bereits archivierter Daten — unabhängig von der Live-Auflösung. Automatische Verdichtung siehe Housekeeping → Verdichten.": {
-      "status": "machine",
-      "source": "b9b7911060ea"
-    },
     "Überschreibt den globalen Standard. Wann tatsächlich gelöscht wird, steuert Einstellungen → Aufbewahrung.": {
       "status": "machine",
       "source": "b80d0aa5a6d0"
@@ -15180,10 +15176,6 @@
       "status": "machine",
       "source": "88c405d891a1"
     },
-    "Raster für archivierte Daten": {
-      "status": "machine",
-      "source": "f4507b11b3ff"
-    },
     "Rückgänge des Zählerstands melden oder erlauben": {
       "status": "machine",
       "source": "03bb38e9130b"
@@ -18155,6 +18147,14 @@
     "Bisher": {
       "status": "machine",
       "source": "fa34d4d50510"
+    },
+    "Wirkt nicht beim Speichern. Erst nachträglich fasst die automatische Verdichtung archivierte Monate auf dieses Raster zusammen, sobald sie das Mindestalter erreicht haben; der laufende Monat bleibt unverändert. Die Automatik ist standardmäßig aus (Housekeeping → Verdichten). Von Hand geht es unter Werte bearbeiten → Verdichten, dort mit eigener Zielauflösung. Verdichtete Werte lassen sich nicht zurückholen.": {
+      "status": "machine",
+      "source": "7f678e9777d1"
+    },
+    "Wirkt erst später, auf archivierte Monate": {
+      "status": "machine",
+      "source": "3bbc6a552f70"
     }
   },
   "js": {

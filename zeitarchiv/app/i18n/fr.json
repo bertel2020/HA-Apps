@@ -800,7 +800,6 @@
     "Es wird der Durchschnitt je Zeitfenster gespeichert (inkl. Min/Max), einzelne Messwerte innerhalb des Fensters gehen verloren.": "La moyenne par intervalle de temps est enregistrée (min/max inclus) ; les mesures individuelles au sein de l'intervalle sont perdues.",
     "Zähler: höchstens ein Wert je Zeitfenster. Standard: Durchschnitt inkl. Min/Max je Zeitfenster. „Rohdaten“ speichert jeden Wert. Gilt nur für neue Werte, vorhandene bleiben.": "Compteurs : au plus une valeur par intervalle de temps. Standard : moyenne avec min/max par intervalle de temps. « Données brutes » enregistre chaque valeur. S'applique uniquement aux nouvelles valeurs, les existantes restent.",
     "Verdichtungsziel": "Cible de compactage",
-    "Ziel-Zeitraster für die (manuelle oder automatische) Verdichtung bereits archivierter Daten — unabhängig von der Live-Auflösung. Automatische Verdichtung siehe Housekeeping → Verdichten.": "Grille temporelle cible pour le compactage (manuel ou automatique) des données déjà archivées — indépendante de la résolution en direct. Pour le compactage automatique, voir Housekeeping → Compacter.",
     "Überschreibt den globalen Standard. Wann tatsächlich gelöscht wird, steuert Einstellungen → Aufbewahrung.": "Remplace la valeur globale par défaut. Le moment de la suppression effective est réglé dans Paramètres → Conservation.",
     "„Automatisch“ zeigt bis zu drei Stellen und lässt Nullen am Ende weg (4 statt 4,000). Eine feste Auswahl rundet und füllt auf (4,00 bei 2 Stellen).": "« Automatique » affiche jusqu'à trois décimales et omet les zéros finaux (4 au lieu de 4,000). Un choix fixe arrondit et complète (4,00 avec 2 décimales).",
     "Wertänderungsfilter": "Filtre de changement de valeur",
@@ -3963,7 +3962,6 @@
     "Höchstens ein Wert je Zeitfenster": "Au maximum une valeur par fenêtre de temps",
     "Nur in dieser App, der HA-Name bleibt": "Uniquement dans cette app, le nom HA reste",
     "Prüfung": "Contrôles",
-    "Raster für archivierte Daten": "Grille des données archivées",
     "Rückgänge des Zählerstands melden oder erlauben": "Signaler ou autoriser les baisses de l’index du compteur",
     "Thema der Entität, unabhängig vom Stern": "Thème de l’entité, indépendant de l’étoile",
     "Wie lange Werte bleiben": "Durée de conservation des valeurs",
@@ -4798,7 +4796,9 @@
     "Vorschlag aus Home Assistant": "Proposition de Home Assistant",
     "Noch ist nichts geändert. Wähle aus, was ins Formular übernommen werden soll.": "Rien n'a encore été modifié. Choisissez ce qui doit être repris dans le formulaire.",
     "alle an/aus": "tout cocher/décocher",
-    "Bisher": "Avant"
+    "Bisher": "Avant",
+    "Wirkt nicht beim Speichern. Erst nachträglich fasst die automatische Verdichtung archivierte Monate auf dieses Raster zusammen, sobald sie das Mindestalter erreicht haben; der laufende Monat bleibt unverändert. Die Automatik ist standardmäßig aus (Housekeeping → Verdichten). Von Hand geht es unter Werte bearbeiten → Verdichten, dort mit eigener Zielauflösung. Verdichtete Werte lassen sich nicht zurückholen.": "Sans effet à l’enregistrement. C’est seulement ensuite que le compactage automatique regroupe les mois archivés sur cette grille, une fois l’âge minimal atteint ; le mois en cours reste inchangé. Le compactage automatique est désactivé par défaut (Housekeeping → Compacter). À la main, passez par Modifier les valeurs → Compacter, avec sa propre résolution cible. Les valeurs compactées ne peuvent pas être récupérées.",
+    "Wirkt erst später, auf archivierte Monate": "Agit plus tard, sur les mois archivés"
   },
   "js": {
     "Anzahl": "Nombre",

@@ -800,7 +800,6 @@
     "Es wird der Durchschnitt je Zeitfenster gespeichert (inkl. Min/Max), einzelne Messwerte innerhalb des Fensters gehen verloren.": "Per tijdvenster wordt het gemiddelde opgeslagen (incl. min/max); afzonderlijke meetwaarden binnen het venster gaan verloren.",
     "Zähler: höchstens ein Wert je Zeitfenster. Standard: Durchschnitt inkl. Min/Max je Zeitfenster. „Rohdaten“ speichert jeden Wert. Gilt nur für neue Werte, vorhandene bleiben.": "Tellers: hoogstens één waarde per tijdvenster. Standaard: gemiddelde incl. min/max per tijdvenster. “Ruwe data” slaat elke waarde op. Geldt alleen voor nieuwe waarden, bestaande blijven.",
     "Verdichtungsziel": "Compressiedoel",
-    "Ziel-Zeitraster für die (manuelle oder automatische) Verdichtung bereits archivierter Daten — unabhängig von der Live-Auflösung. Automatische Verdichtung siehe Housekeeping → Verdichten.": "Doeltijdraster voor de (handmatige of automatische) compressie van al gearchiveerde data — onafhankelijk van de live-resolutie. Automatische compressie: zie Housekeeping → Comprimeren.",
     "Überschreibt den globalen Standard. Wann tatsächlich gelöscht wird, steuert Einstellungen → Aufbewahrung.": "Overschrijft de globale standaard. Wanneer er echt wordt verwijderd, bepaal je in Instellingen → Bewaring.",
     "„Automatisch“ zeigt bis zu drei Stellen und lässt Nullen am Ende weg (4 statt 4,000). Eine feste Auswahl rundet und füllt auf (4,00 bei 2 Stellen).": "“Automatisch” toont tot drie decimalen en laat nullen aan het eind weg (4 in plaats van 4,000). Een vaste keuze rondt af en vult aan (4,00 bij 2 decimalen).",
     "Wertänderungsfilter": "Waardewijzigingsfilter",
@@ -3963,7 +3962,6 @@
     "Höchstens ein Wert je Zeitfenster": "Maximaal één waarde per tijdvenster",
     "Nur in dieser App, der HA-Name bleibt": "Alleen in deze app, de HA-naam blijft",
     "Prüfung": "Controle",
-    "Raster für archivierte Daten": "Raster voor gearchiveerde data",
     "Rückgänge des Zählerstands melden oder erlauben": "Dalingen van de meterstand melden of toestaan",
     "Thema der Entität, unabhängig vom Stern": "Onderwerp van de entiteit, los van de ster",
     "Wie lange Werte bleiben": "Hoe lang waarden bewaard blijven",
@@ -4798,7 +4796,9 @@
     "Vorschlag aus Home Assistant": "Voorstel uit Home Assistant",
     "Noch ist nichts geändert. Wähle aus, was ins Formular übernommen werden soll.": "Er is nog niets gewijzigd. Kies wat in het formulier moet komen.",
     "alle an/aus": "alles aan/uit",
-    "Bisher": "Eerder"
+    "Bisher": "Eerder",
+    "Wirkt nicht beim Speichern. Erst nachträglich fasst die automatische Verdichtung archivierte Monate auf dieses Raster zusammen, sobald sie das Mindestalter erreicht haben; der laufende Monat bleibt unverändert. Die Automatik ist standardmäßig aus (Housekeeping → Verdichten). Von Hand geht es unter Werte bearbeiten → Verdichten, dort mit eigener Zielauflösung. Verdichtete Werte lassen sich nicht zurückholen.": "Heeft geen effect bij het opslaan. Pas later vat de automatische compressie gearchiveerde maanden samen op dit raster, zodra ze de minimumleeftijd hebben bereikt; de lopende maand blijft ongewijzigd. Automatische compressie staat standaard uit (Housekeeping → Comprimeren). Met de hand kan het via Waarden bewerken → Comprimeren, met een eigen doelresolutie. Gecomprimeerde waarden kun je niet terughalen.",
+    "Wirkt erst später, auf archivierte Monate": "Werkt pas later, op gearchiveerde maanden"
   },
   "js": {
     "Anzahl": "Aantal",

@@ -818,7 +818,6 @@
     "Es wird der Durchschnitt je Zeitfenster gespeichert (inkl. Min/Max), einzelne Messwerte innerhalb des Fensters gehen verloren.": "Zapisywana jest średnia z każdego okna czasowego (wraz z min/maks), pojedyncze pomiary w oknie są tracone.",
     "Zähler: höchstens ein Wert je Zeitfenster. Standard: Durchschnitt inkl. Min/Max je Zeitfenster. „Rohdaten“ speichert jeden Wert. Gilt nur für neue Werte, vorhandene bleiben.": "Liczniki: najwyżej jedna wartość na okno czasowe. Domyślnie: średnia wraz z min/maks na okno czasowe. „Surowe dane” zapisują każdą wartość. Dotyczy tylko nowych wartości, istniejące pozostają.",
     "Verdichtungsziel": "Cel kompaktowania",
-    "Ziel-Zeitraster für die (manuelle oder automatische) Verdichtung bereits archivierter Daten — unabhängig von der Live-Auflösung. Automatische Verdichtung siehe Housekeeping → Verdichten.": "Docelowa siatka czasowa dla (ręcznego lub automatycznego) kompaktowania już zarchiwizowanych danych — niezależnie od rozdzielczości na żywo. Automatyczne kompaktowanie: patrz Housekeeping → Kompaktuj.",
     "Überschreibt den globalen Standard. Wann tatsächlich gelöscht wird, steuert Einstellungen → Aufbewahrung.": "Zastępuje globalną wartość domyślną. Kiedy faktycznie następuje usuwanie, określa Ustawienia → Przechowywanie.",
     "„Automatisch“ zeigt bis zu drei Stellen und lässt Nullen am Ende weg (4 statt 4,000). Eine feste Auswahl rundet und füllt auf (4,00 bei 2 Stellen).": "„Automatycznie” pokazuje do trzech miejsc i pomija końcowe zera (4 zamiast 4,000). Stały wybór zaokrągla i uzupełnia (4,00 przy 2 miejscach).",
     "Wertänderungsfilter": "Filtr zmian wartości",
@@ -4047,7 +4046,6 @@
     "Höchstens ein Wert je Zeitfenster": "Najwyżej jedna wartość na okno czasowe",
     "Nur in dieser App, der HA-Name bleibt": "Tylko w tej aplikacji, nazwa w HA pozostaje",
     "Prüfung": "Kontrola",
-    "Raster für archivierte Daten": "Siatka dla danych w archiwum",
     "Rückgänge des Zählerstands melden oder erlauben": "Zgłaszaj lub zezwalaj na spadki stanu licznika",
     "Thema der Entität, unabhängig vom Stern": "Temat encji, niezależny od gwiazdki",
     "Wie lange Werte bleiben": "Jak długo wartości są przechowywane",
@@ -4928,7 +4926,9 @@
     "Vorschlag aus Home Assistant": "Propozycja z Home Assistant",
     "Noch ist nichts geändert. Wähle aus, was ins Formular übernommen werden soll.": "Nic nie zostało jeszcze zmienione. Wybierz, co przejąć do formularza.",
     "alle an/aus": "wszystkie wł./wył.",
-    "Bisher": "Dotąd"
+    "Bisher": "Dotąd",
+    "Wirkt nicht beim Speichern. Erst nachträglich fasst die automatische Verdichtung archivierte Monate auf dieses Raster zusammen, sobald sie das Mindestalter erreicht haben; der laufende Monat bleibt unverändert. Die Automatik ist standardmäßig aus (Housekeeping → Verdichten). Von Hand geht es unter Werte bearbeiten → Verdichten, dort mit eigener Zielauflösung. Verdichtete Werte lassen sich nicht zurückholen.": "Nie działa przy zapisie. Dopiero później automatyczne kompaktowanie łączy zarchiwizowane miesiące według tej siatki, gdy osiągną minimalny wiek; bieżący miesiąc pozostaje bez zmian. Automatyczne kompaktowanie jest domyślnie wyłączone (Housekeeping → Kompaktuj). Ręcznie można to zrobić przez Edytuj wartości → Kompaktuj, z osobną rozdzielczością docelową. Skompaktowanych wartości nie da się przywrócić.",
+    "Wirkt erst später, auf archivierte Monate": "Działa później, na zarchiwizowane miesiące"
   },
   "js": {
     "Anzahl": "Liczba",

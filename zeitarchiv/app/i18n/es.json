@@ -800,7 +800,6 @@
     "Es wird der Durchschnitt je Zeitfenster gespeichert (inkl. Min/Max), einzelne Messwerte innerhalb des Fensters gehen verloren.": "Se guarda la media por intervalo de tiempo (incl. mín./máx.); los valores individuales dentro del intervalo se pierden.",
     "Zähler: höchstens ein Wert je Zeitfenster. Standard: Durchschnitt inkl. Min/Max je Zeitfenster. „Rohdaten“ speichert jeden Wert. Gilt nur für neue Werte, vorhandene bleiben.": "Contadores: como máximo un valor por intervalo de tiempo. Estándar: media con mín./máx. por intervalo de tiempo. “Datos en bruto” guarda cada valor. Solo se aplica a valores nuevos; los existentes se mantienen.",
     "Verdichtungsziel": "Objetivo de compactación",
-    "Ziel-Zeitraster für die (manuelle oder automatische) Verdichtung bereits archivierter Daten — unabhängig von der Live-Auflösung. Automatische Verdichtung siehe Housekeeping → Verdichten.": "Cuadrícula temporal objetivo para la compactación (manual o automática) de datos ya archivados — independiente de la resolución en vivo. Para la compactación automática, consulta Housekeeping → Compactar.",
     "Überschreibt den globalen Standard. Wann tatsächlich gelöscht wird, steuert Einstellungen → Aufbewahrung.": "Sustituye el valor global predeterminado. Cuándo se elimina realmente se controla en Ajustes → Retención.",
     "„Automatisch“ zeigt bis zu drei Stellen und lässt Nullen am Ende weg (4 statt 4,000). Eine feste Auswahl rundet und füllt auf (4,00 bei 2 Stellen).": "“Automático” muestra hasta tres decimales y omite los ceros finales (4 en lugar de 4,000). Una opción fija redondea y rellena (4,00 con 2 decimales).",
     "Wertänderungsfilter": "Filtro de cambio de valor",
@@ -3963,7 +3962,6 @@
     "Höchstens ein Wert je Zeitfenster": "Como máximo un valor por ventana de tiempo",
     "Nur in dieser App, der HA-Name bleibt": "Solo en esta app, el nombre de HA se mantiene",
     "Prüfung": "Comprobaciones",
-    "Raster für archivierte Daten": "Cuadrícula para datos archivados",
     "Rückgänge des Zählerstands melden oder erlauben": "Avisar o permitir descensos de la lectura del contador",
     "Thema der Entität, unabhängig vom Stern": "Tema de la entidad, independiente de la estrella",
     "Wie lange Werte bleiben": "Cuánto tiempo se conservan los valores",
@@ -4798,7 +4796,9 @@
     "Vorschlag aus Home Assistant": "Propuesta de Home Assistant",
     "Noch ist nichts geändert. Wähle aus, was ins Formular übernommen werden soll.": "Todavía no se ha cambiado nada. Elige qué pasar al formulario.",
     "alle an/aus": "marcar/desmarcar todo",
-    "Bisher": "Antes"
+    "Bisher": "Antes",
+    "Wirkt nicht beim Speichern. Erst nachträglich fasst die automatische Verdichtung archivierte Monate auf dieses Raster zusammen, sobald sie das Mindestalter erreicht haben; der laufende Monat bleibt unverändert. Die Automatik ist standardmäßig aus (Housekeeping → Verdichten). Von Hand geht es unter Werte bearbeiten → Verdichten, dort mit eigener Zielauflösung. Verdichtete Werte lassen sich nicht zurückholen.": "No actúa al guardar. La compactación automática agrupa después los meses archivados en esta cuadrícula, cuando alcanzan la antigüedad mínima; el mes en curso no cambia. La compactación automática está desactivada de forma predeterminada (Housekeeping → Compactar). A mano se hace en Editar valores → Compactar, con su propia resolución de destino. Los valores compactados no se pueden recuperar.",
+    "Wirkt erst später, auf archivierte Monate": "Actúa más tarde, en meses archivados"
   },
   "js": {
     "Anzahl": "Cantidad",

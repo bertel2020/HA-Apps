@@ -175,7 +175,7 @@
 </div>
 <div class="field cfg-row">
   <label>{{ _("Verdichtungsziel") }} {{ hint_button(_('Verdichtungsziel')) }}{{ adj('compact_target') }}</label>
-  {% if compact_target_blocked_reason %}<p class="cfg-short">{{ _("Bei diesem Typ nicht möglich") }}</p>{% else %}<p class="cfg-short">{{ _("Raster für archivierte Daten") }}</p>{% endif %}
+  {% if compact_target_blocked_reason %}<p class="cfg-short">{{ _("Bei diesem Typ nicht möglich") }}</p>{% else %}<p class="cfg-short">{{ _("Wirkt erst später, auf archivierte Monate") }}</p>{% endif %}
   {# Switch: fest gesperrt, dieselbe Begründung wie bei der Auflösung oben
      (COMPACT_TARGET_BLOCKED_REASONS, formatting.py). #}
   {% if compact_target_blocked_reason %}
@@ -192,7 +192,7 @@
       {% endfor %}
     </div>
   </span>
-  {% call hint_body() %}{{ _("Ziel-Zeitraster für die (manuelle oder automatische) Verdichtung bereits archivierter Daten — unabhängig von der Live-Auflösung. Automatische Verdichtung siehe Housekeeping → Verdichten.") }}{% endcall %}
+  {% call hint_body() %}{{ _("Wirkt nicht beim Speichern. Erst nachträglich fasst die automatische Verdichtung archivierte Monate auf dieses Raster zusammen, sobald sie das Mindestalter erreicht haben; der laufende Monat bleibt unverändert. Die Automatik ist standardmäßig aus (Housekeeping → Verdichten). Von Hand geht es unter Werte bearbeiten → Verdichten, dort mit eigener Zielauflösung. Verdichtete Werte lassen sich nicht zurückholen.") }}{% endcall %}
   {% endif %}
 </div>
 </section>

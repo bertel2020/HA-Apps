@@ -800,7 +800,6 @@
     "Es wird der Durchschnitt je Zeitfenster gespeichert (inkl. Min/Max), einzelne Messwerte innerhalb des Fensters gehen verloren.": "Per ogni finestra temporale viene salvata la media (incl. min/max); i singoli valori misurati all'interno della finestra vanno persi.",
     "Zähler: höchstens ein Wert je Zeitfenster. Standard: Durchschnitt inkl. Min/Max je Zeitfenster. „Rohdaten“ speichert jeden Wert. Gilt nur für neue Werte, vorhandene bleiben.": "Contatori: al massimo un valore per finestra temporale. Standard: media incl. min/max per finestra temporale. “Dati grezzi” salva ogni valore. Vale solo per i nuovi valori, quelli esistenti restano.",
     "Verdichtungsziel": "Obiettivo di compattazione",
-    "Ziel-Zeitraster für die (manuelle oder automatische) Verdichtung bereits archivierter Daten — unabhängig von der Live-Auflösung. Automatische Verdichtung siehe Housekeeping → Verdichten.": "Griglia temporale di destinazione per la compattazione (manuale o automatica) dei dati già archiviati — indipendente dalla risoluzione live. Per la compattazione automatica vedi Housekeeping → Compatta.",
     "Überschreibt den globalen Standard. Wann tatsächlich gelöscht wird, steuert Einstellungen → Aufbewahrung.": "Sovrascrive lo standard globale. Quando avviene effettivamente l'eliminazione lo stabilisci in Impostazioni → Conservazione.",
     "„Automatisch“ zeigt bis zu drei Stellen und lässt Nullen am Ende weg (4 statt 4,000). Eine feste Auswahl rundet und füllt auf (4,00 bei 2 Stellen).": "“Automatico” mostra fino a tre decimali e omette gli zeri finali (4 invece di 4,000). Una scelta fissa arrotonda e completa (4,00 con 2 decimali).",
     "Wertänderungsfilter": "Filtro variazione valore",
@@ -3963,7 +3962,6 @@
     "Höchstens ein Wert je Zeitfenster": "Al massimo un valore per finestra",
     "Nur in dieser App, der HA-Name bleibt": "Solo in questa app, il nome HA resta",
     "Prüfung": "Controlli",
-    "Raster für archivierte Daten": "Griglia per dati archiviati",
     "Rückgänge des Zählerstands melden oder erlauben": "Segnala o consenti cali della lettura del contatore",
     "Thema der Entität, unabhängig vom Stern": "Argomento dell’entità, indipendente dalla stella",
     "Wie lange Werte bleiben": "Per quanto restano i valori",
@@ -4798,7 +4796,9 @@
     "Vorschlag aus Home Assistant": "Proposta da Home Assistant",
     "Noch ist nichts geändert. Wähle aus, was ins Formular übernommen werden soll.": "Non è ancora stato modificato nulla. Scegli cosa riportare nel modulo.",
     "alle an/aus": "tutti sì/no",
-    "Bisher": "Prima"
+    "Bisher": "Prima",
+    "Wirkt nicht beim Speichern. Erst nachträglich fasst die automatische Verdichtung archivierte Monate auf dieses Raster zusammen, sobald sie das Mindestalter erreicht haben; der laufende Monat bleibt unverändert. Die Automatik ist standardmäßig aus (Housekeeping → Verdichten). Von Hand geht es unter Werte bearbeiten → Verdichten, dort mit eigener Zielauflösung. Verdichtete Werte lassen sich nicht zurückholen.": "Non agisce al momento del salvataggio. Solo in seguito la compattazione automatica riunisce i mesi archiviati su questa griglia, quando hanno raggiunto l’età minima; il mese in corso resta invariato. La compattazione automatica è disattivata per impostazione predefinita (Housekeeping → Compatta). A mano si usa Modifica valori → Compatta, con una propria risoluzione di destinazione. I valori compattati non si possono recuperare.",
+    "Wirkt erst später, auf archivierte Monate": "Agisce più tardi, sui mesi archiviati"
   },
   "js": {
     "Anzahl": "Numero",
