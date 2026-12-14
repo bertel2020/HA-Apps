@@ -18,6 +18,7 @@
   - Je Eintrag bisher → neu mit Häkchen; geändert wird erst nach dem Bestätigen
   - Nutzt Home Assistant für Netzbezug oder Einspeisung einen anderen Zähler, wird das Ersetzen angeboten; unsichere Einträge stehen mit dabei (beides nicht vorab angehakt)
   - Übernommene Einträge sind markiert und lassen sich rückgängig machen
+- **Backup**: Schlägt die SQLite-Prüfung fehl, stehen in Fehlermeldung und Log jetzt die Befunde von SQLite
 
 ## 1.64.0 - 2026-12-12
 

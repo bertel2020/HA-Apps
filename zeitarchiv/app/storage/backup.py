@@ -369,6 +369,19 @@ def create_backup(
         tmp_path.unlink(missing_ok=True)
 
 
+#: So viele Zeilen der SQLite-Prüfung kommen in die Fehlermeldung (integrity_check liefert bis zu 100).
+SQLITE_DETAIL_LINES = 5
+
+
+def _with_sqlite_detail(message: str, findings: list[str]) -> str:
+    """Hängt an, was SQLite selbst bemängelt: Ohne das lässt sich aus der Ferne nicht sagen, ob nur ein Suchindex
+    oder die Daten beschädigt sind (HA-Apps#70). Der Text bleibt unübersetzt, so wie SQLite ihn liefert."""
+    detail = "; ".join(findings[:SQLITE_DETAIL_LINES])
+    if len(findings) > SQLITE_DETAIL_LINES:
+        detail += f"; … (+{len(findings) - SQLITE_DETAIL_LINES})"
+    return f"{message}: {detail}" if detail else message
+
+
 def validate_backup(path: Path, *, check_sqlite: bool = True, verify_checksums: bool = True) -> dict:
     """Prüft ZIP-Struktur, Manifest, Prüfsummen und den SQLite-Schnappschuss.
 
@@ -464,13 +477,14 @@ def validate_backup(path: Path, *, check_sqlite: bool = True, verify_checksums: 
             # ein bloßes mode=ro legte dafür -shm/-wal an, die beim Schließen bleiben (Code-Review-Nachtrag, Sichtprüfung).
             connection = sqlite3.connect(f"file:{sqlite_path}?mode=ro&immutable=1", uri=True)
             try:
-                result = connection.execute("PRAGMA integrity_check").fetchone()
-                if result is None or result[0] != "ok":
-                    raise ValueError(tr("SQLite-Integritätsprüfung fehlgeschlagen"))
+                findings = [str(row[0]) for row in connection.execute("PRAGMA integrity_check")]
+                if findings != ["ok"]:
+                    raise ValueError(_with_sqlite_detail(tr("SQLite-Integritätsprüfung fehlgeschlagen"), findings))
             finally:
                 connection.close()
         except sqlite3.DatabaseError as exc:
-            raise ValueError(tr("index.sqlite ist keine gültige SQLite-Datenbank")) from exc
+            message = tr("index.sqlite ist keine gültige SQLite-Datenbank")
+            raise ValueError(_with_sqlite_detail(message, [str(exc)])) from exc
         finally:
             # Auch die Nebendateien: Sie gehören zu dieser einen Prüfkopie und blieben sonst für immer liegen.
             for suffix in ("", "-wal", "-shm", "-journal"):

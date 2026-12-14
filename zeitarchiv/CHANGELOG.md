@@ -18,6 +18,7 @@
   - Before → new for each entry, choose with checkboxes; nothing changes until you confirm
   - Also offers to replace grid import or feed-in if Home Assistant uses another counter, and lists uncertain entries (both not ticked)
   - Entries taken over are marked and can be undone
+- **Backup**: if the SQLite check fails, the error message and log now say what SQLite found
 
 ## 1.64.0 - 2026-12-12
 
