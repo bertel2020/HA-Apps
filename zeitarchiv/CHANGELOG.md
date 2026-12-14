@@ -15,6 +15,7 @@
 ### New
 
 - **Energy dashboard**: a link in Home Assistant can open the energy dashboard or the energy report at a certain year, month or day (see the user guide)
+- **API**: other integrations in Home Assistant can read the monthly values of the energy dashboard, so they can show older years (see the API reference)
 
 ### Changed
 

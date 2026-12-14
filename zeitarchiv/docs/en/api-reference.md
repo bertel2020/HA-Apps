@@ -270,6 +270,17 @@ what it does not know. The response carries `renderer`, `kind` (`table`, `chart`
 functions as the dashboards (`app/card_elements.py`); drawing happens in the card. If the element is not set up, the
 route answers `409` with the reason, `404` for an unknown key, `400` for invalid values.
 
+## `GET /api/energy/months` — energy balance per month (port `8127`)
+
+For other integrations that want to show years older than Home Assistant's long-term statistics
+(`app/energy_routes.py`). Checks the API token, capability `energy_months`. `year` picks the calendar year.
+
+The response carries `first_day` (first day with data), `currency` and `months`: per month with data `month` (`2025-11`), in kWh `pv`,
+`house`, `import`, `export`, `battery_in`, `battery_out`, and the amounts `import_cost`, `avoided_cost` and `feed_in`. They
+are the figures of the energy dashboard. `null` means: not set up, or the price is missing for part of the month.
+
+`409` if the energy dashboard is not set up, `429` if such a query is already running.
+
 ## Error formats
 
 FastAPI standard: `4xx`/`5xx` with `{"detail": "..."}`. Auth errors always

@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field, ValidationError, model_validator
 from . import ai_settings, ha_integration, selection_jobs
 from .ai_routes import AiDependencies, create_ai_router
 from .card_routes import create_card_router
+from .energy_routes import create_energy_router
 from .selection_routes import create_catalog_router
 from .chart_period import stichtag_or_400, stichtag_window
 from .chart_types import SERIES_STYLE_KINDS, SERIES_STYLE_TYPES
@@ -87,7 +88,8 @@ EventText = Annotated[str, Field(max_length=MAX_EVENT_TEXT_LENGTH)]
 # Karte ohne gespeichertes Chart. "card_spark": /api/card/spark, die Sparkline unter
 # einer Kachelkarte. "card_table": /api/card/table, gespeicherte Tabellen. "card_elements":
 # /api/card/elements und /api/card/element, Bausteine der Dashboards Energie und Wetter.
-API_CAPABILITIES = ("state", "ai", "catalog", "selection", "cards", "card_series", "card_spark", "card_table", "card_elements")
+# "energy_months": /api/energy/months, Monatswerte der Energiebilanz für andere Integrationen.
+API_CAPABILITIES = ("state", "ai", "catalog", "selection", "cards", "card_series", "card_spark", "card_table", "card_elements", "energy_months")
 
 
 class EventIn(BaseModel):
@@ -1170,6 +1172,7 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
         collect_notices=deps.collect_notices, latest_backup=deps.latest_backup,
     )))
     router.include_router(create_catalog_router(deps.data_dir, check_auth))
+    router.include_router(create_energy_router(deps.index, deps.tz, check_auth))
     router.include_router(create_card_router(
         deps.index, str(deps.tz), check_auth, api_query_multi,
         card_table_query,
