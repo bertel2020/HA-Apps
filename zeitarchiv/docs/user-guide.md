@@ -33,6 +33,7 @@ für Schritt, aufgabenorientiert, jede Seite im Detail. Für einen kurzen
   - [Status, Datenqualität und Auffälligkeiten](#status-datenqualität-und-auffälligkeiten)
   - [Tageslastprofil](#tageslastprofil)
   - [Energiebericht](#energiebericht)
+  - [Link auf einen Zeitraum](#link-auf-einen-zeitraum)
 - [Wetterdashboard](#wetterdashboard)
   - [Rollen](#rollen)
   - [Kacheln und Vergleichstabelle](#kacheln-und-vergleichstabelle)
@@ -850,6 +851,21 @@ Button **„Drucken / Als PDF speichern"** ruft lediglich den Druckdialog des
 Browsers auf, dort lässt sich wie gewohnt „Als PDF speichern“ statt eines
 echten Druckers wählen. Es gibt keinen automatischen Versand per E-Mail —
 der Bericht bleibt, wie alles in Zeitarchiv, ausschließlich lokal.
+
+### Link auf einen Zeitraum
+
+Ein Link in Home Assistant, etwa auf einem Dashboard, kann das Energiedashboard
+oder den Energiebericht gleich mit einem bestimmten Zeitraum öffnen. Vorn steht
+die Adresse, die Home Assistant beim Öffnen von Zeitarchiv in der Seitenleiste
+zeigt, zum Beispiel `/c1c17729_zeitarchiv`:
+
+| Link | öffnet |
+|---|---|
+| `…_zeitarchiv/energiedashboard` | das Energiedashboard |
+| `…_zeitarchiv/energiedashboard/2025` | das Jahr 2025 |
+| `…_zeitarchiv/energiedashboard/2025-11` | November 2025 |
+| `…_zeitarchiv/energiedashboard/2025-11-03` | den 3. November 2025 |
+| `…_zeitarchiv/energiedashboard/report/2025` | den Energiebericht 2025, ebenso mit Monat |
 
 ## Wetterdashboard
 

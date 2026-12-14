@@ -12,6 +12,10 @@
 
 ## Unreleased
 
+### New
+
+- **Energy dashboard**: a link in Home Assistant can open the energy dashboard or the energy report at a certain year, month or day (see the user guide)
+
 ### Changed
 
 - **Energy dashboard**: "Take from Home Assistant" shows a proposal first

@@ -33,6 +33,7 @@ internals for developers are in the other documents of this folder (see
   - [Status, data quality and anomalies](#status-data-quality-and-anomalies)
   - [Daily load profile](#daily-load-profile)
   - [Energy report](#energy-report)
+  - [Link to a period](#link-to-a-period)
 - [Weather dashboard](#weather-dashboard)
   - [Roles](#roles)
   - [Tiles and comparison table](#tiles-and-comparison-table)
@@ -792,6 +793,21 @@ library runs in the background — the **"Print / Save as PDF"** button merely
 calls the browser's print dialog, where you can choose "Save as PDF" instead of
 a real printer as usual. There is no automatic dispatch by e-mail — the
 report, like everything in Zeitarchiv, stays exclusively local.
+
+### Link to a period
+
+A link in Home Assistant, for example on a dashboard, can open the energy
+dashboard or the energy report at a certain period. It starts with the address
+Home Assistant shows when you open Zeitarchiv from the sidebar, for example
+`/c1c17729_zeitarchiv`:
+
+| Link | opens |
+|---|---|
+| `…_zeitarchiv/energiedashboard` | the energy dashboard |
+| `…_zeitarchiv/energiedashboard/2025` | the year 2025 |
+| `…_zeitarchiv/energiedashboard/2025-11` | November 2025 |
+| `…_zeitarchiv/energiedashboard/2025-11-03` | 3 November 2025 |
+| `…_zeitarchiv/energiedashboard/report/2025` | the energy report for 2025, also with a month |
 
 ## Weather dashboard
 

@@ -12,6 +12,10 @@
 
 ## Unreleased
 
+### Neu
+
+- **Energiedashboard**: Ein Link in Home Assistant kann das Energiedashboard oder den Energiebericht mit einem bestimmten Jahr, Monat oder Tag öffnen (siehe Benutzerhandbuch)
+
 ### Geändert
 
 - **Energiedashboard**: „Aus Home Assistant übernehmen“ zeigt zuerst einen Vorschlag
