@@ -550,7 +550,7 @@
     <div class="detail-dialog-header">
       <div>
         <h2>{{ _("Vorschlag aus Home Assistant") }}</h2>
-        <p class="hint-status">{{ _("Noch ist nichts geändert. Wähle aus, was ins Formular übernommen werden soll.") }}</p>
+        <p class="hint hint-status">{{ _("Noch ist nichts geändert. Wähle aus, was ins Formular übernommen werden soll.") }}</p>
       </div>
       <button type="button" class="btn" @click="$refs.haDialog.close()" aria-label="{{ _('Schließen') }}">✕</button>
     </div>
@@ -593,7 +593,7 @@
       </div>
     </template>
     <div class="edash-ha-foot">
-      <span class="hint-status" x-text="haSummary()"></span>
+      <span class="hint hint-status" x-text="haSummary()"></span>
       <span class="edash-ha-buttons">
         <button type="button" class="btn" @click="$refs.haDialog.close()">{{ _("Abbrechen") }}</button>
         <button type="button" class="btn primary" @click="haApply()" :disabled="!haCount()"
