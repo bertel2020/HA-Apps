@@ -54,7 +54,22 @@ const args = {
   rowSums: [null, cell(573.6), cell(91.63, '€'), null, null, cell(0), cell(248.7), cell(822.3)], sumOverlapping: true,
 };
 const style = {show_row_sum: true, row_sum_position: 'right'};
+const gapArgs = (rows, extra = {}) => {
+  const idx = rows.map((_, i) => i);
+  const vals = visibleCols.map((_, ci) => rows.map((r, i) => (r.row_type === 'separator' ? null : cell(10 * (i + 1) + ci))));
+  return {...args, allRows: rows, visibleRowIndexes: idx, visibleRows: rows, values: vals, allValues: vals,
+    rowSums: rows.map(() => null), sumOverlapping: false, style: {transpose: true, ...extra}};
+};
+const ent = label => ({row_type: 'entity', label, entity_ids: ['sensor.x']});
+const blank = (extra = {}) => ({row_type: 'separator', label: '', hide_line: true, ...extra});
+const gapRows = [ent('A'), blank(), ent('B'), ent('C')];
 console.log(JSON.stringify({
+  gap: TableTileRender.buildHtml(gapArgs(gapRows)),
+  gapLabelled: TableTileRender.buildHtml(gapArgs([ent('A'), blank({show_label: true, label: 'Neu'}), ent('B')])),
+  gapSum: TableTileRender.buildHtml(gapArgs(gapRows, {show_row_sum: true, row_sum_position: 'right'})),
+  gapEqual: TableTileRender.buildHtml(gapArgs(gapRows, {equal_value_cols: true})),
+  gapDouble: TableTileRender.buildHtml(gapArgs([ent('A'), blank(), blank(), ent('B')])),
+  gapLeading: TableTileRender.buildHtml(gapArgs([blank(), ent('A'), ent('B')])),
   normal: TableTileRender.buildHtml({...args, style}),
   transposed: TableTileRender.buildHtml({...args, style: {...style, transpose: true}}),
   sumTop: TableTileRender.buildHtml({...args, style: {show_row_sum: true, transpose: true}}),
@@ -131,3 +146,27 @@ def test_switch_csv_and_preview_are_wired() -> None:
     assert '@click="style.transpose = !style.transpose"' in template
     assert "table-tile-render.js" in template
     assert "syncTransposedMarks()" in template and "tTopSlots" in template and "tLeftSlots" in template
+
+
+def test_a_blank_row_becomes_an_empty_spacer_column(html: dict) -> None:
+    table = html["gap"]
+    assert "tbl-t-gap" not in table
+    # Kopf: A, Spacer, B, C — und in jeder Zeitraum-Zeile an derselben Stelle
+    assert re.search(r'<th>A</th><th class="tbl-t-spacer" aria-hidden="true"></th><th>B</th><th>C</th>', table)
+    rows = [r for r in _body_rows(table) if "tbl-label-col" in r]  # ohne Gruppen-Zwischenzeilen
+    assert len(rows) == 3
+    assert all(r.count('class="tbl-t-spacer"') == 1 for r in rows)
+    assert all(len(_value_cells(r)) == 3 for r in rows)  # der Spacer ist keine Wertzelle
+
+
+def test_spacer_in_group_heads_sum_row_midrow_and_column_widths(html: dict) -> None:
+    assert '<th class="tbl-t-spacer" aria-hidden="true"></th><th colspan="1" class="tbl-group-header">Neu</th>' in html["gapLabelled"]
+    sum_rows = [r for r in _body_rows(html["gapSum"]) if "tbl-sum-head" in r]
+    assert sum_rows and sum_rows[0].count('class="tbl-t-spacer"') == 1
+    assert 'class="tbl-t-midrow"><td colspan="5">' in html["gap"]  # Beschriftung + 3 Größen + Spacer
+    assert html["gapEqual"].count("<col ") == 5 and '<col style="width:14px">' in html["gapEqual"]
+
+
+def test_only_one_spacer_between_sections_and_none_at_the_start(html: dict) -> None:
+    assert html["gapDouble"].count('<th class="tbl-t-spacer"') == 1
+    assert "tbl-t-spacer" not in html["gapLeading"]

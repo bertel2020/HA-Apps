@@ -1231,6 +1231,7 @@
     "+ Summenzeile": "+ Linha de soma",
     "+ Trennlinie": "+ Separador",
     "+ Leerzeile": "+ Linha vazia",
+    "Leerzeile": "Linha vazia",
     "Linie ausblenden": "Ocultar linha",
     "Rein optisch — ändert nie die Werte, nur wie die Tabelle aussieht (hier und auf der Dashboard-Kachel, falls angeheftet).": "Puramente visual — nunca altera os valores, apenas o aspeto da tabela (aqui e no mosaico do painel, se afixada).",
     "Hervorhebung": "Destaque",

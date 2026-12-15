@@ -153,7 +153,7 @@
                   <div class="tbl-row-main">
                     <div class="tbl-row-top">
                       <span class="dd-picker-wrap tbl-type-picker" @click.outside="row.typePickerOpen = false">
-                        <button type="button" class="btn" @click="row.typePickerOpen = !row.typePickerOpen" x-text="ROW_TYPE_LABELS[row.row_type] + ' ▾'"></button>
+                        <button type="button" class="btn" @click="row.typePickerOpen = !row.typePickerOpen" x-text="(row.row_type === 'separator' && row.hide_line ? '{{ _('Leerzeile') }}' : ROW_TYPE_LABELS[row.row_type]) + ' ▾'"></button>
                         <div class="dd-picker-popover dd-picker-popover-alpine" x-show="row.typePickerOpen" x-cloak>
                           <template x-for="[value, label] in ROW_TYPE_OPTIONS" :key="value">
                             <div class="dd-picker-row" :class="{active: row.row_type === value}"

@@ -1231,6 +1231,7 @@
     "+ Summenzeile": "+ Ligne de somme",
     "+ Trennlinie": "+ Séparateur",
     "+ Leerzeile": "+ Ligne vide",
+    "Leerzeile": "Ligne vide",
     "Linie ausblenden": "Masquer la ligne",
     "Rein optisch — ändert nie die Werte, nur wie die Tabelle aussieht (hier und auf der Dashboard-Kachel, falls angeheftet).": "Purement visuel — ne modifie jamais les valeurs, seulement l'apparence du tableau (ici et sur la tuile du tableau de bord, si épinglé).",
     "Hervorhebung": "Mise en évidence",
