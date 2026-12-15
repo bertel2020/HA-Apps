@@ -518,7 +518,8 @@ def _query_live_fine(
             min(window_end.timestamp(), now_local.timestamp()),
         )
     fine, _ = rollup.compute_fine_rollup_with_key(
-        rows, aggregation_type, key_fn, boundary, window_end.timestamp(), bucket_next_fn=next_fn
+        rows, aggregation_type, key_fn, boundary, window_end.timestamp(), bucket_next_fn=next_fn,
+        window_start_ts=window_start.timestamp(),
     )
     return fine
 
@@ -740,7 +741,7 @@ def _fine_rows_until(
     )
     tail, _ = rollup.compute_fine_rollup_with_key(
         raw, aggregation_type, key_fn, boundary, end.timestamp(),
-        bucket_next_fn=rollup.named_bucket_next(tz, level),
+        bucket_next_fn=rollup.named_bucket_next(tz, level), window_start_ts=raw_start.timestamp(),
     )
     return rows + tail
 
@@ -827,7 +828,8 @@ def _query_completed_plus_live_fine(
         key_fn = rollup.named_bucket_key(tz, level)
         next_fn = rollup.named_bucket_next(tz, level)
         live, _ = rollup.compute_fine_rollup_with_key(
-            rows, aggregation_type, key_fn, boundary, window_end.timestamp(), bucket_next_fn=next_fn
+            rows, aggregation_type, key_fn, boundary, window_end.timestamp(), bucket_next_fn=next_fn,
+            window_start_ts=live_start.timestamp(),
         )
 
     return sorted(completed + live, key=lambda r: r.bucket_start)
@@ -1119,17 +1121,21 @@ def _month_live_row(
         data_dir, entity_id, index, now_local.timestamp(), month_start.timestamp(), window_end.timestamp(), tz,
         read_cache, extremes=aggregation_type == "standard",
     )
-    if not rows:
+    # Ein Schalter, der seit dem Vormonat durchgehend „an“ ist, hat keine Zeile im Monat und trotzdem Dauer.
+    if not rows and aggregation_type != "switch":
         return None
     boundary = (
         _boundary_value(data_dir, entity_id, month_start.timestamp(), tz, read_cache, index=index)
         if aggregation_type in ("counter", "switch")
         else None
     )
+    if not rows and (boundary is None or boundary < 0.5):
+        return None
     key_fn = rollup.named_bucket_key(tz, "monat")
     next_fn = rollup.named_bucket_next(tz, "monat")
     fine, _ = rollup.compute_fine_rollup_with_key(
-        rows, aggregation_type, key_fn, boundary, window_end.timestamp(), bucket_next_fn=next_fn
+        rows, aggregation_type, key_fn, boundary, window_end.timestamp(), bucket_next_fn=next_fn,
+        window_start_ts=month_start.timestamp(),
     )
     return fine[0] if fine else None
 

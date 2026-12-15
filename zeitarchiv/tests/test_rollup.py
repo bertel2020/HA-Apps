@@ -84,6 +84,42 @@ def test_switch_on_duration_per_bucket() -> None:
     assert by_hour[hour9] == 15 * 60
 
 
+def test_switch_on_since_before_window_without_any_row_counts_from_window_start() -> None:
+    """Regen seit dem Vorabend, heute kein Wechsel: das Fenster ab 00:00 hat keine Zeile und trotzdem Dauer."""
+    start = _ts(2026, 12, 15, 0)
+    now = _ts(2026, 12, 15, 3, 52)
+    fine, _ = rollup.compute_fine_rollup(
+        [], "switch", "stunde", TZ, boundary_value=1.0, window_end_ts=now, window_start_ts=start
+    )
+    by_hour = {r.bucket_start: r.on_seconds for r in fine}
+    assert by_hour[_ts(2026, 12, 15, 0)] == 3600
+    assert by_hour[_ts(2026, 12, 15, 2)] == 3600
+    assert by_hour[_ts(2026, 12, 15, 3)] == 52 * 60
+    assert sum(by_hour.values()) == (3 * 60 + 52) * 60
+    # Der übernommene Zustand ist kein Einschaltvorgang.
+    assert sum(r.on_count for r in fine) == 0
+
+
+def test_switch_on_since_before_window_counts_until_first_change() -> None:
+    start = _ts(2026, 12, 15, 0)
+    rows = [(_ts(2026, 12, 15, 5), 0.0)]  # Regen hört um 05:00 auf
+    fine, _ = rollup.compute_fine_rollup(
+        rows, "switch", "tag", TZ, boundary_value=1.0, window_end_ts=_ts(2026, 12, 15, 12), window_start_ts=start
+    )
+    assert len(fine) == 1
+    assert fine[0].on_seconds == 5 * 3600
+    assert fine[0].on_count == 0
+
+
+def test_switch_off_before_window_or_unknown_adds_nothing() -> None:
+    start = _ts(2026, 12, 15, 0)
+    end = _ts(2026, 12, 15, 3)
+    assert rollup.compute_fine_rollup([], "switch", "stunde", TZ, 0.0, end, window_start_ts=start)[0] == []
+    assert rollup.compute_fine_rollup([], "switch", "stunde", TZ, None, end, window_start_ts=start)[0] == []
+    # Ohne window_start_ts bleibt es beim bisherigen Verhalten.
+    assert rollup.compute_fine_rollup([], "switch", "stunde", TZ, 1.0, end)[0] == []
+
+
 def test_switch_interval_spanning_multiple_buckets_is_split_not_dumped_into_one() -> None:
     """Regressionstest: ein Regensensor, der von 08:00 bis 08:50 durchgehend "an"
     meldet (ein einziges Rohdaten-Intervall über 3 Fünf-Minuten-Buckets hinweg),

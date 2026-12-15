@@ -271,7 +271,17 @@ def compute_fine_rollup_with_key(
             rows, bucket_key_fn, boundary_value, window_start_ts, window_end_ts, bucket_next_fn
         ), (rows[-1][1] if rows else boundary_value)
 
-    if not rows:
+    # Schalter: War er beim Fensteranfang schon „an“ und wechselt erst später (oder gar nicht), zählt die Zeit ab
+    # Fensteranfang trotzdem als Einschaltdauer — wie bei den Zuständen (_compute_state_rollup). Sonst fehlt etwa dem
+    # laufenden Tag die Regenzeit, wenn der Regen am Vorabend begann und seitdem kein Wechsel kam.
+    carried_on = (
+        aggregation_type == "switch"
+        and boundary_value is not None and boundary_value >= 0.5
+        and window_start_ts is not None
+        and (not rows or rows[0][0] > window_start_ts)
+    )
+
+    if not rows and not carried_on:
         return [], boundary_value
 
     if aggregation_type == "counter":
@@ -315,8 +325,11 @@ def compute_fine_rollup_with_key(
         if bucket_next_fn is None:
             raise ValueError(tr("bucket_next_fn wird für Schalter-Entitäten benötigt"))
         on_seconds: dict[datetime, float] = {}
-        for i, (ts, value) in enumerate(rows):
-            interval_end = rows[i + 1][0] if i + 1 < len(rows) else window_end_ts
+        # Der übernommene „an“-Zustand ist nur ein Anfangsabschnitt für die Dauer; als Einschaltvorgang zählt er
+        # unten nicht (die Schleife über die Einschaltvorgänge nimmt weiter nur echte Zeilen).
+        intervals = [(window_start_ts, boundary_value), *rows] if carried_on else rows
+        for i, (ts, value) in enumerate(intervals):
+            interval_end = intervals[i + 1][0] if i + 1 < len(intervals) else window_end_ts
             if value < 0.5:
                 continue
             # Ein "an"-Intervall kann mehrere Buckets überspannen (z. B. ein

@@ -117,4 +117,5 @@ def test_a_month_archive_counts_from_the_value_before_the_month() -> None:
         july = pa.table({"ts": [_ts(2024, 7, 1, 8), _ts(2024, 7, 1, 9)], "value": [1.0, 0.0]})
         rollup.append_completed_month(data_dir, entity, "switch", july, 2024, 7, TZ)
         rows = query._rollup_rows_from_table(rollup.read_rollup_table(rollup.rollup_path(data_dir, entity, "monat")))
-        assert rows[-1].on_count == 0 and rows[-1].on_seconds == 3600.0
+        # Seit 23:00 des Vormonats „an“: 00:00 bis 09:00 sind 9 Stunden Dauer, die Zeile um 08:00 ist kein Einschaltvorgang.
+        assert rows[-1].on_count == 0 and rows[-1].on_seconds == 9 * 3600.0
