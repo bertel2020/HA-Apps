@@ -1077,6 +1077,20 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
             "series": series,
         }
 
+    def use_raw_last_value(
+        aggregates: dict, entity_id: str, end_ts: float, read_cache: query_mod.QueryReadCache,
+    ) -> None:
+        """"Aktueller Wert" einer Messwert-Zeile ist der letzte ROHWERT vor dem Fensterende.
+
+        Die Chart-Punkte tragen nur Bucket-Mittel (5 Minuten, Stunde oder Monat je nach Zeitraum): "last" aus ihnen
+        ergab für denselben Sensor je Spalte einen anderen Wert, bei einer Sitzungsdauer, die auf 0 zurückfällt, im
+        Quartal sogar das halbe Monatsmittel. Ein Zeitraum ohne Wert bleibt leer (``last`` ist dann None)."""
+        if aggregates.get("last") is None:
+            return
+        raw = query_mod._boundary_value(deps.data_dir, entity_id, end_ts, deps.tz, read_cache, index=deps.index)
+        if raw is not None:
+            aggregates["last"] = raw
+
     @router.post("/api/query-table")
     @locked(lambda args: args["body"].entity_ids)
     def api_query_table(body: TableQueryRequest) -> dict:
@@ -1118,6 +1132,15 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
                     read_cache=read_cache,
                     same_elapsed=column.same_elapsed,
                 )
+                aggregates = _table_aggregates(result, empty_is_none=True)
+                comparison_aggregates = _table_comparison_aggregates(result)
+                if result["aggregation_type"] == "standard":
+                    use_raw_last_value(aggregates, entity_id, result["window_end"], read_cache)
+                    if comparison_aggregates is not None and result.get("elapsed_seconds") is not None:
+                        use_raw_last_value(
+                            comparison_aggregates, entity_id,
+                            result["window_start"] + result["elapsed_seconds"], read_cache,
+                        )
                 series.append({
                     "entity_id": entity_id,
                     "friendly_name": entity_display_name(
@@ -1132,11 +1155,11 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
                     # Tabellen brauchen nur einen Skalar je Zelle. Die teils
                     # tausenden Chart-Punkte nicht als JSON zum Browser zu
                     # schicken spart Transfer und dortige Reduktion.
-                    "aggregates": _table_aggregates(result, empty_is_none=True),
+                    "aggregates": aggregates,
                     # Fairer Vergleichswert für same_elapsed-Spalten (Vortag
                     # bis zur selben Uhrzeit statt der ganze Vortag) — None,
                     # wenn kein fairer Vergleich angefordert wurde.
-                    "comparison_aggregates": _table_comparison_aggregates(result),
+                    "comparison_aggregates": comparison_aggregates,
                 })
                 if window_start is None and "window_start" in result:
                     window_start = result["window_start"]

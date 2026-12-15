@@ -25,6 +25,12 @@
   - Entries taken over are marked and can be undone
 - **Backup**: if the SQLite check fails, the error message and log now say what SQLite found
 
+### Fixed
+
+- **Tables**: "Current value" now shows the last measured value in every period
+  - Before, it was an average of the last interval, so the same sensor could show different numbers in Today, Week and Year
+  - Affects measurement sensors; counters and switches stay as they were
+
 ## 1.64.0 - 2026-12-12
 
 ### New

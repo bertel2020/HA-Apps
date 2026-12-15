@@ -25,6 +25,12 @@
   - Übernommene Einträge sind markiert und lassen sich rückgängig machen
 - **Backup**: Schlägt die SQLite-Prüfung fehl, stehen in Fehlermeldung und Log jetzt die Befunde von SQLite
 
+### Behoben
+
+- **Tabellen**: „Aktueller Wert“ zeigt in jedem Zeitraum den zuletzt gemessenen Wert
+  - Vorher war es der Durchschnitt des letzten Abschnitts, derselbe Sensor zeigte bei Heute, Woche und Jahr unterschiedliche Zahlen
+  - Betrifft Messwert-Sensoren; Zähler und Schalter bleiben wie bisher
+
 ## 1.64.0 - 2026-12-12
 
 ### Neu

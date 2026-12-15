@@ -107,6 +107,33 @@ def test_table_batch_endpoint_returns_columns_in_request_order(tmp_path: Path) -
     index.close()
 
 
+def test_table_last_value_is_the_raw_last_value_in_every_range(tmp_path: Path) -> None:
+    """"Aktueller Wert" war das Mittel des letzten Buckets (5 Minuten, Stunde, Monat) und zeigte für denselben Sensor je
+    Zeitraum eine andere Zahl: eine Sitzungsdauer, die auf 0 zurückfällt, ergab im Quartal das halbe Monatsmittel."""
+    entity_id = "sensor.ladedauer"
+    index = Index(tmp_path / "index.sqlite")
+    index.get_or_create_entity(entity_id, "sensor", "measurement", "s")
+    now_ts = datetime.now(TZ).timestamp()
+    for age, value in ((50, 0.0), (40, 5000.0), (10, 11200.0)):
+        hotbuffer.append(tmp_path, entity_id, now_ts - age, value, TZ)
+        index.record_write(entity_id, now_ts - age)
+    router = create_api_router(ApiDependencies(
+        data_dir=tmp_path, index=index, tz=TZ, coordinator=StorageCoordinator(), ingestion=None,
+        api_token=lambda: "test", app_version="test", collect_notices=lambda: [], latest_backup=lambda: None,
+    ), ApiState())
+    endpoint = next(route.endpoint for route in router.routes if route.path == "/api/query-table")
+    ranges = ("day", "week", "month", "quarter", "year")
+    result = endpoint(TableQueryRequest(
+        entity_ids=[entity_id],
+        columns=[{"range_key": key, "offset": 0, "year_over_year": False} for key in ranges],
+    ))
+    for key, column in zip(ranges, result["columns"], strict=True):
+        aggregates = column["series"][0]["aggregates"]
+        assert aggregates["last"] == 11200.0, key
+        assert aggregates["avg"] < 11200.0, key  # das Mittel bleibt, was es war
+    index.close()
+
+
 def test_table_comparison_aggregates_uses_the_capped_series_not_the_full_period() -> None:
     """_table_comparison_aggregates() liefert den fairen, nur bis zum selben
     Abstand vom Periodenanfang ABGEFRAGTEN Vergleichswert (query_series()
