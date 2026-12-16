@@ -16,6 +16,9 @@
   };
   const fmtDate = (format, ts) => format.format(new Date(ts * 1000));
   const num = (value, decimals) => NumberFormat.fmt(value, decimals);
+  // Die Einheit „min“ kommt vom Server und steuert Logik (Nachkommastellen, Skalen); angezeigt wird sie als „Min.“, damit sie
+  // nicht mit „mm“ verwechselt wird.
+  const unitLabel = (unit) => (unit === 'min' ? t('Min.') : unit);
 
   // Auswahl-Namen (relativ) — im Tabellenkopf steht stattdessen der konkrete Zeitraum.
   function columnName(key) {
@@ -1093,7 +1096,7 @@
       courseSummaryOf(c, compare) {
         const s = c && c.summary;
         if (!s) return c ? t('Keine Werte in diesem Zeitraum.') : '';
-        const unit = c.unit;
+        const unit = unitLabel(c.unit);
         const values = {value: num(s.value, c.unit === 'min' ? 0 : 1), unit, name: compare === 'year' ? t('Vorjahreszeitraum') : t('Vorzeitraum')};
         let text = s.kind === 'mean' ? t('Ø {value} {unit}', values) : t('Summe {value} {unit}', values);
         if (c.compare && s.compare != null) {
@@ -2372,11 +2375,11 @@
         chart.setOption({
           animation: false, grid, legend: {...legendBox(colors, names), show: !legendHidden},
           xAxis: {type: 'category', data: labels, boundaryGap: false, ...axisStyle(colors), splitLine: {show: false}},
-          yAxis: {type: 'value', scale: true, name: unit, nameTextStyle: {color: colors.text}, ...axisStyle(colors)},
+          yAxis: {type: 'value', scale: true, name: unitLabel(unit), nameTextStyle: {color: colors.text}, ...axisStyle(colors)},
           tooltip: tooltipBox(colors, (params) => {
             let html = `<b>${escapeHtml(labels[params[0].dataIndex])}</b>`;
             for (const param of params) {
-              const value = param.value == null ? '–' : `${num(param.value, decimals)} ${unit}`;
+              const value = param.value == null ? '–' : `${num(param.value, decimals)} ${unitLabel(unit)}`;
               html += `<br>${param.marker}${escapeHtml(param.seriesName)}: ${escapeHtml(value)}`;
             }
             return html;
@@ -2467,12 +2470,12 @@
         // Minuten ab einer Stunde als „4 h 35 min“, wie die Karte darüber in Stunden rechnet.
         const total = unit === 'min' && h.total >= 60
           ? {value: t('{hours} h {minutes} Min.', {hours: Math.floor(h.total / 60), minutes: Math.round(h.total % 60)}), unit: ''}
-          : {value: num(h.total, decimals), unit};
+          : {value: num(h.total, decimals), unit: unitLabel(unit)};
         let text = t('{value} {unit} an diesem Tag', total);
         if (h.peak) {
           const from = fmtDate(formats.hm, h.peak.start);
           const to = fmtDate(formats.hm, h.peak.start + 3600);
-          text += ' · ' + t('stärkste Stunde {from}–{to} Uhr mit {value} {unit}', {from, to, value: num(h.peak.value, decimals), unit});
+          text += ' · ' + t('stärkste Stunde {from}–{to} Uhr mit {value} {unit}', {from, to, value: num(h.peak.value, decimals), unit: unitLabel(unit)});
         }
         return text.replace(/\s+/g, ' ').trim();
       },
@@ -2513,7 +2516,7 @@
             },
           },
           yAxis: {
-            type: 'value', min: 0, max: axisMax, interval: step, name: unit, nameTextStyle: {color: colors.text}, ...axisStyle(colors),
+            type: 'value', min: 0, max: axisMax, interval: step, name: unitLabel(unit), nameTextStyle: {color: colors.text}, ...axisStyle(colors),
             axisLabel: {color: colors.text, fontSize: scaledFont(11), formatter: (value) => num(value, axisDecimals)},
           },
           tooltip: tooltipBox(colors, (params) => {
@@ -2521,7 +2524,7 @@
             const stamp = stamps[i];
             const value = values[i];
             const head = `<b>${escapeHtml(fmtDate(formats.hm, stamp))}–${escapeHtml(fmtDate(formats.hm, stamp + 3600))}</b>`;
-            return `${head}<br>${value == null ? '–' : `${escapeHtml(num(value, decimals))} ${escapeHtml(unit)}`}`;
+            return `${head}<br>${value == null ? '–' : `${escapeHtml(num(value, decimals))} ${escapeHtml(unitLabel(unit))}`}`;
           }),
           series: [{
             type: 'bar', data: values, barCategoryGap: '30%', barMinWidth: 2,
@@ -2638,7 +2641,7 @@
         if (h && h.peak) {
           const decimals = h.unit === 'min' ? 0 : 1;
           tile('peak', 'precip_mm', 'clock', t('Stärkste Stunde'),
-            `${escapeHtml(num(h.peak.value, decimals))}<small>${escapeHtml(h.unit)}</small>`,
+            `${escapeHtml(num(h.peak.value, decimals))}<small>${escapeHtml(unitLabel(h.unit))}</small>`,
             `${fmtDate(formats.hm, h.peak.start)}–${fmtDate(formats.hm, h.peak.start + 3600)} ${t('Uhr')}`, null);
         }
         const rain = !this.stichtag() ? this.conditionsRain() : null;

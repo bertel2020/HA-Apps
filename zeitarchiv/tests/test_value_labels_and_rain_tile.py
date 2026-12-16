@@ -21,3 +21,11 @@ def test_rain_tile_leaves_out_todays_zero_amounts_and_writes_minutes_with_capita
     assert "dur.today.minutes && (rain || first !== dur)" in WETTER
     assert "t('{n} min'" not in WETTER
     assert "${num(dur.today.minutes, 0)} min`" not in WETTER
+
+
+def test_the_server_unit_min_is_shown_as_min_with_capital_m_in_the_weather_elements() -> None:
+    """Die Einheit „min“ kommt vom Server und steuert Logik; angezeigt wird „Min.“, sonst wirkt sie wie „mm“."""
+    for name in ("wetter.js", "element-table-render.js", "element-chart-render.js", "element-kpi-render.js"):
+        source = (APP / "static/js" / name).read_text(encoding="utf-8")
+        assert "const unitLabel = (unit) => (unit === 'min' ? t('Min.') : unit);" in source, name
+    assert "escapeHtml(unitLabel(unit))" in (APP / "static/js/element-table-render.js").read_text(encoding="utf-8")
