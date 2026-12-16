@@ -375,7 +375,9 @@ unterschiedlichen Einheiten bekommen automatisch getrennte Y-Achsen.
 
 ### Zoom: eine Lupe im Zeitraum, kein zweiter Zeitraum
 
-Nur die Entitäts-Detailseite (`entity_detail.js`) hat einen `dataZoom`.
+Die Entitäts-Detailseite (`entity_detail.js`) und die Chart-Seite samt Kachel-Popup (`pages/chart_editor.js`) haben einen `dataZoom`.
+Auf der Chart-Seite gibt es ihn nur im allgemeinen Zeitachsen-Pfad von `render()` (nicht bei „Voll“, Jahre-Vergleich, Langzeit, Zustandsbalken, Heatmap, Zeitstrahl, Donut)
+und nur über der Schwelle von 200 gezeichneten Punkten, also bei Auflösung „Auto“; Kennzahlen und Legende bleiben beim ganzen Zeitraum.
 Der seitenunabhängige Kern (Konfiguration, Ausschnitt, Chip-Text, Bereich aufziehen) steht seit Roadmap 1.98 in
 `static/js/chart-zoom.js` (`window.ChartZoom`); die Seite bringt Zustand, Verfügbarkeit und `filterMode` mit.
 Möglich wird das dadurch, dass die x-Achse dort ohnehin hart auf das
@@ -395,7 +397,7 @@ an jeder einzelnen die falsche:
 | --- | --- | --- |
 | `zoomOnMouseWheel` | `'ctrl'` | `true` ließe den Chart das Scrollrad kapern — wer vorbeiscrollt, zoomt. Ein Trackpad-Pinch erzeugt ctrl+wheel nativ, die Geste kommt dadurch gratis. |
 | `moveOnMouseWheel` | `false` | Dasselbe Argument: das Rad allein gehört der Seite. |
-| `moveOnMouseMove` | `'ctrl'` | zrender macht aus einer Ein-Finger-Berührung Mausereignisse; mit `true` gälte auf dem Telefon jeder senkrechte Wisch über dem Chart als Schwenk, und `preventDefaultMouseMove` (Voreinstellung `true`) hielte die Seite dabei an. Strg gibt es dort nicht — der Wisch bleibt der Seite, gezoomt wird per Pinch (eigener Handler, von diesen Schaltern unberührt). |
+| `moveOnMouseMove` | `'ctrl'` | zrender macht aus einer Ein-Finger-Berührung Mausereignisse; mit `true` gälte auf dem Telefon jeder senkrechte Wisch über dem Chart als Schwenk, und `preventDefaultMouseMove` (Voreinstellung `true`) hielte die Seite dabei an. Strg gibt es dort nicht — der Wisch bleibt der Seite, gezoomt wird per Pinch (den erkennt ECharts selbst, von diesen Schaltern unberührt; auf einem echten Gerät noch nicht geprüft). |
 | `filterMode` | an `dynamicYAxis` gekoppelt | `'filter'` skaliert die y-Achse mit, `'none'` nicht. Die Seite hat mit „y-Achse fest/dynamisch" schon einen Schalter dafür — fest verdrahtet würde der Zoom gegen ihn arbeiten statt ihn zu bedienen. |
 
 Angeboten wird der Zoom nur, wo mehr Punkte als Pixel da sind:

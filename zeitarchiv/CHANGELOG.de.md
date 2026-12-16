@@ -14,6 +14,10 @@
 
 ### Neu
 
+- **Charts**: In einen Zeitabschnitt hineinzoomen, auf der Chart-Seite und im Kachel-Popup
+  - Strg + Mausrad, Umschalt + Ziehen oder am Telefon zwei Finger; der Knopf mit dem gezeigten Abschnitt setzt zurück
+  - Wird angeboten, wo es etwas zu vergrößern gibt (mehr als 200 gezeichnete Punkte, z. B. Auflösung „Auto“)
+  - Das automatische Aktualisieren pausiert, solange ein Ausschnitt gezeigt wird
 - **Energiedashboard**: Ein Link in Home Assistant kann das Energiedashboard oder den Energiebericht mit einem bestimmten Jahr, Monat oder Tag öffnen (siehe Benutzerhandbuch)
 - **API**: Andere Integrationen in Home Assistant können die Monatswerte des Energiedashboards abrufen und so ältere Jahre zeigen (siehe API-Referenz)
 

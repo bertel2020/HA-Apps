@@ -14,6 +14,10 @@
 
 ### New
 
+- **Charts**: zoom into a time span on the chart page and in the tile popup
+  - Ctrl + mouse wheel, Shift + drag, or two fingers on a phone; the chip with the shown span resets it
+  - Offered where there is something to enlarge (more than 200 drawn points, e.g. resolution "Auto")
+  - Automatic refresh pauses while a selection is shown
 - **Energy dashboard**: a link in Home Assistant can open the energy dashboard or the energy report at a certain year, month or day (see the user guide)
 - **API**: other integrations in Home Assistant can read the monthly values of the energy dashboard, so they can show older years (see the API reference)
 

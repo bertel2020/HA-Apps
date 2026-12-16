@@ -32,8 +32,9 @@ window.ChartZoom = (() => {
   //   Voreinstellung true ist, bliebe die Seite dabei stehen statt zu
   //   scrollen. Mit 'ctrl' greift der Schwenk nur bei gedrückter Taste, die es
   //   auf einem Touchscreen nicht gibt: dort bleibt der Wisch der Seite, und
-  //   gezoomt wird mit zwei Fingern (der Pinch läuft über einen eigenen
-  //   Handler und ist von diesen Schaltern unberührt). Nebenbei ergibt sich
+  //   gezoomt wird mit zwei Fingern (den Pinch erkennt ECharts selbst; ein
+  //   zrender-Pinch-Ereignis zoomt den Chart, die Schalter oben betreffen ihn
+  //   nicht). Nebenbei ergibt sich
   //   dadurch am Rechner eine einzige Regel statt zweier: Strg gedrückt
   //   halten heißt "ich meine den Chart, nicht die Seite".
   // - filterMode entscheidet, ob der Zoom die y-Achse mitskaliert. 'filter'
