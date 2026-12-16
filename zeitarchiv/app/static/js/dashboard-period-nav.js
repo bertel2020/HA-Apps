@@ -56,8 +56,9 @@
       date: initial,
       step: 'day',
       steps: [
-        {key: 'day', label: t('Tag')}, {key: 'week', label: t('Woche')},
-        {key: 'month', label: t('Monat')}, {key: 'year', label: t('Jahr')},
+        // „±1 …“: die Knöpfe stellen die Sprungweite von ‹ › ein, keinen Zeitraum.
+        {key: 'day', label: t('±1 Tag')}, {key: 'week', label: t('±1 Woche')},
+        {key: 'month', label: t('±1 Monat')}, {key: 'year', label: t('±1 Jahr')},
       ],
       get isToday() { return this.date === null; },
       get current() { return this.date || todayStr(); },

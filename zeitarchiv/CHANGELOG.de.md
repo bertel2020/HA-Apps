@@ -24,6 +24,8 @@
   - Nutzt Home Assistant für Netzbezug oder Einspeisung einen anderen Zähler, wird das Ersetzen angeboten; unsichere Einträge stehen mit dabei (beides nicht vorab angehakt)
   - Übernommene Einträge sind markiert und lassen sich rückgängig machen
 - **Backup**: Schlägt die SQLite-Prüfung fehl, stehen in Fehlermeldung und Log jetzt die Befunde von SQLite
+- **Dashboards**: Die Knöpfe neben dem Datum in der Zeitraum-Navigation heißen jetzt „±1 Tag“, „±1 Woche“, „±1 Monat“ und „±1 Jahr“
+  - Sie stellen ein, wie weit ‹ und › springen; die Beschriftung sagt das jetzt
 
 ### Behoben
 

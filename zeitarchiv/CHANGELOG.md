@@ -24,6 +24,8 @@
   - Also offers to replace grid import or feed-in if Home Assistant uses another counter, and lists uncertain entries (both not ticked)
   - Entries taken over are marked and can be undone
 - **Backup**: if the SQLite check fails, the error message and log now say what SQLite found
+- **Dashboards**: the buttons next to the date in the period navigation are labelled "±1 day", "±1 week", "±1 month" and "±1 year"
+  - They set how far ‹ and › jump; the labels now say so
 
 ### Fixed
 

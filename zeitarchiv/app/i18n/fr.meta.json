@@ -23109,6 +23109,22 @@
     "{count} Änderung übernehmen": {
       "status": "machine",
       "source": "ae0b872cd35d"
+    },
+    "±1 Tag": {
+      "status": "machine",
+      "source": "b1774d11c329"
+    },
+    "±1 Woche": {
+      "status": "machine",
+      "source": "9f59638ade0b"
+    },
+    "±1 Monat": {
+      "status": "machine",
+      "source": "657d8dfd080b"
+    },
+    "±1 Jahr": {
+      "status": "machine",
+      "source": "c6d03bb745af"
     }
   }
 }

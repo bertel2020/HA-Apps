@@ -6163,6 +6163,10 @@
       "source_other": "{count} Änderungen übernehmen",
       "one": "Aplicar {count} alteração",
       "other": "Aplicar {count} alterações"
-    }
+    },
+    "±1 Tag": "±1 dia",
+    "±1 Woche": "±1 semana",
+    "±1 Monat": "±1 mês",
+    "±1 Jahr": "±1 ano"
   }
 }

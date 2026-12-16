@@ -6163,6 +6163,10 @@
       "source_other": "{count} Änderungen übernehmen",
       "one": "Take {count} change",
       "other": "Take {count} changes"
-    }
+    },
+    "±1 Tag": "±1 day",
+    "±1 Woche": "±1 week",
+    "±1 Monat": "±1 month",
+    "±1 Jahr": "±1 year"
   }
 }

@@ -6355,6 +6355,10 @@
       "few": "Przejmij {count} zmiany",
       "many": "Przejmij {count} zmian",
       "other": "Przejmij {count} zmiany"
-    }
+    },
+    "±1 Tag": "±1 dzień",
+    "±1 Woche": "±1 tydzień",
+    "±1 Monat": "±1 miesiąc",
+    "±1 Jahr": "±1 rok"
   }
 }
