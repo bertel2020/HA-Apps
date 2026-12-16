@@ -5547,6 +5547,7 @@
     "{h} h {m} min": "{h} h {m} min",
     "{d} d {h} h": "{d} j {h} h",
     "{n} min": "{n} min",
+    "{n} Min.": "{n} min",
     "ab {time}": "à partir de {time}",
     "Für diesen Tag liegen keine Werte vor.": "Aucune valeur pour ce jour.",
     "Vortag {value} h": "veille {value} h",

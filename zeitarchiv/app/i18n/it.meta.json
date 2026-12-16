@@ -21010,6 +21010,10 @@
       "status": "machine",
       "source": "34ce3a543828"
     },
+    "{n} Min.": {
+      "status": "machine",
+      "source": "be3128478583"
+    },
     "ab {time}": {
       "status": "machine",
       "source": "946e3bde2543"

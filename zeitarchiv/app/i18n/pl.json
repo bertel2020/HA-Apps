@@ -5693,6 +5693,7 @@
     "{h} h {m} min": "{h} h {m} min",
     "{d} d {h} h": "{d} d {h} h",
     "{n} min": "{n} min",
+    "{n} Min.": "{n} min",
     "ab {time}": "od {time}",
     "Für diesen Tag liegen keine Werte vor.": "Brak wartości dla tego dnia.",
     "Vortag {value} h": "poprzedni dzień {value} h",

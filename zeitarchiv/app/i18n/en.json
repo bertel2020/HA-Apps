@@ -5547,6 +5547,7 @@
     "{h} h {m} min": "{h} h {m} min",
     "{d} d {h} h": "{d} d {h} h",
     "{n} min": "{n} min",
+    "{n} Min.": "{n} min",
     "ab {time}": "from {time}",
     "Für diesen Tag liegen keine Werte vor.": "There are no values for this day.",
     "Vortag {value} h": "previous day {value} h",

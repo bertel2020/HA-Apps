@@ -847,8 +847,9 @@
         if (mm || dur || rain) {
           const first = mm || dur;
           const today = [];
-          if (mm && mm.today && (rain || first !== mm)) today.push(`${num(mm.today.sum, 1)} ${mm.unit || 'mm'}`);
-          if (dur && dur.today && (rain || first !== dur)) today.push(`${num(dur.today.minutes, 0)} min`);
+          // Heute noch nichts gefallen: keine „0,0 mm · 0 min“, die neben „zuletzt Regen am …“ wie dessen Menge aussehen.
+          if (mm && mm.today && mm.today.sum && (rain || first !== mm)) today.push(t('{value} {unit} heute', {value: num(mm.today.sum, 1), unit: mm.unit || 'mm'}));
+          if (dur && dur.today && dur.today.minutes && (rain || first !== dur)) today.push(t('{n} Min.', {n: num(dur.today.minutes, 0)}));
           const lines = [];
           if (rain && rain.sub) lines.push(rain.sub);
           if (today.length) lines.push(today.join(' · '));
@@ -1169,7 +1170,7 @@
       rainSince(rain) {
         const parts = WetterRain.sinceParts(rain.minutes);
         if (parts.over != null) return t('mehr als {n} h', {n: parts.over});
-        return parts.h == null ? t('{n} min', {n: parts.n}) : t('{h} h {m} min', {h: parts.h, m: parts.m});
+        return parts.h == null ? t('{n} Min.', {n: parts.n}) : t('{h} h {m} min', {h: parts.h, m: parts.m});
       },
 
       rainLabel(kind) {
@@ -1258,7 +1259,7 @@
         if (c.rain) {
           const dry = !c.rain.mm && !c.rain.minutes;
           const mm = c.rain.mm ? `${num(c.rain.mm, 1)} ${c.rain.mm_unit || 'mm'}` : '';
-          const minutes = c.rain.minutes ? t('{n} min', {n: num(c.rain.minutes, 0)}) : '';
+          const minutes = c.rain.minutes ? t('{n} Min.', {n: num(c.rain.minutes, 0)}) : '';
           parts.rain = {value: dry ? t('trocken') : (mm || minutes), sub: dry ? '' : (mm && minutes ? minutes : '')};
         }
         if (c.temp) parts.temp = {value: this.conditionsTempText(), sub: ''};
@@ -1875,7 +1876,7 @@
         }
         if (c.rain) {
           const mm = c.rain.mm != null ? `${num(c.rain.mm, 1)} ${c.rain.mm_unit}`.trim() : null;
-          const minutes = c.rain.minutes != null ? t('{n} min', {n: num(c.rain.minutes, 0)}) : null;
+          const minutes = c.rain.minutes != null ? t('{n} Min.', {n: num(c.rain.minutes, 0)}) : null;
           facts.push({label: t('Niederschlag'), value: mm || minutes, sub: mm && minutes ? minutes : ''});
         }
         if (c.wind) facts.push({label: t('Wind'), value: `${num(c.wind.kmh, 0)} km/h`, sub: t('Maximum, Stärke {bft}', {bft: c.wind.bft})});
@@ -1934,7 +1935,7 @@
       },
 
       daylightMinutes(seconds, approx) {
-        return seconds == null ? '–' : (approx ? '≈ ' : '') + t('{n} min', {n: num(seconds / 60, 0)});
+        return seconds == null ? '–' : (approx ? '≈ ' : '') + t('{n} Min.', {n: num(seconds / 60, 0)});
       },
 
       daylightSpan(day) {
@@ -2020,7 +2021,7 @@
           let delta = '';
           if (!running && !row.approx && row.length != null && prev && !prev.ongoing && !prev.approx && prev.length != null) {
             const minutes = Math.round((row.length - prev.length) / 60);
-            delta = (minutes > 0 ? '+' : minutes < 0 ? '−' : '±') + t('{n} min', {n: num(Math.abs(minutes), 0)});
+            delta = (minutes > 0 ? '+' : minutes < 0 ? '−' : '±') + t('{n} Min.', {n: num(Math.abs(minutes), 0)});
           }
           return {
             date: row.date, current: row.date === data.day.date, running, delta,
