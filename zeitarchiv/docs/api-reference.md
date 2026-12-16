@@ -301,7 +301,7 @@ antwortet die Route `409` mit dem Grund, bei unbekanntem Schlüssel `404`, bei u
 Für andere Integrationen, die ältere Jahre zeigen wollen, als die Langzeitstatistik von Home Assistant reicht
 (`app/energy_routes.py`). Prüft den API-Token, Fähigkeit `energy_months`. `year` wählt das Kalenderjahr.
 
-Die Antwort trägt `first_day` (erster Tag mit Daten), `currency` und `months`: je Monat mit Daten `month` (`2025-11`), in kWh `pv`,
+Die Antwort trägt `first_day` (erster Tag mit Daten), `tz` (Zeitzone, nach der die Monate geschnitten sind), `currency` und `months`: je Monat mit Daten `month` (`2025-11`), in kWh `pv`,
 `house`, `import`, `export`, `battery_in`, `battery_out` sowie die Beträge `import_cost`, `avoided_cost` und `feed_in`. Es
 sind die Zahlen des Energiedashboards. `null` heißt: nicht eingerichtet, oder für einen Teil des Monats fehlt der Preis.
 

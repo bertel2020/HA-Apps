@@ -61,7 +61,7 @@ def _client() -> TestClient:
 
 def test_a_year_starts_with_the_grid_meter(energy: _Energy) -> None:
     body = _client().get("/api/energy/months", params={"year": 2023}, headers=AUTH).json()
-    assert body["first_day"] == "2023-11-21"
+    assert body["first_day"] == "2023-11-21" and body["tz"] == "Europe/Berlin"
     assert [m["month"] for m in body["months"]] == ["2023-11", "2023-12"]
     assert body["months"][0] == {
         "month": "2023-11", "pv": 100.0, "house": 150.0, "import": 70.0, "export": 20.0, "battery_in": None, "battery_out": None,

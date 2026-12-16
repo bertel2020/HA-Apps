@@ -90,7 +90,7 @@ def create_energy_router(index: Index, tz: ZoneInfo, check_auth: Callable[..., N
             now, first = datetime.now(tz), first_day(index, config, tz)
             return {
                 "spec_version": SPEC_VERSION, "unit": "kWh", "currency": currency._currency_for(index)[1],  # noqa: SLF001
-                "first_day": first.date().isoformat() if first else None, "year": year,
+                "first_day": first.date().isoformat() if first else None, "year": year, "tz": tz.key,
                 "months": months_of(energy, config, year, first, now) if first else [],
             }
         finally:
