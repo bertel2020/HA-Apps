@@ -30,6 +30,8 @@
 - **Tables**: "Current value" now shows the last measured value in every period
   - Before, it was an average of the last interval, so the same sensor could show different numbers in Today, Week and Year
   - Affects measurement sensors; counters and switches stay as they were
+- **Tables**: "Σ Switch-ons" shows a plain whole number
+  - No unit "switch-ons" any more, and no "11,0" when the column has fixed decimals
 
 ## 1.64.0 - 2026-12-12
 

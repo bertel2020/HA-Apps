@@ -41,5 +41,5 @@ def test_switch_duration_cell_is_shown_as_time() -> None:
     assert result["text"] == "18m"  # 1136 s, nicht „1.136“
     assert result["value"] == 1136  # gerechnet wird weiter in Sekunden
     assert result["unit"] == ""
-    assert result["count"] == "4 Einschaltungen"  # die Anzahl bleibt eine Zahl mit Einheit
+    assert result["count"] == "4"  # die Anzahl bleibt eine Zahl, ohne Einheit
 

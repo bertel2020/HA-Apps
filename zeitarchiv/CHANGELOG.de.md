@@ -30,6 +30,8 @@
 - **Tabellen**: „Aktueller Wert“ zeigt in jedem Zeitraum den zuletzt gemessenen Wert
   - Vorher war es der Durchschnitt des letzten Abschnitts, derselbe Sensor zeigte bei Heute, Woche und Jahr unterschiedliche Zahlen
   - Betrifft Messwert-Sensoren; Zähler und Schalter bleiben wie bisher
+- **Tabellen**: „Σ Einschaltungen“ zeigt eine schlichte ganze Zahl
+  - Ohne die Einheit „Einschaltungen“ und ohne „11,0“, wenn die Spalte feste Nachkommastellen hat
 
 ## 1.64.0 - 2026-12-12
 

@@ -39,6 +39,7 @@ const run = async (rows, series) => {
   const other = await run([{row_type: 'entity', entity_ids: ['sensor.t'], aggregation: 'count_sum'}], [sensor]);
   console.log(JSON.stringify({
     text: [TC.cellText(cell, 'auto'), cell.value, cell.unit],
+    fixed: TC.cellText(cell, '1'),
     group: group.values[0][0].value,
     unknown: unknown.values[0][0],
     other: other.values[0][0],
@@ -52,10 +53,11 @@ def test_count_sum_is_a_valid_row_aggregation() -> None:
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node fehlt")
-def test_the_cell_shows_the_number_of_switch_ons_with_its_own_unit() -> None:
+def test_the_cell_shows_the_number_of_switch_ons_as_a_whole_number_without_unit() -> None:
     out = subprocess.run(["node", "-e", SCRIPT, str(COMPUTE)], capture_output=True, text=True, check=True)
     result = json.loads(out.stdout)
-    assert result["text"] == ["7 Einschaltungen", 7, "Einschaltungen"]  # ganze Zahl mit Einheit, nicht die 5400 Sekunden
+    assert result["text"] == ["7", 7, ""]  # ganze Zahl ohne Einheit, nicht die 5400 Sekunden
+    assert result["fixed"] == "7"  # auch bei „1 Nachkommastelle“ der Spalte keine „7,0“
     assert result["group"] == 10  # eine Gruppe addiert ihre Mitglieder
     assert result["unknown"] is None  # nicht erfasst: leere Zelle, nicht 0
     assert result["other"] is None  # kein Schalter: leere Zelle, nicht der Durchschnitt der Punkte
