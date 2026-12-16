@@ -2245,6 +2245,11 @@
           if (span <= 10 * 864e5) return d.toLocaleDateString(LOCALE, {day: '2-digit', month: '2-digit'}) + ' ' + d.toLocaleTimeString(LOCALE, zeit);
           return null;
         },
+        // Spalten des Zeitstrahls für den gezeigten Ausschnitt neu bilden; Option und Achse bleiben.
+        updateTimeline() {
+          if (!chartInstance || !this._timelineActive) return;
+          chartInstance.setOption({series: [{id: 'main', data: this.timelineItems(StateEntities.unavailablePattern())}]});
+        },
         resetZoom() {
           if (!chartInstance) return;
           ChartZoom.reset(chartInstance);
@@ -2310,6 +2315,10 @@
               // zum Neuberechnen der Beschriftung, die sonst noch die alte Spanne zeigte.
               chartInstance.setOption({xAxis: {axisLabel: {formatter: v => this.zoomTickLabel(v) ?? this._tickBase(v)}}});
               this.updateThresholdOutside(this._thresholdAxes);
+              // Zeitstrahl: ein Bildpunkt ist jetzt eine andere Zeitspanne, die Spalten neu bilden (einmal je Bild).
+              if (this._timelineActive && !this._tlFrame) {
+                this._tlFrame = requestAnimationFrame(() => { this._tlFrame = 0; this.updateTimeline(); });
+              }
             });
             // Umschalt + Ziehen: Bereich aufziehen (chart-zoom.js).
             ChartZoom.attachGestures(chartInstance, () => this.zoomAvailable);
@@ -2320,6 +2329,9 @@
           this.zoomRange = null;
           this.zoomAvailable = false;
           this.zoomPointCount = 0;
+          this._timelineActive = false;
+          // Ein noch ausstehendes Neuverdichten gehört zum alten Ausschnitt.
+          if (this._tlFrame) { cancelAnimationFrame(this._tlFrame); this._tlFrame = 0; }
           // Name der Anzahl-Linie neben der Dauer folgt dem (umbenennbaren) Namen der Dauer-Serie.
           this.series.forEach(s => {
             if (s.base_entity_id) s.friendly_name = `${this.entityNames[s.base_entity_id] || s.base_name} · ${t('Anzahl')}`;
@@ -3202,11 +3214,10 @@
         // statt einer verallgemeinert. Nutzt bewusst die rohen, nicht
         // resampelten Punkte jeder Serie — Zeitstrahl zeigt AN/AUS-
         // Übergänge, kein gebuckeltes Resampling ergäbe hier Sinn.
-        renderTimelineMulti(fmt) {
-          const categories = this.series.map(s => this.entityNames[s.entity_id] || s.friendly_name);
-          const uiFontScale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--font-scale')) || 1;
+        // Zeilen des Zeitstrahls (Zustände als Bänder bzw. verdichtete Spalten, Schalter als AN-Intervalle).
+        // Eigene Methode, damit der Zoom die Spalten ohne neues Zeichnen des ganzen Charts neu bilden kann.
+        timelineItems(pattern) {
           const data = [];
-          const pattern = StateEntities.unavailablePattern();
           // Zustände: ein Band je Abschnitt, Farbe nach Zustand — jede Zeile mit ihrer
           // eigenen Farbfolge ab --chart-1 (ROADMAP 1.29), also dieselben Farben wie auf
           // der Entitätsseite. Fünftes/sechstes Element: Zustandsindex und Index der
@@ -3217,8 +3228,11 @@
             .map((s, catIndex) => ({catIndex, points: s.points, columns: s.columns, dt: s.dt, aggregation_type: s.aggregation_type}))
             .filter(row => row.aggregation_type === 'state');
           const width = Math.max(60, Math.round(chartInstance.getWidth() - 30));
+          // Im Ausschnitt zählt dessen Spanne: ein Bildpunkt ist dann eine andere Zeitspanne, und die Spalten
+          // werden neu gebildet (wie auf der Entitätsseite, updateStateTimeline).
+          const zoom = this.zoomRange;
           const stateTimeline = StateEntities.stateTimelineItems(
-            stateRows, this.windowStart, this.periodEnd, this.windowEnd, width, pattern
+            stateRows, zoom ? zoom.start / 1000 : this.windowStart, zoom ? zoom.end / 1000 : this.periodEnd, this.windowEnd, width, pattern
           );
           timelineParts = stateTimeline.parts;
           data.push(...stateTimeline.items);
@@ -3234,6 +3248,23 @@
               }
             }
           });
+          return data;
+        },
+        renderTimelineMulti(fmt) {
+          const categories = this.series.map(s => this.entityNames[s.entity_id] || s.friendly_name);
+          const uiFontScale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--font-scale')) || 1;
+          const pattern = StateEntities.unavailablePattern();
+          const data = this.timelineItems(pattern);
+          // Zoom: im Zeitstrahl immer angeboten (Zustände von Sekunden sind sonst nur Striche), ohne y-Achse,
+          // deshalb filterMode 'none'. Die Spalten bildet der dataZoom-Handler neu (updateTimeline).
+          this._zoomFrom = this.windowStart != null ? this.windowStart * 1000 : null;
+          this._zoomTo = this.periodEnd != null ? this.periodEnd * 1000 - 1000 : null;
+          this._tickBase = v => (this.periodEnd != null && v >= this.periodEnd * 1000) ? '' : fmt(v / 1000);
+          this._thresholdAxes = [];
+          this._timelineActive = true;
+          this.zoomPointCount = data.length;
+          const zoomOn = data.length > 0;
+          this.zoomAvailable = zoomOn;
           const option = {
             toolbox: toolboxOption(
               this.exportFilename,
@@ -3257,7 +3288,7 @@
               // Interval bei Woche/Monat).
               interval: ['week', 'month'].includes(this.range) ? 24 * 60 * 60 * 1000 : undefined,
               axisLabel: {
-                formatter: v => (this.periodEnd != null && v >= this.periodEnd * 1000) ? '' : fmt(v / 1000),
+                formatter: v => (this.periodEnd != null && v >= this.periodEnd * 1000) ? '' : (this.zoomTickLabel(v) ?? fmt(v / 1000)),
                 hideOverlap: true,
               },
             },
@@ -3290,7 +3321,9 @@
               },
               appendToBody: true,
             },
+            ...(zoomOn ? {dataZoom: [ChartZoom.config('none')], brush: ChartZoom.brush()} : {}),
             series: [{
+              id: 'main',
               type: 'custom',
               renderItem: (params, api) => {
                 const categoryIndex = api.value(0);

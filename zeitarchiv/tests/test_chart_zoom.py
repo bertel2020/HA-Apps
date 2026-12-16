@@ -284,10 +284,11 @@ def test_the_chart_page_zooms_only_on_the_general_time_axis() -> None:
 
     Kategorieachsen („Voll“, horizontal), Jahre-Vergleich, Langzeit, Zustands-
     balken, Heatmap, Zeitstrahl und Donut haben vorher ein eigenes `return`;
-    ein zweiter Aufruf von `ChartZoom.config(` hieße, dass einer dieser Pfade
+    ein dritter Aufruf von `ChartZoom.config(` hieße, dass einer dieser Pfade
     einen Zoom bekommen hat, dem keine Zeitachse zugrunde liegt.
     """
-    assert CHART_EDITOR_JS.count("ChartZoom.config(") == 1
+    # Allgemeine Zeitachse und Zeitstrahl (P4); alle anderen Pfade haben vorher ein eigenes return.
+    assert CHART_EDITOR_JS.count("ChartZoom.config(") == 2
     assert "const zoomOn = !singleBucket && this.zoomPointCount > ChartZoom.minPoints;" in CHART_EDITOR_JS
     assert "...(zoomOn ? {dataZoom: [ChartZoom.config(dynamicYAxis && !axisHasBar.size ? 'filter' : 'none')], brush: ChartZoom.brush()} : {})" in CHART_EDITOR_JS
 
@@ -358,3 +359,23 @@ def test_the_x_axis_labels_follow_the_zoomed_span() -> None:
     handler = CHART_EDITOR_JS.split("chartInstance.on('dataZoom'")[1][:900]
     assert "axisLabel: {formatter" in handler
     assert "this.updateThresholdOutside(this._thresholdAxes)" in handler
+
+
+def test_the_timeline_zooms_and_rebuilds_its_columns() -> None:
+    """Zeitstrahl (P4): immer zoombar, ohne y-Achse also filterMode 'none'. Ein
+    Bildpunkt ist im Ausschnitt eine andere Zeitspanne, deshalb bildet der
+    dataZoom-Handler die verdichteten Spalten neu (wie updateStateTimeline der
+    Entitätsseite) — sonst würde der Zeitstrahl nur breiter statt genauer."""
+    zeitstrahl = CHART_EDITOR_JS.split("        renderTimelineMulti(fmt) {")[1].split("\n        renderYearsCompare()")[0]
+    assert "...(zoomOn ? {dataZoom: [ChartZoom.config('none')], brush: ChartZoom.brush()} : {})" in zeitstrahl
+    assert "id: 'main'," in zeitstrahl
+    items = CHART_EDITOR_JS.split("        timelineItems(pattern) {")[1].split("        renderTimelineMulti(fmt) {")[0]
+    assert "zoom ? zoom.start / 1000 : this.windowStart, zoom ? zoom.end / 1000 : this.periodEnd" in items
+    handler = CHART_EDITOR_JS.split("chartInstance.on('dataZoom'")[1][:1500]
+    assert "this._timelineActive && !this._tlFrame" in handler
+    assert "this.updateTimeline()" in handler
+
+
+def test_a_redraw_cancels_a_pending_timeline_rebuild() -> None:
+    render = CHART_EDITOR_JS.split("\n        render() {")[1]
+    assert "cancelAnimationFrame(this._tlFrame)" in render[:render.index("this.renderMultiYear();")]
