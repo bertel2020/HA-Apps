@@ -15,7 +15,11 @@ dataZoom existiert.
 
 from _paths import APP, page_text, template_text
 
-ENTITY = page_text("entity_detail.html")
+# Der Zoom-Kern steht seit Roadmap 1.98 in static/js/chart-zoom.js (gemeinsam für
+# Entitätsseite und, geplant, Chart-Seite); die Zusagen gelten für beides zusammen.
+ZOOM_JS = (APP / "static/js/chart-zoom.js").read_text(encoding="utf-8")
+# Der Kern steht vorn: Tests, die ab einer Stelle der Seite aufteilen, sehen ihn dann nicht.
+ENTITY = ZOOM_JS + "\n" + page_text("entity_detail.html")
 EDITOR = page_text("chart_editor.html")
 ENERGIE = page_text("energiedashboard.html")
 STATISTIK = page_text("statistik.html")
@@ -80,12 +84,14 @@ def test_zoom_appears_only_where_there_is_more_data_than_pixels() -> None:
     Entität unterschiedliche Antworten.
     """
     assert "const ZOOM_MIN_POINTS = 200;" in ENTITY
-    assert "this.points.length > ZOOM_MIN_POINTS" in ENTITY
+    assert "this.points.length > ChartZoom.minPoints" in ENTITY
     # Genau einmal ausgewertet: der Hinweis unter dem Chart und die
     # dataZoom-Angabe müssen dieselbe Antwort geben. Stünde die Bedingung
     # zweimal da, könnte eine Änderung eine der beiden Stellen vergessen — und
     # der Chart böte einen Zoom an, den der Text darunter verneint.
-    assert ENTITY.count("ZOOM_MIN_POINTS") == 2, "Deklaration + genau eine Auswertung"
+    # Deklaration und Export im Kern, genau eine Auswertung auf der Seite.
+    assert ZOOM_JS.count("ZOOM_MIN_POINTS") == 2
+    assert ENTITY.count("ChartZoom.minPoints") == 1
     assert "if (this.zoomAvailable) {" in ENTITY
 
 
@@ -136,7 +142,7 @@ def test_the_timeline_gets_the_zoom_regardless_of_how_few_segments_it_has() -> N
     # (`this.renderTimeline(fmt);`) — sonst prüft der Test den Linien-/Balken-
     # Zweig und ginge stillschweigend durch.
     zeitstrahl = ENTITY.split("\n        renderTimeline(fmt) {")[1]
-    assert "dataZoom: [zoomConfig('none')]" in zeitstrahl
+    assert "dataZoom: [ChartZoom.config('none')]" in zeitstrahl
     assert "ZOOM_MIN_POINTS" not in zeitstrahl
 
 
@@ -159,7 +165,8 @@ def test_the_zoom_is_not_persisted_anywhere() -> None:
     """
     optionen = ENTITY.split("saveChartOptions(")[1][:1200]
     assert "zoomRange" not in optionen
-    assert "zoom" not in ENTITY.split("_syncUrl")[-1][:600].lower()
+    # Nur die Seite selbst: der Kern steht vorn in ENTITY und heißt selbst „Zoom“.
+    assert "zoom" not in page_text("entity_detail.html").split("_syncUrl")[-1][:600].lower()
 
 
 def test_a_region_can_be_dragged_open_with_shift() -> None:
@@ -204,7 +211,7 @@ def test_a_click_without_dragging_does_not_zoom_to_nothing() -> None:
     """Und die gezogene Fläche verschwindet sofort wieder — sonst bliebe das
     Rechteck als graue Fläche über dem Chart liegen, obwohl es seine Aufgabe
     erfüllt hat."""
-    handler = ENTITY.split("chartInstance.on('brushEnd'")[1][:900]
+    handler = ENTITY.split("instance.on('brushEnd'")[1][:900]
     assert "type: 'brush', areas: []" in handler
     assert "if (!spanne || !(spanne[1] > spanne[0])) return;" in handler
     assert "type: 'dataZoom', startValue: spanne[0], endValue: spanne[1]" in handler

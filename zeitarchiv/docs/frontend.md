@@ -376,6 +376,8 @@ unterschiedlichen Einheiten bekommen automatisch getrennte Y-Achsen.
 ### Zoom: eine Lupe im Zeitraum, kein zweiter Zeitraum
 
 Nur die Entitäts-Detailseite (`entity_detail.js`) hat einen `dataZoom`.
+Der seitenunabhängige Kern (Konfiguration, Ausschnitt, Chip-Text, Bereich aufziehen) steht seit Roadmap 1.98 in
+`static/js/chart-zoom.js` (`window.ChartZoom`); die Seite bringt Zustand, Verfügbarkeit und `filterMode` mit.
 Möglich wird das dadurch, dass die x-Achse dort ohnehin hart auf das
 Abfragefenster genagelt ist (`min: windowStart`, `max: periodEnd`), damit der
 Chart immer die ganze gewählte Periode zeigt — auch dort, wo keine Daten
