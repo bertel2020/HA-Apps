@@ -842,7 +842,17 @@
         </div>
 
         <div class="card">
-          <div id="chart" x-show="hasData"></div>
+          {# Ausschnitts-Chip (Zoom, chart-zoom.js): schwebt oben rechts über der Zeichenfläche und erscheint nur,
+             solange ein Ausschnitt gewählt ist. Wie auf der Entitätsseite; Regeln in app.css. #}
+          <div class="chart-wrap">
+            <div id="chart" x-show="hasData"></div>
+            <button type="button" class="chip chip-zoom active" x-show="zoomRange" x-cloak
+                    @click="resetZoom()" title="{{ _('Gezeigten Ausschnitt zurücksetzen') }}">
+              <span x-text="zoomLabel"></span>
+              <span class="chip-zoom-x" aria-hidden="true">&times;</span>
+            </button>
+          </div>
+          <p class="hint hint-status zoom-hint" x-show="hasData && zoomHint" x-cloak x-text="zoomHint"></p>
           <div class="empty" x-show="!hasData" x-text="loading ? t('Lädt …') : (loadError ? t('Die Daten konnten nicht geladen werden.') : (selectedCount === 0 ? t('Bitte mindestens eine Entität auswählen.') : t('Keine Daten für diesen Zeitraum.')))"></div>
           <div class="empty" x-show="!hasData && loadError && !loading" x-cloak><button type="button" class="btn" @click="load()">{{ _("Erneut versuchen") }}</button></div>
           {# Zustands- und Zahlen-Entitäten zusammen sind nicht vorgesehen
@@ -1204,6 +1214,7 @@
   <script src="{{ asset('js/period-navigation.js') }}"></script>
   <script src="{{ asset('js/calendar-picker.js') }}"></script>
   <script src="{{ asset('js/state-entities.js') }}"></script>
+  <script src="{{ asset('js/chart-zoom.js') }}"></script>
   {# Schwellen (ROADMAP 1.80): thresholdDecor()/applyThresholds() teilt sich der Editor mit Kachel und Karte. #}
   <script src="{{ asset('js/chart-tile-render.js') }}"></script>
   <script>

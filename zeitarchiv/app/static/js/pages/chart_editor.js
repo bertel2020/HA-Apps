@@ -624,6 +624,12 @@
         // gesetzt, damit ein Zeitraumwechsel vor dem ersten Laden ihn behält.
         _rangeAnchorMs: PERIOD_ANCHOR ? anchorDateToMs(PERIOD_ANCHOR) : null,
         isCurrent: true,
+        // Zoom (chart-zoom.js): gewählter Ausschnitt in ms (null = voller Zeitraum), ob der Zoom gerade
+        // angeboten wird, und wie viele Punkte gezeichnet sind (0 = dieser Zeichenpfad kennt keinen Zoom).
+        // Alle drei setzt render(); ein Neuzeichnen verwirft den Ausschnitt.
+        zoomRange: null,
+        zoomAvailable: false,
+        zoomPointCount: 0,
         // Explizit in load() gesetzt statt als Getter über this.series
         // berechnet — ein Getter, der this.series nur verschachtelt über
         // detectResolutionSeconds() liest, wurde von Alpines
@@ -2211,11 +2217,46 @@
           });
         },
 
-        // Grund, warum das Nachladen gerade ruht: null (läuft), 'off' (abgeschaltet), 'edit' (Editor offen)
-        // oder 'past' (ein abgeschlossener Zeitraum, dessen Werte sich nicht mehr ändern).
+        get zoomLabel() {
+          return ChartZoom.rangeLabel(this.zoomRange);
+        },
+        // Statuszeile unter dem Chart (hint-status): wie viele Punkte gezeichnet sind und ob sich daran etwas
+        // vergrößern lässt. Leer, wo der Zeichenpfad keinen Zoom kennt.
+        get zoomHint() {
+          const n = this.zoomPointCount;
+          if (!n) return '';
+          const geste = t('mit Strg und Mausrad zoomen, mit Umschalt einen Bereich aufziehen, am Telefon mit zwei Fingern');
+          const punkte = t.n('{count} Datenpunkt', '{count} Datenpunkte', n, {count: n.toLocaleString(window.ZA_NUMBER_FORMAT)});
+          if (this.zoomAvailable) return t('{punkte} — {geste}.', {punkte, geste});
+          return n === 1
+            ? t('{punkte} — Hineinzoomen ist hier nicht nötig.', {punkte})
+            : t('{punkte}, alle einzeln sichtbar — Hineinzoomen ist hier nicht nötig.', {punkte});
+        },
+        // Beschriftung der x-Achse im Ausschnitt: richtet sich nach der gezeigten Spanne, nicht nach dem
+        // Zeitraum. Ein Monat beschriftet sonst nur Tage, im Ausschnitt von vier Tagen stünde dasselbe Datum
+        // mehrfach nebeneinander. null = ohne Ausschnitt oder Spanne passt (dann gilt die Zeitraum-Form).
+        zoomTickLabel(ms) {
+          const r = this.zoomRange;
+          if (!r) return null;
+          const span = r.end - r.start;
+          const d = new Date(ms);
+          const zeit = {hour: '2-digit', minute: '2-digit'};
+          if (span <= 36 * 3600e3) return d.toLocaleTimeString(LOCALE, zeit);
+          if (span <= 10 * 864e5) return d.toLocaleDateString(LOCALE, {day: '2-digit', month: '2-digit'}) + ' ' + d.toLocaleTimeString(LOCALE, zeit);
+          return null;
+        },
+        resetZoom() {
+          if (!chartInstance) return;
+          ChartZoom.reset(chartInstance);
+          this.zoomRange = null;
+        },
+        // Grund, warum das Nachladen gerade ruht: null (läuft), 'off' (abgeschaltet), 'edit' (Editor offen),
+        // 'zoom' (ein Ausschnitt ist gewählt, ein Neuzeichnen würde ihn verwerfen) oder 'past' (ein
+        // abgeschlossener Zeitraum, dessen Werte sich nicht mehr ändern).
         refreshPause() {
           if (!this.refreshOn) return 'off';
           if (this.editing) return 'edit';
+          if (this.zoomRange) return 'zoom';
           if (!this.isCurrent) return 'past';
           return null;
         },
@@ -2223,6 +2264,7 @@
           const pause = this.refreshPause();
           if (pause === 'off') return t('Aus');
           if (pause === 'edit') return t('Pausiert · Editor');
+          if (pause === 'zoom') return t('Pausiert · gezoomt');
           if (pause === 'past') return t('Pausiert · vergangen');
           return t('Aktuell');
         },
@@ -2230,6 +2272,7 @@
           const pause = this.refreshPause();
           if (pause === 'off') return t('Die automatische Aktualisierung ist ausgeschaltet.');
           if (pause === 'edit') return t('Im Editor würde ein Nachladen deine Eingaben stören. Nach dem Speichern geht es weiter.');
+          if (pause === 'zoom') return t('Ein Neuzeichnen würde deinen Ausschnitt verwerfen. Setze den Ausschnitt zurück, dann läuft es weiter.');
           if (pause === 'past') return t('Der Zeitraum ist abgeschlossen, die Werte ändern sich nicht mehr.');
           return t('Zuletzt aktualisiert vor {s} s', {s: this.refreshAge});
         },
@@ -2260,7 +2303,23 @@
           if (!chartInstance) {
             chartInstance = newChartInstance();
             AxisFit.attach(chartInstance);
+            chartInstance.on('dataZoom', () => {
+              const [zoom] = chartInstance.getOption().dataZoom || [];
+              this.zoomRange = ChartZoom.visibleWindow(zoom, this._zoomFrom, this._zoomTo);
+              // Die Achse beschriftet sich nach der gezeigten Spanne; ein neues Formatter-Objekt zwingt ECharts
+              // zum Neuberechnen der Beschriftung, die sonst noch die alte Spanne zeigte.
+              chartInstance.setOption({xAxis: {axisLabel: {formatter: v => this.zoomTickLabel(v) ?? this._tickBase(v)}}});
+              this.updateThresholdOutside(this._thresholdAxes);
+            });
+            // Umschalt + Ziehen: Bereich aufziehen (chart-zoom.js).
+            ChartZoom.attachGestures(chartInstance, () => this.zoomAvailable);
           }
+          // Der Ausschnitt gilt für das Fenster, das gerade gezeichnet wird; setOption(…, true) wirft die
+          // dataZoom-Komponente ohnehin weg, hier zieht nur der Chip nach. Der Zeichenpfad setzt den Zoom,
+          // wo er einen kennt (nur die allgemeine Zeitachse, s. u.).
+          this.zoomRange = null;
+          this.zoomAvailable = false;
+          this.zoomPointCount = 0;
           // Name der Anzahl-Linie neben der Dauer folgt dem (umbenennbaren) Namen der Dauer-Serie.
           this.series.forEach(s => {
             if (s.base_entity_id) s.friendly_name = `${this.entityNames[s.base_entity_id] || s.base_name} · ${t('Anzahl')}`;
@@ -2942,6 +3001,15 @@
             });
           });
           padStackedSeries(echartsSeries);
+          // Zoom (chart-zoom.js): nur auf der allgemeinen Zeitachse, nicht bei der Kategorieachse von „Voll“,
+          // und nur, wo mehr Punkte als Pixel da sind. Gezählt werden die GEZEICHNETEN Punkte (nach dem
+          // Resampling), bei mehreren Serien das Maximum. Die Grenzen sind die der x-Achse unten: das
+          // Minimum kann bei Balken eine halbe Bucket-Breite vor windowStart liegen (axisMinForBars).
+          this._zoomFrom = axisMinForBars(echartsSeries, this.windowStart != null ? this.windowStart * 1000 : null);
+          this._zoomTo = (this.periodEnd ?? this.windowEnd) != null ? (this.periodEnd ?? this.windowEnd) * 1000 - 1000 : null;
+          if (!singleBucket) this.zoomPointCount = Math.max(0, ...echartsSeries.map(s => (s.data || []).length));
+          const zoomOn = !singleBucket && this.zoomPointCount > ChartZoom.minPoints;
+          this.zoomAvailable = zoomOn;
           chartInstance.setOption({
             toolbox: toolboxOption(
               this.exportFilename,
@@ -3004,7 +3072,8 @@
                 // unterdrückt wird.
                 formatter: v => {
                   const rawEnd = this.periodEnd ?? this.windowEnd;
-                  return (rawEnd != null && v >= rawEnd * 1000) ? '' : fmt(v / 1000);
+                  if (rawEnd != null && v >= rawEnd * 1000) return '';
+                  return this.zoomTickLabel(v) ?? fmt(v / 1000);
                 },
                 hideOverlap: true,
               },
@@ -3116,8 +3185,14 @@
             },
             series: echartsSeries,
             visualMap: visualMaps,
+            ...(zoomOn ? {dataZoom: [ChartZoom.config(dynamicYAxis && !axisHasBar.size ? 'filter' : 'none')], brush: ChartZoom.brush()} : {}),
           }, true);
           chartInstance.resize();
+          this._thresholdAxes = thresholdAxes;
+          this._tickBase = v => {
+            const rawEnd = this.periodEnd ?? this.windowEnd;
+            return (rawEnd != null && v >= rawEnd * 1000) ? '' : fmt(v / 1000);
+          };
           this.updateThresholdOutside(thresholdAxes);
         },
 

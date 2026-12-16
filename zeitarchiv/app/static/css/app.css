@@ -2369,6 +2369,29 @@ table.dt tbody tr.has-pending-purge:hover td{background:var(--warning-soft);}
      .hint-status  trägt Daten, Leer- oder Ladezustand — ist Inhalt, keine Hilfe
    Kartenbeschriftungen sind gar keine Hinweise; sie heißen .status-card-label. */
 .hint,.hint-warn,.hint-status{margin:8px 0 0;font-size:calc(12.5px * var(--font-scale, 1));line-height:1.55;color:var(--ink-faint);}
+/* Zoom (chart-zoom.js), gemeinsam für die Entitätsseite und die Chart-Seite samt Kachel-Popup. */
+/* Ausschnitts-Chip (Zoom) — schwebt oben rechts über der Zeichenfläche.
+   Er lag vorher in der Werkzeugleiste und war dort gemessen die Ursache für
+   deren Umbruch (1003 von 952 px). Hier kostet er keine Zeilenbreite und
+   steht dort, wo der Ausschnitt entstanden ist.
+
+   top:2px hält ihn im oberen Rand der Chart-Fläche: ECharts beginnt erst bei
+   grid.top (36 px) zu zeichnen, ein rund 30 px hoher Chip passt vollständig
+   in diesen Streifen. Der Schatten hebt ihn von der Kurve ab, falls sie doch
+   einmal bis dorthin reicht.
+
+   Keine feste Mindestbreite mehr: die gab es nur, damit die zwischen
+   "Ausschnitt" und einer Zeitspanne wechselnde Beschriftung die Nachbarn in
+   der Leiste nicht verschiebt. Nachbarn hat er hier keine. */
+.chart-wrap{position:relative;}
+.chip-zoom{
+  position:absolute;top:2px;right:6px;z-index:2;
+  display:inline-flex;align-items:center;gap:6px;
+  font-family:var(--font-mono);font-size:calc(12px * var(--font-scale, 1));
+  padding:5px 11px;box-shadow:var(--shadow);
+}
+.chip-zoom-x{opacity:.75;line-height:1;}
+.zoom-hint{margin-top:12px;}
 
 /* Der Info-Knopf, der einen erklärenden Hinweis aufklappt (siehe
    _hints.html). Er steht im Label und darf dessen Zeile nicht höher machen —

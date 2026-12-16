@@ -25,6 +25,7 @@ ENERGIE = page_text("energiedashboard.html")
 STATISTIK = page_text("statistik.html")
 DASHBOARD = (APP / "static/js/dashboard-tiles.js").read_text(encoding="utf-8")
 CHART_EDITOR_JS = (APP / "static/js/pages/chart_editor.js").read_text(encoding="utf-8")
+APP_CSS = (APP / "static/css/app.css").read_text(encoding="utf-8")
 
 
 def test_the_wheel_alone_still_scrolls_the_page() -> None:
@@ -244,8 +245,9 @@ def test_the_reset_chip_sits_in_the_chart_not_in_the_toolbar() -> None:
     leiste = template.split('<div class="toolbar">')[1].split('<div class="card">')[0]
     assert "chip-zoom" not in leiste, "der Chip gehört nicht mehr in die Werkzeugleiste"
     assert 'class="chip chip-zoom active"' in template
-    assert ".chart-wrap{position:relative;}" in ENTITY
-    assert "position:absolute;top:2px;right:6px" in ENTITY
+    # Die Regeln stehen seit 1.98 in app.css, weil auch die Chart-Seite den Chip zeigt.
+    assert ".chart-wrap{position:relative;}" in APP_CSS
+    assert "position:absolute;top:2px;right:6px" in APP_CSS
 
 
 def test_the_chip_only_exists_while_something_is_zoomed() -> None:
@@ -268,8 +270,91 @@ def test_no_other_chart_in_the_app_gets_a_zoom() -> None:
     Monatsverlauf im Bericht hat zwölf Balken."""
     for name, quelle in (
         ("dashboard-tiles.js", DASHBOARD),
-        ("chart_editor", EDITOR),
         ("energiedashboard", ENERGIE),
         ("statistik", STATISTIK),
     ):
         assert "dataZoom" not in quelle, name
+
+
+# --- Chart-Seite (Roadmap 1.98, P1) ---------------------------------------------------------
+
+
+def test_the_chart_page_zooms_only_on_the_general_time_axis() -> None:
+    """Die Option gibt es nur im allgemeinen Zeitachsen-Pfad von render().
+
+    Kategorieachsen („Voll“, horizontal), Jahre-Vergleich, Langzeit, Zustands-
+    balken, Heatmap, Zeitstrahl und Donut haben vorher ein eigenes `return`;
+    ein zweiter Aufruf von `ChartZoom.config(` hieße, dass einer dieser Pfade
+    einen Zoom bekommen hat, dem keine Zeitachse zugrunde liegt.
+    """
+    assert CHART_EDITOR_JS.count("ChartZoom.config(") == 1
+    assert "const zoomOn = !singleBucket && this.zoomPointCount > ChartZoom.minPoints;" in CHART_EDITOR_JS
+    assert "...(zoomOn ? {dataZoom: [ChartZoom.config(dynamicYAxis && !axisHasBar.size ? 'filter' : 'none')], brush: ChartZoom.brush()} : {})" in CHART_EDITOR_JS
+
+
+def test_the_chart_page_counts_drawn_points_not_raw_ones() -> None:
+    """Die Schwelle zählt, was gezeichnet wird (nach dem Resampling), bei mehreren
+    Serien das Maximum — `resamplePoints()` rechnet bei manueller Auflösung
+    gröber, die Rohpunkte wären dann mehr als Pixel da sind."""
+    assert "this.zoomPointCount = Math.max(0, ...echartsSeries.map(s => (s.data || []).length))" in CHART_EDITOR_JS
+
+
+def test_the_chart_page_zoom_bounds_are_the_real_axis_bounds() -> None:
+    """Das Minimum der x-Achse kann bei Balken eine halbe Bucket-Breite VOR
+    windowStart liegen (axisMinForBars). Mit windowStart als Grenze hielte
+    visibleWindow() den vollen Zeitraum für einen Ausschnitt."""
+    assert "this._zoomFrom = axisMinForBars(echartsSeries," in CHART_EDITOR_JS
+    assert "ChartZoom.visibleWindow(zoom, this._zoomFrom, this._zoomTo)" in CHART_EDITOR_JS
+
+
+def test_a_redraw_drops_the_chart_page_zoom_before_any_early_return() -> None:
+    """setOption(…, true) wirft die dataZoom-Komponente ohnehin weg; der Chip
+    muss mit, und zwar auch dann, wenn ein früher Zweig (Donut, Zeitstrahl, …)
+    zeichnet und die allgemeine Zeitachse gar nicht erreicht wird."""
+    render = CHART_EDITOR_JS.split("\n        render() {")[1]
+    reset = render.index("this.zoomRange = null;")
+    assert reset < render.index("if (!this.hasData) { chartInstance.clear(); return; }")
+    assert reset < render.index("this.renderMultiYear();")
+
+
+def test_the_chart_page_pauses_the_reload_while_zoomed() -> None:
+    """Sonst verwirft das 60-s-Nachladen den Ausschnitt jede Minute. Das Popup
+    liest refreshChipText()/refreshPause() generisch aus der Seite und zeigt
+    „Pausiert · gezoomt“ damit von selbst."""
+    pause = CHART_EDITOR_JS.split("        refreshPause() {")[1].split("        },")[0]
+    assert "if (this.zoomRange) return 'zoom';" in pause
+    assert pause.index("'edit'") < pause.index("'zoom'") < pause.index("'past'")
+    assert "if (pause === 'zoom') return t('Pausiert · gezoomt');" in CHART_EDITOR_JS
+
+
+def test_the_chart_page_chip_and_hint() -> None:
+    chip = EDITOR.split('class="chip chip-zoom active"')[1][:300]
+    assert 'x-show="zoomRange"' in chip
+    assert "x-cloak" in chip
+    assert ":disabled" not in chip
+    assert 'class="hint hint-status zoom-hint" x-show="hasData && zoomHint"' in EDITOR
+    assert EDITOR.index("js/chart-zoom.js") < EDITOR.index("js/pages/chart_editor.js")
+
+
+def test_the_chart_page_zoom_is_not_saved() -> None:
+    """Ein Ausschnitt ist ein flüchtiger Blick (wie auf der Entitätsseite)."""
+    save = CHART_EDITOR_JS.split("        async save() {")[1][:4000]
+    assert "zoom" not in save.lower()
+
+
+def test_the_filter_mode_is_only_used_without_bar_axes() -> None:
+    """Ein dataZoom hat nur einen filterMode. „filter“ lässt die y-Achsen dem
+    Ausschnitt folgen; bei einer Balkenachse würde sie dabei springen (Balken
+    beginnen bei 0), deshalb dann „none“ — wie die Dashboard-Kacheln."""
+    assert "dynamicYAxis && !axisHasBar.size ? 'filter' : 'none'" in CHART_EDITOR_JS
+
+
+def test_the_x_axis_labels_follow_the_zoomed_span() -> None:
+    """Im Monat beschriftet die Achse nur Tage; ein Ausschnitt von vier Tagen
+    zeigte dasselbe Datum mehrfach. Die Beschriftung richtet sich im Ausschnitt
+    nach der Spanne, und der dataZoom-Handler zwingt die Achse zum Neuberechnen."""
+    assert "zoomTickLabel(ms) {" in CHART_EDITOR_JS
+    assert "this.zoomTickLabel(v) ?? fmt(v / 1000)" in CHART_EDITOR_JS
+    handler = CHART_EDITOR_JS.split("chartInstance.on('dataZoom'")[1][:900]
+    assert "axisLabel: {formatter" in handler
+    assert "this.updateThresholdOutside(this._thresholdAxes)" in handler
