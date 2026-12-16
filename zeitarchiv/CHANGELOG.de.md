@@ -37,7 +37,7 @@
 - **Charts**: Mit „Werte anzeigen“ laufen die Zahlen in schmalen Balkencharts nicht mehr ineinander
   - Ist eine Zahl breiter als ihr Balken, steht jede zweite eine Zeile höher; breite Charts bleiben, wie sie sind
 - **Wetterdashboard**: Die Regenkachel zeigt neben „zuletzt Regen am …“ nicht mehr „0,0 mm · 0 min“, wenn heute nichts gefallen ist
-  - Minuten stehen als „Min.“, damit sie nicht mit „mm“ verwechselt werden
+  - Minuten stehen im ganzen Wetterdashboard als „Min.“, damit sie nicht mit „mm“ verwechselt werden
 
 ## 1.64.0 - 2026-12-12
 

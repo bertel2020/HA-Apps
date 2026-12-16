@@ -37,7 +37,7 @@
 - **Charts**: with "Show values", numbers on narrow bar charts no longer run into each other
   - If a number is wider than its bar, every second one sits one line higher; wide charts stay as they are
 - **Weather dashboard**: the rain tile no longer shows "0.0 mm · 0 min" next to "last rain on …" when nothing fell today
-  - Minutes are written "Min." so they are not mistaken for "mm"
+  - Minutes are written "Min." throughout the weather dashboard, so they are not mistaken for "mm"
 
 ## 1.64.0 - 2026-12-12
 

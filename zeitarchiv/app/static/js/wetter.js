@@ -726,7 +726,7 @@
         if (tile.kind === 'sunshine') {
           return tile.today ? escapeHtml(num(tile.today.hours, 1)) + unit('h') : '–';
         }
-        return tile.today ? escapeHtml(num(tile.today.minutes, 0)) + unit('min') : '–';
+        return tile.today ? escapeHtml(num(tile.today.minutes, 0)) + unit(t('Min.')) : '–';
       },
 
       tileSub(tile) {
@@ -748,7 +748,7 @@
           return this.tilesAt ? t('Vortag {value} h', hours) : t('gestern {value} h', hours);
         }
         const minutes = {value: num(tile.yesterday.minutes, 0)};
-        return this.tilesAt ? t('Vortag {value} min', minutes) : t('gestern {value} min', minutes);
+        return this.tilesAt ? t('Vortag {value} Min.', minutes) : t('gestern {value} Min.', minutes);
       },
 
       // Was die Zeile unter dem Wert bedeutet (Tooltip der Kachel).
@@ -1170,7 +1170,7 @@
       rainSince(rain) {
         const parts = WetterRain.sinceParts(rain.minutes);
         if (parts.over != null) return t('mehr als {n} h', {n: parts.over});
-        return parts.h == null ? t('{n} Min.', {n: parts.n}) : t('{h} h {m} min', {h: parts.h, m: parts.m});
+        return parts.h == null ? t('{n} Min.', {n: parts.n}) : t('{h} h {m} Min.', {h: parts.h, m: parts.m});
       },
 
       rainLabel(kind) {
@@ -1930,7 +1930,7 @@
       daylightDuration(seconds, approx) {
         if (seconds == null) return '–';
         const minutes = Math.round(seconds / 60);
-        const text = t('{h} h {m} min', {h: Math.floor(minutes / 60), m: String(minutes % 60).padStart(2, '0')});
+        const text = t('{h} h {m} Min.', {h: Math.floor(minutes / 60), m: String(minutes % 60).padStart(2, '0')});
         return (approx ? '≈ ' : '') + text;
       },
 
@@ -2466,7 +2466,7 @@
         }
         // Minuten ab einer Stunde als „4 h 35 min“, wie die Karte darüber in Stunden rechnet.
         const total = unit === 'min' && h.total >= 60
-          ? {value: t('{hours} h {minutes} min', {hours: Math.floor(h.total / 60), minutes: Math.round(h.total % 60)}), unit: ''}
+          ? {value: t('{hours} h {minutes} Min.', {hours: Math.floor(h.total / 60), minutes: Math.round(h.total % 60)}), unit: ''}
           : {value: num(h.total, decimals), unit};
         let text = t('{value} {unit} an diesem Tag', total);
         if (h.peak) {
@@ -2692,7 +2692,7 @@
           kpis.push({icon: 'rain', label: t('Regenminuten'), value: escapeHtml(num(p.total, 0)) + '<small>min</small>', sub: ''});
         }
         kpis.push({
-          icon: 'drop', label: p.mode === 'dur' ? t('Regentage (ab {n} min)', {n: num(p.threshold, 0)}) : t('Regentage (ab {n} mm)', {n: num(p.threshold, 1)}),
+          icon: 'drop', label: p.mode === 'dur' ? t('Regentage (ab {n} Min.)', {n: num(p.threshold, 0)}) : t('Regentage (ab {n} mm)', {n: num(p.threshold, 1)}),
           value: escapeHtml(String(p.wet_days)), sub: t('seit Jahresbeginn'),
         });
         if (p.wettest) {
@@ -2945,7 +2945,7 @@
       precipTableNote() {
         const p = this.precip;
         if (!p) return '';
-        const threshold = p.mode === 'dur' ? `${num(p.threshold, 0)} min` : `${num(p.threshold, 1)} mm`;
+        const threshold = p.mode === 'dur' ? t('{n} Min.', {n: num(p.threshold, 0)}) : `${num(p.threshold, 1)} mm`;
         return t('Farbe: Abweichung vom Ø. Stand {date}: Laufender Monat und Summe zählen bis dahin, Vorjahr und Ø gelten für denselben Zeitraum. Regentage: ab {threshold}.', {date: this.precipDateText(), threshold});
       },
 

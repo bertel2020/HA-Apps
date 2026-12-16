@@ -18239,7 +18239,7 @@
       "status": "machine",
       "source": "09503d2c0e4c"
     },
-    "{hours} h {minutes} min": {
+    "{hours} h {minutes} Min.": {
       "status": "machine",
       "source": "dce7a9f1a6f2"
     },
@@ -21000,7 +21000,7 @@
       "status": "machine",
       "source": "95b9fc8ae00f"
     },
-    "{h} h {m} min": {
+    "{h} h {m} Min.": {
       "status": "machine",
       "source": "1b283ca3079c"
     },
@@ -21008,11 +21008,11 @@
       "status": "machine",
       "source": "4855a6d8e6af"
     },
-    "{n} min": {
-      "status": "machine",
-      "source": "34ce3a543828"
-    },
     "{n} Min.": {
+      "status": "machine",
+      "source": "be3128478583"
+    },
+    "Min.": {
       "status": "machine",
       "source": "be3128478583"
     },
@@ -21236,7 +21236,7 @@
       "status": "machine",
       "source": "ae20679e2bff"
     },
-    "Regentage (ab {n} min)": {
+    "Regentage (ab {n} Min.)": {
       "status": "machine",
       "source": "935f36213f6d"
     },
@@ -21468,7 +21468,7 @@
       "status": "machine",
       "source": "92c5c2101ccf"
     },
-    "gestern {value} min": {
+    "gestern {value} Min.": {
       "status": "machine",
       "source": "c5b53debc4c1"
     },
@@ -21748,7 +21748,7 @@
       "status": "machine",
       "source": "e60eb38c9256"
     },
-    "Vortag {value} min": {
+    "Vortag {value} Min.": {
       "status": "machine",
       "source": "429552acbe64"
     },
