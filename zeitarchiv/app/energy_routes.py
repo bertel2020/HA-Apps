@@ -30,6 +30,8 @@ from .storage.paths import InvalidEntityIdError, validate_entity_id
 
 #: Fassung der Antwort; die Gegenseite rechnet mit einer unbekannten nicht.
 SPEC_VERSION = 1
+#: So lange wartet eine Zähler-Abfrage auf die laufende, bevor sie mit 429 abgewiesen wird.
+SERIES_WAIT_SECONDS = 5.0
 
 #: Schlüssel der Antwort -> Kennzahl aus compute_flow().
 _ENERGY_KEYS = {
@@ -73,6 +75,7 @@ def months_of(energy: Any, config: dict, year: int, first: datetime, now: dateti
 
 def series_answer(
     data_dir: Path, index: Index, app_tz: ZoneInfo, window: energy_series.Window, entity_ids: list[str], now: datetime,
+    *, include_gaps: bool = True,
 ) -> dict:
     """Antwort von ``/api/energy``: die Abschnitte und je Entität ihre Werte (siehe energy_series.entity_answer)."""
     read_cache = query_mod.QueryReadCache()
@@ -80,7 +83,9 @@ def series_answer(
         "spec_version": SPEC_VERSION, "tz": window.tz.key, "unit": "kWh", "resolution": window.resolution,
         "from": window.from_value, "to": window.to_value, "buckets": window.labels,
         "entities": {
-            entity_id: energy_series.entity_answer(data_dir, index, app_tz, window, entity_id, now, read_cache)
+            entity_id: energy_series.entity_answer(
+                data_dir, index, app_tz, window, entity_id, now, read_cache, include_gaps=include_gaps,
+            )
             for entity_id in entity_ids
         },
     }
@@ -129,6 +134,7 @@ def create_energy_router(index: Index, tz: ZoneInfo, check_auth: Callable[..., N
         to: str | None = Query(default=None),
         resolution: str | None = Query(default=None),
         tz_name: str | None = Query(default=None, alias="tz"),
+        gaps: str | None = Query(default=None),
         authorization: str | None = Header(default=None),
         x_zeitarchiv_integration_version: str | None = Header(default=None),
     ) -> dict:
@@ -143,6 +149,8 @@ def create_energy_router(index: Index, tz: ZoneInfo, check_auth: Callable[..., N
                 raise energy_series.RequestError(tr("Zu viele Entitäten ausgewählt"))
             for item in entity_ids:
                 validate_entity_id(item)
+            if gaps not in (None, "0", "1"):
+                raise energy_series.RequestError(f"{tr('Ungültige Eingabe')}: gaps")
             window = energy_series.parse_window(resolution, from_, to, energy_series.parse_tz(tz_name, tz))
             if (len(window.bounds) - 1) * len(entity_ids) > energy_series.MAX_CELLS:
                 raise energy_series.RequestError(f"{tr('Ungültiger Zeitraum')} (> {energy_series.MAX_CELLS})")
@@ -151,10 +159,15 @@ def create_energy_router(index: Index, tz: ZoneInfo, check_auth: Callable[..., N
         energy = card_elements.CONTEXT.energie
         if energy is None:
             raise HTTPException(status_code=409, detail=tr("Im Energiedashboard nicht eingerichtet"))
-        if not series_slot.acquire(blocking=False):
+        # Kurz warten statt sofort 429: die Gegenseite fragt oft mehrere Zeiträume nacheinander, eine Abfrage dauert
+        # meist weniger als eine Sekunde. Die Route ist synchron und läuft im Threadpool, das Warten blockiert keine
+        # andere Anfrage.
+        if not series_slot.acquire(timeout=SERIES_WAIT_SECONDS):
             raise HTTPException(status_code=429, detail=tr("Zu viele gleichzeitige Abfragen"))
         try:
-            return series_answer(energy.deps.data_dir, index, tz, window, entity_ids, datetime.now(tz))
+            return series_answer(
+                energy.deps.data_dir, index, tz, window, entity_ids, datetime.now(tz), include_gaps=gaps != "0",
+            )
         finally:
             series_slot.release()
 

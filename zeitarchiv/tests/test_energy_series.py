@@ -399,6 +399,8 @@ def test_a_rollup_with_the_old_rule_is_not_read_and_gets_rebuilt(store, monkeypa
     body = _answer(store, ["sensor.rolle_reset"], "hour", "2026-03-01", "2026-04-01")
     assert ("sensor.rolle_reset", 2026, 3) in raw_months
     assert _values(body, "sensor.rolle_reset") == _approx(expected)
+    stale = body["entities"]["sensor.rolle_reset"]
+    assert (stale["rule"], stale["rollup_current"]) == (counter_rule.RULE_HA, False)
 
     # Der Wartungstakt baut ihn neu; danach wird das Rollup wieder gelesen.
     assert rollup.rebuild_next_stale_counter_rule(data_dir, index, TZ, lambda _entity_id: nullcontext()) == (
@@ -410,6 +412,8 @@ def test_a_rollup_with_the_old_rule_is_not_read_and_gets_rebuilt(store, monkeypa
     body = _answer(store, ["sensor.rolle_reset"], "hour", "2026-03-01", "2026-04-01")
     assert not any(name == "sensor.rolle_reset" for name, *_ in raw_months)
     assert _values(body, "sensor.rolle_reset") == _approx(expected)
+    rebuilt = body["entities"]["sensor.rolle_reset"]
+    assert (rebuilt["rule"], rebuilt["rollup_current"]) == ("ha_total_increasing", True)
 
     # Ändert sich die state_class, passt die Kennung nicht mehr: wieder Rohwerte, dann Neuaufbau.
     with index._conn:  # noqa: SLF001
@@ -417,8 +421,26 @@ def test_a_rollup_with_the_old_rule_is_not_read_and_gets_rebuilt(store, monkeypa
     assert not counter_rule.rollup_is_current(data_dir, index.get_entity("sensor.rolle_reset"))
     clipped = _answer(store, ["sensor.rolle_reset"], "hour", "2026-03-01", "2026-04-01")
     assert _values(clipped, "sensor.rolle_reset") == _approx(_oracle(RESET_POINTS, hours, increasing=False))
+    changed = clipped["entities"]["sensor.rolle_reset"]
+    assert (changed["rule"], changed["rollup_current"]) == ("clip", False)
     rollup.rebuild_next_stale_counter_rule(data_dir, index, TZ, lambda _entity_id: nullcontext())
     assert counter_rule.stored_rule(data_dir, "sensor.rolle_reset") == counter_rule.RULE_CLIP
+
+
+def test_rule_and_rollup_current_per_entity(store) -> None:
+    index, data_dir = store
+    _counter(index, data_dir, "sensor.netz", YEAR_POINTS, hourly=True)
+    _counter(index, data_dir, "sensor.roh", YEAR_POINTS, state_class="total")
+    hours = _answer(store, ["sensor.netz", "sensor.roh", "sensor.fehlt"], "hour", "2026-03-01", "2026-03-02")
+    summary = {name: (e["rule"], e["rollup_current"]) for name, e in hours["entities"].items()}
+    assert summary == {
+        "sensor.netz": ("ha_total_increasing", True), "sensor.roh": ("clip", False), "sensor.fehlt": (None, False),
+    }
+    # Der laufende Monat und das Viertelstunden-Raster kommen immer aus den Rohwerten.
+    running = _answer(store, ["sensor.netz"], "day", "2026-11-01", "2026-11-05")["entities"]["sensor.netz"]
+    assert running["rollup_current"] is False
+    kolkata = _answer(store, ["sensor.netz"], "day", "2026-03-01", "2026-03-02", tz=KOLKATA)["entities"]["sensor.netz"]
+    assert kolkata["rollup_current"] is False and kolkata["rule"] == "ha_total_increasing"
 
 
 def _months(points: list[tuple[float, float]]) -> dict[tuple[int, int], list[tuple[float, float]]]:
@@ -449,6 +471,24 @@ def test_known_gaps_null_inside_and_incomplete_across_a_boundary(store) -> None:
     # Der Tag enthält die Lücke ganz: seine Summe stimmt, er ist vollständig.
     day = _answer(store, ["sensor.netz"], "day", "2026-03-05", "2026-03-06")["entities"]["sensor.netz"]
     assert day["complete"] == [True] and day["gaps"] == [list(gap)]
+
+
+def test_without_the_gap_list_everything_else_stays(store) -> None:
+    index = store[0]
+    _counter(*store, "sensor.netz", YEAR_POINTS)
+    since, gap = _ts(2026, 1, 1), (_ts(2026, 3, 5, 10), _ts(2026, 3, 5, 14))
+    _set(index, "sensor.netz", receive_gaps_since=since, gap_threshold="15", last_seen_ts=NOW.timestamp())
+    with index._conn:  # noqa: SLF001
+        index._conn.execute("INSERT INTO receive_gaps (entity_id, start_ts, end_ts) VALUES (?, ?, ?)", ("sensor.netz", *gap))  # noqa: SLF001
+    window = energy_series.parse_window("hour", str(int(gap[0]) - 3600), str(int(gap[1]) + 7200), TZ)
+    full = energy_routes.series_answer(store[1], index, TZ, window, ["sensor.netz", "sensor.fehlt"], NOW)
+    lean = energy_routes.series_answer(
+        store[1], index, TZ, window, ["sensor.netz", "sensor.fehlt"], NOW, include_gaps=False,
+    )
+    for name in ("sensor.netz", "sensor.fehlt"):
+        assert "gaps" in full["entities"][name] and "gaps" not in lean["entities"][name]
+        assert {key: value for key, value in full["entities"][name].items() if key != "gaps"} == lean["entities"][name]
+    assert lean["entities"]["sensor.netz"]["gaps_known_since"] == since
 
 
 def test_without_gap_detection_nothing_is_known(store) -> None:
@@ -529,10 +569,14 @@ def test_the_route_answers(client: TestClient) -> None:
         "spec_version": 1, "tz": "Europe/Berlin", "unit": "kWh", "resolution": "month", "from": "2026-01",
         "to": "2026-03", "buckets": ["2026-01", "2026-02"],
     }
-    assert set(body["entities"]["sensor.netz"]) == {
-        "status", "source_unit", "aggregation", "first_ts", "last_ts", "ended", "values", "complete", "covered_from",
-        "complete_until", "gaps_known_since", "gaps",
+    fields = {
+        "status", "source_unit", "aggregation", "rule", "rollup_current", "first_ts", "last_ts", "ended", "values",
+        "complete", "covered_from", "complete_until", "gaps_known_since",
     }
+    assert set(body["entities"]["sensor.netz"]) == set(body["entities"]["sensor.fehlt"]) == fields | {"gaps"}
+    for flag, expected in (("1", fields | {"gaps"}), ("0", fields)):
+        lean = client.get("/api/energy", params={**GOOD, "gaps": flag}, headers=AUTH)
+        assert lean.status_code == 200 and set(lean.json()["entities"]["sensor.netz"]) == expected
     assert client.get("/api/energy", params={**GOOD, "tz": "Asia/Kolkata"}, headers=AUTH).json()["tz"] == "Asia/Kolkata"
 
 
@@ -556,6 +600,7 @@ def test_the_token_is_checked_first(client: TestClient, params: dict) -> None:
     {"resolution": "day", "from": "2000-01-01", "to": "2030-01-01"},
     {"resolution": "day", "from": "2000-01-01", "to": "2024-01-01", "entity_id": ["sensor.a", "sensor.b", "sensor.c"]},
     {"tz": "Mars/Olympus"}, {"tz": "../../etc/passwd"}, {"tz": "Europe"},
+    {"gaps": "2"}, {"gaps": "true"}, {"gaps": ""}, {"gaps": "no"},
 ])
 def test_a_wrong_request_is_400(client: TestClient, change: dict) -> None:
     params = {key: value for key, value in {**GOOD, **change}.items() if value is not None}
@@ -570,6 +615,7 @@ def test_without_the_energy_service_the_answer_is_409(client: TestClient, monkey
 
 def test_a_second_query_at_the_same_time_is_429(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     entered, release = threading.Event(), threading.Event()
+    monkeypatch.setattr(energy_routes, "SERIES_WAIT_SECONDS", 0.2)
 
     def slow(*args, **kwargs) -> dict:
         entered.set()
@@ -590,6 +636,31 @@ def test_a_second_query_at_the_same_time_is_429(client: TestClient, monkeypatch:
         release.set()
         worker.join(5)
     assert first["r"].status_code == 200
+
+
+def test_a_second_query_waits_for_the_first(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    entered, release = threading.Event(), threading.Event()
+    calls: list[int] = []
+
+    def slow(*args, **kwargs) -> dict:
+        calls.append(1)
+        if len(calls) == 1:
+            entered.set()
+            release.wait(5)
+        return energy_series._empty("unknown", None)  # noqa: SLF001
+
+    monkeypatch.setattr(energy_series, "entity_answer", slow)
+    first: dict = {}
+    worker = threading.Thread(target=lambda: first.update(r=client.get("/api/energy", params=GOOD, headers=AUTH)))
+    worker.start()
+    try:
+        assert entered.wait(5)
+        threading.Timer(0.3, release.set).start()
+        assert client.get("/api/energy", params=GOOD, headers=AUTH).status_code == 200
+    finally:
+        release.set()
+        worker.join(5)
+    assert first["r"].status_code == 200 and len(calls) == 2
 
 
 def test_the_app_announces_it() -> None:

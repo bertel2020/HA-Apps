@@ -303,6 +303,7 @@ GET /api/energy?entity_id=sensor.wallbox&entity_id=sensor.grid&resolution=day&fr
 | `resolution` | `hour`, `day`, `month` or `year` |
 | `from`, `to` | half-open interval `[from, to)`, format per resolution (see below) |
 | `tz` | IANA time zone for days, months and years; without it the app's time zone |
+| `gaps` | `1` (default) or `0`; with `0` the `gaps` field is left out per entity, everything else stays the same |
 
 Bounds per resolution:
 
@@ -343,6 +344,7 @@ shift single hours by fractions of a Wh.
  "buckets": ["2025-03-01", "2025-03-02", …],
  "entities": {
    "sensor.wallbox": {"status": "ok", "source_unit": "Wh", "aggregation": "sum",
+     "rule": "ha_total_increasing", "rollup_current": false,
      "first_ts": 1684015200.0, "last_ts": 1741600000.0, "ended": false,
      "values": [0.0, 12.4, …], "complete": [true, true, …],
      "covered_from": 1684015200.0, "complete_until": 1741600000.0,
@@ -355,6 +357,11 @@ shift single hours by fractions of a Wh.
 - `values`: kWh per bucket. `null` before the first value, after the last value of a counter that has ended, in the
   future and for a bucket that lies entirely in a known gap; `0.0` means: data present, no increase. With
   `total_increasing` a value can be negative (see above).
+- `rule`: the entity's counter rule, `ha_total_increasing` (`total_increasing`, like Home Assistant) or `clip`
+  (otherwise, a decrease counts 0); see above.
+- `rollup_current`: `true` if at least one month of the answer came from the rollup's hourly tier built with this rule;
+  `false` if everything was computed from the raw values (no hourly tier, running month, quarter-hour grid, or the
+  rollup is still built with an older rule). The values are the same either way.
 - `ended`: the entity is marked as historic or has not sent a value for seven days.
 - `complete`: the bucket lies entirely in the known range (from `covered_from` to `complete_until`) and no known gap
   reaches across one of its bounds. A gap entirely inside the bucket does not change its sum (the increase lands at the
@@ -363,9 +370,11 @@ shift single hours by fractions of a Wh.
   the filter), at most now.
 - `gaps`: receive pauses `[start, end]` (UTC seconds) longer than the entity's gap threshold, from `gaps_known_since`
   on. If the threshold is "Off" or nothing has been recorded yet, `gaps` is empty and `gaps_known_since` is `null`:
-  nothing is known about gaps then.
+  nothing is known about gaps then. With `gaps=0` the field is left out; `values`, `complete`, `complete_until` and
+  `gaps_known_since` still take the gaps into account.
 
-Other `status` values come without values (`values: []`), with `source_unit` where known:
+Other `status` values come without values (`values: []`, `rule: null`, `rollup_current: false`), with `source_unit`
+where known:
 
 | `status` | Meaning |
 |---|---|
@@ -373,8 +382,9 @@ Other `status` values come without values (`values: []`), with `source_unit` whe
 | `not_energy_counter` | not a counter (measurement, power, switch, state) |
 | `unit` | a counter, but not an energy unit (Wh, kWh, MWh), e.g. `m³` |
 
-`400` for an invalid entity ID, resolution, time zone, bound or a request that is too large (checked after the token),
-`409` if the energy dashboard service is missing, `429` if such a query is already running. An unknown entity gives
+`400` for an invalid entity ID, resolution, time zone, bound, `gaps` or a request that is too large (checked after the
+token), `409` if the energy dashboard service is missing, `429` if such a query is already running and has not finished
+after waiting 5 seconds. An unknown entity gives
 `200` with `status` `unknown`, not `404`.
 
 ## Error formats

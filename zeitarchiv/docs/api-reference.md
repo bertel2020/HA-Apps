@@ -330,6 +330,7 @@ GET /api/energy?entity_id=sensor.wallbox&entity_id=sensor.netz&resolution=day&fr
 | `resolution` | `hour`, `day`, `month` oder `year` |
 | `from`, `to` | halboffenes Intervall `[from, to)`, Schreibweise je Auflösung (siehe unten) |
 | `tz` | IANA-Zeitzone für Tage, Monate und Jahre; ohne Angabe die Zeitzone der App |
+| `gaps` | `1` (Standard) oder `0`; bei `0` fehlt das Feld `gaps` je Entität, alles andere bleibt gleich |
 
 Grenzen je Auflösung:
 
@@ -370,6 +371,7 @@ nie gröber als 1 Wh) kann einzelne Stunden um Bruchteile einer Wh verschieben.
  "buckets": ["2025-03-01", "2025-03-02", …],
  "entities": {
    "sensor.wallbox": {"status": "ok", "source_unit": "Wh", "aggregation": "sum",
+     "rule": "ha_total_increasing", "rollup_current": false,
      "first_ts": 1684015200.0, "last_ts": 1741600000.0, "ended": false,
      "values": [0.0, 12.4, …], "complete": [true, true, …],
      "covered_from": 1684015200.0, "complete_until": 1741600000.0,
@@ -382,6 +384,11 @@ nie gröber als 1 Wh) kann einzelne Stunden um Bruchteile einer Wh verschieben.
 - `values`: kWh je Abschnitt. `null` vor dem ersten Wert, nach dem letzten Wert eines beendeten Zählers, in der Zukunft
   und für einen Abschnitt, der ganz in einer bekannten Lücke liegt; `0.0` heißt: Daten vorhanden, kein Zuwachs. Bei
   `total_increasing` kann ein Wert negativ sein (siehe oben).
+- `rule`: die Zählerregel der Entität, `ha_total_increasing` (`total_increasing`, wie Home Assistant) oder `clip`
+  (sonst, Rückgang zählt 0); siehe oben.
+- `rollup_current`: `true`, wenn mindestens ein Monat der Antwort aus der Stunden-Stufe des Rollups nach dieser Regel
+  kam; `false`, wenn alles aus den Rohwerten gerechnet ist (keine Stunden-Stufe, laufender Monat, Viertelstunden-Raster,
+  oder das Rollup ist noch nach einer älteren Regel gebaut). Die Werte sind in beiden Fällen dieselben.
 - `ended`: die Entität ist als historisch markiert oder hat seit sieben Tagen keinen Wert mehr geschickt.
 - `complete`: der Abschnitt liegt ganz im bekannten Bereich (ab `covered_from`, bis `complete_until`) und keine bekannte
   Lücke reicht über eine seiner Grenzen. Eine Lücke ganz innerhalb des Abschnitts ändert seine Summe nicht (der Zuwachs
@@ -390,9 +397,11 @@ nie gröber als 1 Wh) kann einzelne Stunden um Bruchteile einer Wh verschieben.
   Filter verworfener), höchstens jetzt.
 - `gaps`: Empfangspausen `[Start, Ende]` (UTC-Sekunden), die länger sind als die Lücken-Schwelle der Entität, ab
   `gaps_known_since`. Steht die Schwelle auf „Aus“ oder gibt es noch keine Aufzeichnung, sind `gaps` leer und
-  `gaps_known_since` ist `null`: Über Lücken ist dann nichts bekannt.
+  `gaps_known_since` ist `null`: Über Lücken ist dann nichts bekannt. Mit `gaps=0` fehlt das Feld ganz; `values`,
+  `complete`, `complete_until` und `gaps_known_since` berücksichtigen die Lücken trotzdem.
 
-Andere `status` kommen ohne Werte (`values: []`), mit `source_unit`, soweit bekannt:
+Andere `status` kommen ohne Werte (`values: []`, `rule: null`, `rollup_current: false`), mit `source_unit`, soweit
+bekannt:
 
 | `status` | Bedeutung |
 |---|---|
@@ -400,8 +409,9 @@ Andere `status` kommen ohne Werte (`values: []`), mit `source_unit`, soweit beka
 | `not_energy_counter` | kein Zähler (Messwert, Leistung, Schalter, Zustand) |
 | `unit` | Zähler, aber keine Energieeinheit (Wh, kWh, MWh), z. B. `m³` |
 
-`400` bei ungültiger Entitäts-ID, Auflösung, Zeitzone, Grenze oder zu großer Anfrage (geprüft nach dem Token), `409`, wenn
-der Dienst des Energiedashboards fehlt, `429`, wenn schon eine solche Abfrage läuft. Eine unbekannte Entität ergibt `200`
+`400` bei ungültiger Entitäts-ID, Auflösung, Zeitzone, Grenze, `gaps` oder zu großer Anfrage (geprüft nach dem Token),
+`409`, wenn der Dienst des Energiedashboards fehlt, `429`, wenn schon eine solche Abfrage läuft und nach 5 Sekunden
+Warten noch nicht fertig ist. Eine unbekannte Entität ergibt `200`
 mit `status` `unknown`, nicht `404`.
 
 ## Fehlerformate

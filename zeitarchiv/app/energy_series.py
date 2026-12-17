@@ -280,11 +280,13 @@ def _hourly_rollup_month(
 def slot_increments(
     data_dir: Path, index: Index, entity_id: str, app_tz: ZoneInfo, lo: float, hi: float, slot: int,
     now: datetime, read_cache: query_mod.QueryReadCache,
-) -> dict[int, float]:
-    """Zuwachs (in der Einheit der Quelle) je Zeitschlitz in [lo, hi); Schlitze ohne Zuwachs fehlen."""
+) -> tuple[dict[int, float], bool]:
+    """Zuwachs (in der Einheit der Quelle) je Zeitschlitz in [lo, hi); Schlitze ohne Zuwachs fehlen. Dazu, ob
+    mindestens ein Monat aus dem Stunden-Rollup (nach der heutigen Regel) gelesen wurde."""
     now_local = now.astimezone(app_tz)
     current_month = (now_local.year, now_local.month)
     result: dict[int, float] = {}
+    from_rollup = False
     previous: float | None = None
     known = False  # ist ``previous`` der letzte Wert vor dem nächsten Rohdatenmonat?
     entity = index.get_entity(entity_id)
@@ -298,14 +300,14 @@ def slot_increments(
                 for row in rows:
                     key = int(row.bucket_start)
                     result[key] = result.get(key, 0.0) + (row.value or 0.0)
-                known = False
+                known, from_rollup = False, True
                 continue
         if not known:
             previous = query_mod._boundary_value(data_dir, entity_id, start, app_tz, read_cache, index=index)  # noqa: SLF001
             known = True
         ts, values = _raw_month(data_dir, index, entity_id, app_tz, year, month, start, end, now_local, read_cache)
         previous = _add_deltas(ts, values, previous, slot, result, rule)
-    return result
+    return result, from_rollup
 
 
 # --- Antwort je Entität -------------------------------------------------------------------------------------------
@@ -361,29 +363,37 @@ class _GapCover:
         return self.max_end[position - 1] if position else float("-inf")
 
 
-def _empty(status: str, source_unit: str | None) -> dict:
-    return {
-        "status": status, "source_unit": source_unit, "aggregation": None, "first_ts": None, "last_ts": None,
-        "ended": False, "values": [], "complete": [], "covered_from": None, "complete_until": None,
-        "gaps_known_since": None, "gaps": [],
+def _empty(status: str, source_unit: str | None, *, gaps: bool = True) -> dict:
+    answer = {
+        "status": status, "source_unit": source_unit, "aggregation": None, "rule": None, "rollup_current": False,
+        "first_ts": None, "last_ts": None, "ended": False, "values": [], "complete": [], "covered_from": None,
+        "complete_until": None, "gaps_known_since": None,
     }
+    if gaps:
+        answer["gaps"] = []
+    return answer
 
 
 def entity_answer(
     data_dir: Path, index: Index, app_tz: ZoneInfo, window: Window, entity_id: str, now: datetime,
-    read_cache: query_mod.QueryReadCache,
+    read_cache: query_mod.QueryReadCache, *, include_gaps: bool = True,
 ) -> dict:
-    """Werte einer Entität je Abschnitt, oder ohne Werte mit dem Grund in ``status``."""
+    """Werte einer Entität je Abschnitt, oder ohne Werte mit dem Grund in ``status``.
+
+    ``rule`` ist die Zählerregel der Entität (``counter_rule.RULE_HA`` oder ``RULE_CLIP``), ``rollup_current`` sagt,
+    ob mindestens ein Monat aus dem Stunden-Rollup nach dieser Regel kam (False: alles aus den Rohwerten). Ohne
+    ``include_gaps`` fehlt das Feld ``gaps``; Werte, ``complete`` und ``gaps_known_since`` rechnen trotzdem mit den
+    Lücken."""
     entity = index.get_entity(entity_id)
     if entity is None or not entity["first_ts"]:
         # Unbekannt oder nie ein Wert: 200 statt 404, die Gegenseite liest 404 als fehlende Route.
-        return _empty("unknown", (entity["unit"] or None) if entity is not None else None)
+        return _empty("unknown", (entity["unit"] or None) if entity is not None else None, gaps=include_gaps)
     source_unit = entity["unit"] or None
     # Messwerte, Zustände und Schalter haben keinen Zählerzuwachs: nie abfragen.
     if entity["aggregation_type"] != "counter":
-        return _empty("not_energy_counter", source_unit)
+        return _empty("not_energy_counter", source_unit, gaps=include_gaps)
     if source_unit not in ENERGY_UNITS:
-        return _empty("unit", source_unit)
+        return _empty("unit", source_unit, gaps=include_gaps)
 
     bounds, now_ts = window.bounds, now.timestamp()
     first, last_ts = float(entity["first_ts"]), float(entity["last_ts"] or entity["first_ts"])
@@ -395,8 +405,8 @@ def entity_answer(
     slot = window.slot
     lo = max(bounds[0], first // slot * slot)
     hi = min(bounds[-1], (last_ts // slot + 1) * slot)
-    slots = (
-        slot_increments(data_dir, index, entity_id, app_tz, lo, hi, slot, now, read_cache) if lo < hi else {}
+    slots, from_rollup = (
+        slot_increments(data_dir, index, entity_id, app_tz, lo, hi, slot, now, read_cache) if lo < hi else ({}, False)
     )
     scale = energy_unit_scale(source_unit)
     sums = [0.0] * (len(bounds) - 1)
@@ -421,8 +431,12 @@ def entity_answer(
             has_data and start >= first and stop <= complete_until
             and cover.reach(start) < start and cover.reach(stop) < stop
         )
-    return {
-        "status": "ok", "source_unit": source_unit, "aggregation": "sum", "first_ts": first, "last_ts": last_ts,
-        "ended": end is not None, "values": values, "complete": complete, "covered_from": first,
-        "complete_until": complete_until, "gaps_known_since": gaps_known_since, "gaps": gaps,
+    answer = {
+        "status": "ok", "source_unit": source_unit, "aggregation": "sum", "rule": counter_rule.rule_for_entity(entity),
+        "rollup_current": from_rollup, "first_ts": first, "last_ts": last_ts, "ended": end is not None,
+        "values": values, "complete": complete, "covered_from": first, "complete_until": complete_until,
+        "gaps_known_since": gaps_known_since,
     }
+    if include_gaps:
+        answer["gaps"] = gaps
+    return answer
