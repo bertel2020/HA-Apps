@@ -42,7 +42,8 @@ Flow per event, under the **entity lock** (`StorageCoordinator.entity()`, see
 6. **Value change filter** (`should_accept_value`) — skips subsequent values
    that are equal after rounding, but keeps a value at the latest after the per-entity
    sign of life (default six hours) (prevents a chart from showing a gap for a sensor that has been
-   unchanged for days).
+   unchanged for days). The places come from `value_filter_decimals`: `auto` means three, six for energy
+   counters in MWh (never coarser than 1 Wh); a number that was set applies unchanged.
 7. **Counter decrease detection**: for `state_class = total_increasing`, a
    lower subsequent value is only **logged** (`logger.warning`, visible under
    "Counter decreases" in the cleanup), never blocked — a real counter reset

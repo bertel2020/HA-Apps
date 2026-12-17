@@ -20,7 +20,7 @@ from . import gap_recommendation, outlier_recommendation
 from .formatting import OUTLIER_THRESHOLD_LABELS, format_int, format_value
 from .storage import cleanup
 from .storage import query as query_mod
-from .storage.index import Index, effective_outlier_threshold, gap_method
+from .storage.index import Index, effective_outlier_threshold, gap_method, value_filter_decimals
 
 # Zeiträume der Bereinigungsseite — dieselben Perioden wie im Chart
 # (entity_detail.html/query._window(), Konsistenz zwischen beiden Werkzeugen),
@@ -164,7 +164,7 @@ def alltime_counts(
         **cleanup.gap_options(index, entity, window_start.timestamp(), window_end.timestamp()),
         outlier_factor=None if outlier_threshold == "off" else float(outlier_threshold),
         tz=tz,
-        decimals=entity["decimals"],
+        decimals=value_filter_decimals(entity),
         counter_decrease_enabled=counter_decreases_flagged(entity),
         counter_resets_normal=counter_resets_normal(entity),
         outlier_mode=outlier_mode(entity),

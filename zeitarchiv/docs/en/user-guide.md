@@ -1980,6 +1980,13 @@ value. "Automatic" behaves like 3 here.
 Skips values that, according to the decimal places rule, equal the last stored
 one — saves considerable space with sluggish sensors.
 
+With decimal places set to "Automatic" the filter compares three places. For
+energy counters (type counter in Wh, kWh or MWh) the rounding is never coarser
+than 1 Wh: a counter in MWh is compared to six places, otherwise every change
+below 1 kWh would be lost and hourly values would be useless. A number of
+decimal places you chose yourself applies unchanged. This affects future values;
+values already stored stay as they are.
+
 **At the latest after the configured sign of life a value is stored anyway**
 (1, 3, 6, 12 or 24 hours, default 6 hours), even if nothing has changed. This sign of life is the difference between "the sensor reports an
 unchanged 21.0 °C" and "the sensor reports nothing at all anymore" — without

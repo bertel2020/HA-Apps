@@ -36,6 +36,7 @@ from .index import (
     should_accept_value,
     should_accept_write,
     should_ignore_value,
+    value_filter_decimals,
 )
 from .units import conversion_factor, is_unit_mismatch
 from ..limits import MAX_EVENT_FUTURE_SECONDS, MAX_EVENT_TS, MIN_EVENT_TS
@@ -646,7 +647,7 @@ class IngestionService:
 
         if not should_accept_value(
             entity["value_filter"],
-            entity["decimals"],
+            value_filter_decimals(entity),
             entity["last_value"],
             entity["last_ts"],
             event.value,

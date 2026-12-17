@@ -319,9 +319,24 @@ a UTC hour, so a date as bound gives `400` there. Years 1970 to 2200, at most 9,
 
 The increase is computed once per UTC hour (per UTC quarter hour in zones with a quarter- or half-hour offset); days,
 months and years are sums of it. The hours of a day therefore always add up to the day, the days to the month. The
-increase is the difference of the meter reading; a drop (meter replaced) does not count negative (as in the rollup). The
-source is the hourly rollup level where it exists (energy dashboard roles, completed months), otherwise the raw values,
-complete and without values marked as deleted.
+source is the hourly rollup level where it exists (energy dashboard roles, completed months) and was built with the
+current counter rule, otherwise the raw values, complete and without values marked as deleted. Both paths use the same
+rule (`app/storage/counter_rule.py`) and give the same hours.
+
+The increase is the difference of the meter reading to the previous value; the first value of a counter counts 0
+(starting reading). Drops depend on `state_class`:
+
+- `total_increasing` as in Home Assistant's long-term statistics: if a value falls below 90 % of the previous one, a new
+  cycle starts at 0 and the new value counts in full (100 → 0.8 gives 0.8). A smaller drop is not a reset and counts
+  **negative** (100 → 99.5 → 100.2 gives −0.5 and +0.7). **Single hours (and rarely days) can therefore be
+  negative**; if you only want to show increases, clip them yourself, as Home Assistant does in its energy view.
+- `total` and counters without `state_class`: a drop counts 0, the starting reading after a jump back is lost.
+
+Known differences to Home Assistant: for `total`, Home Assistant computes net values (drops count negative) and starts
+a new cycle on a new `last_reset`; the archive does not know `last_reset` and stays with "a drop counts 0" here. Home
+Assistant discards negative readings of `total_increasing` counters, the archive uses them. And Home Assistant only
+sees the values its recorder has: the archive's value change filter (never coarser than 1 Wh for energy counters) can
+shift single hours by fractions of a Wh.
 
 ```json
 {"spec_version": 1, "tz": "Europe/Berlin", "unit": "kWh", "resolution": "day", "from": "2025-03-01", "to": "2025-04-01",
@@ -338,7 +353,8 @@ complete and without values marked as deleted.
 `complete` have the same length for each entity.
 
 - `values`: kWh per bucket. `null` before the first value, after the last value of a counter that has ended, in the
-  future and for a bucket that lies entirely in a known gap; `0.0` means: data present, no increase.
+  future and for a bucket that lies entirely in a known gap; `0.0` means: data present, no increase. With
+  `total_increasing` a value can be negative (see above).
 - `ended`: the entity is marked as historic or has not sent a value for seven days.
 - `complete`: the bucket lies entirely in the known range (from `covered_from` to `complete_until`) and no known gap
   reaches across one of its bounds. A gap entirely inside the bucket does not change its sum (the increase lands at the

@@ -193,6 +193,10 @@ WARTUNGSPLANER_ZEILEN: dict[str, str | None] = {
     # ("Einschaltungen nachrechnen"), sein Ergebnis steht in der Konfiguration der Schalter-Entität ("Für alle
     # archivierten Monate erfasst"); danach tut der Schritt nichts mehr und braucht keine Dauer-Zeile.
     "process_pending_switch_count_backfill": None,
+    # Baut je Takt die Rollups eines Zählers neu, die nach einer älteren Zählerregel gebaut sind (storage/counter_rule.py).
+    # Bis dahin liest GET /api/energy für ihn die Rohwerte, das Ergebnis stimmt also schon vorher; jeder Neuaufbau
+    # steht im Protokoll (event=counter_rule_rebuilt), danach tut der Schritt nichts mehr.
+    "rebuild_next_stale_counter_rule": None,
     # Archiviert den Vormonat von Entitäten, die seit dem Monatswechsel nichts mehr gesendet haben. Ersetzt den
     # manuellen Anstoß, den es schon gibt (Housekeeping → Rotation, mit Zähler "rotation_pending"); der Effekt ist
     # der archivierte Monat selbst, ein eigener globaler Zustand entsteht nicht.

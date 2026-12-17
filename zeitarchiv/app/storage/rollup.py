@@ -38,6 +38,7 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
+from . import counter_rule as counter_rule_mod
 from .atomic import replace_durably, write_file_atomically
 from .index import STATE_TYPE, Index
 from .paths import entity_dir, parquet_files
@@ -234,6 +235,7 @@ def compute_fine_rollup(
     boundary_value: float | None,
     window_end_ts: float,
     window_start_ts: float | None = None,
+    counter_rule: str = counter_rule_mod.RULE_CLIP,
 ) -> tuple[list[FineRow], float | None]:
     """Verdichtet sortierte (ts, value)-Rohzeilen auf benannte Buckets (tag/stunde/monat/jahr).
 
@@ -249,6 +251,7 @@ def compute_fine_rollup(
         window_end_ts,
         bucket_next_fn=_named_bucket_next(level),
         window_start_ts=window_start_ts,
+        counter_rule=counter_rule,
     )
 
 
@@ -260,6 +263,7 @@ def compute_fine_rollup_with_key(
     window_end_ts: float,
     bucket_next_fn=None,
     window_start_ts: float | None = None,
+    counter_rule: str = counter_rule_mod.RULE_CLIP,
 ) -> tuple[list[FineRow], float | None]:
     """Wie compute_fine_rollup, aber mit einer frei wählbaren Bucket-Funktion —
     genutzt von query.py für die Sekunden-genauen Stunde/Tag-Ansichten.
@@ -279,6 +283,9 @@ def compute_fine_rollup_with_key(
     der beim Fensteranfang schon galt, und reicht von window_start_ts bis zum
     ersten Wechsel im Fenster. Ohne ihn fehlte jedem Monat die Zeit bis zu
     seinem ersten Wechsel, und ein Monat ganz ohne Wechsel bliebe leer.
+
+    counter_rule gilt nur für Zähler: die Regel der Entität (``counter_rule.rule_for_entity``), der Zuwachs je Wert
+    kommt aus ``counter_rule.counter_deltas``. Ohne Angabe ``max(0, Δ)``.
     """
     if aggregation_type == STATE_TYPE:
         return _compute_state_rollup(
@@ -300,12 +307,11 @@ def compute_fine_rollup_with_key(
 
     if aggregation_type == "counter":
         buckets: dict[datetime, float] = {}
-        prev_value = boundary_value if boundary_value is not None else rows[0][1]
-        for ts, value in rows:
-            delta = max(0.0, value - prev_value)
-            key = bucket_key_fn(ts)
+        deltas = counter_rule_mod.counter_deltas([row[1] for row in rows], boundary_value, counter_rule).to_pylist()
+        for row, delta in zip(rows, deltas):
+            key = bucket_key_fn(row[0])
             buckets[key] = buckets.get(key, 0.0) + delta
-            prev_value = value
+        prev_value = rows[-1][1]
         fine = [
             FineRow(bucket_start=key.timestamp(), value=total)
             for key, total in sorted(buckets.items())
@@ -753,6 +759,7 @@ def append_completed_month(
     tz: ZoneInfo,
     hourly_rollup: bool = False,
     index: Index | None = None,
+    counter_rule: str | None = None,
 ) -> None:
     """Wird direkt nach dem Archivieren eines Monats aufgerufen (siehe rotate.py).
 
@@ -769,8 +776,15 @@ def append_completed_month(
 
     index liefert die aufgezeichneten Ausfälle eines Messwerts (value_outages). Ohne ihn gilt für jeden Wert die feste
     Haltegrenze, siehe compute_duration_rollup().
+
+    counter_rule: Zählerregel (counter_rule.py); ohne Angabe die der Entität aus ``index`` (ohne index
+    ``max(0, Δ)``). Legt der Aufruf den Rollup-Ordner einer Zähler-Entität erst an, hält er die Regel dort fest; an
+    einen bestehenden Ordner wird nur angehängt, dessen Kennung bleibt (ein Neuaufbau schreibt sie neu).
     """
     level = FINE_LEVEL[aggregation_type]
+    if counter_rule is None:
+        counter_rule = counter_rule_mod.rule_for_entity(index.get_entity(entity_id) if index is not None else None)
+    new_rollup_folder = aggregation_type == "counter" and not rollup_dir(data_dir, entity_id).exists()
     rows_raw: list[tuple] = sorted(
         zip(month_table.column("ts").to_pylist(), month_table.column("value").to_pylist())
     )
@@ -813,7 +827,7 @@ def append_completed_month(
     else:
         fine_rows, _ = compute_fine_rollup(
             rows_raw, aggregation_type, level, tz, boundary_value, month_end.timestamp(),
-            window_start_ts=month_start.timestamp(),
+            window_start_ts=month_start.timestamp(), counter_rule=counter_rule,
         )
     if fine_rows:
         _append_table(
@@ -824,7 +838,7 @@ def append_completed_month(
 
     if aggregation_type == "counter" and hourly_rollup and level != "stunde":
         hourly_rows, _ = compute_fine_rollup(
-            rows_raw, aggregation_type, "stunde", tz, boundary_value, month_end.timestamp()
+            rows_raw, aggregation_type, "stunde", tz, boundary_value, month_end.timestamp(), counter_rule=counter_rule,
         )
         if hourly_rows:
             _append_table(
@@ -842,6 +856,8 @@ def append_completed_month(
 
     if aggregation_type == "counter":
         _maybe_append_year(data_dir, entity_id, year, tz)
+        if new_rollup_folder:
+            counter_rule_mod.write_rule(rollup_dir(data_dir, entity_id), counter_rule)
 
 
 def _maybe_append_year(data_dir: Path, entity_id: str, year: int, tz: ZoneInfo) -> None:
@@ -1278,7 +1294,11 @@ def rebuild_entity_rollups(
     Zähler-Entitäten auf — derselbe Mechanismus dient auch als rückwirkender
     Backfill, wenn eine Entität nachträglich einer Energiedashboard-Rolle
     zugeordnet wird (siehe energiedashboard_routes.py).
+
+    Zähler werden nach der Regel der Entität aus ``index`` gebaut (ohne index ``max(0, Δ)``); der neue Ordner hält
+    sie fest (counter_rule.RULE_MARKER) und wird mit ihr zusammen umgeschaltet.
     """
+    counter_rule = counter_rule_mod.rule_for_entity(index.get_entity(entity_id) if index is not None else None)
     archive_dir = entity_dir(data_dir, "archive", entity_id)
     (data_dir / "rollup").mkdir(parents=True, exist_ok=True)
     mark_rebuild_pending(data_dir, entity_id)
@@ -1319,9 +1339,12 @@ def rebuild_entity_rollups(
                 tz,
                 hourly_rollup=hourly_rollup,
                 index=index,
+                counter_rule=counter_rule,
             )
 
         replacement_dir.mkdir(parents=True, exist_ok=True)
+        if aggregation_type == "counter":
+            counter_rule_mod.write_rule(replacement_dir, counter_rule)
         if target_dir.exists():
             target_dir.replace(previous_dir)
         try:
@@ -1337,3 +1360,42 @@ def rebuild_entity_rollups(
         # Rollup-Stand. Bei einem Fehler wurde dieser oben zurückgeschaltet.
         if switched or not previous_dir.exists():
             shutil.rmtree(staging_root, ignore_errors=True)
+
+
+#: Entitäten, deren Neuaufbau nach der Zählerregel in diesem Prozess gescheitert ist: kein Takt versucht sie endlos
+#: erneut; nach einem Neustart wieder.
+_counter_rule_failed: set[str] = set()
+
+
+def rebuild_next_stale_counter_rule(data_dir: Path, index: Index, tz: ZoneInfo, entity_lock) -> str | None:
+    """Baut die Rollups EINES Zählers neu, dessen Rollups nach einer anderen Regel gebaut sind als seiner heutigen
+    (counter_rule.rollup_is_current): nach dem Update alle Zähler mit ``total_increasing``, später einer, dessen
+    ``state_class`` sich geändert hat. Je Wartungstakt einer, wie beim Stunden-Rollup; bis dahin liest
+    ``energy_series`` für ihn die Rohwerte. ``entity_lock(entity_id)`` ist die Entitätssperre des Koordinators.
+    Gibt die neu aufgebaute Entität zurück, sonst None."""
+    for entity in index.list_entities(type_filter="counter"):
+        entity_id = entity["entity_id"]
+        if entity_id in _counter_rule_failed or counter_rule_mod.rollup_is_current(data_dir, entity):
+            continue
+        with entity_lock(entity_id):
+            current = index.get_entity(entity_id)
+            if current is None or counter_rule_mod.rollup_is_current(data_dir, current):
+                return None
+            try:
+                rebuild_entity_rollups(
+                    data_dir, entity_id, current["aggregation_type"], tz,
+                    hourly_rollup=bool(current["hourly_rollup"]), index=index,
+                )
+            except Exception:
+                _counter_rule_failed.add(entity_id)
+                logger.exception(
+                    "Neuaufbau nach der Zählerregel fehlgeschlagen · event=counter_rule_rebuild_failed entity_id=%s",
+                    entity_id,
+                )
+                return None
+        logger.info(
+            "Rollups nach der Zählerregel neu aufgebaut · event=counter_rule_rebuilt entity_id=%s rule=%s",
+            entity_id, counter_rule_mod.rule_for_entity(current),
+        )
+        return entity_id
+    return None

@@ -14,9 +14,12 @@ Quelle je App-Monat (Monate der Archivdateien, Zeitzone der App):
   Werte wird mit pyarrow.compute gerechnet, der laufende Monat, eine nicht rotierte Hot-Datei und Monate mit
   gelöschten Werten gehen über ``cleanup.iter_raw_rows``.
 
-Die Zähler-Deltaregel ist die des Rollups (``rollup.compute_fine_rollup_with_key``): ``max(0, Δ)`` zum vorigen Wert,
-der erste Wert eines Fensters zählt gegen den letzten Wert davor. Ein Rücksprung (Zählertausch) zählt also nicht
-negativ, sein neuer Anfangsstand geht verloren.
+Die Zähler-Deltaregel ist dieselbe Funktion wie im Rollup (``counter_rule.counter_deltas``), der erste Wert eines
+Fensters zählt gegen den letzten Wert davor. ``total_increasing`` rechnet wie Home Assistant: unter 90 % des vorigen
+Werts ein Rücksetzer (der neue Wert zählt ab 0), ein kleinerer Rückgang zählt negativ, Stunden können also negativ
+sein. Andere Zähler (``total``) bleiben bei ``max(0, Δ)``. Ein Stunden-Rollup, das nach einer anderen Regel gebaut ist
+als der heutigen der Entität (``counter_rule.rollup_is_current``, etwa vor dem Neuaufbau nach dem Update), wird nicht
+gelesen; dann gelten die Rohwerte.
 """
 
 from __future__ import annotations
@@ -35,7 +38,7 @@ import pyarrow.parquet as pq
 
 from .energy_units import ENERGY_UNITS, energy_unit_scale
 from .i18n import tr
-from .storage import cleanup
+from .storage import cleanup, counter_rule
 from .storage import query as query_mod
 from .storage.hotbuffer import hot_path
 from .storage.index import (
@@ -239,14 +242,14 @@ def _raw_month(
     return pa.array([row[0] for row in rows], pa.float64()), pa.array([row[1] for row in rows], pa.float64())
 
 
-def _add_deltas(ts: pa.Array, values: pa.Array, previous: float | None, slot: int, into: dict[int, float]) -> float | None:
-    """Zählerzuwachs max(0, Δ) je Zeitschlitz; gibt den letzten Wert zurück (Bezug für den nächsten Monat)."""
+def _add_deltas(
+    ts: pa.Array, values: pa.Array, previous: float | None, slot: int, into: dict[int, float], rule: str,
+) -> float | None:
+    """Zählerzuwachs nach ``rule`` je Zeitschlitz; gibt den letzten Wert zurück (Bezug für den nächsten Monat)."""
     count = len(values)
     if count == 0:
         return previous
-    first = previous if previous is not None else values[0].as_py()
-    before = pa.concat_arrays([pa.array([first], pa.float64()), values.slice(0, count - 1)])
-    delta = pc.max_element_wise(pc.subtract(values, before), pa.scalar(0.0))
+    delta = counter_rule.counter_deltas(values, previous, rule)
     slots = pc.multiply(pc.floor(pc.divide(ts, float(slot))), float(slot))
     grouped = pa.table({"slot": slots, "delta": delta}).group_by("slot").aggregate([("delta", "sum")])
     for start, total in zip(grouped.column("slot").to_pylist(), grouped.column("delta_sum").to_pylist()):
@@ -284,8 +287,12 @@ def slot_increments(
     result: dict[int, float] = {}
     previous: float | None = None
     known = False  # ist ``previous`` der letzte Wert vor dem nächsten Rohdatenmonat?
+    entity = index.get_entity(entity_id)
+    rule = counter_rule.rule_for_entity(entity)
+    # Ein Rollup nach einer anderen Regel (vor dem Neuaufbau im Wartungstakt) ergäbe andere Stunden als die Rohwerte.
+    rollup_usable = entity is not None and counter_rule.rollup_is_current(data_dir, entity)
     for year, month, start, end in _app_months(lo, hi, app_tz):
-        if slot == 3600 and (year, month) < current_month:
+        if slot == 3600 and rollup_usable and (year, month) < current_month:
             rows = _hourly_rollup_month(data_dir, index, entity_id, app_tz, year, month, start, end)
             if rows is not None:
                 for row in rows:
@@ -297,7 +304,7 @@ def slot_increments(
             previous = query_mod._boundary_value(data_dir, entity_id, start, app_tz, read_cache, index=index)  # noqa: SLF001
             known = True
         ts, values = _raw_month(data_dir, index, entity_id, app_tz, year, month, start, end, now_local, read_cache)
-        previous = _add_deltas(ts, values, previous, slot, result)
+        previous = _add_deltas(ts, values, previous, slot, result, rule)
     return result
 
 

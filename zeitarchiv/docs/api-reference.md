@@ -345,10 +345,25 @@ Mitternacht nicht auf einer UTC-Stunde, ein Datum als Grenze ergibt dort `400`. 
 Abschnitte je Anfrage und höchstens 20.000 Werte (Abschnitte × Entitäten), also etwa ein Monat in Stunden für 16 Zähler.
 
 Gerechnet wird einmal der Zuwachs je UTC-Stunde (in Zonen mit Viertel- oder Halbstunden-Versatz je UTC-Viertelstunde);
-Tage, Monate und Jahre sind Summen davon. Die Stunden eines Tages ergeben deshalb immer den Tag, die Tage den Monat. Der
-Zuwachs ist die Differenz des Zählerstands, ein Rücksprung (Zählertausch) zählt nicht negativ (wie im Rollup). Quelle
-ist die Stunden-Stufe des Rollups, wo es sie gibt (Rollen des Energiedashboards, abgeschlossene Monate), sonst die
-Rohwerte, vollständig und ohne als gelöscht markierte Werte.
+Tage, Monate und Jahre sind Summen davon. Die Stunden eines Tages ergeben deshalb immer den Tag, die Tage den Monat.
+Quelle ist die Stunden-Stufe des Rollups, wo es sie gibt (Rollen des Energiedashboards, abgeschlossene Monate) und sie
+nach der aktuellen Zählerregel gebaut ist, sonst die Rohwerte, vollständig und ohne als gelöscht markierte Werte. Beide
+Wege rechnen mit derselben Regel (`app/storage/counter_rule.py`) und ergeben dieselben Stunden.
+
+Der Zuwachs ist die Differenz des Zählerstands zum vorigen Wert; der erste Wert eines Zählers zählt 0 (Anfangsstand).
+Rückgänge je nach `state_class`:
+
+- `total_increasing` wie die Langzeitstatistik von Home Assistant: Fällt ein Wert unter 90 % des vorigen, beginnt ein
+  neuer Zyklus bei 0 und der neue Wert zählt ganz (100 → 0,8 ergibt 0,8). Ein kleinerer Rückgang ist kein Rücksetzer
+  und zählt **negativ** (100 → 99,5 → 100,2 ergibt −0,5 und +0,7). **Einzelne Stunden (und selten Tage) können deshalb
+  negativ sein**; wer nur Zuwächse zeigen will, kappt selbst, wie Home Assistant in seiner Energieansicht.
+- `total` und Zähler ohne `state_class`: ein Rückgang zählt 0, der Anfangsstand nach einem Rücksprung geht verloren.
+
+Bekannte Abweichungen zu Home Assistant: Bei `total` rechnet Home Assistant netto (Rückgänge zählen negativ) und
+beginnt bei einem neuen `last_reset` einen neuen Zyklus; das Archiv kennt `last_reset` nicht und bleibt hier bei
+„Rückgang zählt 0“. Negative Zählerstände verwirft Home Assistant bei `total_increasing`, das Archiv rechnet mit ihnen.
+Und Home Assistant sieht nur die Werte, die der Recorder hat: Der Wertänderungsfilter des Archivs (bei Energiezählern
+nie gröber als 1 Wh) kann einzelne Stunden um Bruchteile einer Wh verschieben.
 
 ```json
 {"spec_version": 1, "tz": "Europe/Berlin", "unit": "kWh", "resolution": "day", "from": "2025-03-01", "to": "2025-04-01",
@@ -365,7 +380,8 @@ Rohwerte, vollständig und ohne als gelöscht markierte Werte.
 `values` und `complete` haben je Entität dieselbe Länge.
 
 - `values`: kWh je Abschnitt. `null` vor dem ersten Wert, nach dem letzten Wert eines beendeten Zählers, in der Zukunft
-  und für einen Abschnitt, der ganz in einer bekannten Lücke liegt; `0.0` heißt: Daten vorhanden, kein Zuwachs.
+  und für einen Abschnitt, der ganz in einer bekannten Lücke liegt; `0.0` heißt: Daten vorhanden, kein Zuwachs. Bei
+  `total_increasing` kann ein Wert negativ sein (siehe oben).
 - `ended`: die Entität ist als historisch markiert oder hat seit sieben Tagen keinen Wert mehr geschickt.
 - `complete`: der Abschnitt liegt ganz im bekannten Bereich (ab `covered_from`, bis `complete_until`) und keine bekannte
   Lücke reicht über eine seiner Grenzen. Eine Lücke ganz innerhalb des Abschnitts ändert seine Summe nicht (der Zuwachs

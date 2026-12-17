@@ -24,6 +24,7 @@
 
 ### Geändert
 
+- **Zähler**: Zähler mit der Zustandsklasse „total_increasing“ rechnen Rücksetzer und kleine Rückgänge jetzt wie Home Assistant; einzelne Stunden können negativ sein, bestehende Zusammenfassungen werden im Hintergrund neu gebaut
 - **Energiedashboard**: „Aus Home Assistant übernehmen“ zeigt zuerst einen Vorschlag
   - Je Eintrag bisher → neu mit Häkchen; geändert wird erst nach dem Bestätigen
   - Nutzt Home Assistant für Netzbezug oder Einspeisung einen anderen Zähler, wird das Ersetzen angeboten; unsichere Einträge stehen mit dabei (beides nicht vorab angehakt)
@@ -43,6 +44,7 @@
   - Ist eine Zahl breiter als ihr Balken, steht jede zweite eine Zeile höher; breite Charts bleiben, wie sie sind
 - **Wetterdashboard**: Die Regenkachel zeigt neben „zuletzt Regen am …“ nicht mehr „0,0 mm · 0 min“, wenn heute nichts gefallen ist
   - Minuten stehen im ganzen Wetterdashboard als „Min.“, damit sie nicht mit „mm“ verwechselt werden
+- **Archivierung**: Der Wertänderungsfilter rundet Energiezähler bei Nachkommastellen „Automatisch“ nie gröber als 1 Wh, ein Zähler in MWh speichert also jede Änderung ab 1 Wh statt erst ab 1 kWh
 
 ## 1.64.0 - 2026-12-12
 

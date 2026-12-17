@@ -31,7 +31,7 @@ from .i18n import tr
 from .formatting import decimals_to_int, format_int, format_uptime, format_value
 from .storage import cleanup
 from .storage.query import QueryReadCache
-from .storage.index import Index, effective_outlier_threshold
+from .storage.index import Index, effective_outlier_threshold, value_filter_decimals
 
 logger = logging.getLogger(__name__)
 
@@ -579,7 +579,7 @@ def findings_for_entity(data_dir: Path, index: Index, tz: ZoneInfo, entity, now:
         **cleanup.gap_options(index, entity, start.timestamp(), now.timestamp()),
         outlier_factor=None if outlier_threshold == "off" else float(outlier_threshold),
         tz=tz,
-        decimals=decimals,
+        decimals=value_filter_decimals(entity),
         counter_decrease_enabled=counter_enabled,
         counter_resets_normal=cleanup_stats.counter_resets_normal(entity),
         outlier_mode=cleanup_stats.outlier_mode(entity),

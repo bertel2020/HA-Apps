@@ -2152,6 +2152,13 @@ also ein gefilterter Wert. „Automatisch" verhält sich dabei wie 3.
 Überspringt Werte, die nach der Nachkommastellen-Regel dem zuletzt
 gespeicherten gleichen — spart bei trägen Sensoren erheblich Platz.
 
+Bei Nachkommastellen „Automatisch“ vergleicht der Filter auf drei Stellen. Bei
+Energiezählern (Typ Zähler in Wh, kWh oder MWh) ist die Rundung nie gröber als
+1 Wh: Ein Zähler in MWh wird auf sechs Stellen verglichen, sonst gingen alle
+Änderungen unter 1 kWh verloren und Stundenwerte wären unbrauchbar. Eine selbst
+gewählte Zahl an Nachkommastellen gilt unverändert. Das wirkt auf künftige
+Werte; schon gespeicherte bleiben, wie sie sind.
+
 **Spätestens nach dem eingestellten Lebenszeichen wird trotzdem ein Wert
 gespeichert** (1, 3, 6, 12 oder 24 Stunden, voreingestellt 6 Stunden), auch
 wenn sich nichts geändert hat. Dieses Lebenszeichen ist der Unterschied zwischen

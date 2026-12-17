@@ -131,6 +131,7 @@ from .storage.index import (
     normalize_ignore_values,
     outlier_detection_applies,
     parse_ignore_values,
+    value_filter_decimals,
     MAX_CUSTOM_NAME_LENGTH,
     MAX_SAVED_NAME_LENGTH,
     DuplicateNameError,
@@ -5205,7 +5206,7 @@ def _rows_fragment(
                 None if outlier_threshold == "off" else float(outlier_threshold)
             ),
             tz=TZ,
-            decimals=entity["decimals"],
+            decimals=value_filter_decimals(entity),
             counter_decrease_enabled=cleanup_stats.counter_decreases_flagged(entity),
             counter_resets_normal=cleanup_stats.counter_resets_normal(entity),
             outlier_mode=cleanup_stats.outlier_mode(entity),
@@ -5250,7 +5251,7 @@ def _rows_fragment(
             gap_args.get("receive_gaps"), gap_args.get("gap_stored_until"),
         )
         duplicates = cleanup.detect_duplicates(rows, entity["decimals"])
-        repetitions = cleanup.detect_repetitions(rows, entity["decimals"], TZ)
+        repetitions = cleanup.detect_repetitions(rows, value_filter_decimals(entity), TZ)
         counter_decreases = (
             cleanup.detect_counter_decreases(rows, TZ)
             if cleanup_stats.counter_decreases_flagged(entity)
@@ -5772,7 +5773,7 @@ def repetitions_preview(request: Request, entity_id: str, form: FormData = Depen
             )
             newest: deque[tuple[float, float]] = deque(maxlen=_REPETITIONS_PREVIEW_LIMIT)
             total = 0
-            for row in cleanup.iter_repeated_rows(rows, entity["decimals"]):
+            for row in cleanup.iter_repeated_rows(rows, value_filter_decimals(entity)):
                 newest.append(row)
                 total += 1
             return total, list(reversed(newest))
@@ -5823,7 +5824,7 @@ def repetitions_delete(request: Request, entity_id: str, form: FormData = Depend
             )
             batch: list[float] = []
             deleted_at = time.time()
-            for ts, _value in cleanup.iter_repeated_rows(rows, entity["decimals"]):
+            for ts, _value in cleanup.iter_repeated_rows(rows, value_filter_decimals(entity)):
                 batch.append(ts)
                 if len(batch) >= 10_000:
                     cleanup.soft_delete(index, entity_id, batch, deleted_at=deleted_at, source="repetitions")

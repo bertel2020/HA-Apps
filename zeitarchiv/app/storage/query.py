@@ -28,6 +28,7 @@ import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 from . import cleanup, rollup
+from . import counter_rule as counter_rule_mod
 from .hotbuffer import hot_path, read_rows
 from .index import STATE_TYPE, STATE_UNAVAILABLE_INDEX, Index, filter_deleted_occurrences, resolution_seconds
 from .paths import entity_dir, parquet_files
@@ -45,6 +46,13 @@ LIVE_BUCKET_SECONDS = {
 }
 
 FINE_LEVEL = {"counter": "tag", "standard": "stunde", "switch": "stunde"}
+
+
+def _counter_rule(index: Index | None, entity_id: str, aggregation_type: str) -> str:
+    """Zählerregel der Entität für die Live-Verdichtung (counter_rule.py); dieselbe wie in ihren Rollups."""
+    if aggregation_type != "counter" or index is None:
+        return counter_rule_mod.RULE_CLIP
+    return counter_rule_mod.rule_for_entity(index.get_entity(entity_id))
 
 # Gewünschte visuelle Dichte für Balkendiagramme. Linien behalten bewusst die
 # bisherige feinere Auflösung; nur eine explizite bzw. vom Entitätstyp
@@ -575,7 +583,7 @@ def _query_live_fine(
     )
     fine, _ = rollup.compute_fine_rollup_with_key(
         rows, aggregation_type, key_fn, boundary, window_end.timestamp(), bucket_next_fn=next_fn,
-        window_start_ts=window_start.timestamp(),
+        window_start_ts=window_start.timestamp(), counter_rule=_counter_rule(index, entity_id, aggregation_type),
     )
     return fine
 
@@ -844,6 +852,7 @@ def _fine_rows_until(
     tail, _ = rollup.compute_fine_rollup_with_key(
         raw, aggregation_type, key_fn, boundary, end.timestamp(),
         bucket_next_fn=rollup.named_bucket_next(tz, level), window_start_ts=raw_start.timestamp(),
+        counter_rule=_counter_rule(index, entity_id, aggregation_type),
     )
     return rows + tail
 
@@ -959,7 +968,7 @@ def _query_completed_plus_live_fine(
         next_fn = rollup.named_bucket_next(tz, level)
         live, _ = rollup.compute_fine_rollup_with_key(
             rows, aggregation_type, key_fn, boundary, window_end.timestamp(), bucket_next_fn=next_fn,
-            window_start_ts=live_start.timestamp(),
+            window_start_ts=live_start.timestamp(), counter_rule=_counter_rule(index, entity_id, aggregation_type),
         )
 
     return sorted(completed + live, key=lambda r: r.bucket_start)
@@ -994,7 +1003,8 @@ def _hourly_rows(
         key_fn = rollup.named_bucket_key(tz, "stunde")
         next_fn = rollup.named_bucket_next(tz, "stunde")
         live, _ = rollup.compute_fine_rollup_with_key(
-            rows, aggregation_type, key_fn, boundary, window_end.timestamp(), bucket_next_fn=next_fn
+            rows, aggregation_type, key_fn, boundary, window_end.timestamp(), bucket_next_fn=next_fn,
+            counter_rule=_counter_rule(index, entity_id, aggregation_type),
         )
     return completed + live
 
@@ -1309,7 +1319,7 @@ def _month_live_row(
     next_fn = rollup.named_bucket_next(tz, "monat")
     fine, _ = rollup.compute_fine_rollup_with_key(
         rows, aggregation_type, key_fn, boundary, window_end.timestamp(), bucket_next_fn=next_fn,
-        window_start_ts=month_start.timestamp(),
+        window_start_ts=month_start.timestamp(), counter_rule=_counter_rule(index, entity_id, aggregation_type),
     )
     return fine[0] if fine else None
 

@@ -24,6 +24,7 @@
 
 ### Changed
 
+- **Counters**: counters with the state class "total_increasing" now count resets and small drops like Home Assistant; single hours can be negative, existing summaries are rebuilt in the background
 - **Energy dashboard**: "Take from Home Assistant" shows a proposal first
   - Before → new for each entry, choose with checkboxes; nothing changes until you confirm
   - Also offers to replace grid import or feed-in if Home Assistant uses another counter, and lists uncertain entries (both not ticked)
@@ -43,6 +44,7 @@
   - If a number is wider than its bar, every second one sits one line higher; wide charts stay as they are
 - **Weather dashboard**: the rain tile no longer shows "0.0 mm · 0 min" next to "last rain on …" when nothing fell today
   - Minutes are written "Min." throughout the weather dashboard, so they are not mistaken for "mm"
+- **Archiving**: with decimal places "Automatic", the value change filter never rounds energy counters coarser than 1 Wh, so a counter in MWh stores every change from 1 Wh instead of only from 1 kWh
 
 ## 1.64.0 - 2026-12-12
 

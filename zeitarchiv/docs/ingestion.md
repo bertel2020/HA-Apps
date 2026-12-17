@@ -42,7 +42,8 @@ siehe [architecture.md](architecture.md)):
 6. **Wertänderungsfilter** (`should_accept_value`) — überspringt gerundet
    gleiche Folgewerte, behält aber spätestens nach dem je Entität
    eingestellten Lebenszeichen (Standard sechs Stunden) einen Wert (verhindert, dass ein Chart bei einem seit Tagen
-   unveränderten Sensor eine Lücke zeigt).
+   unveränderten Sensor eine Lücke zeigt). Die Stellen kommen aus `value_filter_decimals`: `auto` heißt drei,
+   bei Energiezählern in MWh sechs (nie gröber als 1 Wh); eine gesetzte Zahl gilt unverändert.
 7. **Zähler-Rückgang-Erkennung**: bei `state_class = total_increasing` wird
    ein niedrigerer Folgewert nur **protokolliert** (`logger.warning`,
    sichtbar unter "Zählerrückgänge" in der Bereinigung), niemals blockiert —

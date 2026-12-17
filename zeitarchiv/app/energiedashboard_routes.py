@@ -626,7 +626,7 @@ def process_pending_hourly_backfill(data_dir: Path, index: Index, tz: ZoneInfo, 
         with _backfill_progress.track():
             _backfill_progress.set_phase(tr("Stunden-Rollup wird nachgebaut"))
             _backfill_progress.set_detail(entity_id)
-            rollup_mod.rebuild_entity_rollups(data_dir, entity_id, "counter", tz, hourly_rollup=True)
+            rollup_mod.rebuild_entity_rollups(data_dir, entity_id, "counter", tz, hourly_rollup=True, index=index)
 
 
 def refresh_heatmap_weekday_cache_if_stale(service: "EnergieDashboardService") -> None:
@@ -1875,8 +1875,8 @@ class EnergieDashboardService:
     ) -> tuple[list[tuple[str, str]], bool]:
         """Rohwerte je Rolle im Fenster auf abnehmende Zählerstände prüfen
         (Reset/Zählertausch/Neustart der Integration). rollup.py behandelt
-        das für die Summenbildung bereits transparent (Delta wird dort auf 0
-        gekappt, siehe compute_fine_rollup_with_key), verwirft die
+        das für die Summenbildung bereits (Zählerregel, siehe
+        storage/counter_rule.py), verwirft die
         Information dabei aber — hier unabhängig davon, rein für die
         Anzeige. Betroffene Rollen kommen als (Label, entity_id) zurück, damit die
         Anzeige zur Entität verlinken kann. Gibt zusätzlich zurück, ob wirklich JEDE Rolle geprüft

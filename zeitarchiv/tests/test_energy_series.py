@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import bisect
+import shutil
 import threading
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -41,11 +42,20 @@ def _hourly(start: datetime, stop: datetime, value: float = 1000.0) -> list[tupl
     return points
 
 
-def _oracle(points: list[tuple[float, float]], bounds: list[int], scale: float = 1.0) -> list[float]:
-    """Erwartung ohne den Code unter Test: max(0, Δ) je Wert, dem Abschnitt seines Zeitstempels zugeschlagen."""
+def _oracle(
+    points: list[tuple[float, float]], bounds: list[int], scale: float = 1.0, *, increasing: bool = True,
+) -> list[float]:
+    """Erwartung ohne den Code unter Test, dem Abschnitt seines Zeitstempels zugeschlagen. ``increasing``
+    (total_increasing) wie Home Assistant: unter 90 % des vorigen Werts zählt der Wert selbst, sonst Δ, auch negativ;
+    sonst max(0, Δ)."""
     sums, previous = [0.0] * (len(bounds) - 1), None
     for ts, value in points:
-        delta = 0.0 if previous is None else max(0.0, value - previous)
+        if previous is None:
+            delta = 0.0
+        elif increasing:
+            delta = value if value < 0.9 * previous else value - previous
+        else:
+            delta = max(0.0, value - previous)
         previous = value
         position = bisect.bisect_right(bounds, ts) - 1
         if 0 <= position < len(sums):
@@ -79,7 +89,9 @@ def _counter(
         archive.mkdir(parents=True, exist_ok=True)
         pq.write_table(table, archive / f"{year}-{month:02d}.parquet")
         if hourly:
-            rollup.append_completed_month(data_dir, entity_id, "counter", table, year, month, TZ, hourly_rollup=True)
+            rollup.append_completed_month(
+                data_dir, entity_id, "counter", table, year, month, TZ, hourly_rollup=True, index=index,
+            )
     for ts, value in points:
         index.record_write(entity_id, ts, value)
     _set(index, entity_id, last_seen_ts=min(points[-1][0], NOW.timestamp()))
@@ -140,9 +152,34 @@ def test_a_day_with_daylight_saving_change_has_23_or_25_hours(store, day: str, h
     assert sum(_values(body, "sensor.netz")) == pytest.approx(day_value[0], abs=1e-6)
 
 
+def _with_resets_and_dips(points: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    """Wie im Betrieb: im März ein Rücksetzer auf 0, einer auf 0,8, kleine Einbrüche (−0,5, dann wieder hoch) und ein
+    Wert knapp an der 90-%-Grenze; auch über eine Monatsgrenze (der erste Wert im April liegt unter dem letzten im
+    März)."""
+    march, april = _ts(2026, 3, 1), _ts(2026, 4, 1)
+    out, offset = [], 0.0
+    for position, (ts, value) in enumerate(points):
+        if ts == _ts(2026, 3, 5, 10):
+            offset = -value  # Rücksetzer auf 0
+        elif ts == _ts(2026, 3, 12, 3):
+            offset = -value + 0.8  # Rücksetzer auf 0,8
+        elif ts == april:
+            offset -= 2.0  # Einbruch über die Monatsgrenze, weit über 90 %
+        reading = round(value + offset, 6)
+        if march <= ts < april and position % 97 == 0 and reading > 50:
+            reading = round(reading - 0.5, 6)  # kleiner Einbruch, die nächste Stunde ist wieder darüber
+        out.append((ts, reading))
+    return out
+
+
+RESET_POINTS = _with_resets_and_dips(YEAR_POINTS)
+
+
 def test_values_match_the_counter_and_hourly_rollup_matches_raw(store, monkeypatch: pytest.MonkeyPatch) -> None:
     _counter(*store, "sensor.roh", YEAR_POINTS)
     _counter(*store, "sensor.rolle", YEAR_POINTS, hourly=True)
+    _counter(*store, "sensor.roh_reset", RESET_POINTS)
+    _counter(*store, "sensor.rolle_reset", RESET_POINTS, hourly=True)
     raw_months: list[tuple[str, int, int]] = []
     original = energy_series._raw_month  # noqa: SLF001
 
@@ -158,6 +195,25 @@ def test_values_match_the_counter_and_hourly_rollup_matches_raw(store, monkeypat
     assert _values(body, "sensor.rolle") == _approx(expected)
     # Die Rolle liest den abgeschlossenen März aus der Stunden-Stufe, nicht aus den Rohwerten.
     assert ("sensor.roh", 2026, 3) in raw_months and not any(name == "sensor.rolle" for name, *_ in raw_months)
+
+    # Mit Rücksetzern und Einbrüchen: Rohweg und Stunden-Stufe geben dieselben Stunden, auch negative.
+    raw_months.clear()
+    hours = [int(_ts(2026, 3, 1)) + 3600 * i for i in range(744)]
+    resets = _answer(store, ["sensor.roh_reset", "sensor.rolle_reset"], "hour", "2026-03-01", "2026-04-01")
+    expected_resets = _oracle(RESET_POINTS, hours)
+    assert any(value < 0 for value in expected_resets)
+    assert _values(resets, "sensor.roh_reset") == _approx(expected_resets)
+    assert _values(resets, "sensor.rolle_reset") == _approx(expected_resets)
+    assert not any(name == "sensor.rolle_reset" for name, *_ in raw_months)
+    # Die Stunde des Rücksetzers auf 0,8 zählt die 0,8 kWh.
+    reset_hour = hours.index(int(_ts(2026, 3, 12, 3)))
+    assert _values(resets, "sensor.rolle_reset")[reset_hour] == pytest.approx(0.8, abs=1e-6)
+    # Der Monat über die Grenze: der Einbruch zu Beginn des April zählt in beiden Wegen gleich.
+    april = _answer(store, ["sensor.roh_reset", "sensor.rolle_reset"], "day", "2026-03-31", "2026-04-02")
+    assert _values(april, "sensor.roh_reset") == _approx(_values(april, "sensor.rolle_reset"))
+    assert _values(april, "sensor.roh_reset") == _approx(
+        _oracle(RESET_POINTS, [int(_ts(2026, 3, 31)), int(_ts(2026, 4, 1)), int(_ts(2026, 4, 2))])
+    )
 
 
 def test_the_running_month_comes_from_the_hot_buffer(store) -> None:
@@ -231,12 +287,17 @@ def test_the_running_hour_is_not_complete(store) -> None:
     assert entity["complete_until"] == NOW.timestamp()
 
 
-def test_a_meter_reset_does_not_count_negative(store) -> None:
+@pytest.mark.parametrize("hourly", [False, True], ids=["rohwerte", "stunden-stufe"])
+def test_a_meter_reset_does_not_count_negative(store, hourly: bool) -> None:
     points = [(_ts(2026, 3, 14, 0), 100.0), (_ts(2026, 3, 14, 12), 105.0), (_ts(2026, 3, 15, 0), 0.5),
               (_ts(2026, 3, 15, 12), 3.0)]
-    _counter(*store, "sensor.wallbox", points)
-    values = _values(_answer(store, ["sensor.wallbox"], "month", "2026-03", "2026-04"), "sensor.wallbox")
-    assert values == [pytest.approx(7.5)]
+    _counter(*store, "sensor.wallbox", points, hourly=hourly)
+    _counter(*store, "sensor.netto", points, hourly=hourly, state_class="total")
+    body = _answer(store, ["sensor.wallbox", "sensor.netto"], "month", "2026-03", "2026-04")
+    # total_increasing wie Home Assistant: der Stand nach dem Rücksetzer (0,5) zählt mit, 5 + 0,5 + 2,5.
+    assert _values(body, "sensor.wallbox") == [pytest.approx(8.0)]
+    # total bleibt bei max(0, Δ): der Anfangsstand nach dem Rücksprung geht verloren, 5 + 0 + 2,5.
+    assert _values(body, "sensor.netto") == [pytest.approx(7.5)]
 
 
 @pytest.mark.parametrize(("unit", "factor"), [("Wh", 1000.0), ("kWh", 1.0), ("MWh", 0.001)])
@@ -247,6 +308,126 @@ def test_wh_and_mwh_come_out_in_kwh(store, unit: str, factor: float) -> None:
     assert body["unit"] == "kWh" and body["entities"]["sensor.zaehler"]["source_unit"] == unit
     expected = _oracle(YEAR_POINTS, [int(_ts(2026, m, 1)) for m in (1, 2, 3)])
     assert _values(body, "sensor.zaehler") == [pytest.approx(v, rel=1e-6) for v in expected]
+
+
+def _ingest_counter(index: Index, data_dir: Path, entity_id: str, points, unit: str, decimals: str | None = None):
+    """Werte über den echten Schreibpfad (Wertänderungsfilter mit Standard „auto“) statt direkt ins Archiv."""
+    from app.storage.ingestion import IngestEvent, IngestionService
+
+    service = IngestionService(data_dir, index, TZ)
+    results = []
+    for position, (ts, value) in enumerate(points):
+        if position == 1 and decimals is not None:
+            index.set_config(entity_id, decimals=decimals)
+        results.append(service.ingest(IngestEvent(
+            f"{entity_id}-{position}", entity_id, "sensor", ts, value, state_class="total_increasing", unit=unit,
+        )))
+    return results
+
+
+def _recent_points(step_value: float, now: datetime) -> list[tuple[float, float]]:
+    """Alle fünf Minuten ein Zählerstand über zwei volle Stunden, die vor ``now`` enden."""
+    start = (int(now.timestamp()) // 3600 - 3) * 3600
+    return [(float(start + 300 * position), round(1234.5 + step_value * position, 9)) for position in range(25)]
+
+
+def test_an_mwh_counter_with_the_automatic_filter_keeps_every_wh(store) -> None:
+    index, data_dir = store
+    now = datetime.now(TZ)
+    # 0,1 kWh je Wert: in MWh die vierte Nachkommastelle. Mit drei Stellen fiele jeder Wert bis zum nächsten vollen
+    # kWh weg, die Stunden wären Sprünge von 1 kWh.
+    points = _recent_points(0.0001, now)
+    assert set(_ingest_counter(index, data_dir, "sensor.netz_mwh", points, "MWh")) == {"written"}
+    entity = index.get_entity("sensor.netz_mwh")
+    assert entity["decimals"] == "auto" and entity["row_count"] == len(points)
+    stored = [value for _ts_, value in hotbuffer.read_rows(hotbuffer.hot_path(data_dir, "sensor.netz_mwh", points[0][0], TZ))]
+    assert stored == pytest.approx([value for _ts_, value in points], abs=1e-9)
+    start = int(points[0][0])
+    window = energy_series.parse_window("hour", str(start), str(start + 3 * 3600), TZ)
+    body = energy_routes.series_answer(data_dir, index, TZ, window, ["sensor.netz_mwh"], now)
+    expected = _oracle(points, window.bounds, scale=1000.0)
+    assert _values(body, "sensor.netz_mwh") == _approx(expected)
+    assert expected[1] == pytest.approx(1.2, abs=1e-6)
+
+
+def test_a_filter_set_by_the_user_still_applies(store) -> None:
+    index, data_dir = store
+    points = _recent_points(0.0001, datetime.now(TZ))
+    # Drei Stellen bewusst gewählt: nur jeder zehnte Wert ändert sich gerundet.
+    results = _ingest_counter(index, data_dir, "sensor.netz_mwh", points, "MWh", decimals="3")
+    assert results.count("written") < len(points) // 2 and "filtered" in results
+    assert index.get_entity("sensor.netz_mwh")["decimals"] == "3"
+
+
+# -- Zählerregel der Rollups ----------------------------------------------------------------------------------------
+
+
+def test_a_rollup_with_the_old_rule_is_not_read_and_gets_rebuilt(store, monkeypatch: pytest.MonkeyPatch) -> None:
+    from contextlib import nullcontext
+
+    from app.storage import counter_rule
+
+    index, data_dir = store
+    _counter(*store, "sensor.rolle_reset", RESET_POINTS, hourly=True)
+    index.set_entity_hourly_rollup("sensor.rolle_reset", True)  # Rolle im Energiedashboard: der Neuaufbau baut Stunden
+    folder = data_dir / "rollup" / "sensor.rolle_reset"
+    assert counter_rule.stored_rule(data_dir, "sensor.rolle_reset") == counter_rule.RULE_HA
+    # Stand vor der Regelkennung: Rollup mit max(0, Δ) gebaut, ohne Kennung.
+    shutil.rmtree(folder)
+    with index._conn:  # noqa: SLF001
+        index._conn.execute("UPDATE entities SET state_class = 'total' WHERE entity_id = ?", ("sensor.rolle_reset",))  # noqa: SLF001
+    for (year, month), rows in _months(RESET_POINTS).items():
+        table = pa.table({"ts": [r[0] for r in rows], "value": [r[1] for r in rows]})
+        rollup.append_completed_month(data_dir, "sensor.rolle_reset", "counter", table, year, month, TZ,
+                                      hourly_rollup=True, index=index)
+    assert counter_rule.stored_rule(data_dir, "sensor.rolle_reset") == counter_rule.RULE_CLIP
+    (folder / counter_rule.RULE_MARKER).unlink()
+    with index._conn:  # noqa: SLF001
+        index._conn.execute("UPDATE entities SET state_class = 'total_increasing' WHERE entity_id = ?", ("sensor.rolle_reset",))  # noqa: SLF001
+
+    raw_months: list[tuple[str, int, int]] = []
+    original = energy_series._raw_month  # noqa: SLF001
+
+    def spy(data_dir_, index_, entity_id, tz, year, month, *args, **kwargs):
+        raw_months.append((entity_id, year, month))
+        return original(data_dir_, index_, entity_id, tz, year, month, *args, **kwargs)
+
+    monkeypatch.setattr(energy_series, "_raw_month", spy)
+    hours = [int(_ts(2026, 3, 1)) + 3600 * i for i in range(744)]
+    expected = _oracle(RESET_POINTS, hours)
+    # Alte Regel im Rollup: die Rohwerte gelten, das Ergebnis stimmt trotzdem.
+    body = _answer(store, ["sensor.rolle_reset"], "hour", "2026-03-01", "2026-04-01")
+    assert ("sensor.rolle_reset", 2026, 3) in raw_months
+    assert _values(body, "sensor.rolle_reset") == _approx(expected)
+
+    # Der Wartungstakt baut ihn neu; danach wird das Rollup wieder gelesen.
+    assert rollup.rebuild_next_stale_counter_rule(data_dir, index, TZ, lambda _entity_id: nullcontext()) == (
+        "sensor.rolle_reset"
+    )
+    assert counter_rule.stored_rule(data_dir, "sensor.rolle_reset") == counter_rule.RULE_HA
+    assert rollup.rebuild_next_stale_counter_rule(data_dir, index, TZ, lambda _entity_id: nullcontext()) is None
+    raw_months.clear()
+    body = _answer(store, ["sensor.rolle_reset"], "hour", "2026-03-01", "2026-04-01")
+    assert not any(name == "sensor.rolle_reset" for name, *_ in raw_months)
+    assert _values(body, "sensor.rolle_reset") == _approx(expected)
+
+    # Ändert sich die state_class, passt die Kennung nicht mehr: wieder Rohwerte, dann Neuaufbau.
+    with index._conn:  # noqa: SLF001
+        index._conn.execute("UPDATE entities SET state_class = 'total' WHERE entity_id = ?", ("sensor.rolle_reset",))  # noqa: SLF001
+    assert not counter_rule.rollup_is_current(data_dir, index.get_entity("sensor.rolle_reset"))
+    clipped = _answer(store, ["sensor.rolle_reset"], "hour", "2026-03-01", "2026-04-01")
+    assert _values(clipped, "sensor.rolle_reset") == _approx(_oracle(RESET_POINTS, hours, increasing=False))
+    rollup.rebuild_next_stale_counter_rule(data_dir, index, TZ, lambda _entity_id: nullcontext())
+    assert counter_rule.stored_rule(data_dir, "sensor.rolle_reset") == counter_rule.RULE_CLIP
+
+
+def _months(points: list[tuple[float, float]]) -> dict[tuple[int, int], list[tuple[float, float]]]:
+    months: dict[tuple[int, int], list[tuple[float, float]]] = {}
+    for ts, value in points:
+        local = datetime.fromtimestamp(ts, TZ)
+        if (local.year, local.month) < (NOW.year, NOW.month):
+            months.setdefault((local.year, local.month), []).append((ts, value))
+    return months
 
 
 # -- Lücken ----------------------------------------------------------------------------------------------------------

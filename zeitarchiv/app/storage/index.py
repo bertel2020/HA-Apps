@@ -254,7 +254,8 @@ def should_accept_value(
     """Prüft den optionalen Wertänderungsfilter einer Entität.
 
     ``decimals`` entspricht der sichtbaren Genauigkeit: ``auto`` zeigt höchstens
-    drei Nachkommastellen und wird deshalb wie ``3`` behandelt. Auch bei
+    drei Nachkommastellen und wird deshalb wie ``3`` behandelt (Energiezähler
+    in MWh bekommen über ``value_filter_decimals`` mehr Stellen). Auch bei
     unverändertem gerundetem Wert wird spätestens nach ``heartbeat`` Minuten
     (Standard sechs Stunden, je Entität einstellbar) ein Lebenszeichen
     gespeichert, damit lange konstante Verläufe und ``last_ts`` nicht
@@ -269,6 +270,23 @@ def should_accept_value(
     if round(last_value, precision) != round(new_value, precision):
         return True
     return new_ts - last_ts >= heartbeat_seconds(heartbeat)
+
+
+#: Automatischer Wertfilter bei Energiezählern: Nachkommastellen, damit die Rundung nie gröber als 1 Wh ist. Wh und
+#: kWh bleiben bei den drei Stellen von „auto“ (bei Wh feiner als nötig, wie bisher); bei MWh wären drei Stellen 1 kWh.
+_ENERGY_COUNTER_AUTO_DECIMALS = {"Wh": 3, "kWh": 3, "MWh": 6}
+
+
+def value_filter_decimals(entity) -> str:
+    """Nachkommastellen, mit denen der Wertänderungsfilter (und die Suche nach gerundet gleichen Folgewerten) diese
+    Entität vergleicht: die Einstellung ``decimals``; nur ``auto`` bei einem Energiezähler (``counter`` in Wh, kWh,
+    MWh) wird so fein, dass die Rundung nie gröber als 1 Wh ist (MWh: ``"6"``). Eine vom Nutzer gesetzte Zahl gilt
+    unverändert."""
+    decimals = entity["decimals"]
+    if decimals != "auto" or entity["aggregation_type"] != "counter":
+        return decimals
+    precision = _ENERGY_COUNTER_AUTO_DECIMALS.get((entity["unit"] or "").strip())
+    return str(precision) if precision is not None and precision > 3 else decimals
 
 
 MAX_IGNORE_VALUES = 10

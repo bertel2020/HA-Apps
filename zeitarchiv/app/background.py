@@ -1413,6 +1413,8 @@ class BackgroundService:
                     ha_integration.refresh_integration_version_check_if_stale(self.index)
                 with self._maintenance_step("hourly_backfill"):
                     process_pending_hourly_backfill(self.data_dir, self.index, self.tz, self.coordinator)
+                with self._maintenance_step("counter_rule_rebuild"):
+                    rollup.rebuild_next_stale_counter_rule(self.data_dir, self.index, self.tz, self.coordinator.entity)
                 with self._maintenance_step("switch_count_backfill"):
                     process_pending_switch_count_backfill(self.data_dir, self.index, self.tz, self.coordinator)
                 with self._maintenance_step("heatmap_weekday_cache"):
