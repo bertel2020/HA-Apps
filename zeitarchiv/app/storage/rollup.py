@@ -21,6 +21,7 @@ from __future__ import annotations
 from ..i18n import tr
 
 import calendar
+import math
 import os
 from contextlib import contextmanager
 import json
@@ -29,6 +30,7 @@ import shutil
 import tempfile
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from itertools import pairwise
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -58,6 +60,9 @@ class FineRow:
     # Zustand: Index -> (Sekunden in diesem Zustand, wie oft er im Bucket begann).
     # Die Summe der Begin-Zähler ergibt die Wechsel (ROADMAP 1.29).
     states: dict[int, tuple[float, int]] | None = None
+    # Standard: Sekunden des Buckets, für die ein Wert galt (compute_duration_rollup). None heißt, der Mittelwert
+    # wurde noch nach Anzahl der Meldungen gebildet.
+    covered_seconds: float | None = None
 
 
 def merge_state_rows(rows: list[FineRow], bucket_start: float) -> FineRow:
@@ -120,8 +125,8 @@ def segment_name(year: int, month: int) -> str:
     return f"{_month_str(year, month)}.parquet"
 
 
-def last_value_before_month(data_dir: Path, entity_id: str, year: int, month: int) -> float | None:
-    """Last raw value of the most recent archive month file before ``year-month``,
+def last_point_before_month(data_dir: Path, entity_id: str, year: int, month: int) -> tuple[float, float] | None:
+    """Last raw (ts, value) of the most recent archive month file before ``year-month``,
     the reference value for the counter delta at the start of the month (concept
     section 05). Searches backwards past months without any file, so the first
     increase after a quiet month is not lost (same rule as query._boundary_value)."""
@@ -134,8 +139,14 @@ def last_value_before_month(data_dir: Path, entity_id: str, year: int, month: in
             continue
         table = pq.read_table(path, columns=["ts", "value"]).sort_by("ts")
         if table.num_rows:
-            return table.column("value")[-1].as_py()
+            return table.column("ts")[-1].as_py(), table.column("value")[-1].as_py()
     return None
+
+
+def last_value_before_month(data_dir: Path, entity_id: str, year: int, month: int) -> float | None:
+    """Nur der Wert aus last_point_before_month()."""
+    point = last_point_before_month(data_dir, entity_id, year, month)
+    return None if point is None else point[1]
 
 
 def _absolute(ts: float) -> datetime:
@@ -420,6 +431,147 @@ def compute_held_standard_rollup(
     ]
 
 
+#: Ohne Ausfallmeldung gilt ein Wert höchstens so lange (Sekunden), damit ein toter Sensor nicht tagelang seinen
+#: letzten Wert behält. Der Wert 0 gilt länger: Eine PV-Anlage schweigt in Winternächten über 12 Stunden.
+HOLD_LIMIT_SECONDS = 12 * 3600.0
+HOLD_LIMIT_ZERO_SECONDS = 24 * 3600.0
+
+
+def _resolved_window_seconds(rows: list[tuple]) -> float:
+    """Fensterlänge zusammengefasster Zeilen (Live-Auflösung, Verdichtung): ihr kleinster Abstand, auf volle
+    30 Sekunden gerundet (die letzte Zeile eines verdichteten Monats steht eine Sekunde vor dem Monatsende).
+
+    Aus den Zeilen statt aus der Einstellung der Entität, weil die sich nachträglich geändert haben kann.
+    0, wenn es keine zwei solchen Zeilen gibt."""
+    stamps = [row[0] for row in rows if len(row) > 2 and row[2] is not None]
+    gaps = [later - earlier for earlier, later in pairwise(stamps) if later > earlier]
+    return math.ceil(min(gaps) / 30.0) * 30.0 if gaps else 0.0
+
+
+def _merge_outages(outages: list[tuple[float, float | None]]) -> list[tuple[float, float]]:
+    """Ausfälle sortiert und ohne Überlappung; ein offener Ausfall (Ende None) reicht ins Unendliche."""
+    merged: list[tuple[float, float]] = []
+    for start, end in sorted((start, math.inf if end is None else end) for start, end in outages):
+        if end <= start:
+            continue
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+    return merged
+
+
+def compute_duration_rollup(
+    rows: list[tuple],
+    boundary: tuple[float, float] | None,
+    bucket_key_fn,
+    bucket_next_fn,
+    window_start_ts: float,
+    hold_end_ts: float,
+    outages: list[tuple[float, float | None]] | None = None,
+    outages_known_from: float | None = None,
+) -> list[FineRow]:
+    """Messwert-Buckets nach Dauer: Jeder Wert zählt so lange, wie er galt (UMSETZUNGSPLAN_MITTELWERTE_NACH_DAUER.md).
+
+    rows sind sortierte (ts, value) oder (ts, value, min_value, max_value); boundary ist der letzte Rohwert vor dem
+    Fenster samt Zeitstempel. hold_end_ts ist das Fensterende oder „jetzt“, je nachdem, was früher liegt.
+
+    * Ein Rohwert gilt bis zum nächsten. Eine zusammengefasste Zeile (Min/Max gesetzt) trägt das ENDE ihres Fensters
+      und gilt zusätzlich rückwärts für dieses Fenster.
+    * outages (Beginn, Ende oder None für „läuft noch“) zählen weder zum Wert noch zur Dauer. Zeilen darin sind
+      selbst nachgeschriebene Lebenszeichen und keine Messung.
+    * Ab outages_known_from werden Ausfälle gemeldet, Stille heißt dort „unverändert“. Ein Wert von davor gilt
+      höchstens HOLD_LIMIT_SECONDS (0: HOLD_LIMIT_ZERO_SECONDS); None heißt, dass die Grenze immer gilt.
+    * Min/Max kommen nur aus Meldungen im Bucket. Nur ein Bucket ohne Meldung nimmt den gehaltenen Wert: Sonst
+      erschiene ein Tageshöchstwert, der kurz nach Mitternacht auf 0 springt, als Höchstwert des neuen Tages.
+
+    Ein Bucket ohne abgedeckte Zeit fehlt in der Antwort."""
+    gaps = _merge_outages(outages or [])
+    resolved_window = _resolved_window_seconds(rows)
+
+    # (gilt ab, Zeitstempel, Wert, Min, Max); Min/Max None beim Randwert, er ist keine Meldung im Fenster.
+    timeline: list[tuple[float, float, float, float | None, float | None]] = []
+    previous_ts = -math.inf
+    if boundary is not None:
+        timeline.append((boundary[0], boundary[0], boundary[1], None, None))
+        previous_ts = boundary[0]
+    gap_index = 0
+    for row in rows:
+        ts, value = row[0], row[1]
+        if ts > hold_end_ts:
+            break
+        while gap_index < len(gaps) and gaps[gap_index][1] <= ts:
+            gap_index += 1
+        resolved = len(row) > 2 and row[2] is not None
+        if not resolved and gap_index < len(gaps) and gaps[gap_index][0] < ts:
+            continue
+        low = row[2] if resolved else value
+        high = row[3] if resolved and len(row) > 3 and row[3] is not None else value
+        valid_from = max(previous_ts, ts - resolved_window) if resolved else ts
+        timeline.append((valid_from, ts, value, low, high))
+        previous_ts = ts
+
+    # je Bucket: gewichtete Summe, Dauer, Min und Max der Meldungen, Min und Max der gehaltenen Werte
+    acc: dict[float, list] = {}
+    bucket_start = bucket_end = -math.inf
+    entry: list = []
+
+    def enter_bucket(ts: float) -> None:
+        nonlocal bucket_start, bucket_end, entry
+        key = bucket_key_fn(ts)
+        bucket_start, bucket_end = key.timestamp(), bucket_next_fn(key).timestamp()
+        entry = acc.setdefault(bucket_start, [0.0, 0.0, None, None, None, None])
+
+    gap_index = 0
+    for i, (valid_from, ts, value, low, high) in enumerate(timeline):
+        limit = math.inf
+        if outages_known_from is None or ts < outages_known_from:
+            limit = ts + (HOLD_LIMIT_ZERO_SECONDS if value == 0 else HOLD_LIMIT_SECONDS)
+        following = timeline[i + 1][0] if i + 1 < len(timeline) else math.inf
+        current = max(valid_from, window_start_ts)
+        end = min(following, limit, hold_end_ts)
+        # Eine Meldung zählt für Min/Max auch, wenn sie keine Dauer hat (zwei Werte im selben Zeitstempel).
+        # Bei einer zusammengefassten Zeile gilt das für jeden Bucket ihres Fensters, nicht für die Zeit danach.
+        reported_until = ts if valid_from < ts else math.nextafter(ts, math.inf)
+        if low is not None and current < reported_until:
+            mark = current
+            while mark < reported_until and mark < hold_end_ts:
+                if not bucket_start <= mark < bucket_end:
+                    enter_bucket(mark)
+                entry[2] = low if entry[2] is None else min(entry[2], low)
+                entry[3] = high if entry[3] is None else max(entry[3], high)
+                mark = bucket_end
+        while current < end:
+            while gap_index < len(gaps) and gaps[gap_index][1] <= current:
+                gap_index += 1
+            stop = end
+            if gap_index < len(gaps):
+                if gaps[gap_index][0] <= current:
+                    current = gaps[gap_index][1]
+                    continue
+                stop = min(end, gaps[gap_index][0])
+            if not bucket_start <= current < bucket_end:
+                enter_bucket(current)
+            stop = min(stop, bucket_end)
+            duration = stop - current
+            entry[0] += value * duration
+            entry[1] += duration
+            entry[4] = value if entry[4] is None else min(entry[4], value)
+            entry[5] = value if entry[5] is None else max(entry[5], value)
+            current = stop
+    return [
+        FineRow(
+            bucket_start=start,
+            value=weighted / covered,
+            min_value=low if low is not None else held_low,
+            max_value=high if high is not None else held_high,
+            covered_seconds=covered,
+        )
+        for start, (weighted, covered, low, high, held_low, held_high) in sorted(acc.items())
+        if covered > 0
+    ]
+
+
 def _compute_state_rollup(
     rows: list[tuple[float, float]],
     bucket_key_fn,
@@ -580,11 +732,21 @@ def _aggregate_fine_to_month(rows: list[FineRow], aggregation_type: str, month_s
         all_values = [r.value for r in rows if r.value is not None]
         all_min = [r.min_value for r in rows if r.min_value is not None]
         all_max = [r.max_value for r in rows if r.max_value is not None]
+        average = sum(all_values) / len(all_values) if all_values else None
+        covered = None
+        if any(r.covered_seconds is not None for r in rows):
+            # Nach Dauer gerechnete Stunden zählen mit ihrer abgedeckten Zeit, ältere Zeilen als volle Stunde.
+            weights = [
+                (r.value, 3600.0 if r.covered_seconds is None else r.covered_seconds) for r in rows if r.value is not None
+            ]
+            covered = sum(weight for _, weight in weights)
+            average = sum(value * weight for value, weight in weights) / covered if covered else None
         return FineRow(
             bucket_start=month_start_ts,
-            value=sum(all_values) / len(all_values) if all_values else None,
+            value=average,
             min_value=min(all_min) if all_min else None,
             max_value=max(all_max) if all_max else None,
+            covered_seconds=covered,
         )
     return FineRow(bucket_start=month_start_ts, on_seconds=sum(r.on_seconds or 0.0 for r in rows), on_count=sum_counts(rows))
 

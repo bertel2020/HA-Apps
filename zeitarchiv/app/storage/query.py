@@ -371,8 +371,10 @@ def marked_ranges_in_window(
     return bloecke, gesamt
 
 
-def _last_value_before(path: Path, before_ts: float, deleted: dict[float, int] | None = None) -> float | None:
-    """Letzter Wert einer einzelnen Archiv-Monatsdatei mit ``ts < before_ts``.
+def _last_point_before(
+    path: Path, before_ts: float, deleted: dict[float, int] | None = None,
+) -> tuple[float, float] | None:
+    """Letztes (ts, value) einer einzelnen Archiv-Monatsdatei mit ``ts < before_ts``.
 
     Liest pro Row-Group zuerst nur die Parquet-Statistik (min/max von ``ts``,
     ohne die eigentlichen Datenseiten zu laden) — eine Row-Group, die
@@ -412,7 +414,7 @@ def _last_value_before(path: Path, before_ts: float, deleted: dict[float, int] |
             # in der Originaldatei maßgeblich für die Auswahl des letzten
             # Kandidaten.
             candidates.sort(key=lambda candidate: candidate[0])
-            return candidates[-1][1]
+            return candidates[-1]
     return None
 
 
@@ -420,7 +422,16 @@ def _boundary_value(
     data_dir: Path, entity_id: str, before_ts: float, tz: ZoneInfo,
     read_cache: QueryReadCache | None = None, index: Index | None = None,
 ) -> float | None:
-    """Letzter Rohwert vor ``before_ts`` aus Hot Buffer oder Monatsarchiv.
+    """Nur der Wert aus _boundary_point()."""
+    point = _boundary_point(data_dir, entity_id, before_ts, tz, read_cache, index=index)
+    return None if point is None else point[1]
+
+
+def _boundary_point(
+    data_dir: Path, entity_id: str, before_ts: float, tz: ZoneInfo,
+    read_cache: QueryReadCache | None = None, index: Index | None = None,
+) -> tuple[float, float] | None:
+    """Letzter Rohwert (ts, value) vor ``before_ts`` aus Hot Buffer oder Monatsarchiv.
 
     Mit ``index`` zählen als gelöscht markierte Vorkommen nicht: Jede andere Abfrage der Rohwerte lässt sie weg
     (``_read_hot_rows_filtered``, ``cleanup.iter_raw_rows``), und als Randwert (Start eines Zählerfensters, Zustand
@@ -440,7 +451,7 @@ def _boundary_value(
         # Der letzte Wert vor dem Fenster: das größte (ts, value)-Paar, ohne die ganze Datei dafür zu sortieren.
         prior = max(candidates, default=None)
     if prior is not None:
-        return prior[1]
+        return prior[0], prior[1]
 
     # Bei historischen Fenstern liegt auch der aktuelle Fenstermonat bereits
     # im Archiv. Rueckwaerts suchen, damit der letzte bekannte Wert selbst bei
@@ -460,9 +471,9 @@ def _boundary_value(
                 entity_id, datetime(year, month, 1, tzinfo=tz).timestamp(),
                 min(before_ts, datetime(*following, 1, tzinfo=tz).timestamp()),
             )
-        value = _last_value_before(path, before_ts, deleted_in_month)
-        if value is not None:
-            return value
+        point = _last_point_before(path, before_ts, deleted_in_month)
+        if point is not None:
+            return point
     return None
 
 
