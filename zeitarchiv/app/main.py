@@ -685,6 +685,8 @@ templates.env.globals["import_limits"] = {
 }
 
 index = Index(DATA_DIR / "index.sqlite")
+if _restore_startup_result and _restore_startup_result.get("success"):
+    index.reset_outage_reporting()
 _previous_shutdown_clean = index.get_setting("storage_clean_shutdown", "0") == "1"
 # Bereits beim Prozessaufbau als "läuft/unsauber" markieren. Nur der reguläre
 # Shutdown setzt den Wert zurück; ein Crash erzwingt beim nächsten Start den
@@ -2513,7 +2515,7 @@ _INDEX_DETAIL_GROUPS = [
         "description": (
             N_("Idempotenzstatus eingehender Ereignisse, vorgemerkte, noch nicht physisch entfernte Rohwerte und die festgehaltenen Pausen zwischen empfangenen Werten.")
         ),
-        "tables": ["ingested_events", "deleted_points", "receive_gaps"],
+        "tables": ["ingested_events", "deleted_points", "receive_gaps", "value_outages"],
     },
     {
         "label": N_("Charts, Tabellen und Dashboards"),

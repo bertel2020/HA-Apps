@@ -525,11 +525,15 @@ def _snapshot_entity_db(conn: sqlite3.Connection, entity_id: str) -> dict:
         "entity_states": [list(r) for r in conn.execute(
             "SELECT idx, text, label, first_seen FROM entity_states WHERE entity_id = ?",
             (entity_id,))],
+        "value_outages": [list(r) for r in conn.execute(
+            "SELECT start_ts, end_ts FROM value_outages WHERE entity_id = ?", (entity_id,))],
+        "outages_since": next(
+            (r[0] for r in conn.execute("SELECT outages_since FROM entities WHERE entity_id = ?", (entity_id,))), None),
     }
 
 
 def _clear_entity_db(conn: sqlite3.Connection, entity_id: str) -> None:
-    for table in ("deleted_points", "counter_mark_ignored", "compacted_months", "entity_states"):
+    for table in ("deleted_points", "counter_mark_ignored", "compacted_months", "entity_states", "value_outages"):
         conn.execute(f"DELETE FROM {table} WHERE entity_id = ?", (entity_id,))
 
 
@@ -629,17 +633,22 @@ def _swap_entities(
                 for table, where in (
                     ("deleted_points", "entity_id"), ("counter_mark_ignored", "entity_id"),
                     ("compacted_months", "entity_id"), ("entity_states", "entity_id"),
+                    ("value_outages", "entity_id"),
                 ):
                     if not source.has_table(table):
                         continue
                     for row in _rows(source.db, f"SELECT * FROM {table} WHERE {where} = ?", (entity_id,)):
                         _insert_row(conn, table, row, drop=("id",))
+                # Zwischen Backup und jetzt fehlen Werte und Ausfälle. Bis die Integration wieder meldet, gilt deshalb die
+                # feste Haltegrenze und nicht „Stille heißt unverändert“.
+                conn.execute("UPDATE entities SET outages_since = NULL WHERE entity_id = ?", (entity_id,))
                 if not snapshots[entity_id]["existed"]:
                     # Zuletzt empfangen und Beginn der Empfangs-Pausen gehören zur laufenden Installation: Das Backup hat die Pausen
                     # nicht, und ein übernommener Beginn ließe den Zeitraum als „bewertet, 0 Lücken“ erscheinen.
                     _insert_row(
                         conn, "entities", backup_rows[entity_id],
-                        override={"updated_at": now, "last_seen_ts": None, "receive_gaps_since": None},
+                        override={"updated_at": now, "last_seen_ts": None, "receive_gaps_since": None,
+                                  "outages_since": None},
                     )
                     # Wie die übrigen Einstellungen: nur, wenn die Entität lokal fehlte.
                     if entity_id in backup_categories and not _assign_category(
@@ -725,6 +734,11 @@ def _restore_db_snapshots(
                     "INSERT OR REPLACE INTO entity_states "
                     "(entity_id, idx, text, label, first_seen) VALUES (?, ?, ?, ?, ?)",
                     (entity_id, idx, text, label, first_seen))
+            for start_ts, end_ts in snap.get("value_outages", []):
+                conn.execute("INSERT OR REPLACE INTO value_outages (entity_id, start_ts, end_ts) VALUES (?, ?, ?)",
+                             (entity_id, start_ts, end_ts))
+            conn.execute("UPDATE entities SET outages_since = ? WHERE entity_id = ?",
+                         (snap.get("outages_since"), entity_id))
             if not snap["existed"]:
                 conn.execute("DELETE FROM entities WHERE entity_id = ?", (entity_id,))
                 conn.execute("DELETE FROM entity_category WHERE entity_id = ?", (entity_id,))

@@ -106,6 +106,8 @@ class IngestEvent:
     synthetic: bool = False
     # Von Home Assistant nur erneut gemeldeter, unveränderter Wert (state_reported); siehe EventIn.reported.
     reported: bool = False
+    # Die Integration meldet Ausfälle dieser Entität (unavailable/unknown als state), siehe Index.open_value_outage().
+    outages: bool = False
 
 
 def legacy_event_id(event: dict) -> str:
@@ -258,7 +260,7 @@ class IngestionService:
         cutoff = time.time() - window_seconds
         return sum(1 for ts in self._duplicate_ratio_events if ts >= cutoff)
 
-    def _complete(self, event: IngestEvent, *, recorded: bool) -> None:
+    def _complete(self, event: IngestEvent, *, recorded: bool, ignored: bool = False) -> None:
         self._index.complete_ingest_event(
             event.event_id,
             event.entity_id,
@@ -266,6 +268,8 @@ class IngestionService:
             recorded=recorded,
             value=event.value if recorded else None,
             received=not event.synthetic,
+            ends_outage=not ignored,
+            outages_reported=event.outages,
         )
         should_prune = False
         with self._completion_lock:
@@ -282,6 +286,7 @@ class IngestionService:
                 pruned,
             )
             self._index.prune_receive_gaps(time.time(), retention_mod.RETENTION_DAYS)
+            self._index.prune_value_outages(time.time(), retention_mod.RETENTION_DAYS)
 
     def recover_pending(self) -> int:
         """Schließt nach einem Prozessabbruch bereits persistierte Events ab."""
@@ -521,6 +526,10 @@ class IngestionService:
         if event.state is not None:
             state_value = self._resolve_state(event)
             if state_value is None:
+                if event.state.strip().lower() in STATE_UNAVAILABLE_TEXTS:
+                    # Ein Messwert fällt aus: kein Rohwert, nur der Beginn des Ausfalls. Vor dem Ledger, weil die
+                    # Meldung von selbst folgenlos wiederholbar ist.
+                    self._index.open_value_outage(event.entity_id, event.ts)
                 return "skipped"
             event = replace(event, value=state_value)
         else:
@@ -595,7 +604,7 @@ class IngestionService:
         # unberührt; gezählt wird als "filtered", damit die Antwort von
         # /api/write ihre Form behält.
         if should_ignore_value(entity["ignore_values_enabled"], entity["ignore_values"], event.value):
-            self._complete(event, recorded=False)
+            self._complete(event, recorded=False, ignored=True)
             return "filtered"
 
         # Erneut gemeldeter, unveränderter Wert (state_reported): nur für das Lebenszeichen des Wertänderungsfilters

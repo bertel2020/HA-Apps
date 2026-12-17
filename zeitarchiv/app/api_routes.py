@@ -90,9 +90,11 @@ EventText = Annotated[str, Field(max_length=MAX_EVENT_TEXT_LENGTH)]
 # /api/card/elements und /api/card/element, Bausteine der Dashboards Energie und Wetter.
 # "energy_months": /api/energy/months, Monatswerte der Energiebilanz für andere Integrationen.
 # "energy_entity": /api/energy/entity, Monatswerte eines einzelnen Energiezählers (z. B. Wallbox) für andere Integrationen.
+# "outages": /api/write nimmt den Ausfall eines Messwerts als state "unavailable"/"unknown" an.
 API_CAPABILITIES = (
     "state", "ai", "catalog", "selection", "cards", "card_series", "card_spark", "card_table", "card_elements", "energy_months",
     "energy_entity",
+    "outages",
 )
 
 
@@ -115,6 +117,9 @@ class EventIn(BaseModel):
     # Unveränderter Wert, den Home Assistant nur erneut gemeldet hat (state_reported). Die App speichert ihn nur
     # für Entitäten mit Wertänderungsfilter (Lebenszeichen); ältere Apps ignorieren das Feld.
     reported: bool = False
+    # Die Integration meldet den Ausfall dieses Messwerts als state "unavailable"/"unknown". Erst damit heißt Stille
+    # „unverändert“; ältere Integrationen schicken das Feld nicht.
+    outages: bool = False
 
     @model_validator(mode="after")
     def _value_or_state(self) -> "EventIn":
@@ -616,7 +621,7 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
                     key: value for key, value in event_data.items()
                     if key != "event_id"
                     and not (key in ("state", "state_label") and value is None)
-                    and not (key == "reported" and not value)
+                    and not (key in ("reported", "outages") and not value)
                 })
                 result = deps.ingestion.ingest(IngestEvent(event_id=event_id, **{
                     key: value for key, value in event_data.items() if key != "event_id"

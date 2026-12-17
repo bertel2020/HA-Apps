@@ -44,6 +44,11 @@ Authentifizierung: `Authorization: Bearer <token>` (siehe
 | `value` | ja | Numerisch. Schalter werden als `0.0`/`1.0` übertragen |
 | `state_class` | nein | u. a. `total_increasing` steuert die Zähler-Semantik |
 | `unit`, `friendly_name` | nein | Nur Anzeige, fließen in keine Berechnung ein |
+| `outages` | nein | `true`, wenn der Absender Ausfälle dieser Entität meldet (siehe unten) |
+
+**Ausfall eines Messwerts:** `"state": "unavailable"` (oder `"unknown"`) statt `value` hält fest, dass der Wert ab `ts` nicht mehr
+galt. Es entsteht kein Rohwert; der nächste empfangene Wert beendet den Ausfall. Ausfälle unter 60 Sekunden werden verworfen, die
+Antwort zählt die Meldung als `skipped`. Die App bietet das mit der Fähigkeit `outages` in `/api/health` an.
 
 Maximal `MAX_WRITE_EVENTS` (1.000) Events pro Batch (`app/limits.py`).
 

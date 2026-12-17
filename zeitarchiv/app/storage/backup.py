@@ -105,9 +105,11 @@ def _copy_sqlite_database(source_path: Path, destination_path: Path) -> None:
 
 #: Index-Tabellen, die je Entität festhalten, was mit deren Dateien geschehen ist. Anders als first_ts/last_ts/Größe
 #: sind sie nicht ableitbar: ohne ``deleted_points`` kämen gelöschte Zeilen zurück, ohne ``compacted_months``
-#: würde ein verdichteter Monat noch einmal verdichtet, ohne ``entity_states`` fehlten die Zustandstexte.
+#: würde ein verdichteter Monat noch einmal verdichtet, ohne ``entity_states`` fehlten die Zustandstexte, ohne
+#: ``value_outages`` zählte ein neu gerechneter Monat Ausfälle wieder als gehaltenen Wert.
 ENTITY_STATE_TABLES = (
     "deleted_points", "compacted_months", "entity_states", "counter_mark_ignored", "duplicate_auto_ignored",
+    "value_outages",
 )
 
 

@@ -111,6 +111,9 @@ DEFAULT_VALUE_FILTER_HEARTBEAT = str(VALUE_FILTER_HEARTBEAT_SECONDS // 60)
 MIN_RECEIVE_GAP_SECONDS = 300
 MAX_RECEIVE_GAPS_PER_ENTITY = 50_000
 RECEIVE_GAPS_MAX_AGE_DAYS = 730
+# Kürzere Ausfälle eines Messwerts (Sekunden) werden beim Schließen verworfen: Sie ändern ein Stundenmittel kaum, und
+# ein flatternder Sensor füllte sonst die Tabelle.
+MIN_VALUE_OUTAGE_SECONDS = 60
 
 
 def gap_method(entity) -> str:
@@ -414,6 +417,7 @@ CREATE TABLE IF NOT EXISTS entities (
     value_filter_heartbeat TEXT NOT NULL DEFAULT '360',
     last_seen_ts REAL,
     receive_gaps_since REAL,
+    outages_since REAL,
     ignore_values_enabled INTEGER NOT NULL DEFAULT 0,
     ignore_values TEXT NOT NULL DEFAULT '',
     gap_threshold TEXT NOT NULL DEFAULT '15',
@@ -636,6 +640,16 @@ CREATE TABLE IF NOT EXISTS receive_gaps (
     PRIMARY KEY (entity_id, start_ts)
 );
 CREATE INDEX IF NOT EXISTS idx_receive_gaps_entity_end ON receive_gaps(entity_id, end_ts);
+
+-- Zeiten, in denen ein Messwert in Home Assistant nicht verfügbar war (unavailable/unknown, Home Assistant aus, nicht
+-- mehr ausgewählt); end_ts NULL = läuft noch. Anders als receive_gaps keine abgeleiteten Daten, sondern Teil des
+-- Archivs: Mittelwerte nach Dauer lassen diese Zeit aus.
+CREATE TABLE IF NOT EXISTS value_outages (
+    entity_id TEXT NOT NULL,
+    start_ts REAL NOT NULL,
+    end_ts REAL,
+    PRIMARY KEY (entity_id, start_ts)
+);
 
 CREATE TABLE IF NOT EXISTS ingested_events (
     event_id TEXT PRIMARY KEY,
@@ -1117,6 +1131,9 @@ class Index:
         if "receive_gaps_since" not in columns:
             # Ab wann Empfangs-Lücken festgehalten werden (erster Wert nach dem Einbau); davor gibt es keine.
             self._conn.execute("ALTER TABLE entities ADD COLUMN receive_gaps_since REAL")
+        if "outages_since" not in columns:
+            # Ab wann die Integration Ausfälle dieser Entität meldet; davor ist unbekannt, ob Stille ein Ausfall war.
+            self._conn.execute("ALTER TABLE entities ADD COLUMN outages_since REAL")
         if "last_seen_ts" not in columns:
             # Zuletzt EMPFANGEN (auch wenn der Wert verworfen wurde); ohne Eintrag gilt last_ts.
             self._conn.execute("ALTER TABLE entities ADD COLUMN last_seen_ts REAL")
@@ -2007,6 +2024,83 @@ class Index:
         with self._lock:
             return [(row["start_ts"], row["end_ts"]) for row in self._conn.execute(query + " ORDER BY end_ts", params)]
 
+    def open_value_outage(self, entity_id: str, start_ts: float) -> bool:
+        """Beginn eines Ausfalls festhalten; gibt zurück, ob einer angelegt wurde.
+
+        Nur bei bekannten Messwert-Entitäten (Zähler und Schalter rechnen nicht mit gehaltenen Mittelwerten). Ein schon
+        offener Ausfall läuft weiter. Wurde danach schon ein Wert empfangen, ist die Meldung eine Wiederholung oder ein
+        Nachzügler und der Ausfall längst beendet."""
+        with self._lock, self._conn:
+            entity = self._conn.execute(
+                "SELECT aggregation_type, last_seen_ts, last_ts FROM entities WHERE entity_id = ?", (entity_id,)
+            ).fetchone()
+            if entity is None or entity["aggregation_type"] != "standard":
+                return False
+            last_received = entity["last_seen_ts"] if entity["last_seen_ts"] is not None else entity["last_ts"]
+            if last_received is not None and last_received > start_ts:
+                return False
+            if self._conn.execute(
+                "SELECT 1 FROM value_outages WHERE entity_id = ? AND end_ts IS NULL", (entity_id,)
+            ).fetchone():
+                return False
+            return self._conn.execute(
+                "INSERT OR IGNORE INTO value_outages (entity_id, start_ts) VALUES (?, ?)", (entity_id, start_ts)
+            ).rowcount == 1
+
+    def list_value_outages(
+        self, entity_id: str, from_ts: float | None = None, to_ts: float | None = None,
+    ) -> list[tuple[float, float | None]]:
+        """Ausfälle einer Entität als (Beginn, Ende), aufsteigend, die das Fenster [from_ts, to_ts) berühren.
+        Ende None heißt, dass der Ausfall noch läuft."""
+        query = "SELECT start_ts, end_ts FROM value_outages WHERE entity_id = ?"
+        params: list = [entity_id]
+        if from_ts is not None:
+            query += " AND (end_ts IS NULL OR end_ts > ?)"
+            params.append(from_ts)
+        if to_ts is not None:
+            query += " AND start_ts < ?"
+            params.append(to_ts)
+        with self._lock:
+            return [(row["start_ts"], row["end_ts"]) for row in self._conn.execute(query + " ORDER BY start_ts", params)]
+
+    def reset_outage_reporting(self) -> None:
+        """Nach dem Einspielen eines Backups: Zwischen Backup und jetzt fehlen Werte und Ausfälle. Bis die Integration
+        wieder meldet, gilt die feste Haltegrenze und nicht „Stille heißt unverändert“."""
+        with self._lock, self._conn:
+            self._conn.execute("UPDATE entities SET outages_since = NULL")
+
+    def prune_value_outages(self, now: float, retention_days: dict[str, float | None]) -> int:
+        """Räumt Ausfälle auf, die älter sind als die Aufbewahrung ihrer Entität. Ohne Aufbewahrungsgrenze bleiben sie:
+        Solange es Rohwerte gibt, kann ein Monat neu gerechnet werden."""
+        removed = 0
+        with self._lock, self._conn:
+            for row in self._conn.execute("SELECT entity_id, retention FROM entities").fetchall():
+                days = retention_days.get(row["retention"])
+                if days:
+                    removed += self._conn.execute(
+                        "DELETE FROM value_outages WHERE entity_id = ? AND end_ts < ?",
+                        (row["entity_id"], now - days * 86400),
+                    ).rowcount
+        return removed
+
+    def _close_value_outage(self, entity_id: str, ts: float) -> None:
+        """Der erste empfangene Wert nach dem Beginn beendet den offenen Ausfall (innerhalb der Transaktion des
+        Aufrufers). Ein Nachzügler von davor beendet ihn nicht."""
+        row = self._conn.execute(
+            "SELECT start_ts FROM value_outages WHERE entity_id = ? AND end_ts IS NULL AND start_ts < ?", (entity_id, ts)
+        ).fetchone()
+        if row is None:
+            return
+        if ts - row["start_ts"] < MIN_VALUE_OUTAGE_SECONDS:
+            self._conn.execute(
+                "DELETE FROM value_outages WHERE entity_id = ? AND start_ts = ?", (entity_id, row["start_ts"])
+            )
+        else:
+            self._conn.execute(
+                "UPDATE value_outages SET end_ts = ? WHERE entity_id = ? AND start_ts = ?",
+                (ts, entity_id, row["start_ts"]),
+            )
+
     def receive_gap_tier_counts(
         self, tiers: tuple[int, ...], from_ts: float, entity_id: str | None = None
     ) -> dict[str, dict[int, int]]:
@@ -2052,13 +2146,16 @@ class Index:
 
     def complete_ingest_event(
         self, event_id: str, entity_id: str, ts: float, *, recorded: bool,
-        value: float | None = None, received: bool = True,
+        value: float | None = None, received: bool = True, ends_outage: bool = True, outages_reported: bool = False,
     ) -> None:
         """Committed Event-Abschluss und Metadaten atomar in SQLite.
 
         received=False: der Wert wurde von der App selbst nachgeschrieben (Lebenszeichen-Job), nichts wurde
         empfangen. Dann rücken last_seen_ts und die Empfangs-Pausen nicht vor — die „Keine neuen Werte“-Meldung und
-        die Lücken-Erkennung zeigen weiter den echten Empfang."""
+        die Lücken-Erkennung zeigen weiter den echten Empfang.
+
+        ends_outage=False: ein ignorierter Wert (Ignorier-Liste) ist kein Messwert und beendet keinen Ausfall.
+        outages_reported: die Integration meldet Ausfälle; ab hier heißt Stille „unverändert“."""
         with self._lock, self._conn:
             state = self._conn.execute(
                 "SELECT status FROM ingested_events WHERE event_id = ?", (event_id,)
@@ -2070,9 +2167,13 @@ class Index:
             # Empfangs-Pause festhalten, bevor last_seen_ts vorrückt. Ohne bekannten Vorgänger (erster Wert nach dem
             # Einbau) gibt es keine Pause; Nachzügler (ts <= last_seen_ts) erzeugen keine.
             seen = self._conn.execute(
-                "SELECT last_seen_ts, receive_gaps_since FROM entities WHERE entity_id = ?", (entity_id,)
+                "SELECT last_seen_ts, receive_gaps_since, outages_since FROM entities WHERE entity_id = ?", (entity_id,)
             ).fetchone()
             if seen is not None and received:
+                if ends_outage:
+                    self._close_value_outage(entity_id, ts)
+                if outages_reported and seen["outages_since"] is None:
+                    self._conn.execute("UPDATE entities SET outages_since = ? WHERE entity_id = ?", (ts, entity_id))
                 previous = seen["last_seen_ts"]
                 if previous is not None and ts - previous > MIN_RECEIVE_GAP_SECONDS:
                     self._conn.execute(
@@ -5030,10 +5131,11 @@ class Index:
                 "DELETE FROM ingested_events WHERE entity_id = ?", (entity_id,)
             )
             self._conn.execute("DELETE FROM receive_gaps WHERE entity_id = ?", (entity_id,))
+            self._conn.execute("DELETE FROM value_outages WHERE entity_id = ?", (entity_id,))
             self._conn.execute(
                 """UPDATE entities
                    SET first_ts = NULL, last_ts = NULL, last_value = NULL, row_count = 0,
-                       last_seen_ts = NULL, receive_gaps_since = NULL,
+                       last_seen_ts = NULL, receive_gaps_since = NULL, outages_since = NULL,
                        deleted_count = 0, size_bytes = 0, updated_at = ?
                    WHERE entity_id = ?""",
                 (time.time(), entity_id),
@@ -5045,13 +5147,13 @@ class Index:
         with self._lock, self._conn:
             for table in (
                 "deleted_points", "ingested_events", "counter_mark_ignored", "duplicate_auto_ignored",
-                "compacted_months", "stats_snapshots", "receive_gaps",
+                "compacted_months", "stats_snapshots", "receive_gaps", "value_outages",
             ):
                 self._conn.execute(f"DELETE FROM {table}")  # noqa: S608 — feste Namen
             self._conn.execute(
                 """UPDATE entities
                    SET first_ts = NULL, last_ts = NULL, last_value = NULL, row_count = 0,
-                       last_seen_ts = NULL, receive_gaps_since = NULL,
+                       last_seen_ts = NULL, receive_gaps_since = NULL, outages_since = NULL,
                        deleted_count = 0, size_bytes = 0, counter_auto_since = NULL,
                        counter_auto_halted_at = NULL, duplicates_auto_halted_at = NULL, updated_at = ?""",
                 (time.time(),),
@@ -5101,6 +5203,7 @@ class Index:
             )
             self._conn.execute("DELETE FROM duplicate_auto_ignored WHERE entity_id = ?", (entity_id,))
             self._conn.execute("DELETE FROM receive_gaps WHERE entity_id = ?", (entity_id,))
+            self._conn.execute("DELETE FROM value_outages WHERE entity_id = ?", (entity_id,))
             self._conn.execute(
                 "DELETE FROM ingested_events WHERE entity_id = ?", (entity_id,)
             )

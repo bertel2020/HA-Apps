@@ -43,6 +43,11 @@ Authentication: `Authorization: Bearer <token>` (see
 | `value` | yes | Numeric. Switches are transmitted as `0.0`/`1.0` |
 | `state_class` | no | Among other things, `total_increasing` controls the counter semantics |
 | `unit`, `friendly_name` | no | Display only, feed into no calculation |
+| `outages` | no | `true` if the sender reports outages of this entity (see below) |
+
+**Outage of a measurement:** `"state": "unavailable"` (or `"unknown"`) instead of `value` records that the value no longer applied
+from `ts` on. No raw value is stored; the next received value ends the outage. Outages under 60 seconds are discarded, and the
+response counts the message as `skipped`. The app offers this with the capability `outages` in `/api/health`.
 
 At most `MAX_WRITE_EVENTS` (1,000) events per batch (`app/limits.py`).
 
