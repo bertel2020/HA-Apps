@@ -2104,6 +2104,8 @@
     "Das gilt nur für Schalter": "This only applies to switches",
     "Einschaltungen nachrechnen": "Recalculating switch-ons",
     "Einschaltungen werden nachgerechnet": "Switch-ons are being recalculated",
+    "Mittelwerte nachrechnen": "Recalculating averages",
+    "Mittelwerte werden nach Dauer nachgerechnet": "Averages are being recalculated by duration",
     "Anzahl": "Count",
     "Beides": "Both",
     "Anzahl, Dauer in der Legende": "Count, duration in the legend",

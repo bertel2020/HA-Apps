@@ -7949,6 +7949,14 @@
       "status": "machine",
       "source": "71c704c303f4"
     },
+    "Mittelwerte nachrechnen": {
+      "status": "machine",
+      "source": "106f7bcc927e"
+    },
+    "Mittelwerte werden nach Dauer nachgerechnet": {
+      "status": "machine",
+      "source": "52df5b4fd4b9"
+    },
     "Anzahl": {
       "status": "machine",
       "source": "90a2da1a6fef"

@@ -1254,12 +1254,11 @@ def replace_months_from(data_dir: Path, entity_id: str, start_ts: float, tz: Zon
     return len(paths)
 
 
-def switch_count_months(data_dir: Path, entity_id: str) -> tuple[list[tuple[int, int]], list[tuple[int, int]]]:
-    """Archivierte Monate eines Schalters und davon die ohne Einschaltungs-Anzahl (ROADMAP 1.74).
+def archived_months(data_dir: Path, entity_id: str, column: str) -> tuple[list[tuple[int, int]], list[tuple[int, int]]]:
+    """Archivierte Monate einer Entität und davon die, deren Rollup die Spalte ``column`` noch nicht hat.
 
-    Gemessen an der Monats-Stufe: sie bekommt für jeden archivierten Monat eine Zeile, die Stunden-Stufe nur bei Einschaltzeit.
-    Ein Monat gilt als erfasst, wenn sein Segment die Spalte ``on_count`` hat; ein Rollup in der alten Ein-Datei-Form
-    (ohne Segmente) kennt keine."""
+    Gemessen an der Monats-Stufe: Sie wird zuletzt geschrieben und bekommt für jeden archivierten Monat eine Zeile. Ein
+    Rollup in der alten Ein-Datei-Form (ohne Segmente) kennt keine später eingeführte Spalte."""
     months: list[tuple[int, int]] = []
     for path in parquet_files(entity_dir(data_dir, "archive", entity_id), "????-??.parquet"):
         try:
@@ -1270,9 +1269,14 @@ def switch_count_months(data_dir: Path, entity_id: str) -> tuple[list[tuple[int,
     level = rollup_path(data_dir, entity_id, "monat")
     if level.is_dir():
         for segment in parquet_files(level, "????-??.parquet"):
-            if "on_count" in pq.read_schema(segment).names:
+            if column in pq.read_schema(segment).names:
                 known.add((int(segment.stem[:4]), int(segment.stem[5:7])))
     return months, [month for month in months if month not in known]
+
+
+def switch_count_months(data_dir: Path, entity_id: str) -> tuple[list[tuple[int, int]], list[tuple[int, int]]]:
+    """Archivierte Monate eines Schalters und davon die ohne Einschaltungs-Anzahl (ROADMAP 1.74)."""
+    return archived_months(data_dir, entity_id, "on_count")
 
 
 def backfill_switch_counts(data_dir: Path, entity_id: str, tz: ZoneInfo, on_month=None) -> int:

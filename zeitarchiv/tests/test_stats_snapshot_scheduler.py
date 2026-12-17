@@ -193,6 +193,9 @@ WARTUNGSPLANER_ZEILEN: dict[str, str | None] = {
     # ("Einschaltungen nachrechnen"), sein Ergebnis steht in der Konfiguration der Schalter-Entität ("Für alle
     # archivierten Monate erfasst"); danach tut der Schritt nichts mehr und braucht keine Dauer-Zeile.
     "process_pending_switch_count_backfill": None,
+    # Einmaliger Nachlauf der Mittelwerte nach Dauer (ROADMAP 1.99): ebenfalls sichtbar in der Glocke ("Mittelwerte
+    # nachrechnen") und im Protokoll (event=duration_means_backfilled), danach tut der Schritt nichts mehr.
+    "process_pending": None,
     # Baut je Takt die Rollups eines Zählers neu, die nach einer älteren Zählerregel gebaut sind (storage/counter_rule.py).
     # Bis dahin liest GET /api/energy für ihn die Rohwerte, das Ergebnis stimmt also schon vorher; jeder Neuaufbau
     # steht im Protokoll (event=counter_rule_rebuilt), danach tut der Schritt nichts mehr.

@@ -632,6 +632,7 @@ ERWARTETE_QUELLEN = {
     "hourly-backfill": "Stunden-Rollup",
     "rollup-rebuild": "Rollup-Neuaufbau",
     "switch-count-backfill": "Einschaltungen nachrechnen",
+    "duration-means-backfill": "Mittelwerte nachrechnen",
     "index-optimize": "Index-Optimierung",
     "demo-generate": "Demo-Daten",
 }
