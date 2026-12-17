@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 
 from _paths import ADDON  # noqa: F401  (stellt sys.path sicher)
 
-from app.storage import hotbuffer, resolution
+from app.storage import hotbuffer, resolution, rollup
 
 
 def test_bucket_end_rounds_up_to_the_closing_window() -> None:
@@ -35,14 +35,13 @@ def test_collapse_pending_window_writes_average_min_max_at_bucket_end() -> None:
         resolution.collapse_pending_window(path, 300)
 
         records = hotbuffer.read_full_rows(path)
-        assert len(records) == 1
+        assert len(records) == 2
         ts, value, event_id, min_value, max_value = records[0]
         assert ts == 900.0  # Bucket-Ende, nicht -Anfang (603..899 liegen im Fenster (600, 900])
-        # sum()/len() wie in resolution.collapse_pending_window(), statt einer
-        # von Hand addierten Kette — sonst driftet die Fließkomma-Rundung
-        # minimal auseinander (0+21.0+21.1+… summiert nicht bitgleich zu
-        # 21.0+21.1+…).
-        assert value == sum([21.0, 21.1, 24.8, 22.0, 21.2]) / 5
+        # Nach Dauer, ab der ersten Meldung: Davor ist kein Wert bekannt.
+        expected = (21.0 * 20 + 21.1 * 48 + 24.8 * 74 + 22.0 * 154 + 21.2 * 1) / 297
+        assert abs(value - expected) < 1e-9
+        assert records[1][:2] == (900.0 + rollup.CARRY_OFFSET, 21.2)  # der letzte Rohwert gilt weiter, nicht das Mittel
         assert min_value == 21.0
         assert max_value == 24.8
         assert event_id is None

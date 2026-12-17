@@ -43,25 +43,25 @@ def test_compaction_drops_marked_rows_instead_of_averaging_them_in(env) -> None:
     archive_dir = tmp / "archive" / entity_id
     archive_dir.mkdir(parents=True)
     path = archive_dir / "2024-07.parquet"
-    pq.write_table(pa.table({"ts": [t0, t1, t2], "value": [20.0, 9999.0, 24.0]}), path)
-    index.add_row_count(entity_id, 3)
+    pq.write_table(pa.table({"ts": [t0, t1, t2, base + 199], "value": [20.0, 9999.0, 24.0, 24.0]}), path)
+    index.add_row_count(entity_id, 4)
     index.set_first_ts(entity_id, t0)
     cleanup.soft_delete(index, entity_id, [t1])
 
     now = datetime(2024, 8, 15, tzinfo=TZ)
     preview = cleanup.preview_compact_raw_values(tmp, index, entity_id, t0, t2, "5min", TZ, now=now)
-    assert preview["rows_before"] == 3 and preview["rows_after"] == 1
+    assert preview["rows_before"] == 4 and preview["rows_after"] == 2
 
     result = cleanup.compact_raw_values(tmp, index, entity_id, t0, t2, "5min", TZ, now=now)
 
-    assert result["rows_before"] == 3
+    assert result["rows_before"] == 4
     rows = pq.read_table(path).to_pylist()
-    assert len(rows) == 1
-    assert rows[0]["value"] == 22.0  # Ø aus 20 und 24, der Ausreißer ist nicht enthalten
+    assert len(rows) == 2  # Fenster und Haltezeile
+    assert rows[0]["value"] == pytest.approx((20 * 20 + 24 * 279) / 299)  # der Ausreißer ist nicht enthalten
     assert rows[0]["max_value"] == 24.0
     assert index.get_deleted_points_count() == 0
-    # row_count: 3 Zeilen in der Datei, 1 danach
-    assert index.get_entity(entity_id)["row_count"] == 1
+    # row_count: 4 Zeilen in der Datei, 2 danach
+    assert index.get_entity(entity_id)["row_count"] == 2
 
 
 def test_counter_compaction_does_not_keep_marked_reset_as_raw_row(env) -> None:

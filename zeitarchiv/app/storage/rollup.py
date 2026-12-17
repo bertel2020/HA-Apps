@@ -393,6 +393,19 @@ HOLD_LIMIT_SECONDS = 12 * 3600.0
 HOLD_LIMIT_ZERO_SECONDS = 24 * 3600.0
 
 
+#: Abstand einer Haltezeile zum Fensterende davor. Ein Bruchteil, den Home Assistant nicht erzeugen kann: Seine Zeitstempel
+#: haben Mikrosekunden, 1/1024 s liegt dazwischen. So ist die Zeile ohne eigene Spalte zu erkennen, auch im Archiv.
+CARRY_OFFSET = 1.0 / 1024.0
+
+
+def is_carry(row: tuple) -> bool:
+    """Haltezeile hinter einem zusammengefassten Fenster: der letzte Rohwert des Fensters, der ab seinem Ende gilt.
+
+    Geschrieben von Live-Auflösung und Verdichtung (resolution.py). Sie ist keine Meldung: Sie zählt für den Wert und die
+    Dauer, aber nicht für Min/Max und die Zahl der Meldungen."""
+    return row[0] - math.floor(row[0]) == CARRY_OFFSET and (len(row) < 3 or row[2] is None)
+
+
 def _resolved_window_seconds(rows: list[tuple]) -> float:
     """Fensterlänge zusammengefasster Zeilen (Live-Auflösung, Verdichtung): ihr kleinster Abstand, auf volle
     30 Sekunden gerundet (die letzte Zeile eines verdichteten Monats steht eine Sekunde vor dem Monatsende).
@@ -448,7 +461,7 @@ def compute_duration_rollup(
     gaps = _merge_outages(outages or [])
     resolved_window = min((w for w in (_resolved_window_seconds(rows), resolved_window) if w), default=0.0)
 
-    # (gilt ab, Zeitstempel, Wert, Min, Max); Min/Max None beim Randwert, er ist keine Meldung im Fenster.
+    # (gilt ab, Zeitstempel, Wert, Min, Max); Min/Max None bei Randwert und Haltezeile, sie sind keine Meldung im Fenster.
     timeline: list[tuple[float, float, float, float | None, float | None]] = []
     previous_ts = -math.inf
     if boundary is not None:
@@ -464,9 +477,14 @@ def compute_duration_rollup(
             gap_index += 1
         if not resolved and gap_index < len(gaps) and gaps[gap_index][0] < ts:
             continue
-        low = row[2] if resolved else value
-        high = row[3] if resolved and len(row) > 3 and row[3] is not None else value
+        if is_carry(row):
+            low = high = None
+        else:
+            low = row[2] if resolved else value
+            high = row[3] if resolved and len(row) > 3 and row[3] is not None else value
         valid_from = max(previous_ts, ts - resolved_window) if resolved else ts
+        if low is None:
+            valid_from = max(previous_ts, ts - CARRY_OFFSET)  # Haltezeile: genau ab dem Fensterende
         timeline.append((valid_from, ts, value, low, high))
         previous_ts = ts
 

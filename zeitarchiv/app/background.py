@@ -1197,9 +1197,7 @@ class BackgroundService:
                     path = hotbuffer.hot_path(self.data_dir, entity_id, now_ts, self.tz)
                     pending_end = resolution_mod.pending_bucket_end(path, interval)
                     if pending_end is not None and now_ts >= pending_end + self._RESOLUTION_FLUSH_GRACE_SECONDS:
-                        removed = resolution_mod.collapse_pending_window(path, interval)
-                        if removed:
-                            self.index.add_row_count(entity_id, -removed)
+                        resolution_mod.close_window(self.data_dir, self.index, entity_id, path, interval, self.tz)
             except Exception as exc:  # noqa: BLE001 — siehe _rotate_stale_months_if_due
                 self._log_entity_step_failure("flush_resolution", entity_id, exc)
 

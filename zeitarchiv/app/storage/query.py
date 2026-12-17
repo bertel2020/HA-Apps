@@ -498,11 +498,23 @@ def _raw_standard_rows(
         )
 
     rows = list(read(start_ts, end_ts))
-    if rows and rows[-1][2] is not None and end_ts < now_local.timestamp():
+    if end_ts < now_local.timestamp() and (not rows or any(row[2] is not None for row in rows)):
         following = next(iter(read(end_ts, end_ts + _LONGEST_RESOLVED_WINDOW + 1.0)), None)
         if following is not None and following[2] is not None:
             rows.append(following)
     return rows
+
+
+def configured_window(index: Index, entity_id: str, rows: list[tuple], start_ts: float, tz: ZoneInfo) -> int | None:
+    """Eingestellte Fensterlänge zusammengefasster Zeilen im Monat von start_ts; None ohne solche Zeilen."""
+    if not any(len(row) > 2 and row[2] is not None for row in rows):
+        return None
+    start = datetime.fromtimestamp(start_ts, tz)
+    compacted = index.get_compacted_month(entity_id, start.year, start.month)
+    entity = index.get_entity(entity_id)
+    return resolution_seconds(
+        compacted["target_resolution"] if compacted is not None else entity["resolution"] if entity is not None else "raw"
+    )
 
 
 def _standard_duration_rows(
@@ -514,14 +526,7 @@ def _standard_duration_rows(
     if hold_end <= start_ts:
         return []
     outages, known_from = rollup.outage_context(index, entity_id, start_ts, hold_end)
-    resolved_window = None
-    if any(len(row) > 2 and row[2] is not None for row in rows):
-        start = datetime.fromtimestamp(start_ts, tz)
-        compacted = index.get_compacted_month(entity_id, start.year, start.month)
-        entity = index.get_entity(entity_id)
-        resolved_window = resolution_seconds(
-            compacted["target_resolution"] if compacted is not None else entity["resolution"] if entity is not None else "raw"
-        )
+    resolved_window = configured_window(index, entity_id, rows, start_ts, tz)
     return rollup.compute_duration_rollup(
         rows, _boundary_point(data_dir, entity_id, start_ts, tz, read_cache, index=index), key_fn, next_fn,
         start_ts, hold_end, outages, known_from, resolved_window,
@@ -576,6 +581,8 @@ def _query_live_fine(
             hot_rows_loader=read_cache.read_hot_rows if read_cache is not None else read_rows,
         )
     )
+    if aggregation_type == "standard":
+        rows = [row for row in rows if not rollup.is_carry(row)]  # nur Meldungen
     boundary = (
         _boundary_value(data_dir, entity_id, window_start.timestamp(), tz, read_cache, index=index)
         if aggregation_type in ("counter", "switch")

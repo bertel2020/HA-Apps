@@ -694,9 +694,9 @@ class IngestionService:
             # Nur vorwärts schließen — ein leicht verspätet eintreffender Wert
             # für das noch offene Fenster darf es nicht fälschlich abschließen.
             if pending_end is not None and new_bucket_end > pending_end:
-                removed = resolution.collapse_pending_window(path, live_resolution_interval)
-                if removed:
-                    self._index.add_row_count(event.entity_id, -removed)
+                resolution.close_window(
+                    self._data_dir, self._index, event.entity_id, path, live_resolution_interval, self._tz
+                )
         hotbuffer.append(
             self._data_dir,
             event.entity_id,
@@ -705,6 +705,12 @@ class IngestionService:
             self._tz,
             event_id=event.event_id,
         )
+        if (
+            live_resolution_interval is not None
+            and (entity["last_ts"] is None or event.ts > entity["last_ts"])
+            and new_bucket_end < now
+        ):
+            resolution.note_late_value(self._index, event.entity_id, path, event.ts, event.value)
         self._complete(event, recorded=True)
         if counter_decrease:
             log_rate_limited(

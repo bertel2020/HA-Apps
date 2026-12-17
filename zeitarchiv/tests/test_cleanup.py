@@ -1194,13 +1194,13 @@ def test_compact_raw_values_keeps_last_window_of_month_inside_its_month() -> Non
         month_end = _ts(2026, 1, 1, 0)
         entity_id = "sensor.temp"
         index, archive_path = _write_month_end_fixture(
-            tmp, entity_id, [month_end - 400, month_end - 60, month_end - 30], [1.0, 2.0, 4.0]
+            tmp, entity_id, [month_end - 400, month_end - 60, month_end - 45, month_end - 30, month_end - 15], [1.0, 2.0, 4.0, 2.0, 6.0]
         )
         cleanup.compact_raw_values(
             tmp, index, entity_id, month_end - 400, month_end, "5min", TZ, now=datetime(2026, 3, 1, tzinfo=TZ)
         )
         ts_values = sorted(r["ts"] for r in pq.read_table(archive_path).to_pylist())
-        assert max(ts_values) == month_end - 1
+        assert ts_values[-2:] == [month_end - 1, month_end - 1 + 1 / 1024]  # Fenster und Haltezeile
         assert all(t < month_end for t in ts_values)
         index.close()
     finally:
@@ -1260,7 +1260,7 @@ def test_compact_raw_values_requests_a_remeasure_of_the_quality_numbers() -> Non
 
 
 def test_compact_raw_values_standard_averages_values_and_composes_min_max() -> None:
-    """Standard: Ø der Bucket-Werte, Min/Max über value UND ggf. bereits
+    """Standard: Ø nach Dauer, Min/Max über value UND ggf. bereits
     vorhandene min_value/max_value (Zeilen, die die Live-Auflösung schon
     vor-aggregiert hat)."""
     tmp = Path(tempfile.mkdtemp(prefix="zeitarchiv-cleanup-test-"))
@@ -1295,10 +1295,11 @@ def test_compact_raw_values_standard_averages_values_and_composes_min_max() -> N
         )
 
         assert result == {
-            "rows_before": 3, "rows_after": 1, "months_compacted": ["2024-07"], "stale_markers_removed": 0,
+            "rows_before": 3, "rows_after": 2, "months_compacted": ["2024-07"], "stale_markers_removed": 0,
         }
         rows = {r["ts"]: r for r in pq.read_table(archive_path).to_pylist()}
-        assert rows[bucket_ts]["value"] == sum([20.0, 22.0, 24.0]) / 3
+        assert abs(rows[bucket_ts]["value"] - (20.0 * 10 + 22.0 * 10 + 24.0 * 279) / 299) < 1e-9
+        assert rows[bucket_ts + 1 / 1024]["value"] == 24.0  # der letzte Rohwert gilt weiter
         assert rows[bucket_ts]["min_value"] == 18.0
         assert rows[bucket_ts]["max_value"] == 26.0
 

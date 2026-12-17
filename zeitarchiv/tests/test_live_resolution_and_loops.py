@@ -14,13 +14,16 @@ import pytest
 
 from _paths import APP
 from app.background import BackgroundDependencies, BackgroundService
-from app.storage import hotbuffer, ingestion, resolution
+from app.storage import hotbuffer, ingestion, resolution, rollup
 from app.storage.coordinator import StorageCoordinator
 from app.storage.index import Index
 from app.storage.ingestion import IngestEvent, IngestionService
 
 TZ = ZoneInfo("Europe/Berlin")
 UTC = ZoneInfo("UTC")
+
+
+CARRY = rollup.CARRY_OFFSET
 
 
 def _resolved(ts: float, value: float = 1.0, low: float = 0.5, high: float = 1.5):
@@ -88,17 +91,18 @@ def test_pending_bucket_end_and_collapse_do_not_parse_the_whole_file(tmp_path: P
     monkeypatch.setattr(hotbuffer, "iter_records", forbidden)
     monkeypatch.setattr(resolution, "iter_records", forbidden)
     assert resolution.pending_bucket_end(path, 30) == 15030.0
-    assert resolution.collapse_pending_window(path, 30) == 1
+    assert resolution.collapse_pending_window(path, 30) == 0  # zwei Rohwerte werden Fenster und Haltezeile
+    assert resolution.pending_bucket_end(path, 30) is None
 
 
 def test_collapse_keeps_the_resolved_part_byte_for_byte_and_replaces_the_open_window(tmp_path: Path) -> None:
     head = [_resolved(30.0, 1.0, 0.5, 1.5), (60.0, 2.0, "evt", 1.0, 3.0)]
     path = _file(tmp_path, head + [_raw(65.0, 2.0, "a"), _raw(75.0, 4.0, "b")])
     before = path.read_bytes().split(b"\n")[:2]
-    assert resolution.collapse_pending_window(path, 30) == 1
+    assert resolution.collapse_pending_window(path, 30) == 0  # zwei Rohwerte werden Fenster und Haltezeile
     after = path.read_bytes().split(b"\n")
     assert after[:2] == before
-    assert hotbuffer.read_full_rows(path)[-1] == (90.0, 3.0, None, 2.0, 4.0)
+    assert hotbuffer.read_full_rows(path)[2:] == [(90.0, 3.0, None, 2.0, 4.0), _raw(90.0 + CARRY, 4.0)]
     assert resolution.collapse_pending_window(path, 30) == 0  # zweiter Lauf: nichts mehr offen
 
 
@@ -107,7 +111,7 @@ def test_an_unterminated_last_resolved_line_does_not_swallow_the_collapsed_row(t
     path.write_text("30.0,1.0,,0.5,1.5", encoding="utf-8")  # kein Zeilenende
     path.write_text(path.read_text() + "\n65.0,2.0,a\n75.0,4.0,b", encoding="utf-8")
     resolution.collapse_pending_window(path, 30)
-    assert [record[0] for record in hotbuffer.read_full_rows(path)] == [30.0, 90.0]
+    assert [record[0] for record in hotbuffer.read_full_rows(path)] == [30.0, 90.0, 90.0 + CARRY]
 
 
 # ------------------------------------------------------------------ B6: verspätete Werte
@@ -122,9 +126,10 @@ def test_a_late_value_in_a_window_without_a_row_is_collapsed_at_its_bucket_end(t
     path = _file(tmp_path, [_resolved(3600.0), _raw(7300.0, 10.0, "a"), _raw(7400.0, 20.0, "b"), _raw(1000.0, 7.0, "spaet")])
     resolution.collapse_pending_window(path, 1800)
     rows = hotbuffer.read_full_rows(path)
-    assert [record[0] for record in rows] == [3600.0, 1800.0, 9000.0]
+    assert [record[0] for record in rows] == [3600.0, 1800.0, 9000.0, 9000.0 + CARRY]
     assert rows[1] == (1800.0, 7.0, None, 7.0, 7.0)
-    assert rows[2] == (9000.0, 15.0, None, 10.0, 20.0)
+    # Ab 7200 gilt noch der Wert der Zeile 3600 (1,0), nicht der nachgetragene ältere (7,0).
+    assert rows[2] == (9000.0, pytest.approx((1 * 100 + 10 * 100 + 20 * 1600) / 1800), None, 10.0, 20.0)
 
 
 def test_a_late_value_in_a_window_that_already_has_a_row_stays_a_separate_point(tmp_path: Path) -> None:
@@ -132,7 +137,7 @@ def test_a_late_value_in_a_window_that_already_has_a_row_stays_a_separate_point(
     path = _file(tmp_path, [_resolved(1800.0), _resolved(3600.0), _raw(5300.0, 10.0, "a"), _raw(1000.0, 7.0, "spaet")])
     resolution.collapse_pending_window(path, 1800)
     rows = hotbuffer.read_full_rows(path)
-    assert [record[0] for record in rows] == [1800.0, 3600.0, 1000.0, 5400.0]
+    assert [record[0] for record in rows] == [1800.0, 3600.0, 1000.0, 5400.0, 5400.0 + CARRY]
     assert rows[2] == (1000.0, 7.0, "spaet", None, None)
     stamps = [record[0] for record in rows]
     assert len(stamps) == len(set(stamps))
@@ -163,10 +168,11 @@ def test_the_normal_close_of_a_window_does_not_scan_the_whole_file(tmp_path: Pat
 
     monkeypatch.setattr(resolution, "_resolved_timestamps", fail)
     resolution.collapse_pending_window(path, 1800)
-    assert hotbuffer.read_full_rows(path)[-1] == (5400.0, 15.0, None, 10.0, 20.0)
+    mean = (1 * 1400 + 10 * 300 + 20 * 100) / 1800
+    assert hotbuffer.read_full_rows(path)[2] == (5400.0, pytest.approx(mean), None, 10.0, 20.0)
 
 
-def test_a_value_added_by_hand_does_not_shift_the_mean_when_the_window_closes(tmp_path: Path) -> None:
+def test_a_value_added_by_hand_gets_its_own_window_and_holds_until_the_next_one(tmp_path: Path) -> None:
     """Der Weg, auf dem eine Zeile aus einem früheren Fenster am Dateiende landet: ein von Hand nachgetragener
     Wert (verspätete Ereignisse filtert die Aufnahme schon vorher aus)."""
     from app.storage import cleanup
@@ -190,7 +196,8 @@ def test_a_value_added_by_hand_does_not_shift_the_mean_when_the_window_closes(tm
 
         rows = hotbuffer.read_full_rows(hotbuffer.hot_path(tmp_path, "sensor.t", day, UTC))
         by_ts = {record[0] - day: record for record in rows}
-        assert by_ts[4500][1:] == (15.0, None, 10.0, 20.0)  # Mittel des Fensters, unverändert durch den Nachtrag
+        # Der Nachtrag gilt bis zum nächsten Wert um 3900 weiter, also auch die ersten 300 s dieses Fensters.
+        assert by_ts[4500][1:] == (pytest.approx((7 * 300 + 10 * 300 + 20 * 300) / 900), None, 10.0, 20.0)
         assert by_ts[1800][1:] == (7.0, None, 7.0, 7.0)       # der nachgetragene Wert hat sein eigenes Fenster
         assert by_ts[5000][2] == "c"                          # das neue Fenster ist noch offen
     finally:

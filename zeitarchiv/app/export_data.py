@@ -38,9 +38,9 @@ from zoneinfo import ZoneInfo
 import pyarrow.parquet as pq
 
 from .i18n import tr
-from .storage import cleanup
+from .storage import cleanup, query, rollup
 from .storage.hotbuffer import hot_path
-from .storage.index import Index
+from .storage.index import Index, resolution_seconds
 from .storage.paths import entity_dir
 
 RESOLUTIONS = ("raw", "minute", "hour", "day")
@@ -182,7 +182,8 @@ def estimate_rows(
     now: datetime | None = None,
 ) -> dict[str, int]:
     """Zeilen je Auflösung für den Zeitraum. Aggregiert gibt es höchstens so viele
-    Zeilen wie Rohwerte und höchstens so viele wie Intervalle im Fenster."""
+    Zeilen wie Rohwerte und höchstens so viele wie Intervalle im Fenster. Ausnahme: Eine schon zusammengefasste Zeile
+    eines Messwerts gilt für ihr ganzes Fenster, eine 15-Minuten-Zeile ergibt also 15 Minutenwerte."""
     window = entity_window(entity, start_ts, end_ts)
     if window is None:
         return dict.fromkeys(RESOLUTIONS, 0)
@@ -190,9 +191,12 @@ def estimate_rows(
     if raw is None:
         raw = estimate_raw_rows(data_dir, entity["entity_id"], window, tz, now)
     span = window[1] - window[0]
+    stored = max(
+        (resolution_seconds(entity[column]) or 0 for column in ("resolution", "compact_target")), default=0,
+    ) if entity["aggregation_type"] == "standard" else 0
     result = {"raw": raw}
     for name, seconds in _BUCKET_SECONDS.items():
-        result[name] = min(raw, math.ceil(span / seconds) + 1)
+        result[name] = min(raw * max(1, stored // seconds), math.ceil((span + stored) / seconds) + 1)
     return result
 
 
@@ -211,30 +215,74 @@ def _bucket_bounds(ts: float, resolution: str, tz: ZoneInfo) -> tuple[float, flo
 
 
 def aggregate_rows(
-    rows: Iterable[tuple[float, float]], resolution: str, aggregation_type: str, tz: ZoneInfo
+    rows: Iterable[tuple[float, float]], resolution: str, tz: ZoneInfo
 ) -> Iterator[tuple[float, float]]:
-    """Fasst zeitlich sortierte Rohwerte je Intervall (lokale Zeit) zusammen:
-    Standard-Entitäten als Mittelwert, Zähler und Schalter als letzter Wert des
-    Intervalls. Das Ergebnis trägt den Beginn des Intervalls als Zeitstempel."""
-    mean = aggregation_type == "standard"
-    bucket_start = bucket_end = 0.0
+    """Zähler und Schalter: der letzte Wert je Intervall (lokale Zeit) aus zeitlich sortierten Rohwerten. Das Ergebnis
+    trägt den Beginn des Intervalls als Zeitstempel. Messwerte: siehe mean_rows()."""
+    bucket_start = bucket_end = last = 0.0
     open_bucket = False
-    total = 0.0
-    count = 0
-    last = 0.0
     for ts, value in rows:
         if not (open_bucket and bucket_start <= ts < bucket_end):
             if open_bucket:
-                yield bucket_start, (total / count if mean else last)
+                yield bucket_start, last
             bucket_start, bucket_end = _bucket_bounds(ts, resolution, tz)
             open_bucket = True
-            total = 0.0
-            count = 0
-        total += value
-        count += 1
         last = value
     if open_bucket:
-        yield bucket_start, (total / count if mean else last)
+        yield bucket_start, last
+
+
+def mean_rows(
+    data_dir: Path, index: Index, entity, start_ts: float, end_ts: float | None, resolution: str, tz: ZoneInfo,
+    now: datetime | None = None,
+) -> Iterator[tuple[float, float]]:
+    """Messwerte: Mittel je Intervall nach Dauer, mit derselben Rechnung wie Charts und Tabellen
+    (rollup.compute_duration_rollup). end_ts None: bis zum letzten Wert.
+
+    Nur Intervalle mit einer Meldung, wie bisher: In einer Datei soll eine Lücke als Lücke zu sehen sein, und ein selten
+    meldender Sensor ergäbe je Minute sonst ein Vielfaches der Zeilen. Der Wert von davor zählt aber im ersten Intervall
+    nach der Stille mit. Gerechnet wird tageweise, damit nie mehr als ein Tag Rohwerte im Speicher liegt."""
+    entity_id = entity["entity_id"]
+    now = now or datetime.now(tz)
+    last_day_end = _bucket_bounds(entity["last_ts"], "day", tz)[1]
+    end = last_day_end if end_ts is None else min(end_ts, last_day_end)
+    hold_end = min(end, max(now.timestamp(), entity["last_ts"]))
+    boundary = query._boundary_point(data_dir, entity_id, start_ts, tz, index=index)  # noqa: SLF001
+    if resolution == "day":
+        key_fn, next_fn = rollup.named_bucket_key(tz, "tag"), rollup.named_bucket_next(tz, "tag")
+    else:
+        seconds = _BUCKET_SECONDS[resolution]
+        key_fn, next_fn = rollup.seconds_bucket_key(tz, seconds), rollup.seconds_bucket_next(seconds)
+
+    def day_means(day_start: float, day_end: float, rows: list[tuple]) -> Iterator[tuple[float, float]]:
+        window_start, window_end = max(day_start, start_ts), min(day_end, hold_end)
+        outages, known_from = rollup.outage_context(index, entity_id, window_start, window_end)
+        for row in rollup.compute_duration_rollup(
+            rows, boundary, key_fn, next_fn, window_start, window_end, outages, known_from,
+            query.configured_window(index, entity_id, rows, window_start, tz),
+        ):
+            if row.reports and row.value is not None:
+                yield row.bucket_start, row.value
+
+    day_start = day_end = -math.inf
+    day: list[tuple] = []
+    # Bis knapp hinter das Ende: Eine zusammengefasste Zeile trägt das Ende ihres Fensters und gilt davor.
+    for row in cleanup.iter_raw_rows(
+        data_dir, index, entity_id, start_ts, end + rollup.CARRY_OFFSET / 2, tz, now=now, extremes=True,
+    ):
+        ts, resolved = row[0], row[2] is not None
+        if ts >= end and not resolved:
+            break
+        if not (ts < day_end or resolved and ts == day_end):
+            if day:
+                yield from day_means(day_start, day_end, day)
+                boundary = (day[-1][0], day[-1][1])
+                day = []
+            # Eine Zeile genau auf Mitternacht schließt den Tag davor ab.
+            day_start, day_end = _bucket_bounds(ts - 1 if resolved else ts, "day", tz)
+        day.append(row)
+    if day:
+        yield from day_means(day_start, day_end, day)
 
 
 LAYOUTS = ("per_entity", "wide", "long")
@@ -416,16 +464,8 @@ def csv_chunks(
     def produce() -> Iterator[str]:
         yield (_BOM if fmt.bom else "") + _line(_time_columns(fmt) + ["state" if is_state else "value"], fmt)
         texts = {row["idx"]: row["text"] for row in index.get_state_map(entity_id)} if is_state else {}
-        window = entity_window(entity, start_ts, end_ts)
-        if window is None:
-            return
-        raw = cleanup.iter_raw_rows(
-            data_dir, index, entity_id, window[0], window[1], tz,
-            # Aggregiert zählt das Limit die Zeilen der Datei, nicht die gelesenen Rohwerte.
-            max_rows=max_rows if resolution == "raw" else None,
-        )
         mean = resolution != "raw" and entity["aggregation_type"] == "standard"
-        rows = raw if resolution == "raw" else aggregate_rows(raw, resolution, entity["aggregation_type"], tz)
+        rows = _series(data_dir, index, entity, start_ts, end_ts, resolution, tz, max_rows)
         buffer: list[str] = []
         emitted = 0
         for ts, value in rows:
@@ -448,11 +488,14 @@ def _series(data_dir: Path, index: Index, entity, start_ts, end_ts, resolution: 
     window = entity_window(entity, start_ts, end_ts)
     if window is None:
         return iter(())
+    if resolution != "raw" and entity["aggregation_type"] == "standard":
+        return mean_rows(data_dir, index, entity, window[0], end_ts, resolution, tz)
     raw = cleanup.iter_raw_rows(
         data_dir, index, entity["entity_id"], window[0], window[1], tz,
+        # Aggregiert zählt das Limit die Zeilen der Datei, nicht die gelesenen Rohwerte.
         max_rows=max_rows if resolution == "raw" else None,
     )
-    return raw if resolution == "raw" else aggregate_rows(raw, resolution, entity["aggregation_type"], tz)
+    return raw if resolution == "raw" else aggregate_rows(raw, resolution, tz)
 
 
 def long_chunks(

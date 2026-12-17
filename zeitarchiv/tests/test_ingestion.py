@@ -374,17 +374,18 @@ def test_standard_entity_never_skips_but_collapses_closed_windows() -> None:
         records = hotbuffer.read_full_rows(
             hotbuffer.hot_path(tmp, first.entity_id, first.ts, ZoneInfo("UTC"))
         )
-        assert len(records) == 2
+        assert len(records) == 3
         resolved_ts, resolved_value, resolved_event_id, min_value, max_value = records[0]
         assert resolved_ts == bucket_end
-        # sum()/len() wie in resolution.collapse_pending_window(), siehe
-        # Kommentar in test_resolution.py zur Fließkomma-Reihenfolge.
-        assert resolved_value == sum([first.value, second.value]) / 2
+        # Nach Dauer: 30 s der erste Wert, 240 s bis zum Fensterende der zweite.
+        assert abs(resolved_value - (first.value * 30 + second.value * 240) / 270) < 1e-9
         assert min_value == min(first.value, second.value)
         assert max_value == max(first.value, second.value)
         assert resolved_event_id is None
         # Der neue Wert selbst ist noch unaufgelöst (eigenes offenes Fenster).
-        assert records[1] == (third.ts, third.value, "event-3", None, None)
+        # Dazwischen hält die Haltezeile den zweiten Wert (rollup.is_carry).
+        assert records[1] == (bucket_end + 1 / 1024, second.value, None, None, None)
+        assert records[2] == (third.ts, third.value, "event-3", None, None)
         # Der Index zählt die zusammengefassten Zeilen nicht mehr mit — sonst
         # meldet der Speicherabgleich dafür eine Abweichung.
         assert index.get_entity(first.entity_id)["row_count"] == len(records)

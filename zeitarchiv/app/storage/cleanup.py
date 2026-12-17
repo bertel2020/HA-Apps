@@ -23,7 +23,7 @@ import statistics
 import time
 from collections import deque
 from collections.abc import Callable, Collection, Iterable, Iterator
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -2259,6 +2259,9 @@ def _compacted_rows_for_month(
     aggregation_type: str,
     interval: int,
     month_end: float | None = None,
+    boundary: tuple[float, float] | None = None,
+    outages: list[tuple[float, float | None]] | None = None,
+    outages_known_from: float | None = None,
 ) -> list[tuple[float, float, float | None, float | None]]:
     """Bucketet einen sortierten Monat auf `interval` und aggregiert je
     Bucket typabhängig. Gemeinsam von compact_raw_values() und
@@ -2270,12 +2273,12 @@ def _compacted_rows_for_month(
     Rohzeilen erhalten, unabhängig vom Raster — sonst würde ein echter
     Zählerrücksprung im Bucket-Mittendrin verschluckt.
 
-    Standard: Ø der Bucket-Werte, Min/Max über value UND bereits vorhandene
-    min_value/max_value (falls das Fenster teils schon durch die Live-
-    Auflösung vor-aggregierte Zeilen enthält). Bewusst ein einfacher,
-    ungewichteter Durchschnitt über die Bucket-Zeilen — ohne mitgeführte
-    Stichprobenanzahl je Zeile lässt sich kein exakt gewichteter Durchschnitt
-    bilden, dieselbe akzeptierte Vereinfachung wie bei der Live-Auflösung."""
+    Standard: siehe _compacted_standard_rows(); boundary (letzter Wert vor dem Monat) und die Ausfälle braucht nur
+    dieser Zweig."""
+    if aggregation_type != "counter":
+        return _compacted_standard_rows(
+            rows, interval, math.inf if month_end is None else month_end, boundary, outages, outages_known_from,
+        )
     buckets: dict[float, list[tuple[float, float, float | None, float | None]]] = {}
     for row in rows:
         key = resolution_mod.bucket_end(interval, row[0])
@@ -2285,38 +2288,109 @@ def _compacted_rows_for_month(
             key = month_end - 1
         buckets.setdefault(key, []).append(row)
 
-    if aggregation_type == "counter":
-        decreases = detect_counter_decreases([(r[0], r[1]) for r in rows])
-        # Der Zeitstempel ist der des letzten ROHWERTS im Bucket, nicht das Bucket-Ende: Die Rollups (Tag/Stunde)
-        # ordnen den Zuwachs über den Zeitstempel zu. Mit dem Bucket-Ende wanderte der Verbrauch des letzten Fensters
-        # (z. B. 23–24 Uhr) in den Folgetag bzw. die Folgestunde, und die Verteilung änderte sich dauerhaft.
-        new_rows = [
-            (bucket_rows[-1][0], bucket_rows[-1][1], None, None)
-            for bucket_rows in buckets.values()
-        ]
-        kept_ts = {row[0] for row in new_rows}
-        # Zu jedem Rückgang bleibt auch die Zeile DAVOR: Sie trägt den Zuwachs bis zum Reset. Fiele sie in dasselbe Fenster
-        # wie der Rücksprung, ginge er verloren (25 → 0 → 5 ergab 5 statt 25 + 5; Code-Review S7).
-        keep_before = {rows[i - 1][0] for i in range(1, len(rows)) if rows[i][0] in decreases}
-        new_rows.extend(
-            (r[0], r[1], None, None) for r in rows
-            if (r[0] in decreases or r[0] in keep_before) and r[0] not in kept_ts
-        )
-    else:
-        new_rows = []
-        for bucket_ts, bucket_rows in buckets.items():
-            values = [r[1] for r in bucket_rows]
-            mins = [r[2] if r[2] is not None else r[1] for r in bucket_rows]
-            maxs = [r[3] if r[3] is not None else r[1] for r in bucket_rows]
-            new_rows.append((bucket_ts, sum(values) / len(values), min(mins), max(maxs)))
+    decreases = detect_counter_decreases([(r[0], r[1]) for r in rows])
+    # Der Zeitstempel ist der des letzten ROHWERTS im Bucket, nicht das Bucket-Ende: Die Rollups (Tag/Stunde)
+    # ordnen den Zuwachs über den Zeitstempel zu. Mit dem Bucket-Ende wanderte der Verbrauch des letzten Fensters
+    # (z. B. 23–24 Uhr) in den Folgetag bzw. die Folgestunde, und die Verteilung änderte sich dauerhaft.
+    new_rows = [
+        (bucket_rows[-1][0], bucket_rows[-1][1], None, None)
+        for bucket_rows in buckets.values()
+    ]
+    kept_ts = {row[0] for row in new_rows}
+    # Zu jedem Rückgang bleibt auch die Zeile DAVOR: Sie trägt den Zuwachs bis zum Reset. Fiele sie in dasselbe Fenster
+    # wie der Rücksprung, ginge er verloren (25 → 0 → 5 ergab 5 statt 25 + 5; Code-Review S7).
+    keep_before = {rows[i - 1][0] for i in range(1, len(rows)) if rows[i][0] in decreases}
+    new_rows.extend(
+        (r[0], r[1], None, None) for r in rows
+        if (r[0] in decreases or r[0] in keep_before) and r[0] not in kept_ts
+    )
     new_rows.sort(key=lambda r: (r[0], r[1]))
     return new_rows
+
+
+def _compacted_standard_rows(
+    rows: list[tuple[float, float, float | None, float | None]],
+    interval: int,
+    month_end: float,
+    boundary: tuple[float, float] | None,
+    outages: list[tuple[float, float | None]] | None,
+    outages_known_from: float | None,
+) -> list[tuple[float, float, float | None, float | None]]:
+    """Messwerte je Fenster nach Dauer gemittelt, mit derselben Rechnung wie die Stundenmittel. Liegen die Fenster
+    innerhalb einer Stunde, ändert Verdichten die Stundenmittel deshalb nicht.
+
+    Min/Max kommen aus den Meldungen des Fensters (auch aus bereits gespeicherten Min/Max). Ein Fenster ohne Meldung
+    bekommt keine Zeile; stattdessen hält die Haltezeile hinter dem letzten Fenster den letzten Rohwert, siehe
+    resolution.py. Am Monatsende steht sie immer, wenn Mittel und letzter Wert verschieden sind: Der Folgemonat
+    beginnt mit diesem Wert."""
+    def start_of(ts: float) -> datetime:
+        return datetime.fromtimestamp(math.floor(ts / interval) * interval, timezone.utc)
+
+    last_row_ts = rows[-1][0] if rows else 0.0
+    fine = rollup.compute_duration_rollup(
+        rows, boundary, start_of, lambda start: start + timedelta(seconds=interval),
+        rows[0][0] - interval if rows else 0.0,
+        month_end if math.isfinite(month_end) else (math.floor(last_row_ts / interval) + 1) * interval,
+        outages, outages_known_from,
+    )
+    windows = [row for row in fine if row.reports]
+    new_rows: list[tuple[float, float, float | None, float | None]] = []
+    position = 0
+    last = None
+    for number, window in enumerate(windows):
+        window_end = window.bucket_start + interval
+        # Der letzte Wert des Fensters. Ein Rohwert genau auf dem Ende gehört schon zum nächsten, eine zusammengefasste
+        # Zeile und ihre Haltezeile auf dem Ende gehören noch dazu.
+        while position < len(rows) and (
+            rows[position][0] < window_end
+            or rows[position][0] == window_end and rows[position][2] is not None
+            or rollup.is_carry(rows[position]) and rows[position][0] < window_end + 1
+        ):
+            last = rows[position][1]
+            position += 1
+        # Letztes Fenster eines Monats: Das Ende wäre der Beginn des Folgemonats, siehe _compacted_rows_for_month().
+        stamp = window_end if window_end < month_end else month_end - 1
+        new_rows.append((stamp, window.value, window.min_value, window.max_value))
+        if number + 1 < len(windows) and windows[number + 1].bucket_start == window_end:
+            continue
+        carry = resolution_mod.carry_row(stamp, window.value, window.value if last is None else last)
+        if carry is not None:
+            new_rows.append((*carry, None, None))
+    # Unverändert lassen, wenn nichts gespart wird: Meldet ein Sensor seltener als das Raster, ergäbe jede Meldung ein
+    # Fenster und eine Haltezeile. Ein Monat ganz im Ausfall (nur nachgeschriebene Lebenszeichen) hat gar kein Fenster.
+    return new_rows if new_rows and len(new_rows) < len(rows) else rows
 
 
 def _month_end_ts(year: int, month: int, tz: ZoneInfo) -> float:
     """Beginn des Folgemonats als Zeitstempel."""
     next_year, next_month = (year + 1, 1) if month == 12 else (year, month + 1)
     return datetime(next_year, next_month, 1, tzinfo=tz).timestamp()
+
+
+def _month_target(entity: dict, rows: list[tuple], target_resolution: str) -> str:
+    """Das Verdichtungsziel eines Monats, aber nie feiner als seine schon live zusammengefassten Zeilen: 1-Stunden-Zeilen
+    auf 5 Minuten zu verdichten ergäbe zwölfmal so viele."""
+    live = resolution_seconds(entity["resolution"])
+    if entity["aggregation_type"] == "standard" and live is not None and live > resolution_seconds(target_resolution) and any(
+        row[2] is not None for row in rows
+    ):
+        return entity["resolution"]
+    return target_resolution
+
+
+def _compacted_month(
+    data_dir: Path, index: Index, entity_id: str, aggregation_type: str, rows: list[tuple], interval: int,
+    year: int, month: int, tz: ZoneInfo,
+) -> list[tuple[float, float, float | None, float | None]]:
+    """_compacted_rows_for_month() mit dem, was ein Messwert dafür von außen braucht: Vormonatswert und Ausfälle."""
+    month_end = _month_end_ts(year, month, tz)
+    if aggregation_type != "standard":
+        return _compacted_rows_for_month(rows, aggregation_type, interval, month_end)
+    month_start = datetime(year, month, 1, tzinfo=tz).timestamp()
+    return _compacted_rows_for_month(
+        rows, aggregation_type, interval, month_end, rollup.last_point_before_month(data_dir, entity_id, year, month),
+        *rollup.outage_context(index, entity_id, month_start, month_end),
+    )
 
 
 def _compactable_months(
@@ -2413,7 +2487,10 @@ def preview_compact_raw_values(
         if not rows:
             continue
         rows_before += len(rows) + filtered_out
-        rows_after += len(_compacted_rows_for_month(rows, aggregation_type, interval, _month_end_ts(year, month, tz)))
+        month_interval = resolution_seconds(_month_target(entity, rows, target_resolution))
+        rows_after += len(
+            _compacted_month(data_dir, index, entity_id, aggregation_type, rows, month_interval, year, month, tz)
+        )
     return {"rows_before": rows_before, "rows_after": rows_after, "months": len(months)}
 
 
@@ -2591,7 +2668,10 @@ def compact_raw_values(
         rows, filtered_out = _month_rows_without_marked(index, entity_id, archive_path, year, month, tz)
         if not rows:
             continue
-        new_rows = _compacted_rows_for_month(rows, aggregation_type, interval, _month_end_ts(year, month, tz))
+        month_target = _month_target(entity, rows, target_resolution)
+        new_rows = _compacted_month(
+            data_dir, index, entity_id, aggregation_type, rows, resolution_seconds(month_target), year, month, tz
+        )
         rows_before += len(rows) + filtered_out
         rows_after += len(new_rows)
         _rewrite_archive_month(
@@ -2599,7 +2679,7 @@ def compact_raw_values(
             hourly_rollup=hourly_rollup,
         )
         index.add_row_count(entity_id, len(new_rows) - len(rows) - filtered_out)
-        index.set_compacted_month(entity_id, year, month, target_resolution, now.timestamp())
+        index.set_compacted_month(entity_id, year, month, month_target, now.timestamp())
         months_compacted.append(f"{year:04d}-{month:02d}")
         stale_markers_removed += remove_deleted_points_for_month(index, entity_id, year, month, tz)
 

@@ -58,21 +58,18 @@ def test_file_suffix_names_year_month_and_free_ranges() -> None:
     assert export_data.file_suffix("2025-03-05", None, "day") == "_2025-03-05_bis_ende_day"
 
 
-def test_aggregate_rows_uses_mean_for_standard_and_last_value_for_counters() -> None:
+def test_aggregate_rows_uses_the_last_value_for_counters_and_switches() -> None:
     rows = [
         (_ts(2020, 1, 1, 10, 0), 10.0), (_ts(2020, 1, 1, 10, 30), 20.0),
         (_ts(2020, 1, 1, 11, 0), 40.0),
         (_ts(2020, 1, 2, 0, 0), 50.0),
     ]
-    assert list(export_data.aggregate_rows(rows, "hour", "standard", TZ)) == [
-        (_ts(2020, 1, 1, 10), 15.0), (_ts(2020, 1, 1, 11), 40.0), (_ts(2020, 1, 2, 0), 50.0),
-    ]
-    assert list(export_data.aggregate_rows(rows, "hour", "counter", TZ)) == [
+    assert list(export_data.aggregate_rows(rows, "hour", TZ)) == [
         (_ts(2020, 1, 1, 10), 20.0), (_ts(2020, 1, 1, 11), 40.0), (_ts(2020, 1, 2, 0), 50.0),
     ]
     # Tage folgen der lokalen Mitternacht, nicht UTC.
-    assert [ts for ts, _ in export_data.aggregate_rows(rows, "day", "switch", TZ)] == [_ts(2020, 1, 1), _ts(2020, 1, 2)]
-    assert list(export_data.aggregate_rows([], "day", "standard", TZ)) == []
+    assert [ts for ts, _ in export_data.aggregate_rows(rows, "day", TZ)] == [_ts(2020, 1, 1), _ts(2020, 1, 2)]
+    assert list(export_data.aggregate_rows([], "day", TZ)) == []
 
 
 class _Setup:

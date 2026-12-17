@@ -91,7 +91,7 @@ def test_the_resolution_safety_net_waits_a_grace_period(dienst) -> None:
     service._resolution_flush_last_run = 0.0
     later = datetime.fromtimestamp(pending_end + 120, TZ)
     service._flush_stale_resolution_windows(later)
-    assert len(hotbuffer.read_rows(hotbuffer.hot_path(tmp_path, "sensor.a", now.timestamp(), TZ))) < rows_before
+    assert hotbuffer.read_rows(hotbuffer.hot_path(tmp_path, "sensor.a", now.timestamp(), TZ))[0][0] == pending_end
 
 
 # ---------------------------------------------------------------- S10 + S16: selektiver Restore
