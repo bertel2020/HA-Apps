@@ -197,8 +197,8 @@ def _day_station(service) -> None:
     lux = {5: 0.0, 6: 300.0, 7: 20000.0, 8: 80000.0, 9: 90000.0, 10: 85000.0, 11: 30000.0, 12: 20000.0, 13: 90000.0,
            14: 92000.0, 15: 88000.0, 16: 9000.0, 17: 300.0, 18: 0.0, 19: 0.0}
     dawn = {hour: (0.0 if value < 5 else 100.0 if value < 5000 else 1000.0) for hour, value in lux.items()}
-    _add(service, "sensor.lux", "sensor", "measurement", "lx", [(_ts(h, 30, day=19), lux[h]) for h in hours])
-    _add(service, "sensor.dawn", "sensor", "measurement", "lx", [(_ts(h, 30, day=19), dawn[h]) for h in hours])
+    _add(service, "sensor.lux", "sensor", "measurement", "lx", [(_ts(h, day=19), lux[h]) for h in hours])
+    _add(service, "sensor.dawn", "sensor", "measurement", "lx", [(_ts(h, day=19), dawn[h]) for h in hours])
     _add(service, "sensor.wind", "sensor", "measurement", "km/h", [(_ts(h, 30, day=19), 8.0 + h) for h in hours])
     _add(service, "sensor.t", "sensor", "measurement", "°C", [(_ts(h, 30, day=19), 4.0 + h / 2) for h in hours])
     _configure(

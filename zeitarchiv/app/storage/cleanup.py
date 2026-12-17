@@ -36,7 +36,7 @@ from .. import gap_recommendation
 from . import hotbuffer, rollup
 from . import resolution as resolution_mod
 from .hotbuffer import append as hot_append
-from .hotbuffer import hot_path, month_key, read_rows
+from .hotbuffer import hot_path, iter_records, month_key, read_rows
 from .atomic import write_file_atomically
 from .rotate import archive_is_sorted
 from .index import (
@@ -825,7 +825,30 @@ def analyze_raw_rows_page(
     return {**extra, "rows": page_rows, "counts": counts, "daily": daily, "pagination": pagination}
 
 
-def _sorted_within_timestamp(rows: Iterable[tuple[float, float]]) -> Iterator[tuple[float, float]]:
+def _ts_and_value(row: tuple) -> tuple[float, float]:
+    """Sortierschlüssel der Rohzeilen; Min/Max dürfen None sein und taugen nicht zum Vergleichen."""
+    return row[0], row[1]
+
+
+def read_rows_with_extremes(path: Path) -> list[tuple[float, float, float | None, float | None]]:
+    """Zeilen einer Hot-Datei als (ts, value, min_value, max_value)."""
+    return [(ts, value, low, high) for ts, value, _event_id, low, high in iter_records(path)]
+
+
+def _raw_columns(names: list[str], extremes: bool) -> list[str]:
+    """Spalten einer Archivdatei, die iter_raw_rows() liest; ältere Dateien haben kein Min/Max."""
+    with_extremes = extremes and "min_value" in names and "max_value" in names
+    return ["ts", "value", "min_value", "max_value"] if with_extremes else ["ts", "value"]
+
+
+def _raw_rows(table, extremes: bool) -> Iterator[tuple]:
+    columns = [table.column(name).to_pylist() for name in _raw_columns(table.schema.names, extremes)]
+    if extremes and len(columns) == 2:
+        return zip(*columns, itertools.repeat(None), itertools.repeat(None))
+    return zip(*columns)
+
+
+def _sorted_within_timestamp(rows: Iterable[tuple]) -> Iterator[tuple]:
     """Gibt rows (nach Zeitstempel aufsteigend) unverändert zurück, sortiert aber
     die Vorkommen DESSELBEN Zeitstempels nach Wert. Streaming: gehalten wird
     immer nur die Gruppe eines Zeitstempels. Ergibt dieselbe Reihenfolge wie
@@ -836,11 +859,11 @@ def _sorted_within_timestamp(rows: Iterable[tuple[float, float]]) -> Iterator[tu
     group: list[tuple[float, float]] = []
     for row in rows:
         if row[0] != group_ts:
-            yield from sorted(group)
+            yield from sorted(group, key=_ts_and_value)
             group = []
             group_ts = row[0]
         group.append(row)
-    yield from sorted(group)
+    yield from sorted(group, key=_ts_and_value)
 
 
 def iter_raw_rows(
@@ -852,9 +875,15 @@ def iter_raw_rows(
     tz: ZoneInfo,
     now: datetime | None = None,
     max_rows: int | None = None,
-    hot_rows_loader: Callable[[Path], list[tuple[float, float]]] | None = None,
+    hot_rows_loader: Callable[[Path], list[tuple]] | None = None,
+    extremes: bool = False,
 ):
-    """Streamt Rohwerte monatsweise und wendet Soft-Deletes je Partition an."""
+    """Streamt Rohwerte monatsweise und wendet Soft-Deletes je Partition an.
+
+    extremes=True liefert (ts, value, min_value, max_value) statt (ts, value); ein hot_rows_loader muss dann ebenfalls
+    solche Zeilen liefern."""
+    if hot_rows_loader is None:
+        hot_rows_loader = read_rows_with_extremes if extremes else read_rows
     now_month_key = (now or datetime.now(tz)).strftime("%Y-%m")
     emitted = 0
 
@@ -868,7 +897,7 @@ def iter_raw_rows(
         )
         if month_key == now_month_key:
             path = hot_path(data_dir, entity_id, datetime(year, month, 15, tzinfo=tz).timestamp(), tz)
-            batches = [sorted((hot_rows_loader or read_rows)(path))]
+            batches = [sorted(hot_rows_loader(path), key=_ts_and_value)]
         else:
             archive_path = entity_dir(data_dir, "archive", entity_id) / f"{month_key}.parquet"
             if not archive_path.exists():
@@ -879,26 +908,27 @@ def iter_raw_rows(
                 stale_hot = hot_path(data_dir, entity_id, datetime(year, month, 15, tzinfo=tz).timestamp(), tz)
                 if not stale_hot.exists():
                     continue
-                batches = [sorted((hot_rows_loader or read_rows)(stale_hot))]
+                batches = [sorted(hot_rows_loader(stale_hot), key=_ts_and_value)]
             # Innerhalb eines Zeitstempels nach Wert sortieren (wie der Hot Buffer
             # oben und wie filter_deleted_occurrences() es voraussetzt), sonst
             # blendet die Dateireihenfolge ein anderes Duplikat aus als alle
             # anderen Lesepfade.
             elif archive_is_sorted(pq.read_table(archive_path, columns=["ts"]).column("ts")):
+                archive = pq.ParquetFile(archive_path)
+                columns = _raw_columns(archive.schema_arrow.names, extremes)
                 batches = [_sorted_within_timestamp(
                     row
-                    for batch in pq.ParquetFile(archive_path).iter_batches(
-                        batch_size=8192, columns=["ts", "value"]
-                    )
-                    for row in zip(batch.column("ts").to_pylist(), batch.column("value").to_pylist())
+                    for batch in archive.iter_batches(batch_size=8192, columns=columns)
+                    for row in _raw_rows(batch, extremes)
                 )]
             else:
                 # Archiv aus der Zeit vor der sortierten Rotation (siehe rotate.sort_archive_table): komplett nach
                 # (ts, Wert) ordnen, sonst rechnen Tages-/Stundenansicht und Lückenerkennung auf falscher Nachbarschaft.
-                unsorted = pq.read_table(archive_path, columns=["ts", "value"]).sort_by(
+                names = pq.read_schema(archive_path).names
+                unsorted = pq.read_table(archive_path, columns=_raw_columns(names, extremes)).sort_by(
                     [("ts", "ascending"), ("value", "ascending")]
                 )
-                batches = [zip(unsorted.column("ts").to_pylist(), unsorted.column("value").to_pylist())]
+                batches = [_raw_rows(unsorted, extremes)]
         marked_values = deleted_values_of(deleted)
         for batch in batches:
             # Die Zeilen eines Zeitstempels liegen hintereinander (nach (ts, Wert) sortiert); welche davon markiert
@@ -906,10 +936,10 @@ def iter_raw_rows(
             for ts, group in itertools.groupby((row for row in batch if start_ts <= row[0] < end_ts), key=lambda row: row[0]):
                 group_rows = list(group)
                 marked = (
-                    marked_positions([value for _ts, value in group_rows], deleted[ts], marked_values.get(ts, []))
+                    marked_positions([row[1] for row in group_rows], deleted[ts], marked_values.get(ts, []))
                     if deleted.get(ts, 0) > 0 else set()
                 )
-                for position, (_ts, value) in enumerate(group_rows):
+                for position, row in enumerate(group_rows):
                     if position in marked:
                         continue
                     emitted += 1
@@ -917,7 +947,7 @@ def iter_raw_rows(
                         raise ResultLimitExceeded(
                             tr("Ergebnis überschreitet {max_rows} Rohwerte", max_rows=max_rows)
                         )
-                    yield ts, value
+                    yield row
 
 
 def get_raw_values_for_timestamps(
@@ -1889,7 +1919,9 @@ def purge_archived_months(
                     "timestamps": removed_timestamps, "older_than": older_than, "token": token,
                 }
             }
-            with rollup.pending(path, purge_note) as marker:
+            with rollup.pending(path, purge_note) as marker, rollup.following_month_current(
+                data_dir, entity_id, aggregation_type, year, month, tz, index
+            ):
                 if kept:
                     kept_table = pa.table({
                         "ts": [r[0] for r in kept],
@@ -1902,7 +1934,7 @@ def purge_archived_months(
                     ))
                     rollup.replace_month(
                         data_dir, entity_id, aggregation_type, kept_table, year, month, tz,
-                        hourly_rollup=hourly_rollup,
+                        hourly_rollup=hourly_rollup, index=index,
                     )
                     new_size = path.stat().st_size
                 else:
@@ -2046,14 +2078,16 @@ def _rewrite_archive_month(
         "min_value": [r[2] for r in rows],
         "max_value": [r[3] for r in rows],
     })
-    with rollup.pending(archive_path) as marker:
+    with rollup.pending(archive_path) as marker, rollup.following_month_current(
+        data_dir, entity_id, aggregation_type, year, month, tz, index
+    ):
         # Wie die Rotation: eindeutiger Temp-Name, fsync vor dem Umbenennen, Aufräumen bei Fehler
         # (z. B. Platte voll) — ein fester „.tmp“-Name blieb bei einem Abbruch als Rest liegen.
         rollup.write_archive_pending(
             marker, lambda: write_file_atomically(archive_path, lambda tmp: pq.write_table(table, tmp, compression="zstd"))
         )
         rollup.replace_month(
-            data_dir, entity_id, aggregation_type, table, year, month, tz, hourly_rollup=hourly_rollup
+            data_dir, entity_id, aggregation_type, table, year, month, tz, hourly_rollup=hourly_rollup, index=index
         )
     new_size = archive_path.stat().st_size
     index.add_size_bytes(entity_id, new_size - old_size)

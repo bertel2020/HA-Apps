@@ -218,7 +218,9 @@ def rotate_month_file(
     # Marker bis das Rollup steht: ein Absturz nach dem Löschen der Hot-CSV, aber vor den Rollup-Zeilen, ließ den
     # Monat sonst für immer ohne sie zurück (die CSV, aus der man neu rotieren könnte, gibt es dann nicht mehr).
     # Beim nächsten Start rechnet rollup.repair_pending() sie aus dem Archiv nach.
-    with rollup.pending(archive_path) as marker:
+    with rollup.pending(archive_path) as marker, rollup.following_month_current(
+        data_dir, entity_id, aggregation_type, year, month, tz, index
+    ):
         # Temp-Datei + fsync + Umbenennen, erst danach die Hot-CSV löschen: Bei einem Absturz
         # steht entweder noch der alte Archivstand (und die CSV) oder der vollständige neue da.
         rollup.write_archive_pending(
@@ -227,7 +229,7 @@ def rotate_month_file(
         index.add_size_bytes(entity_id, archive_path.stat().st_size - previous_size)
         hot_csv_path.unlink()
         write_rollup(
-            data_dir, entity_id, aggregation_type, table, year, month, tz, hourly_rollup=hourly_rollup
+            data_dir, entity_id, aggregation_type, table, year, month, tz, hourly_rollup=hourly_rollup, index=index
         )
 
 

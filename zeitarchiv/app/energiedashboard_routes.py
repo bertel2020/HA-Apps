@@ -2128,6 +2128,7 @@ class EnergieDashboardService:
 
         hourly_energy_cache: dict[str, dict[float, float] | None] = {}
         hourly_price_cache: dict[str, dict[float, float]] = {}
+        silent_hours_cache: dict[str, set[float]] = {}
 
         def hourly_of(entity_id: str | None) -> dict[float, float] | None:
             """Stundenreihe eines Zählers für die Kostenrechnung, oder None.
@@ -2233,6 +2234,27 @@ class EnergieDashboardService:
             takt = statistics.median(abstaende) if abstaende else 0.0
             minuten = int(schwelle) if str(schwelle).isdigit() else 15
             return max(float(minuten) * 60.0, takt)
+
+        def _without_filled_hours(entity_id: str, stuetzstellen: list[float]) -> list[float]:
+            """Stützstellen ohne die aufgefüllten Stunden (siehe query.silent_hours).
+
+            Die Reihe hält einen Wert auch ohne neue Meldung. Ob ein Preis noch gilt, entscheidet weiter _carry_limit
+            anhand echter Meldungen: Sonst wäre der übliche Abstand immer eine Stunde, und ein Tarif, der sich alle paar
+            Tage ändert, gälte nach der Haltegrenze als fehlend. Aufgefüllt ist eine stille Stunde, die direkt an den
+            vorigen Punkt anschließt; der Randpunkt am Fensteranfang und gröbere Buckets bleiben."""
+            if entity_id not in silent_hours_cache:
+                silent_hours_cache[entity_id] = query_mod.silent_hours(
+                    self.deps.data_dir, self.deps.index, entity_id, window_start, window_end,
+                    self.deps.tz, now.astimezone(self.deps.tz), read_cache,
+                )
+            still = silent_hours_cache[entity_id]
+            if not still:
+                return stuetzstellen
+            stunde = rollup_mod.named_bucket_key(self.deps.tz, "stunde")
+            return [
+                ts for i, ts in enumerate(stuetzstellen)
+                if i == 0 or ts - stuetzstellen[i - 1] > 3600.0 or stunde(ts).timestamp() not in still
+            ]
 
         def _gap_detection_off(entity_id: str) -> bool:
             entity = self.deps.index.get_entity(entity_id)
@@ -3157,12 +3179,14 @@ class EnergieDashboardService:
                     # query_series() für Messwert-Linien einen Randpunkt am
                     # Fensteranfang setzt.
                     stuetzstellen = sorted(factor_series)
-                    grenze = _carry_limit(factor_entity_id, stuetzstellen)
+                    gemeldet = _without_filled_hours(factor_entity_id, stuetzstellen)
+                    grenze = _carry_limit(factor_entity_id, gemeldet)
                     summe = 0.0
                     ohne_faktor = 0.0
                     for ts, value in energy_series.items():
                         stelle = bisect.bisect_right(stuetzstellen, ts) - 1
-                        if stelle < 0 or (grenze is not None and ts - stuetzstellen[stelle] > grenze):
+                        beleg = bisect.bisect_right(gemeldet, ts) - 1
+                        if beleg < 0 or (grenze is not None and ts - gemeldet[beleg] > grenze):
                             # Vor dem ersten bekannten Wert, oder die letzte
                             # Angabe ist zu alt, um sie noch fortzuschreiben.
                             ohne_faktor += value

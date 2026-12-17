@@ -135,14 +135,15 @@ _rollup_rebuild_progress = JobProgress("rollup-rebuild", label=N_("Rollup-Neuauf
 
 
 def _rebuild_after_type_change(
-    data_dir: Path, entity_id: str, aggregation_type: str, tz: ZoneInfo, hourly_rollup: bool
+    data_dir: Path, entity_id: str, aggregation_type: str, tz: ZoneInfo, hourly_rollup: bool,
+    index: Index | None = None,
 ) -> None:
     """Baut die Rollups nach einem Typwechsel neu und meldet das solange an."""
     with _rollup_rebuild_progress.track():
         _rollup_rebuild_progress.set_phase("Rollups werden neu aufgebaut")
         _rollup_rebuild_progress.set_detail(entity_id)
         rollup.rebuild_entity_rollups(
-            data_dir, entity_id, aggregation_type, tz, hourly_rollup=hourly_rollup
+            data_dir, entity_id, aggregation_type, tz, hourly_rollup=hourly_rollup, index=index
         )
 
 
@@ -481,8 +482,19 @@ class IngestionService:
         if new_type == old_type or STATE_TYPE in (new_type, old_type):
             return  # unverändert, oder ein Zahl/Text-Wechsel (den lehnt get_or_create_entity() selbst ab)
         _rebuild_after_type_change(
-            self._data_dir, event.entity_id, new_type, self._tz, bool(existing["hourly_rollup"])
+            self._data_dir, event.entity_id, new_type, self._tz, bool(existing["hourly_rollup"]), self._index
         )
+
+    def _recompute_archived_outage(self, entity_id: str, start_ts: float) -> None:
+        """Beginnt ein Ausfall in einem schon archivierten Monat (Home Assistant war über den Monatswechsel aus), hielt
+        dessen Rollup den letzten Wert bis zum Monatsende. Ein Fehler hier hält die Aufnahme nicht auf: Der Marker
+        (rollup.pending) bleibt liegen, der nächste Start holt es nach."""
+        try:
+            rollup.replace_months_from(self._data_dir, entity_id, start_ts, self._tz, self._index)
+        except Exception:
+            logger.exception(
+                "Rollup nach Ausfallmeldung nicht neu berechnet · event=outage_rollup_failed entity_id=%s", entity_id
+            )
 
     def _ingest_entity_locked(
         self,
@@ -529,7 +541,8 @@ class IngestionService:
                 if event.state.strip().lower() in STATE_UNAVAILABLE_TEXTS:
                     # Ein Messwert fällt aus: kein Rohwert, nur der Beginn des Ausfalls. Vor dem Ledger, weil die
                     # Meldung von selbst folgenlos wiederholbar ist.
-                    self._index.open_value_outage(event.entity_id, event.ts)
+                    if self._index.open_value_outage(event.entity_id, event.ts):
+                        self._recompute_archived_outage(event.entity_id, event.ts)
                 return "skipped"
             event = replace(event, value=state_value)
         else:

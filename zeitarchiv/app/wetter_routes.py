@@ -652,6 +652,18 @@ class WetterService:
             start, end, self.deps.tz, now_local, read_cache,
         )
 
+    def _reported_rows(
+        self, entity_id: str, start: datetime, end: datetime, now_local: datetime, read_cache: query_mod.QueryReadCache,
+    ) -> list[rollup_mod.FineRow]:
+        """Nur die Stunden eines Messwerts, in denen er gemeldet hat, ohne die mit dem gehaltenen Wert.
+
+        Für alles, was aus Licht abgeleitet wird (Sonnenstunden, Tageslicht, PV-Erwartung): Diese Auswertungen deuten
+        fehlende Stunden selbst und vorsichtiger. Ein Lichtsensor, der mittags ausfällt, hätte sonst bis Mitternacht Sonne."""
+        return [
+            row for row in self._rows(entity_id, "standard", start, end, now_local, read_cache)
+            if row.value is not None and row.reports != 0
+        ]
+
     def summarize(
         self, kind: str, rows: list[rollup_mod.FineRow], config: dict, held_off: bool = False,
         unit: str | None = None, until: float | None = None,
@@ -667,13 +679,14 @@ class WetterService:
             # Gleichstand: erstes Auftreten, also die frühere Zeit. Höchstwert über (Wert, −Zeit): der größte Wert, bei
             # Gleichstand die kleinste Zeit; Tiefstwert über (Wert, Zeit). Ohne Zwischenlisten und Schlüsselfunktion: bei
             # einem Jahr Stundenzeilen je Zelle sind das sonst hunderttausende Aufrufe.
+            measured = rollup_mod.rows_for_extremes([row for row in rows if row.value is not None])
             high = max(
                 (row.max_value if row.max_value is not None else row.value, -row.bucket_start)
-                for row in rows if row.value is not None
+                for row in measured
             )
             low = min(
                 (row.min_value if row.min_value is not None else row.value, row.bucket_start)
-                for row in rows if row.value is not None
+                for row in measured
             )
             return {
                 "avg": sum(values) / len(values),
@@ -741,8 +754,7 @@ class WetterService:
         last = datetime.fromtimestamp(max(row.bucket_start for row in rows), tz) + timedelta(hours=4)
         elevations = sorted(
             (row.bucket_start + 1800.0, row.value)
-            for row in self._rows(config["sun_elevation"], "standard", first, min(last, now_local), now_local, read_cache)
-            if row.value is not None
+            for row in self._reported_rows(config["sun_elevation"], first, min(last, now_local), now_local, read_cache)
         )
         stamps = [stamp for stamp, _value in elevations]
         scale = float(config["sun_scale_pct"]) / 100.0
@@ -835,7 +847,8 @@ class WetterService:
         98.800 lx), löst in HA kein neues Ereignis aus, dann fehlen genau an den sonnigsten Stunden die
         Zeilen. Eine Lücke von höchstens ``SUN_MAX_GAP_HOURS`` Stunden zählt als sonnig, wenn die Zeile davor
         und die danach die Schwelle erreichen; an Rändern und neben dunklen Stunden zählt sie nicht."""
-        values = sorted((row for row in rows if row.value is not None), key=lambda row: row.bucket_start)
+        # Stunden ohne Meldung tragen nur den gehaltenen Wert und zählen als Lücke (siehe _reported_rows).
+        values = sorted((row for row in rows if row.value is not None and row.reports != 0), key=lambda row: row.bucket_start)
         if not values:
             return None
         tz = self.deps.tz
@@ -889,8 +902,8 @@ class WetterService:
         geschnitten.
 
         Das ist bei Messwerten und Zählern genau dasselbe wie die Einzelabfrage, wenn zwei Bedingungen gelten (und nur
-        dann wird gruppiert): Ein Bucket hängt nur von den Zeilen in ihm ab (Messwert) bzw. vom Wert davor (Zähler, im
-        Gesamtfenster derselbe wie der Randwert des Ausschnitts), also muss jedes Fenster auf einer Bucket-Grenze beginnen.
+        dann wird gruppiert): Ein Bucket hängt nur von den Zeilen in ihm und vom Wert davor ab (im Gesamtfenster derselbe
+        wie der Randwert des Ausschnitts), also muss jedes Fenster auf einer Bucket-Grenze beginnen.
         Und endet ein Fenster MITTEN in einem Bucket (jetzt, bzw. dasselbe Datum im Vorjahr), wird dieser letzte Bucket
         aus Rohdaten bis zum Ende neu berechnet (siehe ``_fine_rows_until``); dann darf es nur mit Fenstern gruppiert
         werden, die am selben Zeitpunkt enden, sonst käme der ganze Bucket aus dem Rollup. Bei Schaltern gilt das alles
@@ -1813,7 +1826,7 @@ class WetterService:
         if until <= start:
             return {**base, "hours": [], "sun_hours": None, "peak": None}
         rows = sorted(
-            (row for row in self._rows(entity_id, "standard", start, until, now_local, query_mod.QueryReadCache()) if row.value is not None),
+            self._reported_rows(entity_id, start, until, now_local, query_mod.QueryReadCache()),
             key=lambda row: row.bucket_start,
         )
         if relative:
@@ -1856,7 +1869,7 @@ class WetterService:
         start = datetime(first.year, first.month, first.day, tzinfo=tz)
         read_end = now_local if read_until is None else min(read_until, now_local)
         main_rows = sorted(
-            (row for row in self._rows(entity_id, "standard", start, read_end, now_local, read_cache) if row.value is not None),
+            self._reported_rows(entity_id, start, read_end, now_local, read_cache),
             key=lambda row: row.bucket_start,
         )
         sun_rows = self._to_relative(main_rows, config, now_local, read_cache) if self._sun_relative(config) else main_rows
@@ -1866,9 +1879,7 @@ class WetterService:
         light_rows = main_rows
         dawn_id = config["illuminance_dawn"]
         if dawn_id and self.deps.index.get_entity(dawn_id) is not None:
-            light_rows = [
-                row for row in self._rows(dawn_id, "standard", start, read_end, now_local, read_cache) if row.value is not None
-            ]
+            light_rows = self._reported_rows(dawn_id, start, read_end, now_local, read_cache)
 
         def stats_of(rows: list) -> dict[float, tuple[float, float]]:
             return {row.bucket_start: (row.value, row.max_value if row.max_value is not None else row.value) for row in rows}
@@ -1961,10 +1972,10 @@ class WetterService:
         read_to = min(now_local, datetime(last_shown.year, last_shown.month, last_shown.day, tzinfo=tz) + timedelta(days=1))
         read_cache = query_mod.QueryReadCache()
         lux_rows = sorted(
-            (row for row in self._rows(lux_id, "standard", read_from, read_to, now_local, read_cache) if row.value is not None),
+            self._reported_rows(lux_id, read_from, read_to, now_local, read_cache),
             key=lambda row: row.bucket_start,
         )
-        pv_rows = [row for row in self._rows(pv_id, "standard", read_from, read_to, now_local, read_cache) if row.value is not None]
+        pv_rows = self._reported_rows(pv_id, read_from, read_to, now_local, read_cache)
         stamps = [row.bucket_start for row in lux_rows]
         lux_at = {row.bucket_start: row.value for row in lux_rows}
         pairs = []
@@ -2181,14 +2192,14 @@ class WetterService:
             return {**base, "resolution": None, "points": [], **daylight.summarize_hours([], [])}
         fine = query_mod._query_live_fine(  # noqa: SLF001 — siehe Modul-Docstring
             self.deps.data_dir, self.deps.index, entity_id, "standard", "day", "line",
-            start, until, tz, now_local, read_cache,
+            start, until, tz, now_local, read_cache, only_reported=True,
         )
         points = [(row.bucket_start + 150, row.value) for row in fine if row.value is not None]
         if points:
             held = daylight.hold_points(points, start.timestamp(), until.timestamp(), night_lx)
             summary = daylight.summarize_fine(held, night_lx, day_lx, until.timestamp(), live)
             return {**base, "resolution": "fine", "points": [[round(t), round(v, 1)] for t, v in held], **summary}
-        rows = self._rows(entity_id, "standard", start, until, now_local, read_cache)
+        rows = self._reported_rows(entity_id, start, until, now_local, read_cache)
         hour_starts = [start.timestamp() + 3600.0 * i for i in range(round((end - start).total_seconds() / 3600))]
         by_hour = {
             round(row.bucket_start): (row.value, row.max_value if row.max_value is not None else row.value)
@@ -2247,7 +2258,7 @@ class WetterService:
         tz = self.deps.tz
         start = datetime(first.year, first.month, first.day, tzinfo=tz) - timedelta(hours=2)
         rows = sorted(
-            (row for row in self._rows(entity_id, "standard", start, now_local, now_local, read_cache) if row.value is not None),
+            self._reported_rows(entity_id, start, now_local, now_local, read_cache),
             key=lambda row: row.bucket_start,
         )
         points = [(row.bucket_start + 1800.0, row.value) for row in rows]
@@ -2289,7 +2300,7 @@ class WetterService:
         archive_start = datetime.fromtimestamp(entity["first_ts"], tz).date()
         first = daylength_start(archive_start, today, past_years if past_years else -1)
         start = datetime(first.year, first.month, first.day, tzinfo=tz)
-        rows = self._rows(entity_id, "standard", start, now_local, now_local, query_mod.QueryReadCache())
+        rows = self._reported_rows(entity_id, start, now_local, now_local, query_mod.QueryReadCache())
         by_hour = {
             round(row.bucket_start): (row.value, row.max_value if row.max_value is not None else row.value)
             for row in rows if row.value is not None
@@ -2331,7 +2342,7 @@ class WetterService:
             return None
         rows = query_mod._query_live_fine(  # noqa: SLF001 — siehe Modul-Docstring
             self.deps.data_dir, self.deps.index, entity_id, "standard", "hour", "line",
-            now_local - timedelta(minutes=minutes), now_local, self.deps.tz, now_local, read_cache,
+            now_local - timedelta(minutes=minutes), now_local, self.deps.tz, now_local, read_cache, only_reported=True,
         )
         rows = [row for row in rows if row.value is not None]
         if not rows:
@@ -2478,10 +2489,7 @@ class WetterService:
         # Beiwerk für die Zeile unter dem Wort: Sonnenstunden heute und Tagesbeginn laut Dämmerungssensor.
         if sky is not None and config["illuminance"] and index.get_entity(config["illuminance"]) is not None:
             midnight = now_local.replace(hour=0, minute=0, second=0, microsecond=0)
-            lux_rows = [
-                row for row in self._rows(config["illuminance"], "standard", midnight, now_local, now_local, read_cache)
-                if row.value is not None
-            ]
+            lux_rows = self._reported_rows(config["illuminance"], midnight, now_local, now_local, read_cache)
             sun = self._summarize_sunshine(lux_rows, config, now_local.timestamp()) if lux_rows else None
             if sun is not None:
                 sky["sun_hours"] = sun["hours"]
@@ -2535,7 +2543,7 @@ class WetterService:
 
         sky = None
         main_role = "illuminance" if config["illuminance"] else "radiation"
-        main_rows = [row for row in rows_of(config[main_role]) if row.value is not None]
+        main_rows = [row for row in rows_of(config[main_role]) if row.value is not None and row.reports != 0]
         if main_rows:
             lux = main_role == "illuminance"
             cuts = sky_cuts(config) if lux else conditions.CLASS_CUTS_WM2
@@ -2543,7 +2551,10 @@ class WetterService:
             if lux and self._sun_relative(config):
                 cuts = conditions.CLASS_CUTS_PCT
                 shares = {row.bucket_start: row.value for row in self._to_relative(main_rows, config, now_local, read_cache)}
-            dawn = {row.bucket_start: row.value for row in rows_of(config["illuminance_dawn"]) if row.value is not None}
+            dawn = {
+                row.bucket_start: row.value for row in rows_of(config["illuminance_dawn"])
+                if row.value is not None and row.reports != 0
+            }
             counts: dict[str, int] = {}
             for row in main_rows:
                 if dawn:
@@ -2567,7 +2578,7 @@ class WetterService:
         wind = None
         wind_rows = [row for row in rows_of(config["wind"]) if row.value is not None]
         if wind_rows:
-            peak = max(row.max_value if row.max_value is not None else row.value for row in wind_rows)
+            peak = max(row.max_value if row.max_value is not None else row.value for row in rollup_mod.rows_for_extremes(wind_rows))
             kmh = conditions.to_kmh(peak, unit_of(config["wind"]))
             if kmh is not None:
                 wind = {"kmh": kmh, "bft": conditions.beaufort(kmh)}

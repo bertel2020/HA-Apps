@@ -45,9 +45,9 @@ def test_day_range_assigns_local_midnight_correctly() -> None:
         index.record_write(entity_id, _ts(2024, 1, 14, 23, 0))
 
         result = query.query_series(tmp, index, entity_id, "day", TZ, now)
+        # Der letzte Vorwert gilt ab Tagesanfang bis zur Meldung um 00:30, diese bis jetzt (1:00): 5-Minuten-Schritte.
         assert [(p["ts"], p["value"]) for p in result["points"]] == [
-            (_ts(2024, 1, 15, 0), 4.0),  # letzter Vorwert gilt ab Tagesanfang weiter
-            (_ts(2024, 1, 15, 0, 30), 5.0),
+            (_ts(2024, 1, 15, 0, minute), 4.0 if minute < 30 else 5.0) for minute in range(0, 60, 5)
         ]
 
         index.close()
@@ -82,8 +82,8 @@ def test_line_chart_carries_previous_value_to_first_point_of_day() -> None:
             "min": 0.0,
             "max": 0.0,
         }
-        assert result["points"][1]["ts"] == _ts(2024, 8, 21, 7)
-        assert result["points"][1]["value"] == 10.0
+        assert all(p["value"] == (0.0 if p["ts"] < _ts(2024, 8, 21, 7) else 10.0) for p in result["points"])
+        assert len(result["points"]) == 8 * 12  # 0 bis 8 Uhr lückenlos: eine gehaltene 0 gilt bis zu 24 Stunden
         index.close()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -353,10 +353,10 @@ def test_day_offset_minus_one_shows_full_yesterday_not_today() -> None:
         hotbuffer.append(tmp, entity_id, _ts(2024, 1, 15, 8, 0), 9.0, TZ)   # heute — darf NICHT auftauchen
 
         today = query.query_series(tmp, index, entity_id, "day", TZ, now, offset=0)
-        assert [p["value"] for p in today["points"]] == [6.0, 9.0]
+        assert {p["value"] for p in today["points"]} == {6.0, 9.0}
 
         yesterday = query.query_series(tmp, index, entity_id, "day", TZ, now, offset=-1)
-        assert sorted(p["value"] for p in yesterday["points"]) == [4.0, 6.0]
+        assert {p["value"] for p in yesterday["points"]} == {4.0, 6.0}
         assert yesterday["is_current"] is False
 
         index.close()
@@ -386,7 +386,7 @@ def test_same_elapsed_no_longer_truncates_the_previous_periods_own_value() -> No
         )
 
         # Voller Vortag: beide Werte da, nicht nur der vor 10 Uhr.
-        assert sorted(p["value"] for p in yesterday["points"]) == [4.0, 6.0]
+        assert {p["value"] for p in yesterday["points"]} == {4.0, 6.0}
         assert yesterday["window_end"] == yesterday["period_end"]
         # 10 Stunden seit Mitternacht des laufenden Tages.
         assert yesterday["elapsed_seconds"] == 10 * 3600
@@ -456,8 +456,8 @@ def test_day_range_offset_reads_raw_data_from_archive_when_month_already_rotated
         days_back = (now.date() - datetime(2024, 6, 15, tzinfo=TZ).date()).days
         result = query.query_series(tmp, index, entity_id, "day", TZ, now, offset=-days_back)
 
-        values = sorted(p["value"] for p in result["points"])
-        assert values == [18.0, 22.0]
+        assert {p["value"] for p in result["points"]} == {18.0, 22.0}
+        assert min(p["ts"] for p in result["points"]) == _ts(2024, 6, 15, 8)
 
         index.close()
     finally:
@@ -555,10 +555,10 @@ def test_year_over_year_shifts_window_by_exactly_one_year_not_one_period() -> No
         )
 
         today = query.query_series(tmp, index, entity_id, "day", TZ, now, year_over_year=False)
-        assert [p["value"] for p in today["points"]] == [22.0, 30.0]
+        assert {p["value"] for p in today["points"]} == {22.0, 30.0}
 
         year_ago = query.query_series(tmp, index, entity_id, "day", TZ, now, year_over_year=True)
-        assert [p["value"] for p in year_ago["points"]] == [22.0]
+        assert {p["value"] for p in year_ago["points"]} == {22.0}
 
         index.close()
     finally:
@@ -647,10 +647,8 @@ def test_query_raw_series_returns_unbucketed_points_not_aggregated() -> None:
         assert len(raw["points"]) == 4  # jeder Rohwert einzeln
         assert sorted(p["value"] for p in raw["points"]) == [10.0, 11.0, 12.0, 13.0]
         assert raw["chart_type"] == "line"
-        # Bei einer Stunden-Bucket-Größe von 5 Minuten (Standard-Typ, Abschnitt 05)
-        # bleiben die vier Rohwerte in eigenen Buckets — die eigentliche Prüfung
-        # hier ist trotzdem, dass raw NIE aggregiert, unabhängig von der Bucket-Größe.
-        assert len(bucketed["points"]) <= len(raw["points"])
+        # Verdichtet gilt jeder Wert bis zum nächsten: 1 bis 10 Uhr lückenlos in 5-Minuten-Schritten. Roh bleibt roh.
+        assert len(bucketed["points"]) == 9 * 12
 
         index.close()
     finally:
@@ -688,8 +686,8 @@ def test_bar_profile_is_coarser_while_line_resolution_stays_unchanged() -> None:
         day_bar = query.query_series(
             tmp, index, entity_id, "day", TZ, day_now, chart_type="bar"
         )
-        assert len(day_line["points"]) == 3
-        assert len(day_bar["points"]) == 2
+        assert len(day_line["points"]) == 47  # 8:05 bis 12:00 in 5-Minuten-Schritten
+        assert len(day_bar["points"]) == 4  # 8 bis 12 Uhr
 
         # Abgeschlossener Monat: stündliche Standard-Rollups bleiben für die
         # Linie erhalten; Woche/Monat als Balken werden daraus tageweise.
@@ -712,7 +710,7 @@ def test_bar_profile_is_coarser_while_line_resolution_stays_unchanged() -> None:
         week_bar = query.query_series(
             tmp, index, entity_id, "week", TZ, week_now, chart_type="bar"
         )
-        assert len(week_line["points"]) == 3
+        assert len(week_line["points"]) == 13 + 12  # 30.7. ab 8 Uhr und 31.7. ab 8 Uhr, jeweils noch 12 Stunden gehalten
         assert len(week_bar["points"]) == 2
 
         # Dekade: zwei Monatswerte bleiben in der Linie separat, ergeben im

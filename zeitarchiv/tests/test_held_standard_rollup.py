@@ -30,8 +30,9 @@ def _ts(h: int, mi: int = 0, s: int = 0) -> float:
 
 
 def _held(rows, boundary, start, end):
-    return rollup.compute_held_standard_rollup(
-        rows, boundary, rollup.seconds_bucket_key(TZ, BUCKET), rollup.seconds_bucket_next(BUCKET), start, end
+    return rollup.compute_duration_rollup(
+        rows, None if boundary is None else (start - 60.0, boundary, None, None),
+        rollup.seconds_bucket_key(TZ, BUCKET), rollup.seconds_bucket_next(BUCKET), start, end,
     )
 
 
@@ -56,7 +57,8 @@ def test_mischbucket_ist_zeitgewichtet():
     fine = _by_start(_held(rows, None, _ts(0), _ts(2)))
     assert fine[_ts(1, 0)].value == pytest.approx(132.5)
     assert fine[_ts(1, 0)].min_value == 0.0
-    assert fine[_ts(1, 0)].max_value == 265.0
+    # Min/Max nur aus echten Meldungen: Gemeldet wurde in diesem Bucket nur die 0.
+    assert fine[_ts(1, 0)].max_value == 0.0
 
 
 def test_randwert_gilt_ab_fensteranfang():

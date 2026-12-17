@@ -377,7 +377,9 @@ def _overwrite_existing_values(
         # import_rows()' archived_month_updated-Fall. Der laufende Monat
         # (Hot Buffer) braucht das nicht: dessen Rollups werden bei jeder
         # Abfrage ohnehin live neu berechnet.
-        rollup.rebuild_entity_rollups(data_dir, target_entity_id, aggregation_type, tz, hourly_rollup=hourly_rollup)
+        rollup.rebuild_entity_rollups(
+            data_dir, target_entity_id, aggregation_type, tz, hourly_rollup=hourly_rollup, index=index
+        )
     return overwritten
 
 

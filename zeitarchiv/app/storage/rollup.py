@@ -39,7 +39,7 @@ import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 from .atomic import replace_durably, write_file_atomically
-from .index import STATE_TYPE
+from .index import STATE_TYPE, Index
 from .paths import entity_dir, parquet_files
 
 logger = logging.getLogger(__name__)
@@ -63,6 +63,8 @@ class FineRow:
     # Standard: Sekunden des Buckets, für die ein Wert galt (compute_duration_rollup). None heißt, der Mittelwert
     # wurde noch nach Anzahl der Meldungen gebildet.
     covered_seconds: float | None = None
+    # Standard: Zahl der Meldungen im Bucket; 0 heißt, dass nur der gehaltene Wert gilt. None wie bei covered_seconds.
+    reports: int | None = None
 
 
 def merge_state_rows(rows: list[FineRow], bucket_start: float) -> FineRow:
@@ -97,8 +99,9 @@ def read_rollup_table(path: Path) -> pa.Table:
     """Liest eine Rollup-Datei oder ein Dataset-Verzeichnis mit einheitlichem Schema.
 
     pyarrow nimmt bei einem Verzeichnis das Schema der ERSTEN Datei und lässt Spalten weg, die dort fehlen. Seit
-    ``on_count`` liegen bei Schaltern Segmente ohne und mit der Spalte nebeneinander; ohne diese Vereinheitlichung
-    verschwände die Spalte, solange das älteste Segment sie nicht kennt. Fehlende Werte kommen als null."""
+    ``on_count`` (Schalter) und ``covered_seconds`` (Messwerte) liegen Segmente ohne und mit der Spalte nebeneinander;
+    ohne diese Vereinheitlichung verschwände sie, solange das älteste Segment sie nicht kennt. Fehlende Werte kommen
+    als null."""
     if not path.is_dir():
         return pq.read_table(path)
     files = [f for f in parquet_files(path) if not f.name.startswith(".")]
@@ -378,59 +381,6 @@ def compute_fine_rollup_with_key(
     raise ValueError(tr("Unbekannter Aggregationstyp: {aggregation_type}", aggregation_type=aggregation_type))
 
 
-def compute_held_standard_rollup(
-    rows: list[tuple],
-    boundary_value: float | None,
-    bucket_key_fn,
-    bucket_next_fn,
-    window_start_ts: float,
-    hold_end_ts: float,
-) -> list[FineRow]:
-    """Messwert-Buckets, in denen jeder Rohwert gilt, bis der nächste kommt (wie der Verlauf in Home Assistant).
-
-    compute_fine_rollup_with_key() mittelt die Rohwerte eines Buckets nach Anzahl und lässt Buckets ohne Rohwert
-    weg. Bei einem Sensor, der beim Laufen oft und in der Pause gar nicht meldet (Wasserpumpe: ~265 W, dann
-    einmal 0 W), zählt die eine 0 gegen viele 265 — und die Pause ist eine Lücke, die die Linie schräg überbrückt.
-    Hier gilt dagegen jeder Wert von seinem Zeitstempel bis zum nächsten (der letzte bis ``hold_end_ts``), der
-    Mittelwert gewichtet nach Dauer, und jeder Bucket dazwischen bekommt den gehaltenen Wert.
-
-    boundary_value ist der letzte Rohwert vor dem Fenster; er gilt ab window_start_ts bis zum ersten Rohwert."""
-    timeline = [(max(row[0], window_start_ts), row[1]) for row in rows]
-    if boundary_value is not None and (not timeline or timeline[0][0] > window_start_ts):
-        timeline.insert(0, (window_start_ts, boundary_value))
-    # je Bucket: gewichtete Summe, Dauer, Min, Max, Zahl und Summe der Rohwerte (Rückfall ohne Dauer)
-    acc: dict[datetime, list[float]] = {}
-    for i, (start, value) in enumerate(timeline):
-        end = min(timeline[i + 1][0] if i + 1 < len(timeline) else hold_end_ts, hold_end_ts)
-        if start > hold_end_ts:
-            break
-        entry = acc.setdefault(bucket_key_fn(start), [0.0, 0.0, value, value, 0.0, 0.0])
-        entry[4] += 1
-        entry[5] += value
-        current = start
-        while current < end:
-            key = bucket_key_fn(current)
-            segment_end = min(end, bucket_next_fn(key).timestamp())
-            if segment_end <= current:
-                break
-            entry = acc.setdefault(key, [0.0, 0.0, value, value, 0.0, 0.0])
-            duration = segment_end - current
-            entry[0] += value * duration
-            entry[1] += duration
-            entry[2] = min(entry[2], value)
-            entry[3] = max(entry[3], value)
-            current = segment_end
-    return [
-        FineRow(
-            bucket_start=key.timestamp(),
-            value=entry[0] / entry[1] if entry[1] > 0 else entry[5] / entry[4],
-            min_value=entry[2],
-            max_value=entry[3],
-        )
-        for key, entry in sorted(acc.items())
-    ]
-
-
 #: Ohne Ausfallmeldung gilt ein Wert höchstens so lange (Sekunden), damit ein toter Sensor nicht tagelang seinen
 #: letzten Wert behält. Der Wert 0 gilt länger: Eine PV-Anlage schweigt in Winternächten über 12 Stunden.
 HOLD_LIMIT_SECONDS = 12 * 3600.0
@@ -470,6 +420,7 @@ def compute_duration_rollup(
     hold_end_ts: float,
     outages: list[tuple[float, float | None]] | None = None,
     outages_known_from: float | None = None,
+    resolved_window: float | None = None,
 ) -> list[FineRow]:
     """Messwert-Buckets nach Dauer: Jeder Wert zählt so lange, wie er galt (UMSETZUNGSPLAN_MITTELWERTE_NACH_DAUER.md).
 
@@ -477,7 +428,9 @@ def compute_duration_rollup(
     Fenster samt Zeitstempel. hold_end_ts ist das Fensterende oder „jetzt“, je nachdem, was früher liegt.
 
     * Ein Rohwert gilt bis zum nächsten. Eine zusammengefasste Zeile (Min/Max gesetzt) trägt das ENDE ihres Fensters
-      und gilt zusätzlich rückwärts für dieses Fenster.
+      und gilt zusätzlich rückwärts für dieses Fenster. Das erste Fenster nach hold_end_ts darf deshalb in rows stehen:
+      Es zählt mit dem Teil, der davor liegt. resolved_window ist die eingestellte Fensterlänge, falls bekannt; in
+      einem kurzen Ausschnitt lässt sie sich aus den Abständen der Zeilen allein nicht sicher ablesen.
     * outages (Beginn, Ende oder None für „läuft noch“) zählen weder zum Wert noch zur Dauer. Zeilen darin sind
       selbst nachgeschriebene Lebenszeichen und keine Messung.
     * Ab outages_known_from werden Ausfälle gemeldet, Stille heißt dort „unverändert“. Ein Wert von davor gilt
@@ -487,7 +440,7 @@ def compute_duration_rollup(
 
     Ein Bucket ohne abgedeckte Zeit fehlt in der Antwort."""
     gaps = _merge_outages(outages or [])
-    resolved_window = _resolved_window_seconds(rows)
+    resolved_window = min((w for w in (_resolved_window_seconds(rows), resolved_window) if w), default=0.0)
 
     # (gilt ab, Zeitstempel, Wert, Min, Max); Min/Max None beim Randwert, er ist keine Meldung im Fenster.
     timeline: list[tuple[float, float, float, float | None, float | None]] = []
@@ -498,11 +451,11 @@ def compute_duration_rollup(
     gap_index = 0
     for row in rows:
         ts, value = row[0], row[1]
-        if ts > hold_end_ts:
+        resolved = len(row) > 2 and row[2] is not None
+        if ts > hold_end_ts and not (resolved and ts - resolved_window < hold_end_ts):
             break
         while gap_index < len(gaps) and gaps[gap_index][1] <= ts:
             gap_index += 1
-        resolved = len(row) > 2 and row[2] is not None
         if not resolved and gap_index < len(gaps) and gaps[gap_index][0] < ts:
             continue
         low = row[2] if resolved else value
@@ -511,7 +464,7 @@ def compute_duration_rollup(
         timeline.append((valid_from, ts, value, low, high))
         previous_ts = ts
 
-    # je Bucket: gewichtete Summe, Dauer, Min und Max der Meldungen, Min und Max der gehaltenen Werte
+    # je Bucket: gewichtete Summe, Dauer, Min und Max der Meldungen, Min und Max der gehaltenen Werte, Zahl der Meldungen
     acc: dict[float, list] = {}
     bucket_start = bucket_end = -math.inf
     entry: list = []
@@ -520,7 +473,7 @@ def compute_duration_rollup(
         nonlocal bucket_start, bucket_end, entry
         key = bucket_key_fn(ts)
         bucket_start, bucket_end = key.timestamp(), bucket_next_fn(key).timestamp()
-        entry = acc.setdefault(bucket_start, [0.0, 0.0, None, None, None, None])
+        entry = acc.setdefault(bucket_start, [0.0, 0.0, None, None, None, None, 0])
 
     gap_index = 0
     for i, (valid_from, ts, value, low, high) in enumerate(timeline):
@@ -540,6 +493,7 @@ def compute_duration_rollup(
                     enter_bucket(mark)
                 entry[2] = low if entry[2] is None else min(entry[2], low)
                 entry[3] = high if entry[3] is None else max(entry[3], high)
+                entry[6] += 1
                 mark = bucket_end
         while current < end:
             while gap_index < len(gaps) and gaps[gap_index][1] <= current:
@@ -566,8 +520,9 @@ def compute_duration_rollup(
             min_value=low if low is not None else held_low,
             max_value=high if high is not None else held_high,
             covered_seconds=covered,
+            reports=reports,
         )
-        for start, (weighted, covered, low, high, held_low, held_high) in sorted(acc.items())
+        for start, (weighted, covered, low, high, held_low, held_high, reports) in sorted(acc.items())
         if covered > 0
     ]
 
@@ -638,6 +593,8 @@ def _fine_schema(aggregation_type: str) -> pa.Schema:
                 ("value", pa.float64()),
                 ("min_value", pa.float64()),
                 ("max_value", pa.float64()),
+                ("covered_seconds", pa.float64()),
+                ("reports", pa.int32()),
             ]
         )
     return pa.schema([("bucket_start", pa.float64()), ("on_seconds", pa.float64()), ("on_count", pa.int32())])
@@ -674,6 +631,8 @@ def _fine_rows_to_table(rows: list[FineRow], aggregation_type: str) -> pa.Table:
                 "value": [r.value for r in rows],
                 "min_value": [r.min_value for r in rows],
                 "max_value": [r.max_value for r in rows],
+                "covered_seconds": [r.covered_seconds for r in rows],
+                "reports": [r.reports for r in rows],
             },
             schema=_fine_schema(aggregation_type),
         )
@@ -723,37 +682,65 @@ def _append_table(path: Path, new_rows: pa.Table, segment_key: str) -> None:
     replace_durably(temporary, target)
 
 
+def rows_for_extremes(rows: list[FineRow]) -> list[FineRow]:
+    """Die Messwert-Zeilen, aus denen Tiefst- und Höchstwert eines Zeitraums kommen: nur die mit echten Meldungen.
+
+    Eine Zeile ohne Meldung trägt den Wert von davor. Er zählt nur, wenn es im ganzen Zeitraum keine Meldung gibt, sonst
+    stünde der Wert von gestern als Höchstwert von heute da."""
+    return [r for r in rows if r.reports != 0] or rows
+
+
+def merge_standard_rows(rows: list[FineRow], bucket_start: float, full_seconds: float = 3600.0) -> FineRow:
+    """Fasst Messwert-Zeilen zu einem gröberen Bucket zusammen, gewichtet nach abgedeckter Zeit.
+
+    Zeilen aus der Zeit vor der Rechnung nach Dauer kennen keine abgedeckte Zeit und zählen als volle Länge
+    (``full_seconds``). Kennt keine Zeile sie, ist es das einfache Mittel wie früher."""
+    valued = [r for r in rows if r.value is not None]
+    measured = rows_for_extremes(valued)
+    lows = [r.min_value for r in measured if r.min_value is not None]
+    highs = [r.max_value for r in measured if r.max_value is not None]
+    covered = reports = None
+    if any(r.covered_seconds is not None for r in valued):
+        weights = [full_seconds if r.covered_seconds is None else r.covered_seconds for r in valued]
+        covered = sum(weights)
+        average = sum(r.value * weight for r, weight in zip(valued, weights, strict=True)) / covered if covered else None
+        if all(r.reports is not None for r in valued):
+            reports = sum(r.reports for r in valued)
+    else:
+        average = sum(r.value for r in valued) / len(valued) if valued else None
+    return FineRow(
+        bucket_start=bucket_start,
+        value=average,
+        min_value=min(lows) if lows else None,
+        max_value=max(highs) if highs else None,
+        covered_seconds=covered,
+        reports=reports,
+    )
+
+
 def _aggregate_fine_to_month(rows: list[FineRow], aggregation_type: str, month_start_ts: float) -> FineRow:
     if aggregation_type == STATE_TYPE:
         return merge_state_rows(rows, month_start_ts)
     if aggregation_type == "counter":
         return FineRow(bucket_start=month_start_ts, value=sum(r.value or 0.0 for r in rows))
     if aggregation_type == "standard":
-        all_values = [r.value for r in rows if r.value is not None]
-        all_min = [r.min_value for r in rows if r.min_value is not None]
-        all_max = [r.max_value for r in rows if r.max_value is not None]
-        average = sum(all_values) / len(all_values) if all_values else None
-        covered = None
-        if any(r.covered_seconds is not None for r in rows):
-            # Nach Dauer gerechnete Stunden zählen mit ihrer abgedeckten Zeit, ältere Zeilen als volle Stunde.
-            weights = [
-                (r.value, 3600.0 if r.covered_seconds is None else r.covered_seconds) for r in rows if r.value is not None
-            ]
-            covered = sum(weight for _, weight in weights)
-            average = sum(value * weight for value, weight in weights) / covered if covered else None
-        return FineRow(
-            bucket_start=month_start_ts,
-            value=average,
-            min_value=min(all_min) if all_min else None,
-            max_value=max(all_max) if all_max else None,
-            covered_seconds=covered,
-        )
+        return merge_standard_rows(rows, month_start_ts)
     return FineRow(bucket_start=month_start_ts, on_seconds=sum(r.on_seconds or 0.0 for r in rows), on_count=sum_counts(rows))
 
 
 aggregate_fine_to_month = _aggregate_fine_to_month
 """Öffentlicher Name für query.py: ein angeschnittener Monat wird dort aus
 feineren Zeilen genauso verdichtet wie die Monatszeile beim Archivieren."""
+
+
+def outage_context(
+    index: Index | None, entity_id: str, start_ts: float, end_ts: float,
+) -> tuple[list[tuple[float, float | None]], float | None]:
+    """(Ausfälle im Fenster, seit wann Ausfälle gemeldet werden) für compute_duration_rollup()."""
+    entity = index.get_entity(entity_id) if index is not None else None
+    if entity is None:
+        return [], None
+    return index.list_value_outages(entity_id, start_ts, end_ts), entity["outages_since"]
 
 
 def append_completed_month(
@@ -765,6 +752,7 @@ def append_completed_month(
     month: int,
     tz: ZoneInfo,
     hourly_rollup: bool = False,
+    index: Index | None = None,
 ) -> None:
     """Wird direkt nach dem Archivieren eines Monats aufgerufen (siehe rotate.py).
 
@@ -778,6 +766,9 @@ def append_completed_month(
     bestehende Leser wie query.py/retention.py erwarten weiterhin tag.parquet
     unverändert). Grundlage für die wochentagsweise Aggregation im
     Tageslastprofil bei Energiedashboard-Rollen (siehe energiedashboard_routes.py).
+
+    index liefert die aufgezeichneten Ausfälle eines Messwerts (value_outages). Ohne ihn gilt für jeden Wert die feste
+    Haltegrenze, siehe compute_duration_rollup().
     """
     level = FINE_LEVEL[aggregation_type]
     rows_raw: list[tuple] = sorted(
@@ -812,10 +803,18 @@ def append_completed_month(
     days_in_month = calendar.monthrange(year, month)[1]
     month_end = datetime(year, month, days_in_month, 23, 59, 59, tzinfo=tz) + timedelta(seconds=1)
 
-    fine_rows, _ = compute_fine_rollup(
-        rows_raw, aggregation_type, level, tz, boundary_value, month_end.timestamp(),
-        window_start_ts=month_start.timestamp(),
-    )
+    if aggregation_type == "standard":
+        outages, known_from = outage_context(index, entity_id, month_start.timestamp(), month_end.timestamp())
+        fine_rows = compute_duration_rollup(
+            rows_raw, last_point_before_month(data_dir, entity_id, year, month),
+            named_bucket_key(tz, level), named_bucket_next(tz, level),
+            month_start.timestamp(), month_end.timestamp(), outages, known_from,
+        )
+    else:
+        fine_rows, _ = compute_fine_rollup(
+            rows_raw, aggregation_type, level, tz, boundary_value, month_end.timestamp(),
+            window_start_ts=month_start.timestamp(),
+        )
     if fine_rows:
         _append_table(
             rollup_path(data_dir, entity_id, level),
@@ -1072,13 +1071,16 @@ def repair_pending(data_dir: Path, index, tz: ZoneInfo) -> int:
                 if archive_path.exists():
                     replace_month(
                         data_dir, entity["entity_id"], entity["aggregation_type"], pq.read_table(archive_path),
-                        year, month, tz, hourly_rollup=hourly,
+                        year, month, tz, hourly_rollup=hourly, index=index,
                     )
                 else:
                     remove_month(
                         data_dir, entity["entity_id"], entity["aggregation_type"], year, month, tz,
                         hourly_rollup=hourly,
                     )
+                if entity["aggregation_type"] == "standard":
+                    # Der Abbruch kann vor dem Nachziehen des Folgemonats passiert sein (following_month_current).
+                    _replace_following_month(data_dir, entity["entity_id"], year, month, tz, index)
             marker.unlink(missing_ok=True)
             repaired += 1
         except Exception:
@@ -1093,7 +1095,7 @@ def repair_pending(data_dir: Path, index, tz: ZoneInfo) -> int:
             if entity is not None:
                 rebuild_entity_rollups(
                     data_dir, entity["entity_id"], entity["aggregation_type"], tz,
-                    hourly_rollup=bool(entity["hourly_rollup"]),
+                    hourly_rollup=bool(entity["hourly_rollup"]), index=index,
                 )
             marker.unlink(missing_ok=True)
             repaired += 1
@@ -1138,7 +1140,7 @@ def _rebuild_empty_rollup_files(data_dir: Path, index, tz: ZoneInfo) -> int:
         try:
             rebuild_entity_rollups(
                 data_dir, entity["entity_id"], entity["aggregation_type"], tz,
-                hourly_rollup=bool(entity["hourly_rollup"]),
+                hourly_rollup=bool(entity["hourly_rollup"]), index=index,
             )
         except Exception:
             logger.exception(
@@ -1152,7 +1154,7 @@ def _rebuild_empty_rollup_files(data_dir: Path, index, tz: ZoneInfo) -> int:
 
 def replace_month(
     data_dir: Path, entity_id: str, aggregation_type: str, month_table: pa.Table, year: int, month: int, tz: ZoneInfo,
-    hourly_rollup: bool = False,
+    hourly_rollup: bool = False, index: Index | None = None,
 ) -> None:
     """Ersetzt die Rollup-Zeilen eines bereits archivierten Monats durch frisch
     aus month_table berechnete — für den nachträglichen Archiv-Purge
@@ -1164,8 +1166,58 @@ def replace_month(
     Zähler-Entitäten."""
     remove_month(data_dir, entity_id, aggregation_type, year, month, tz, hourly_rollup=hourly_rollup)
     append_completed_month(
-        data_dir, entity_id, aggregation_type, month_table, year, month, tz, hourly_rollup=hourly_rollup
+        data_dir, entity_id, aggregation_type, month_table, year, month, tz, hourly_rollup=hourly_rollup, index=index
     )
+
+
+def _following_archive_month(data_dir: Path, entity_id: str, year: int, month: int) -> Path | None:
+    """Die nächste vorhandene Archivdatei nach diesem Monat; leere Monate dazwischen haben keine."""
+    label = _month_str(year, month)
+    later = [path for path in parquet_files(entity_dir(data_dir, "archive", entity_id), "????-??.parquet") if path.stem > label]
+    return min(later, key=lambda path: path.stem, default=None)
+
+
+def _replace_following_month(data_dir: Path, entity_id: str, year: int, month: int, tz: ZoneInfo, index: Index | None) -> None:
+    following = _following_archive_month(data_dir, entity_id, year, month)
+    if following is not None:
+        replace_month(
+            data_dir, entity_id, "standard", pq.read_table(following),
+            int(following.stem[:4]), int(following.stem[5:7]), tz, index=index,
+        )
+
+
+@contextmanager
+def following_month_current(
+    data_dir: Path, entity_id: str, aggregation_type: str, year: int, month: int, tz: ZoneInfo, index: Index | None,
+):
+    """Umschließt die Änderung eines Archivmonats und rechnet den nächsten Monat nach, wenn sich sein Anfangswert ändert.
+
+    Nur für Messwerte: Ihr letzter Wert gilt über den Monatswechsel weiter (compute_duration_rollup). Innerhalb von
+    pending() verwenden, dann holt repair_pending() beim Start auch den Folgemonat nach."""
+    following = _following_archive_month(data_dir, entity_id, year, month) if aggregation_type == "standard" else None
+    if following is None:
+        yield
+        return
+    target = int(following.stem[:4]), int(following.stem[5:7])
+    before = last_point_before_month(data_dir, entity_id, *target)
+    yield
+    if last_point_before_month(data_dir, entity_id, *target) != before:
+        _replace_following_month(data_dir, entity_id, year, month, tz, index)
+
+
+def replace_months_from(data_dir: Path, entity_id: str, start_ts: float, tz: ZoneInfo, index: Index) -> int:
+    """Rechnet die archivierten Monate eines Messwerts ab dem Monat von ``start_ts`` neu und gibt ihre Zahl zurück.
+
+    Für einen Ausfall, der erst gemeldet wird, wenn sein Beginn schon archiviert ist: Home Assistant war über den
+    Monatswechsel aus. Der Aufrufer hält die Entitätssperre."""
+    first = datetime.fromtimestamp(start_ts, tz).strftime("%Y-%m")
+    paths = [path for path in parquet_files(entity_dir(data_dir, "archive", entity_id), "????-??.parquet") if path.stem >= first]
+    for path in paths:
+        with pending(path):
+            replace_month(
+                data_dir, entity_id, "standard", pq.read_table(path), int(path.stem[:4]), int(path.stem[5:7]), tz, index=index,
+            )
+    return len(paths)
 
 
 def switch_count_months(data_dir: Path, entity_id: str) -> tuple[list[tuple[int, int]], list[tuple[int, int]]]:
@@ -1213,6 +1265,7 @@ def rebuild_entity_rollups(
     aggregation_type: str,
     tz: ZoneInfo,
     hourly_rollup: bool = False,
+    index: Index | None = None,
 ) -> None:
     """Baut alle abgeschlossenen Rollups aus unveränderten Roharchiven neu.
 
@@ -1265,6 +1318,7 @@ def rebuild_entity_rollups(
                 month,
                 tz,
                 hourly_rollup=hourly_rollup,
+                index=index,
             )
 
         replacement_dir.mkdir(parents=True, exist_ok=True)

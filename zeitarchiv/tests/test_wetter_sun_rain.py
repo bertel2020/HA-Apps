@@ -51,7 +51,7 @@ def _lux(ingest: IngestionService, values: dict[int, float], day: int = 26) -> N
     for hour, value in values.items():
         value += hour / 100.0
         ingest.ingest(IngestEvent(
-            event_id=uuid.uuid4().hex, entity_id=LUX, domain="sensor", ts=_ts(hour, 30, day), value=value,
+            event_id=uuid.uuid4().hex, entity_id=LUX, domain="sensor", ts=_ts(hour, 0, day), value=value,
             unit="lx", state_class="measurement",
         ))
 

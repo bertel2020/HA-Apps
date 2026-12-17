@@ -104,7 +104,8 @@ def test_rotating_a_month_with_resolution_windows_keeps_the_real_frost() -> None
 
             hours = query._read_rollup_rows(data_dir, entity_id, "stunde", _ts(7, 1, 0), _ts(7, 2, 0))
             assert min(row.min_value for row in hours) == -1.0
-            assert min(row.value for row in hours) == 0.5  # das Mittel bleibt, was es war
+            # Beide Fenster enden um 5:30 und 6:00, gehören also zur Stunde ab 5 Uhr: (0,5 + 1,0) / 2
+            assert min(row.value for row in hours) == 0.75
         finally:
             index.close()
 
@@ -136,7 +137,8 @@ def test_the_running_month_shows_the_real_extremes_of_resolved_windows() -> None
                 now, TZ,
             )
             assert (row.min_value, row.max_value) == (-1.0, 21.0)
-            assert row.value == pytest.approx((0.5 + 1.0 + 21.0) / 3)  # das Mittel bleibt, was es war
+            # Nach Dauer: 5:00 bis 5:30 gilt 0,5, dann 1,0 bis 6:00 und noch 12 Stunden weiter, am 3.7. 12 Stunden 21,0.
+            assert row.value == pytest.approx((0.5 * 0.5 + 12.5 * 1.0 + 12 * 21.0) / 25)
         finally:
             index.close()
 

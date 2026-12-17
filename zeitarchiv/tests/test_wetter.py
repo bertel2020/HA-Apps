@@ -178,7 +178,10 @@ def test_table_computes_today_and_yesterday_from_the_hot_buffer(service) -> None
     row = data["rows"][0]
     assert row["key"] == "temperature" and row["kind"] == "standard" and row["unit"] == "°C"
     today = row["cells"]["heute"]["cur"]
-    assert (today["max"], today["min"], today["avg"]) == (18.0, 12.0, 15.0)
+    # Min und Max nur aus echten Meldungen von heute; der Durchschnitt zählt jede Stunde: 0 Uhr gilt noch der Wert von
+    # gestern (20), 1 bis 9 Uhr 12 und 10 bis 12 Uhr 18.
+    assert (today["max"], today["min"]) == (18.0, 12.0)
+    assert today["avg"] == pytest.approx((20.0 + 9 * 12.0 + 2 * 18.0) / 12)
     assert today["max_ts"] == _ts(20, 10) and today["min_ts"] == _ts(20, 1)
     yesterday = row["cells"]["gestern"]["cur"]
     assert (yesterday["max"], yesterday["min"]) == (20.0, 10.0)
@@ -193,13 +196,13 @@ def test_table_without_vorjahr_has_no_vj_side(service) -> None:
     assert "vj" not in data["rows"][0]["cells"]["heute"]
 
 
-def test_table_leaves_out_the_boundary_point_in_the_average(service) -> None:
-    # Der Wert von gestern 23:00 gilt ab Mitternacht weiter; query_series() nähme ihn als Randpunkt
-    # in Ø/Min auf. Die Wettertabelle rechnet nur über Werte, die im Fenster liegen.
+def test_table_counts_the_value_of_yesterday_in_the_average_but_not_as_minimum(service) -> None:
+    # Der Wert von gestern 23:00 gilt bis 1:00 weiter: Er zählt im Durchschnitt, ist aber keine Meldung von heute.
     _add(service, "sensor.t", "sensor", "measurement", "°C", [(_ts(19, 23), 2.0), (_ts(20, 1), 12.0)])
     _configure(service, temperature="sensor.t")
     today = service.compute_table(TableRequest(columns=["heute"], vorjahr=False), NOW)["rows"][0]["cells"]["heute"]["cur"]
-    assert (today["min"], today["avg"]) == (12.0, 12.0)
+    assert (today["min"], today["max"]) == (12.0, 12.0)
+    assert today["avg"] == pytest.approx((2.0 + 11 * 12.0) / 12)
 
 
 def test_table_counter_and_switch_rows(service) -> None:
@@ -1138,8 +1141,9 @@ def test_tiles_carry_the_sunshine_hours_when_illuminance_is_assigned(service) ->
 
 def _dayimage_data(service) -> None:
     def day(number: int, lux: dict[int, float]) -> tuple[list, list]:
-        main = [(_ts(number, hour, 30), value) for hour, value in lux.items()]
-        dawn = [(_ts(number, hour, 30), 1000.0 if value >= 1000 else 0.0) for hour, value in lux.items()]
+        # Gemeldet zur vollen Stunde: Der Wert gilt bis zur nächsten Meldung, also genau diese Stunde.
+        main = [(_ts(number, hour), value) for hour, value in lux.items()]
+        dawn = [(_ts(number, hour), 1000.0 if value >= 1000 else 0.0) for hour, value in lux.items()]
         return main, dawn
 
     sunny = {hour: 80000.0 for hour in range(8, 17)}
@@ -1265,9 +1269,9 @@ def test_dayimage_falls_back_to_the_brightness_on_days_without_dawn_rows(service
 
 def test_sunhours_curve_marks_hours_above_the_threshold_and_holds_gaps(service) -> None:
     _add(service, "sensor.lux_sued", "sensor", "measurement", "lx", [
-        (_ts(19, 8, 30), 10000.0), (_ts(19, 9, 30), 60000.0), (_ts(19, 10, 30), 98800.0),
-        (_ts(19, 13, 30), 98800.0),  # 11 und 12 Uhr ohne Zeile: der Sensor hält seinen Wert
-        (_ts(19, 14, 30), 12000.0),
+        (_ts(19, 8), 10000.0), (_ts(19, 9), 60000.0), (_ts(19, 10), 98800.0),
+        (_ts(19, 13), 98800.0),  # 11 und 12 Uhr ohne Zeile: der Sensor hält seinen Wert
+        (_ts(19, 14), 12000.0),
     ])
     _configure(service, temperature="sensor.t", illuminance="sensor.lux_sued")
     data = service.compute_sunhours("2026-08-19", NOW)

@@ -1027,14 +1027,15 @@ def import_rows(
             columns["max_value"] = [_extreme(r, 3) for r in month_rows]
         table = pa.table(columns)
         archive_path = archive_dir / f"{label}.parquet"
-        write_file_atomically(archive_path, lambda tmp, table=table: pq.write_table(table, tmp, compression="zstd"))
-        index.add_size_bytes(entity_id, archive_path.stat().st_size)
-        rollup.append_completed_month(
-            data_dir, entity_id, aggregation_type, table, year, month, tz, hourly_rollup=hourly_rollup
-        )
+        with rollup.following_month_current(data_dir, entity_id, aggregation_type, year, month, tz, index):
+            write_file_atomically(archive_path, lambda tmp, table=table: pq.write_table(table, tmp, compression="zstd"))
+            index.add_size_bytes(entity_id, archive_path.stat().st_size)
+            rollup.append_completed_month(
+                data_dir, entity_id, aggregation_type, table, year, month, tz, hourly_rollup=hourly_rollup, index=index
+            )
         # Ein neu angelegter Monat ist der Bezugswert für den ersten Zuwachs eines schon archivierten Folgemonats
-        # (Zähler, Zustand). Dessen Rollup wurde ohne Vormonat gebaut — sein erster Tag stünde bei 0. Standard- und
-        # Schalter-Entitäten brauchen keinen Bezugswert.
+        # (Zähler, Zustand). Dessen Rollup wurde ohne Vormonat gebaut — sein erster Tag stünde bei 0. Bei
+        # Messwerten rechnet following_month_current() nur diesen einen Monat nach, Schalter bleiben wie sie sind.
         if aggregation_type in ("counter", STATE_TYPE) and any(
             path.stem > label for path in archive_dir.glob("????-??.parquet")
         ):
@@ -1121,7 +1122,7 @@ def import_rows(
         # Ein ergänzter Zählerwert kann auch den Referenzwert des Folgemonats
         # verändern. Deshalb alle Rollups der Entität atomar aus den nun
         # vollständigen Roharchiven neu aufbauen, nicht nur den einen Monat.
-        rollup.rebuild_entity_rollups(data_dir, entity_id, aggregation_type, tz, hourly_rollup=hourly_rollup)
+        rollup.rebuild_entity_rollups(data_dir, entity_id, aggregation_type, tz, hourly_rollup=hourly_rollup, index=index)
     else:
         rollup.clear_rebuild_pending(data_dir, entity_id)  # die Rollups wurden Monat für Monat fortgeschrieben
 

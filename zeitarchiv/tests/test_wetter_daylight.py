@@ -259,14 +259,14 @@ def test_daylight_chart_exists_in_the_script() -> None:
 
 def _hourly_day(day: int, bright_from: int, bright_to: int) -> list[tuple[float, float]]:
     """Stundenwerte eines Tages: hell (1000 lx) von ``bright_from`` bis ``bright_to`` (einschließlich), sonst 0."""
-    return [(_ts(day, hour, 30), 1000.0 if bright_from <= hour <= bright_to else 0.0) for hour in range(24)]
+    return [(_ts(day, hour), 1000.0 if bright_from <= hour <= bright_to else 0.0) for hour in range(24)]
 
 
 def test_daylength_interpolates_the_threshold_between_two_hours(service) -> None:
     _add(service, "sensor.daemm", "lx", _hourly_day(17, 7, 17) + _hourly_day(18, 7, 18) + _hourly_day(19, 7, 19))
     _configure(service, temperature="sensor.t", illuminance_dawn="sensor.daemm")
     with service.deps.index._conn:  # noqa: SLF001 — die Testdaten sind absteigend geschrieben
-        service.deps.index._conn.execute("UPDATE entities SET first_ts = ? WHERE entity_id = 'sensor.daemm'", (_ts(17, 0, 30),))
+        service.deps.index._conn.execute("UPDATE entities SET first_ts = ? WHERE entity_id = 'sensor.daemm'", (_ts(17, 0),))
     data = service.compute_daylength(NOW)
     # heute zählt nicht; statt voller Stunden (11, 12, 13) liegt der Übergang zwischen zwei Stundenwerten
     assert data["days"] == [["2026-08-17", 11.2], ["2026-08-18", 12.2], ["2026-08-19", 13.2]]
@@ -280,7 +280,7 @@ def test_daylength_falls_back_to_bright_hours_without_a_crossing(service) -> Non
     _add(service, "sensor.daemm", "lx", _hourly_day(19, 0, 17))  # hell von Mitternacht an, dunkel ab 18 Uhr
     _configure(service, temperature="sensor.t", illuminance_dawn="sensor.daemm")
     with service.deps.index._conn:  # noqa: SLF001
-        service.deps.index._conn.execute("UPDATE entities SET first_ts = ? WHERE entity_id = 'sensor.daemm'", (_ts(19, 0, 30),))
+        service.deps.index._conn.execute("UPDATE entities SET first_ts = ? WHERE entity_id = 'sensor.daemm'", (_ts(19, 0),))
     assert service.compute_daylength(NOW)["days"] == [["2026-08-19", 18.0]]
 
 

@@ -28,8 +28,8 @@ import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 from . import cleanup, rollup
-from .hotbuffer import hot_path, iter_records, read_rows
-from .index import STATE_TYPE, STATE_UNAVAILABLE_INDEX, Index, filter_deleted_occurrences
+from .hotbuffer import hot_path, read_rows
+from .index import STATE_TYPE, STATE_UNAVAILABLE_INDEX, Index, filter_deleted_occurrences, resolution_seconds
 from .paths import entity_dir, parquet_files
 from ..limits import MAX_COMPARE_YEARS, MAX_RAW_QUERY_POINTS
 
@@ -107,7 +107,7 @@ class QueryReadCache:
 
     def read_hot_rows_with_extremes(self, path: Path) -> list[tuple[float, float, float | None, float | None]]:
         if path not in self._hot_rows_extremes:
-            self._hot_rows_extremes[path] = _read_rows_with_extremes(path)
+            self._hot_rows_extremes[path] = cleanup.read_rows_with_extremes(path)
         return self._hot_rows_extremes[path]
 
     def read_rollup_rows(self, data_dir: Path, entity_id: str, level: str) -> list[rollup.FineRow]:
@@ -130,15 +130,9 @@ class QueryReadCache:
         return self._rollup_rows[key]
 
 
-def _read_rows_with_extremes(path: Path) -> list[tuple[float, float, float | None, float | None]]:
-    """(ts, value, min_value, max_value): die Zeilen aufgelöster Fenster tragen den echten kleinsten und größten
-    Rohwert, rohe Zeilen None (dann gilt der Wert selbst)."""
-    return [(ts, value, low, high) for ts, value, _event_id, low, high in iter_records(path)]
-
-
 def _hot_rows(path: Path, read_cache: QueryReadCache | None, extremes: bool = False) -> list[tuple]:
     if extremes:
-        return read_cache.read_hot_rows_with_extremes(path) if read_cache is not None else _read_rows_with_extremes(path)
+        return read_cache.read_hot_rows_with_extremes(path) if read_cache is not None else cleanup.read_rows_with_extremes(path)
     return read_cache.read_hot_rows(path) if read_cache is not None else read_rows(path)
 
 
@@ -477,6 +471,55 @@ def _boundary_point(
     return None
 
 
+#: Längstes Fenster der Auflösungsstufen: So weit hinter dem Ende kann eine Fensterzeile stehen, die noch davor gilt.
+_LONGEST_RESOLVED_WINDOW = 3600.0
+
+
+def _raw_standard_rows(
+    data_dir: Path, index: Index, entity_id: str, start_ts: float, end_ts: float, tz: ZoneInfo, now_local: datetime,
+    read_cache: QueryReadCache | None,
+) -> list[tuple]:
+    """Rohzeilen eines Messwerts in [start_ts, end_ts) als (ts, value, min_value, max_value).
+
+    Eine zusammengefasste Zeile trägt das Ende ihres Fensters. Sind die Zeilen zusammengefasst, kommt deshalb die erste
+    Fensterzeile ab end_ts dazu; compute_duration_rollup() zählt davon nur den Teil vor dem Ende."""
+    def read(from_ts: float, to_ts: float):
+        return cleanup.iter_raw_rows(
+            data_dir, index, entity_id, from_ts, to_ts, tz, now=now_local, max_rows=MAX_RAW_QUERY_POINTS,
+            hot_rows_loader=read_cache.read_hot_rows_with_extremes if read_cache is not None else None, extremes=True,
+        )
+
+    rows = list(read(start_ts, end_ts))
+    if rows and rows[-1][2] is not None and end_ts < now_local.timestamp():
+        following = next(iter(read(end_ts, end_ts + _LONGEST_RESOLVED_WINDOW + 1.0)), None)
+        if following is not None and following[2] is not None:
+            rows.append(following)
+    return rows
+
+
+def _standard_duration_rows(
+    data_dir: Path, index: Index, entity_id: str, rows: list[tuple], key_fn, next_fn, start_ts: float, end_ts: float,
+    tz: ZoneInfo, now_local: datetime, read_cache: QueryReadCache | None,
+) -> list[rollup.FineRow]:
+    """Messwert-Buckets nach Dauer für [start_ts, end_ts), höchstens bis jetzt (rollup.compute_duration_rollup)."""
+    hold_end = min(end_ts, now_local.timestamp())
+    if hold_end <= start_ts:
+        return []
+    outages, known_from = rollup.outage_context(index, entity_id, start_ts, hold_end)
+    resolved_window = None
+    if any(len(row) > 2 and row[2] is not None for row in rows):
+        start = datetime.fromtimestamp(start_ts, tz)
+        compacted = index.get_compacted_month(entity_id, start.year, start.month)
+        entity = index.get_entity(entity_id)
+        resolved_window = resolution_seconds(
+            compacted["target_resolution"] if compacted is not None else entity["resolution"] if entity is not None else "raw"
+        )
+    return rollup.compute_duration_rollup(
+        rows, _boundary_point(data_dir, entity_id, start_ts, tz, read_cache, index=index), key_fn, next_fn,
+        start_ts, hold_end, outages, known_from, resolved_window,
+    )
+
+
 def _query_live_fine(
     data_dir: Path,
     index: Index,
@@ -489,19 +532,29 @@ def _query_live_fine(
     tz: ZoneInfo,
     now_local: datetime,
     read_cache: QueryReadCache | None = None,
-    hold_fill: bool = False,
+    only_reported: bool = False,
 ) -> list[rollup.FineRow]:
-    """hold_fill: Messwert-Linien halten jeden Rohwert bis zum nächsten (siehe
-    rollup.compute_held_standard_rollup) — nur für die Anzeige im Chart, nicht für Tabellen und Summen.
+    """only_reported: Messwert-Buckets nur aus den Meldungen darin, nach Anzahl gemittelt und ohne gehaltenen Wert.
+    Das Wetterdashboard braucht das, wo es Stille selbst deutet (Nacht beim Tageslicht, Mittel der letzten Minuten).
 
     Stunde/Tag lesen IMMER Rohdaten, nie Rollups (Konzept Abschnitt 02) — über
-    cleanup.list_raw_rows, damit auch das Navigieren in einen bereits archivierten
+    cleanup.iter_raw_rows, damit auch das Navigieren in einen bereits archivierten
     Vormonat funktioniert (liest dann aus dem Archiv statt aus dem Hot Buffer)."""
     bucket_seconds = (
         3600
         if chart_type == "bar" and BAR_RESOLUTION.get(range_key) == "stunde"
         else LIVE_BUCKET_SECONDS[aggregation_type][range_key]
     )
+    key_fn = rollup.seconds_bucket_key(tz, bucket_seconds)
+    next_fn = rollup.seconds_bucket_next(bucket_seconds)
+    if aggregation_type == "standard" and not only_reported:
+        rows = _raw_standard_rows(
+            data_dir, index, entity_id, window_start.timestamp(), window_end.timestamp(), tz, now_local, read_cache
+        )
+        return _standard_duration_rows(
+            data_dir, index, entity_id, rows, key_fn, next_fn, window_start.timestamp(), window_end.timestamp(),
+            tz, now_local, read_cache,
+        )
     rows = list(
         cleanup.iter_raw_rows(
             data_dir,
@@ -515,19 +568,11 @@ def _query_live_fine(
             hot_rows_loader=read_cache.read_hot_rows if read_cache is not None else read_rows,
         )
     )
-    held = hold_fill and aggregation_type == "standard" and chart_type == "line"
     boundary = (
         _boundary_value(data_dir, entity_id, window_start.timestamp(), tz, read_cache, index=index)
-        if aggregation_type in ("counter", "switch") or held
+        if aggregation_type in ("counter", "switch")
         else None
     )
-    key_fn = rollup.seconds_bucket_key(tz, bucket_seconds)
-    next_fn = rollup.seconds_bucket_next(bucket_seconds)
-    if held:
-        return rollup.compute_held_standard_rollup(
-            rows, boundary, key_fn, next_fn, window_start.timestamp(),
-            min(window_end.timestamp(), now_local.timestamp()),
-        )
     fine, _ = rollup.compute_fine_rollup_with_key(
         rows, aggregation_type, key_fn, boundary, window_end.timestamp(), bucket_next_fn=next_fn,
         window_start_ts=window_start.timestamp(),
@@ -546,10 +591,10 @@ def _rollup_rows_from_table(table) -> list[rollup.FineRow]:
     columns = table.column_names
     if "idx" in columns:
         return _state_rows_from_table(table)
-    present = [col for col in ("value", "min_value", "max_value", "on_seconds", "on_count") if col in columns]
+    present = [col for col in ("value", "min_value", "max_value", "covered_seconds", "reports", "on_seconds", "on_count") if col in columns]
     bucket_starts = table.column("bucket_start").to_pylist()
     values_by_col = {col: table.column(col).to_pylist() for col in present}
-    # Die beiden Formen, die es in Wirklichkeit gibt (Messwert mit Min/Max, Zähler), ohne je Zeile ein Wörterbuch für
+    # Die Formen, die es in Wirklichkeit gibt (Messwert mit und ohne abgedeckte Zeit, Zähler), ohne je Zeile ein Wörterbuch für
     # FineRow(**kwargs) zu bauen: In der Vergleichstabelle sind das hunderttausende Zeilen je Aufruf.
     if present == ["value", "min_value", "max_value"]:
         fine_row = rollup.FineRow
@@ -557,6 +602,14 @@ def _rollup_rows_from_table(table) -> list[rollup.FineRow]:
             fine_row(bucket_start, value, low, high)
             for bucket_start, value, low, high in zip(
                 bucket_starts, values_by_col["value"], values_by_col["min_value"], values_by_col["max_value"], strict=True,
+            )
+        ]
+    if present == ["value", "min_value", "max_value", "covered_seconds", "reports"]:
+        fine_row = rollup.FineRow
+        return [
+            fine_row(bucket_start, value, low, high, None, None, None, covered, reports)
+            for bucket_start, value, low, high, covered, reports in zip(
+                bucket_starts, *(values_by_col[col] for col in present), strict=True,
             )
         ]
     if present == ["value"]:
@@ -685,18 +738,45 @@ def _aggregate_rollup_rows(
                 )
             )
         else:
-            values = [row.value for row in bucket_rows if row.value is not None]
-            minima = [row.min_value for row in bucket_rows if row.min_value is not None]
-            maxima = [row.max_value for row in bucket_rows if row.max_value is not None]
-            result.append(
-                rollup.FineRow(
-                    bucket_start=bucket_start,
-                    value=sum(values) / len(values) if values else None,
-                    min_value=min(minima) if minima else None,
-                    max_value=max(maxima) if maxima else None,
-                )
-            )
+            result.append(rollup.merge_standard_rows(bucket_rows, bucket_start))
     return result
+
+
+def _with_silent_months(
+    rows: list[rollup.FineRow], data_dir: Path, index: Index, entity_id: str, level: str, start: datetime, end: datetime,
+    tz: ZoneInfo, now_local: datetime, read_cache: QueryReadCache | None,
+) -> list[rollup.FineRow]:
+    """Ergänzt abgeschlossene Monate eines Messwerts, in denen gar nichts gemeldet wurde (Stufe stunde oder monat).
+
+    Ein Archivmonat und damit sein Rollup entsteht nur durch eine Meldung. Seit Ausfälle gemeldet werden, heißt Stille
+    aber „unverändert“: Ohne diese Ergänzung verschwände der Wert eines ruhigen Monats, sobald der Monat vorbei ist."""
+    known_from = rollup.outage_context(index, entity_id, start.timestamp(), end.timestamp())[1]
+    if known_from is None or known_from >= end.timestamp():
+        return rows
+    month_key, month_next = rollup.named_bucket_key(tz, "monat"), rollup.named_bucket_next(tz, "monat")
+    present = {month_key(row.bucket_start) for row in rows}
+    archive = entity_dir(data_dir, "archive", entity_id)
+    added: list[rollup.FineRow] = []
+    cursor = month_key(max(start.timestamp(), known_from))
+    while cursor < end:
+        following = month_next(cursor)
+        if cursor not in present and not (archive / f"{cursor:%Y-%m}.parquet").exists():
+            # Eine noch nicht rotierte Hot-Datei des Monats liefert iter_raw_rows() mit.
+            month_rows = _raw_standard_rows(
+                data_dir, index, entity_id, cursor.timestamp(), following.timestamp(), tz, now_local, read_cache
+            )
+            hours = [
+                row for row in _standard_duration_rows(
+                    data_dir, index, entity_id, month_rows, rollup.named_bucket_key(tz, "stunde"),
+                    rollup.named_bucket_next(tz, "stunde"), cursor.timestamp(), min(following, end).timestamp(),
+                    tz, now_local, read_cache,
+                )
+                if row.bucket_start >= start.timestamp()
+            ]
+            if hours:
+                added += [rollup.merge_standard_rows(hours, cursor.timestamp())] if level == "monat" else hours
+        cursor = following
+    return sorted(rows + added, key=lambda row: row.bucket_start) if added else rows
 
 
 def _fine_rows_until(
@@ -724,14 +804,25 @@ def _fine_rows_until(
     Rollup. Liegt ``end`` auf einer Grenze, bleibt es beim reinen Rollup-Lesen."""
     key_fn = rollup.named_bucket_key(tz, level)
     tail_start = key_fn(end.timestamp())
-    if tail_start >= end:
-        return _read_rollup_rows(
-            data_dir, entity_id, level, start.timestamp(), end.timestamp(), read_cache
-        )
+    whole_end = end if tail_start >= end else tail_start
     rows = _read_rollup_rows(
-        data_dir, entity_id, level, start.timestamp(), tail_start.timestamp(), read_cache
+        data_dir, entity_id, level, start.timestamp(), whole_end.timestamp(), read_cache
     )
+    if aggregation_type == "standard":
+        rows = _with_silent_months(
+            rows, data_dir, index, entity_id, level, start, whole_end, tz, now_local, read_cache
+        )
+    if tail_start >= end:
+        return rows
     raw_start = max(start, tail_start)
+    if aggregation_type == "standard":
+        raw = _raw_standard_rows(
+            data_dir, index, entity_id, raw_start.timestamp(), end.timestamp(), tz, now_local, read_cache
+        )
+        return rows + _standard_duration_rows(
+            data_dir, index, entity_id, raw, key_fn, rollup.named_bucket_next(tz, level),
+            raw_start.timestamp(), end.timestamp(), tz, now_local, read_cache,
+        )
     raw = list(
         cleanup.iter_raw_rows(
             data_dir,
@@ -773,13 +864,16 @@ def _month_rows_until(
     zählen (siehe _fine_rows_until). Er entsteht aus denselben Tages-/Stunden-
     Zeilen und derselben Verdichtung wie die Monatszeile im Rollup selbst."""
     tail_month = rollup.named_bucket_key(tz, "monat")(end.timestamp())
-    if tail_month >= end:
-        return _read_rollup_rows(
-            data_dir, entity_id, "monat", start.timestamp(), end.timestamp(), read_cache
-        )
+    whole_end = end if tail_month >= end else tail_month
     rows = _read_rollup_rows(
-        data_dir, entity_id, "monat", start.timestamp(), tail_month.timestamp(), read_cache
+        data_dir, entity_id, "monat", start.timestamp(), whole_end.timestamp(), read_cache
     )
+    if aggregation_type == "standard":
+        rows = _with_silent_months(
+            rows, data_dir, index, entity_id, "monat", start, whole_end, tz, now_local, read_cache
+        )
+    if tail_month >= end:
+        return rows
     if tail_month >= start:
         fine = _fine_rows_until(
             data_dir, index, entity_id, aggregation_type, FINE_LEVEL[aggregation_type],
@@ -788,6 +882,26 @@ def _month_rows_until(
         if fine:
             rows.append(rollup.aggregate_fine_to_month(fine, aggregation_type, tail_month.timestamp()))
     return rows
+
+
+def _live_standard_hours(
+    data_dir: Path, index: Index, entity_id: str, start: datetime, end: datetime, tz: ZoneInfo, now_local: datetime,
+    read_cache: QueryReadCache | None,
+) -> list[rollup.FineRow]:
+    """Stundenzeilen eines Messwerts im laufenden Monat, nach Dauer wie beim Archivieren."""
+    rows = _read_hot_rows_filtered(
+        data_dir, entity_id, index, now_local.timestamp(), start.timestamp(),
+        end.timestamp() + _LONGEST_RESOLVED_WINDOW + 1.0, tz, read_cache, extremes=True,
+    )
+    # Hinter dem Ende zählt nur die erste Fensterzeile (siehe _raw_standard_rows).
+    inside = [row for row in rows if row[0] < end.timestamp()]
+    following = rows[len(inside)] if len(rows) > len(inside) else None
+    if following is not None and following[2] is not None:
+        inside.append(following)
+    return _standard_duration_rows(
+        data_dir, index, entity_id, inside, rollup.named_bucket_key(tz, "stunde"), rollup.named_bucket_next(tz, "stunde"),
+        start.timestamp(), end.timestamp(), tz, now_local, read_cache,
+    )
 
 
 def _query_completed_plus_live_fine(
@@ -826,10 +940,15 @@ def _query_completed_plus_live_fine(
 
     live_start = max(window_start, current_month_start)
     live: list[rollup.FineRow] = []
-    if live_start < window_end:
+    if live_start < window_end and aggregation_type == "standard":
+        # Erst Stunden, dann gröber: derselbe Weg wie bei abgeschlossenen Monaten, sonst wichen die Werte voneinander ab.
+        live = _live_standard_hours(data_dir, index, entity_id, live_start, window_end, tz, now_local, read_cache)
+        if level != source_level:
+            live = _aggregate_rollup_rows(live, aggregation_type, level, tz)
+    elif live_start < window_end:
         rows = _read_hot_rows_filtered(
             data_dir, entity_id, index, now_local.timestamp(), live_start.timestamp(), window_end.timestamp(), tz,
-            read_cache, extremes=aggregation_type == "standard",
+            read_cache,
         )
         boundary = (
             _boundary_value(data_dir, entity_id, live_start.timestamp(), tz, read_cache, index=index)
@@ -844,6 +963,58 @@ def _query_completed_plus_live_fine(
         )
 
     return sorted(completed + live, key=lambda r: r.bucket_start)
+
+
+def _hourly_rows(
+    data_dir: Path, index: Index, entity_id: str, aggregation_type: str, window_start: datetime, window_end: datetime,
+    tz: ZoneInfo, now_local: datetime, read_cache: QueryReadCache | None,
+) -> list[rollup.FineRow]:
+    """Stundenzeilen über ein beliebig langes Fenster, siehe query_hourly_counter_series()."""
+    current_month_start = now_local.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+
+    completed_end = min(window_end, current_month_start)
+    completed = _read_rollup_rows(
+        data_dir, entity_id, "stunde", window_start.timestamp(), completed_end.timestamp()
+    )
+    if aggregation_type == "standard" and window_start < completed_end:
+        completed = _with_silent_months(
+            completed, data_dir, index, entity_id, "stunde", window_start, completed_end, tz, now_local, read_cache
+        )
+
+    live_start = max(window_start, current_month_start)
+    live: list[rollup.FineRow] = []
+    if live_start < window_end and aggregation_type == "standard":
+        live = _live_standard_hours(data_dir, index, entity_id, live_start, window_end, tz, now_local, read_cache)
+    elif live_start < window_end:
+        rows = _read_hot_rows_filtered(
+            data_dir, entity_id, index, now_local.timestamp(), live_start.timestamp(), window_end.timestamp(), tz,
+            read_cache,
+        )
+        boundary = _boundary_value(data_dir, entity_id, live_start.timestamp(), tz, read_cache, index=index)
+        key_fn = rollup.named_bucket_key(tz, "stunde")
+        next_fn = rollup.named_bucket_next(tz, "stunde")
+        live, _ = rollup.compute_fine_rollup_with_key(
+            rows, aggregation_type, key_fn, boundary, window_end.timestamp(), bucket_next_fn=next_fn
+        )
+    return completed + live
+
+
+def silent_hours(
+    data_dir: Path, index: Index, entity_id: str, window_start: datetime, window_end: datetime, tz: ZoneInfo,
+    now_local: datetime, read_cache: QueryReadCache | None = None,
+) -> set[float]:
+    """Stundenanfänge, in denen ein Messwert nichts gemeldet hat und nur sein letzter Wert weiter angenommen wird.
+
+    Seit die Integration Ausfälle meldet, heißt Stille „unverändert“; solche Stunden zählen hier nicht mehr."""
+    entity = index.get_entity(entity_id)
+    if entity is None or entity["aggregation_type"] != "standard":
+        return set()
+    known_from = entity["outages_since"]
+    return {
+        row.bucket_start
+        for row in _hourly_rows(data_dir, index, entity_id, "standard", window_start, window_end, tz, now_local, read_cache)
+        if row.reports == 0 and (known_from is None or row.bucket_start < known_from)
+    }
 
 
 def query_hourly_counter_series(
@@ -873,35 +1044,13 @@ def query_hourly_counter_series(
 
     aggregation_type="standard": Stundenmittel eines Messwerts (z. B. Strompreis);
     die Stufe stunde.parquet gibt es dort ohnehin für jede Entität (FINE_LEVEL)."""
-    current_month_start = now_local.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-
-    completed_end = min(window_end, current_month_start)
-    completed = _read_rollup_rows(
-        data_dir, entity_id, "stunde", window_start.timestamp(), completed_end.timestamp()
+    rows = _hourly_rows(
+        data_dir, index, entity_id, aggregation_type, window_start, window_end, tz, now_local, read_cache
     )
-
-    live_start = max(window_start, current_month_start)
-    live: list[rollup.FineRow] = []
-    if live_start < window_end:
-        rows = _read_hot_rows_filtered(
-            data_dir, entity_id, index, now_local.timestamp(), live_start.timestamp(), window_end.timestamp(), tz,
-            read_cache,
-        )
-        boundary = (
-            _boundary_value(data_dir, entity_id, live_start.timestamp(), tz, read_cache, index=index)
-            if aggregation_type == "counter"
-            else None
-        )
-        key_fn = rollup.named_bucket_key(tz, "stunde")
-        next_fn = rollup.named_bucket_next(tz, "stunde")
-        live, _ = rollup.compute_fine_rollup_with_key(
-            rows, aggregation_type, key_fn, boundary, window_end.timestamp(), bucket_next_fn=next_fn
-        )
-
     if aggregation_type != "counter":
         # Eine Stunde ohne Messwert ist kein Wert 0 (bei einem Preis wäre das gratis).
-        return {row.bucket_start: row.value for row in completed + live if row.value is not None}
-    return {row.bucket_start: (row.value or 0.0) for row in completed + live}
+        return {row.bucket_start: row.value for row in rows if row.value is not None}
+    return {row.bucket_start: (row.value or 0.0) for row in rows}
 
 
 #: Ein Tag mit Messwerten (Standard, Schalter) gilt nur bei so vielen Stunden mit Werten als belegt.
@@ -922,13 +1071,16 @@ def _carry_forward_hours(
 
     Es wird nie über die nächste echte Zeile, das Fensterende oder die aktuelle Stunde hinaus ergänzt.
     Angenommen wird der Stunden-Ø der letzten Zeile (der letzte Rohwert steckt nicht im Rollup); Min und
-    Max der ergänzten Stunde sind dieser Wert."""
+    Max der ergänzten Stunde sind dieser Wert.
+
+    Nur nach Zeilen ohne ``covered_seconds``: Die nach Dauer gerechneten Stunden enthalten den gehaltenen Wert schon, und
+    wo er dort endet (Ausfall, Haltegrenze), darf ihn hier nichts verlängern."""
     filled: list[rollup.FineRow] = []
     last: rollup.FineRow | None = None
     for row in sorted(rows, key=lambda r: r.bucket_start):
         if row.value is None:
             continue
-        if last is not None:
+        if last is not None and last.covered_seconds is None:
             for step in range(1, max_hours + 1):
                 slot = last.bucket_start + step * 3600.0
                 if slot >= row.bucket_start:
@@ -936,7 +1088,7 @@ def _carry_forward_hours(
                 filled.append(rollup.FineRow(bucket_start=slot, value=last.value, min_value=last.value, max_value=last.value))
         filled.append(row)
         last = row
-    if last is not None:
+    if last is not None and last.covered_seconds is None:
         for step in range(1, max_hours + 1):
             slot = last.bucket_start + step * 3600.0
             if slot >= window_end_ts or slot > now_ts:
@@ -1012,8 +1164,9 @@ def _daily_points(
                 hours=hours, covered=hours >= DAILY_MIN_HOURS, count=rollup.sum_counts(day_rows),
             ))
             continue
-        minima = [row.min_value for row in day_rows if row.min_value is not None]
-        maxima = [row.max_value for row in day_rows if row.max_value is not None]
+        measured = rollup.rows_for_extremes(day_rows)
+        minima = [row.min_value for row in measured if row.min_value is not None]
+        maxima = [row.max_value for row in measured if row.max_value is not None]
         points.append(DailyPoint(
             day_start=day_start, value=sum(row.value for row in day_rows) / hours,
             min_value=min(minima) if minima else None, max_value=max(maxima) if maxima else None,
@@ -1093,6 +1246,12 @@ def query_daily_series(
         fingerprint = None
         if segment_start == year_start and segment_end == year_end and year < now_local.year:
             fingerprint = _rollup_year_fingerprint(data_dir, entity_id, aggregation_type, year)
+            if fingerprint is not None and aggregation_type == "standard":
+                # Monate ohne Meldung haben kein Segment; ihr gehaltener Wert hängt an den gemeldeten Ausfällen.
+                fingerprint += (
+                    entity["outages_since"],
+                    *index.list_value_outages(entity_id, segment_start.timestamp(), segment_end.timestamp()),
+                )
         if fingerprint is None:
             points.extend(_daily_points(
                 data_dir, index, entity_id, aggregation_type, segment_start, segment_end, tz, now_local, read_cache,
@@ -1128,9 +1287,13 @@ def _month_live_row(
     tz: ZoneInfo,
     read_cache: QueryReadCache | None = None,
 ) -> rollup.FineRow | None:
+    if aggregation_type == "standard":
+        hours = _live_standard_hours(data_dir, index, entity_id, month_start, window_end, tz, now_local, read_cache)
+        bucket = rollup.named_bucket_key(tz, "monat")(month_start.timestamp()).timestamp()
+        return rollup.merge_standard_rows(hours, bucket) if hours else None
     rows = _read_hot_rows_filtered(
         data_dir, entity_id, index, now_local.timestamp(), month_start.timestamp(), window_end.timestamp(), tz,
-        read_cache, extremes=aggregation_type == "standard",
+        read_cache,
     )
     # Ein Schalter, der seit dem Vormonat durchgehend „an“ ist, hat keine Zeile im Monat und trotzdem Dauer.
     if not rows and aggregation_type != "switch":
@@ -1149,6 +1312,10 @@ def _month_live_row(
         window_start_ts=month_start.timestamp(),
     )
     return fine[0] if fine else None
+
+
+#: Gewicht einer Monatszeile ohne abgedeckte Zeit neben solchen mit: ein durchschnittlicher Monat.
+_MONTH_SECONDS = 365.25 / 12 * 86400.0
 
 
 def _query_year_level(
@@ -1254,15 +1421,8 @@ def _query_year_level(
                         on_count=rollup.sum_counts(year_rows),
                     )
                 else:
-                    values = [r.value for r in year_rows if r.value is not None]
-                    minima = [r.min_value for r in year_rows if r.min_value is not None]
-                    maxima = [r.max_value for r in year_rows if r.max_value is not None]
-                    row = rollup.FineRow(
-                        bucket_start=year_start.timestamp(),
-                        value=sum(values) / len(values) if values else None,
-                        min_value=min(minima) if minima else None,
-                        max_value=max(maxima) if maxima else None,
-                    )
+                    # Ältere Monatszeilen kennen ihre abgedeckte Zeit nicht und zählen als ganzer Monat.
+                    row = rollup.merge_standard_rows(year_rows, year_start.timestamp(), full_seconds=_MONTH_SECONDS)
 
         if row is not None:
             completed.append(row)
@@ -1318,12 +1478,8 @@ def query_series(
     same_elapsed: bool = False,
     cap_to: timedelta | None = None,
     full_period: bool = False,
-    hold_fill: bool = False,
 ) -> dict:
-    """hold_fill: nur Stunde/Tag und nur Messwert-Linien — jeder Rohwert gilt bis zum nächsten, leere Buckets
-    bekommen den gehaltenen Wert (Chart-Anzeige; Tabellen und Summen lassen es aus).
-
-    full_period: nur mit year_over_year — das Vorjahresfenster läuft bis zum Ende
+    """full_period: nur mit year_over_year — das Vorjahresfenster läuft bis zum Ende
     der Vorjahresperiode statt nur bis zum Abstand, den die laufende Periode gerade
     hat. Für die Vergleichsreihe im Chart (zeigt den ganzen Vergleichszeitraum); der
     faire Vergleichswert der Tabellen bleibt beim gekappten Fenster.
@@ -1384,7 +1540,7 @@ def query_series(
     if range_key in ("hour", "day"):
         fine = _query_live_fine(
             data_dir, index, entity_id, aggregation_type, range_key, resolved_chart_type,
-            window_start, window_end, tz, now_local, read_cache, hold_fill
+            window_start, window_end, tz, now_local, read_cache
         )
     elif range_key in ("week", "month"):
         fine = _query_completed_plus_live_fine(

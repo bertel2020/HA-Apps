@@ -429,7 +429,7 @@ def test_iter_raw_rows_shares_hot_read_cache_across_streaming_passes() -> None:
         calls: list[Path] = []
         # Der Cache parst eine Hot-Datei einmal (mit Min/Max) und leitet die Paar-Sicht daraus ab; gezählt wird deshalb
         # am gemeinsamen Parser statt an read_rows().
-        original_read_rows = query._read_rows_with_extremes
+        original_read_rows = cleanup.read_rows_with_extremes
 
         def counting_read_rows(path):
             calls.append(path)
@@ -441,13 +441,13 @@ def test_iter_raw_rows_shares_hot_read_cache_across_streaming_passes() -> None:
                 hot_rows_loader=read_cache.read_hot_rows,
             )
 
-        query._read_rows_with_extremes = counting_read_rows
+        cleanup.read_rows_with_extremes = counting_read_rows
         try:
             # Simuliert die zwei Durchläufe von analyze_raw_rows_page().
             first_pass = list(rows_factory())
             second_pass = list(rows_factory())
         finally:
-            query._read_rows_with_extremes = original_read_rows
+            cleanup.read_rows_with_extremes = original_read_rows
 
         assert first_pass == second_pass == [(ts, 1.0)]
         assert len(calls) == 1
@@ -800,7 +800,9 @@ def test_purge_archived_months_rewrites_file_and_recomputes_rollup() -> None:
         assert index.get_deleted_points_count() == 0
 
         stunde_table = pq.read_table(rollup.rollup_path(tmp, entity_id, "stunde")).to_pylist()
-        assert len(stunde_table) == 2  # zwei verschiedene Stunden-Buckets (5. und 20. Juli)
+        # Zwei Stunden mit Meldung (5. und 20. Juli); ohne Ausfallmeldungen gilt ein Wert danach noch 12 Stunden.
+        assert [row["bucket_start"] for row in stunde_table if row["reports"]] == [dup_ts, _ts(2024, 7, 20, 8)]
+        assert len(stunde_table) == 24
         monat_table = pq.read_table(rollup.rollup_path(tmp, entity_id, "monat")).to_pylist()
         assert len(monat_table) == 1
         assert monat_table[0]["value"] == 22.5  # Mittelwert aus 20.0 und 25.0
@@ -874,7 +876,9 @@ def test_purge_archived_months_removes_entirely_emptied_month_and_updates_first_
         assert result == {"rows_purged": 1, "months_purged": 1}
         assert not (archive_dir / "2024-06.parquet").exists()
         assert (archive_dir / "2024-07.parquet").exists()
-        assert not rollup.rollup_path(tmp, entity_id, "stunde").exists()
+        # Der Juni ist weg. Der Juli wurde nachgerechnet, weil sein Wert vom Monatsanfang (aus dem Juni) entfallen ist.
+        hours = pq.read_table(rollup.rollup_path(tmp, entity_id, "stunde")).to_pylist()
+        assert min(row["bucket_start"] for row in hours) == july_ts
         assert index.get_entity(entity_id)["first_ts"] == july_ts
 
         index.close()

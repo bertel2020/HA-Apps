@@ -223,7 +223,7 @@ def test_the_rollup_rebuild_after_a_type_change_does_not_hold_the_index_lock(tmp
             thread.join(1.0)
             return bool(outcome) and not thread.is_alive()
 
-        def rebuild(data_dir, entity_id, aggregation_type, tz, hourly_rollup):
+        def rebuild(data_dir, entity_id, aggregation_type, tz, hourly_rollup, index):
             seen.append((entity_id, aggregation_type, lock_is_free(entity_id)))
 
         monkeypatch.setattr(ingestion, "_rebuild_after_type_change", rebuild)
