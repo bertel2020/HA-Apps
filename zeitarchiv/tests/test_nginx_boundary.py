@@ -40,8 +40,8 @@ PUBLIC_ENDPOINTS = {
     # Query-Parameter, damit je Route ein exaktes location genügt.
     "/api/card/items", "/api/card/chart", "/api/card/entities", "/api/card/series", "/api/card/spark", "/api/card/table",
     "/api/card/elements", "/api/card/element",
-    # Monatswerte der Energiebilanz für andere Integrationen: hinter Token.
-    "/api/energy/months",
+    # Monatswerte der Energiebilanz und einzelner Energiezähler für andere Integrationen: hinter Token.
+    "/api/energy/months", "/api/energy/entity",
 }
 
 #: Der Ingress-Proxy von Home Assistant, dazu der eigene Container.

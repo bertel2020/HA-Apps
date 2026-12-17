@@ -307,6 +307,39 @@ sind die Zahlen des Energiedashboards. `null` heißt: nicht eingerichtet, oder f
 
 `409`, wenn das Energiedashboard nicht eingerichtet ist, `429`, wenn schon eine solche Abfrage läuft.
 
+## `GET /api/energy/entity` — ein Energiezähler je Monat (Port `8127`)
+
+Für andere Integrationen, die einen einzelnen Zähler über ältere Jahre zeigen wollen, z. B. die Wallbox
+(`app/energy_routes.py`). Prüft den API-Token, Fähigkeit `energy_entity`. `entity_id` wählt die Entität (eine je Aufruf),
+`year` das Kalenderjahr (1970 bis 2200). Für die Bilanz (PV, Bezug, Einspeisung, Haus, Preise) bleibt
+`/api/energy/months` zuständig; diese Route ist für Entitäten, die dort keine Rolle haben. Das Energiedashboard muss dafür
+nicht eingerichtet sein.
+
+Nur Energiezähler: Zähler-Entitäten in Wh, kWh oder MWh. Die Werte sind die Monatsbuckets des Energiedashboards: in kWh
+umgerechnet, als Differenz des Zählerstands mit Schutz gegen Zählerresets, der laufende Monat bis jetzt.
+
+```json
+{"spec_version": 1, "year": 2025, "tz": "Europe/Berlin", "unit": "kWh", "entity_id": "sensor.wallbox",
+ "status": "ok", "source_unit": "Wh", "aggregation": "sum", "first_day": "2023-05-14", "last_day": null,
+ "months": [{"month": "2025-01", "value": 182.4}, …]}
+```
+
+Bei `status` `ok` stehen in `months` immer zwölf Monate. `value` ist `null` vor dem ersten Wert (`first_day`), nach dem
+letzten Wert eines beendeten Zählers (`last_day`) und in der Zukunft; dazwischen heißt ein Monat ohne Verbrauch `0`.
+`last_day` ist gesetzt, wenn die Entität als historisch markiert ist oder seit sieben Tagen keinen Wert mehr geschickt hat,
+sonst `null`. `first_day`/`last_day` sind Tage in der Zeitzone `tz`.
+
+Andere `status` kommen ohne Monate (`months: []`), mit `source_unit`, soweit bekannt:
+
+| `status` | Bedeutung |
+|---|---|
+| `unknown` | Entität nicht im Archiv oder noch ohne Wert |
+| `not_energy_counter` | kein Zähler (Messwert, Leistung, Schalter, Zustand) |
+| `unit` | Zähler, aber keine Energieeinheit (z. B. `m³`) |
+
+`400` bei ungültiger Entitäts-ID oder Jahr, `409`, wenn der Dienst des Energiedashboards fehlt, `429`, wenn schon eine
+solche Abfrage läuft. Eine unbekannte Entität ergibt `200` mit `status` `unknown`, nicht `404`.
+
 ## Fehlerformate
 
 FastAPI-Standard: `4xx`/`5xx` mit `{"detail": "..."}`. Auth-Fehler immer

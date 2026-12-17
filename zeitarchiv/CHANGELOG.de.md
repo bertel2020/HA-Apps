@@ -20,6 +20,7 @@
   - Das automatische Aktualisieren pausiert, solange ein Ausschnitt gezeigt wird
 - **Energiedashboard**: Ein Link in Home Assistant kann das Energiedashboard oder den Energiebericht mit einem bestimmten Jahr, Monat oder Tag öffnen (siehe Benutzerhandbuch)
 - **API**: Andere Integrationen in Home Assistant können die Monatswerte des Energiedashboards abrufen und so ältere Jahre zeigen (siehe API-Referenz)
+- **API**: Andere Integrationen können auch die Monatsenergie eines einzelnen Energiezählers abrufen, z. B. einer Wallbox (siehe API-Referenz)
 
 ### Geändert
 

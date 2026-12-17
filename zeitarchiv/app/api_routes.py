@@ -89,7 +89,11 @@ EventText = Annotated[str, Field(max_length=MAX_EVENT_TEXT_LENGTH)]
 # einer Kachelkarte. "card_table": /api/card/table, gespeicherte Tabellen. "card_elements":
 # /api/card/elements und /api/card/element, Bausteine der Dashboards Energie und Wetter.
 # "energy_months": /api/energy/months, Monatswerte der Energiebilanz für andere Integrationen.
-API_CAPABILITIES = ("state", "ai", "catalog", "selection", "cards", "card_series", "card_spark", "card_table", "card_elements", "energy_months")
+# "energy_entity": /api/energy/entity, Monatswerte eines einzelnen Energiezählers (z. B. Wallbox) für andere Integrationen.
+API_CAPABILITIES = (
+    "state", "ai", "catalog", "selection", "cards", "card_series", "card_spark", "card_table", "card_elements", "energy_months",
+    "energy_entity",
+)
 
 
 class EventIn(BaseModel):
