@@ -312,38 +312,81 @@ sind die Zahlen des Energiedashboards. `null` heißt: nicht eingerichtet, oder f
 
 `409`, wenn das Energiedashboard nicht eingerichtet ist, `429`, wenn schon eine solche Abfrage läuft.
 
-## `GET /api/energy/entity` — ein Energiezähler je Monat (Port `8127`)
+## `GET /api/energy` — Energiezähler je Stunde, Tag, Monat oder Jahr (Port `8127`)
 
-Für andere Integrationen, die einen einzelnen Zähler über ältere Jahre zeigen wollen, z. B. die Wallbox
-(`app/energy_routes.py`). Prüft den API-Token, Fähigkeit `energy_entity`. `entity_id` wählt die Entität (eine je Aufruf),
-`year` das Kalenderjahr (1970 bis 2200). Für die Bilanz (PV, Bezug, Einspeisung, Haus, Preise) bleibt
-`/api/energy/months` zuständig; diese Route ist für Entitäten, die dort keine Rolle haben. Das Energiedashboard muss dafür
-nicht eingerichtet sein.
+Für andere Integrationen, die einzelne Zähler über ältere Zeiträume zeigen wollen, als die Langzeitstatistik von Home
+Assistant reicht, z. B. die Wallbox (`app/energy_routes.py`, gerechnet in `app/energy_series.py`). Prüft den API-Token,
+Fähigkeit `energy`. Für die Bilanz (PV, Bezug, Einspeisung, Haus, Preise) bleibt `/api/energy/months` zuständig; diese
+Route liefert einzelne Entitäten, mit oder ohne Rolle im Energiedashboard. Das Energiedashboard muss dafür nicht
+eingerichtet sein.
 
-Nur Energiezähler: Zähler-Entitäten in Wh, kWh oder MWh. Die Werte sind die Monatsbuckets des Energiedashboards: in kWh
-umgerechnet, als Differenz des Zählerstands mit Schutz gegen Zählerresets, der laufende Monat bis jetzt.
-
-```json
-{"spec_version": 1, "year": 2025, "tz": "Europe/Berlin", "unit": "kWh", "entity_id": "sensor.wallbox",
- "status": "ok", "source_unit": "Wh", "aggregation": "sum", "first_day": "2023-05-14", "last_day": null,
- "months": [{"month": "2025-01", "value": 182.4}, …]}
+```
+GET /api/energy?entity_id=sensor.wallbox&entity_id=sensor.netz&resolution=day&from=2025-03-01&to=2025-04-01&tz=Europe/Berlin
 ```
 
-Bei `status` `ok` stehen in `months` immer zwölf Monate. `value` ist `null` vor dem ersten Wert (`first_day`), nach dem
-letzten Wert eines beendeten Zählers (`last_day`) und in der Zukunft; dazwischen heißt ein Monat ohne Verbrauch `0`.
-`last_day` ist gesetzt, wenn die Entität als historisch markiert ist oder seit sieben Tagen keinen Wert mehr geschickt hat,
-sonst `null`. `first_day`/`last_day` sind Tage in der Zeitzone `tz`.
+| Parameter | Bedeutung |
+|---|---|
+| `entity_id` | 1 bis 16 Entitäten, als wiederholter Parameter |
+| `resolution` | `hour`, `day`, `month` oder `year` |
+| `from`, `to` | halboffenes Intervall `[from, to)`, Schreibweise je Auflösung (siehe unten) |
+| `tz` | IANA-Zeitzone für Tage, Monate und Jahre; ohne Angabe die Zeitzone der App |
 
-Andere `status` kommen ohne Monate (`months: []`), mit `source_unit`, soweit bekannt:
+Grenzen je Auflösung:
+
+| `resolution` | `from`/`to` | Abschnitte |
+|---|---|---|
+| `hour` | UTC-Sekunden auf voller Stunde (`1740787200`) oder ein Datum `YYYY-MM-DD` (Tagesbeginn in `tz`) | UTC-Stunden |
+| `day` | `YYYY-MM-DD` | lokale Tage in `tz` (23 oder 25 Stunden bei Zeitumstellung) |
+| `month` | `YYYY-MM` | lokale Monate in `tz` |
+| `year` | `YYYY` | lokale Jahre in `tz` |
+
+Bei `hour` sind die Abschnitte immer UTC-Stunden; in Zonen mit halbem Stundenversatz (z. B. `Asia/Kolkata`) liegt
+Mitternacht nicht auf einer UTC-Stunde, ein Datum als Grenze ergibt dort `400`. Jahre 1970 bis 2200, höchstens 9.000
+Abschnitte je Anfrage und höchstens 20.000 Werte (Abschnitte × Entitäten), also etwa ein Monat in Stunden für 16 Zähler.
+
+Gerechnet wird einmal der Zuwachs je UTC-Stunde (in Zonen mit Viertel- oder Halbstunden-Versatz je UTC-Viertelstunde);
+Tage, Monate und Jahre sind Summen davon. Die Stunden eines Tages ergeben deshalb immer den Tag, die Tage den Monat. Der
+Zuwachs ist die Differenz des Zählerstands, ein Rücksprung (Zählertausch) zählt nicht negativ (wie im Rollup). Quelle
+ist die Stunden-Stufe des Rollups, wo es sie gibt (Rollen des Energiedashboards, abgeschlossene Monate), sonst die
+Rohwerte, vollständig und ohne als gelöscht markierte Werte.
+
+```json
+{"spec_version": 1, "tz": "Europe/Berlin", "unit": "kWh", "resolution": "day", "from": "2025-03-01", "to": "2025-04-01",
+ "buckets": ["2025-03-01", "2025-03-02", …],
+ "entities": {
+   "sensor.wallbox": {"status": "ok", "source_unit": "Wh", "aggregation": "sum",
+     "first_ts": 1684015200.0, "last_ts": 1741600000.0, "ended": false,
+     "values": [0.0, 12.4, …], "complete": [true, true, …],
+     "covered_from": 1684015200.0, "complete_until": 1741600000.0,
+     "gaps_known_since": 1735689600.0, "gaps": [[1740990000.0, 1741004400.0]]}}}
+```
+
+`buckets` nennt den Beginn jedes Abschnitts: UTC-Sekunden bei `hour`, sonst das lokale Datum, den Monat oder das Jahr.
+`values` und `complete` haben je Entität dieselbe Länge.
+
+- `values`: kWh je Abschnitt. `null` vor dem ersten Wert, nach dem letzten Wert eines beendeten Zählers, in der Zukunft
+  und für einen Abschnitt, der ganz in einer bekannten Lücke liegt; `0.0` heißt: Daten vorhanden, kein Zuwachs.
+- `ended`: die Entität ist als historisch markiert oder hat seit sieben Tagen keinen Wert mehr geschickt.
+- `complete`: der Abschnitt liegt ganz im bekannten Bereich (ab `covered_from`, bis `complete_until`) und keine bekannte
+  Lücke reicht über eine seiner Grenzen. Eine Lücke ganz innerhalb des Abschnitts ändert seine Summe nicht (der Zuwachs
+  landet beim Wert, der sie beendet). Der laufende Abschnitt ist nie vollständig.
+- `covered_from` = `first_ts`, der erste gespeicherte Wert. `complete_until`: der zuletzt empfangene Wert (auch ein vom
+  Filter verworfener), höchstens jetzt.
+- `gaps`: Empfangspausen `[Start, Ende]` (UTC-Sekunden), die länger sind als die Lücken-Schwelle der Entität, ab
+  `gaps_known_since`. Steht die Schwelle auf „Aus“ oder gibt es noch keine Aufzeichnung, sind `gaps` leer und
+  `gaps_known_since` ist `null`: Über Lücken ist dann nichts bekannt.
+
+Andere `status` kommen ohne Werte (`values: []`), mit `source_unit`, soweit bekannt:
 
 | `status` | Bedeutung |
 |---|---|
 | `unknown` | Entität nicht im Archiv oder noch ohne Wert |
 | `not_energy_counter` | kein Zähler (Messwert, Leistung, Schalter, Zustand) |
-| `unit` | Zähler, aber keine Energieeinheit (z. B. `m³`) |
+| `unit` | Zähler, aber keine Energieeinheit (Wh, kWh, MWh), z. B. `m³` |
 
-`400` bei ungültiger Entitäts-ID oder Jahr, `409`, wenn der Dienst des Energiedashboards fehlt, `429`, wenn schon eine
-solche Abfrage läuft. Eine unbekannte Entität ergibt `200` mit `status` `unknown`, nicht `404`.
+`400` bei ungültiger Entitäts-ID, Auflösung, Zeitzone, Grenze oder zu großer Anfrage (geprüft nach dem Token), `409`, wenn
+der Dienst des Energiedashboards fehlt, `429`, wenn schon eine solche Abfrage läuft. Eine unbekannte Entität ergibt `200`
+mit `status` `unknown`, nicht `404`.
 
 ## Fehlerformate
 

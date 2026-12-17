@@ -20,7 +20,7 @@
   - Automatic refresh pauses while a selection is shown
 - **Energy dashboard**: a link in Home Assistant can open the energy dashboard or the energy report at a certain year, month or day (see the user guide)
 - **API**: other integrations in Home Assistant can read the monthly values of the energy dashboard, so they can show older years (see the API reference)
-- **API**: other integrations can also read the monthly energy of a single energy counter, e.g. a wallbox (see the API reference)
+- **API**: other integrations can also read the energy of single counters per hour, day, month or year, e.g. a wallbox, up to 16 counters per query (see the API reference)
 
 ### Changed
 

@@ -966,26 +966,6 @@ class EnergieDashboardService:
         read_cache.memo[memo_key] = (series, stale)
         return series, stale
 
-    def entity_year_months(
-        self, entity_id: str, year: int, now: datetime, read_cache: query_mod.QueryReadCache | None = None,
-    ) -> dict[int, float]:
-        """Monat -> Energie in kWh eines Energiezählers im Kalenderjahr ``year`` (für ``GET /api/energy/entity``).
-
-        Es sind die Monatsbuckets des Energiedashboards (_entity_series): Wh/MWh nach kWh umgerechnet, Zähler-Delta mit
-        Reset-Schutz, der laufende Monat live bis ``now``. Ein Monat ohne Bucket fehlt im Ergebnis; ob er „0“ oder „keine
-        Daten“ heißt, entscheidet der Aufrufer (er kennt Archivbeginn und -ende). Nur für Zähler: Messwerte kämen hier als
-        Mittelwert, Zustände und Schalter in einem anderen Format heraus."""
-        read_cache = read_cache if read_cache is not None else query_mod.QueryReadCache()
-        now_local = now.astimezone(self.deps.tz)
-        series, _stale = self._entity_series(entity_id, "year", year - now_local.year, now_local, read_cache)
-        months: dict[int, float] = {}
-        for ts, value in series.items():
-            moment = datetime.fromtimestamp(ts, self.deps.tz)
-            # Beim laufenden Jahr ist der letzte Monat in Tage aufgeteilt (_FINER_RANGE); sie fallen hier wieder zusammen.
-            if moment.year == year:
-                months[moment.month] = months.get(moment.month, 0.0) + value
-        return months
-
     def _entity_hourly_series(
         self, entity_id: str, window_start: datetime, window_end: datetime, now: datetime,
         read_cache: query_mod.QueryReadCache,

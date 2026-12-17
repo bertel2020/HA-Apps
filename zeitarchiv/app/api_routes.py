@@ -89,11 +89,11 @@ EventText = Annotated[str, Field(max_length=MAX_EVENT_TEXT_LENGTH)]
 # einer Kachelkarte. "card_table": /api/card/table, gespeicherte Tabellen. "card_elements":
 # /api/card/elements und /api/card/element, Bausteine der Dashboards Energie und Wetter.
 # "energy_months": /api/energy/months, Monatswerte der Energiebilanz für andere Integrationen.
-# "energy_entity": /api/energy/entity, Monatswerte eines einzelnen Energiezählers (z. B. Wallbox) für andere Integrationen.
+# "energy": /api/energy, Energie einzelner Zähler (z. B. Wallbox) je Stunde, Tag, Monat oder Jahr für andere Integrationen.
 # "outages": /api/write nimmt den Ausfall eines Messwerts als state "unavailable"/"unknown" an.
 API_CAPABILITIES = (
     "state", "ai", "catalog", "selection", "cards", "card_series", "card_spark", "card_table", "card_elements", "energy_months",
-    "energy_entity",
+    "energy",
     "outages",
 )
 

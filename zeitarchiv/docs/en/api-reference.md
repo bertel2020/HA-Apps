@@ -286,37 +286,80 @@ are the figures of the energy dashboard. `null` means: not set up, or the price 
 
 `409` if the energy dashboard is not set up, `429` if such a query is already running.
 
-## `GET /api/energy/entity` — one energy counter per month (port `8127`)
+## `GET /api/energy` — energy counters per hour, day, month or year (port `8127`)
 
-For other integrations that want to show a single counter over older years, e.g. the wallbox (`app/energy_routes.py`).
-Checks the API token, capability `energy_entity`. `entity_id` picks the entity (one per call), `year` the calendar year
-(1970 to 2200). The balance (PV, import, export, house, prices) stays with `/api/energy/months`; this route is for
-entities that have no role there. The energy dashboard does not have to be set up for it.
+For other integrations that want to show single counters over older periods than Home Assistant's long-term statistics
+reach, e.g. the wallbox (`app/energy_routes.py`, computed in `app/energy_series.py`). Checks the API token, capability
+`energy`. The balance (PV, import, export, house, prices) stays with `/api/energy/months`; this route returns single
+entities, with or without a role in the energy dashboard. The energy dashboard does not have to be set up for it.
 
-Energy counters only: counter entities in Wh, kWh or MWh. The values are the energy dashboard's monthly buckets: converted
-to kWh, as the difference of the meter reading with protection against meter resets, the current month up to now.
-
-```json
-{"spec_version": 1, "year": 2025, "tz": "Europe/Berlin", "unit": "kWh", "entity_id": "sensor.wallbox",
- "status": "ok", "source_unit": "Wh", "aggregation": "sum", "first_day": "2023-05-14", "last_day": null,
- "months": [{"month": "2025-01", "value": 182.4}, …]}
+```
+GET /api/energy?entity_id=sensor.wallbox&entity_id=sensor.grid&resolution=day&from=2025-03-01&to=2025-04-01&tz=Europe/Berlin
 ```
 
-With `status` `ok`, `months` always holds twelve months. `value` is `null` before the first value (`first_day`), after
-the last value of a counter that has ended (`last_day`) and in the future; in between, a month without consumption is `0`.
-`last_day` is set when the entity is marked as historic or has not sent a value for seven days, otherwise `null`.
-`first_day`/`last_day` are days in the time zone `tz`.
+| Parameter | Meaning |
+|---|---|
+| `entity_id` | 1 to 16 entities, as a repeated parameter |
+| `resolution` | `hour`, `day`, `month` or `year` |
+| `from`, `to` | half-open interval `[from, to)`, format per resolution (see below) |
+| `tz` | IANA time zone for days, months and years; without it the app's time zone |
 
-Other `status` values come without months (`months: []`), with `source_unit` where known:
+Bounds per resolution:
+
+| `resolution` | `from`/`to` | Buckets |
+|---|---|---|
+| `hour` | UTC seconds on a full hour (`1740787200`) or a date `YYYY-MM-DD` (start of the day in `tz`) | UTC hours |
+| `day` | `YYYY-MM-DD` | local days in `tz` (23 or 25 hours when the clocks change) |
+| `month` | `YYYY-MM` | local months in `tz` |
+| `year` | `YYYY` | local years in `tz` |
+
+With `hour` the buckets are always UTC hours; in zones with a half-hour offset (e.g. `Asia/Kolkata`) midnight is not on
+a UTC hour, so a date as bound gives `400` there. Years 1970 to 2200, at most 9,000 buckets per request and at most
+20,000 values (buckets × entities), i.e. about one month in hours for 16 counters.
+
+The increase is computed once per UTC hour (per UTC quarter hour in zones with a quarter- or half-hour offset); days,
+months and years are sums of it. The hours of a day therefore always add up to the day, the days to the month. The
+increase is the difference of the meter reading; a drop (meter replaced) does not count negative (as in the rollup). The
+source is the hourly rollup level where it exists (energy dashboard roles, completed months), otherwise the raw values,
+complete and without values marked as deleted.
+
+```json
+{"spec_version": 1, "tz": "Europe/Berlin", "unit": "kWh", "resolution": "day", "from": "2025-03-01", "to": "2025-04-01",
+ "buckets": ["2025-03-01", "2025-03-02", …],
+ "entities": {
+   "sensor.wallbox": {"status": "ok", "source_unit": "Wh", "aggregation": "sum",
+     "first_ts": 1684015200.0, "last_ts": 1741600000.0, "ended": false,
+     "values": [0.0, 12.4, …], "complete": [true, true, …],
+     "covered_from": 1684015200.0, "complete_until": 1741600000.0,
+     "gaps_known_since": 1735689600.0, "gaps": [[1740990000.0, 1741004400.0]]}}}
+```
+
+`buckets` gives the start of each bucket: UTC seconds for `hour`, otherwise the local date, month or year. `values` and
+`complete` have the same length for each entity.
+
+- `values`: kWh per bucket. `null` before the first value, after the last value of a counter that has ended, in the
+  future and for a bucket that lies entirely in a known gap; `0.0` means: data present, no increase.
+- `ended`: the entity is marked as historic or has not sent a value for seven days.
+- `complete`: the bucket lies entirely in the known range (from `covered_from` to `complete_until`) and no known gap
+  reaches across one of its bounds. A gap entirely inside the bucket does not change its sum (the increase lands at the
+  value that ends it). The running bucket is never complete.
+- `covered_from` = `first_ts`, the first stored value. `complete_until`: the last received value (also one dropped by
+  the filter), at most now.
+- `gaps`: receive pauses `[start, end]` (UTC seconds) longer than the entity's gap threshold, from `gaps_known_since`
+  on. If the threshold is "Off" or nothing has been recorded yet, `gaps` is empty and `gaps_known_since` is `null`:
+  nothing is known about gaps then.
+
+Other `status` values come without values (`values: []`), with `source_unit` where known:
 
 | `status` | Meaning |
 |---|---|
 | `unknown` | entity not in the archive or without any value yet |
 | `not_energy_counter` | not a counter (measurement, power, switch, state) |
-| `unit` | a counter, but not an energy unit (e.g. `m³`) |
+| `unit` | a counter, but not an energy unit (Wh, kWh, MWh), e.g. `m³` |
 
-`400` for an invalid entity ID or year, `409` if the energy dashboard service is missing, `429` if such a query is
-already running. An unknown entity gives `200` with `status` `unknown`, not `404`.
+`400` for an invalid entity ID, resolution, time zone, bound or a request that is too large (checked after the token),
+`409` if the energy dashboard service is missing, `429` if such a query is already running. An unknown entity gives
+`200` with `status` `unknown`, not `404`.
 
 ## Error formats
 
