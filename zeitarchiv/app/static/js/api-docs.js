@@ -8,6 +8,17 @@
   var status = document.getElementById('api-docs-status');
   if (!root || !status) return;
 
+  // Swagger UI hat einen eigenen Dunkelmodus (html.dark-mode). Er folgt hier dem Farbmodus der App: fest hell oder
+  // dunkel aus data-color-mode, bei „auto“ dem System. Ohne ihn stünde dunkler Swagger-Text auf dunklem App-Grund.
+  var html = document.documentElement;
+  var system = window.matchMedia('(prefers-color-scheme: dark)');
+  function followColorMode() {
+    var mode = html.dataset.colorMode;
+    html.classList.toggle('dark-mode', mode === 'dark' || (mode !== 'light' && system.matches));
+  }
+  followColorMode();
+  system.addEventListener('change', followColorMode);
+
   function show(key) {
     status.textContent = status.dataset[key];
     status.hidden = false;
