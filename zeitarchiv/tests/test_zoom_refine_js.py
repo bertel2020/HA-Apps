@@ -101,3 +101,109 @@ def test_the_cache_is_least_recently_used() -> None:
         "return [c.get('a'), c.get('b'), c.get('c'), c.size]; })()"
     )
     assert _run(script) == [1, None, 3, 2]
+
+
+# --- Ablauf (createController) mit einem Ersatz-Host ------------------------------------------------------------
+
+HARNESS = r"""
+const z = require(%(module)s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const MAP = r => [r.ts * 1000, r.value, r.ts * 1000, r.value, null];
+function make(opts = {}) {
+  const log = {fetches: [], data: [], states: []};
+  const series = [{id: 'val', entityId: 'sensor.a', coarse: [[0, 1], [3600000, 2], [7200000, 3]], bucketSeconds: 3600, mapRow: MAP, refined: false}];
+  const state = {ctx: {series, windowEnd: 8000}, visible: {start: 3000000, end: 4000000}};
+  const host = {
+    ctx: () => state.ctx, visible: () => state.visible, axis: () => [0, 86400000], width: () => 800,
+    fetchWindow: async (params, signal) => {
+      log.fetches.push(params);
+      if (opts.delay) await sleep(opts.delay);
+      if (opts.fail) throw new Error('500');
+      return {series: [{entity_id: 'sensor.a', thinned: !!opts.thinned, limit_exceeded: !!opts.limit,
+        points: [{ts: 3500, value: 10}, {ts: 3600, value: 11}]}]};
+    },
+    setData: (updates, refined) => log.data.push({n: updates.length, refined, xs: updates[0].data.map(p => p[0])}),
+    setState: s => log.states.push(s),
+  };
+  const ctl = z.createController(host, {delayMs: 5, failureHoldMs: 40, ...opts});
+  return {ctl, log, state, series};
+}
+async function main() { %(body)s }
+main().then(r => console.log(JSON.stringify(r)));
+"""
+
+
+def _flow(body: str):
+    script = HARNESS % {"module": json.dumps(str(MODULE)), "body": body}
+    return json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True, timeout=30).stdout)
+
+
+def test_the_controller_debounces_and_loads_once_for_a_burst_of_zoom_events() -> None:
+    out = _flow("const t = make(); for (let i = 0; i < 6; i++) { t.ctl.schedule(); await sleep(1); } await sleep(60); return t.log;")
+    assert len(out["fetches"]) == 1
+    assert out["fetches"][0]["raw"] == "true" and out["fetches"][0]["entity_ids"] == "sensor.a"
+    assert int(out["fetches"][0]["to_ts"]) > int(out["fetches"][0]["from_ts"]) and out["fetches"][0]["px"] == "800"
+    assert out["states"] == ["loading", "raw"] and out["data"][-1]["refined"] is True
+
+
+def test_the_controller_replaces_the_window_and_keeps_the_coarse_points_outside() -> None:
+    out = _flow("const t = make(); t.ctl.schedule(); await sleep(60); return t.log.data[0].xs;")
+    assert 3500000 in out and 3600000 in out and 0 in out and 7200000 in out
+
+
+def test_the_controller_runs_only_one_request_at_a_time_and_follows_up_afterwards() -> None:
+    body = (
+        "const t = make({delay: 30}); t.ctl.run(); await sleep(5); "
+        "t.state.visible = {start: 3100000, end: 3900000}; t.ctl.run(); await sleep(150); "
+        "return {n: t.log.fetches.length, states: t.log.states};"
+    )
+    out = _flow(body)
+    assert out["n"] == 2, "die zweite Anfrage kommt erst nach der ersten"
+
+
+def test_the_controller_drops_an_answer_for_an_old_chart() -> None:
+    body = (
+        "const t = make({delay: 30}); const p = t.ctl.run(); await sleep(5); "
+        "t.state.ctx = {series: t.state.ctx.series.map(x => ({...x})), windowEnd: 8000}; await p; await sleep(20); "
+        "return t.log.data.length;"
+    )
+    assert _flow(body) == 0
+
+
+def test_the_controller_serves_a_repeated_window_from_its_cache_until_reset() -> None:
+    body = (
+        "const t = make(); await t.ctl.run(); t.state.ctx.series[0].refined = false; await t.ctl.run(); const a = t.log.fetches.length; "
+        "t.ctl.reset(); t.state.ctx.series[0].refined = false; await t.ctl.run(); return [a, t.log.fetches.length];"
+    )
+    assert _flow(body) == [1, 2]
+
+
+def test_the_controller_keeps_the_coarse_data_and_pauses_after_an_error() -> None:
+    body = (
+        "const t = make({fail: true}); await t.ctl.run(); await t.ctl.run(); const during = t.log.fetches.length; "
+        "await sleep(60); await t.ctl.run(); return {during, after: t.log.fetches.length, states: t.log.states, data: t.log.data.length};"
+    )
+    out = _flow(body)
+    assert out["during"] == 1 and out["after"] == 2, "innerhalb der Sperre keine Wiederholung, danach wieder"
+    assert out["states"][:2] == ["loading", "error"] and out["data"] == 0
+
+
+def test_the_controller_restores_the_coarse_data_when_the_zoom_is_reset_or_too_large() -> None:
+    body = (
+        "const t = make(); await t.ctl.run(); t.state.visible = null; await t.ctl.run(); "
+        "t.state.visible = {start: 0, end: 20 * 86400000}; t.state.ctx.series[0].refined = true; await t.ctl.run(); "
+        "return {refined: t.log.data.map(d => d.refined), states: t.log.states, coarse: t.log.data[1].xs};"
+    )
+    out = _flow(body)
+    assert out["refined"][:2] == [True, False] and out["coarse"] == [0, 3600000, 7200000]
+    assert out["states"][-1] == "toolarge" or out["states"][-1] == "", out["states"]
+
+
+def test_the_controller_reports_thinned_and_limit_answers() -> None:
+    assert _flow("const t = make({thinned: true}); await t.ctl.run(); return t.log.states;") == ["loading", "thinned"]
+    out = _flow("const t = make({limit: true}); await t.ctl.run(); return {s: t.log.states, d: t.log.data.length};")
+    assert out == {"s": ["loading", "limit"], "d": 0}
+
+
+def test_cancel_stops_a_pending_debounce() -> None:
+    assert _flow("const t = make(); t.ctl.schedule(); t.ctl.cancel(); await sleep(40); return t.log.fetches.length;") == 0

@@ -445,3 +445,36 @@ def test_the_refine_module_has_no_dom_or_echarts_dependency() -> None:
     for forbidden in ("document.", "chartInstance", "echarts", "fetch("):
         assert forbidden not in REFINE_JS
     assert "MAX_WINDOW_SECONDS = 8 * 86400" in REFINE_JS
+
+
+ENTITY_JS = (APP / "static/js/pages/entity_detail.js").read_text(encoding="utf-8")
+
+
+def test_the_entity_page_refines_through_the_shared_controller() -> None:
+    html = template_text("entity_detail.html")
+    assert html.index("js/chart-zoom.js") < html.index("js/zoom-refine.js") < html.index("js/pages/entity_detail.js")
+    assert "this._refine = ZoomRefine.createController({" in ENTITY_JS
+    handler = ENTITY_JS.split("chartInstance.on('dataZoom'")[1].split("ChartZoom.attachGestures")[0]
+    assert "this._refine.schedule();" in handler
+
+
+def test_the_entity_page_only_replaces_series_data_never_the_whole_option() -> None:
+    host = ENTITY_JS.split("setData: (updates, refined) => {")[1].split("setState:")[0]
+    assert "chartInstance.setOption({animationDurationUpdate: 0, series: updates.map(u => ({id: u.series.id, data: u.data}))});" in host
+    assert ", true)" not in host
+    assert "ctx.setBucket(refined ? 0 : ctx.baseBucket);" in host
+
+
+def test_the_entity_page_refines_only_plain_measurement_lines() -> None:
+    getter = ENTITY_JS.split("get refineCapable() {")[1].split("},")[0]
+    for needed in ("!this.isState", "this.aggregationType === 'standard'", "this.chartType === 'line'", "!this.raw",
+                   "!this.compare", "!this.showValues"):
+        assert needed in getter
+    assert "|| this.refineCapable;" in ENTITY_JS.split("get zoomAvailable() {")[1].split("},")[0]
+    assert "id: 'val'," in ENTITY_JS
+
+
+def test_the_entity_page_drops_the_refine_state_on_redraw_and_reload() -> None:
+    render = ENTITY_JS.split("this.zoomRange = null;\n          // Nachladen gehört zum alten Zeichnen")[1][:300]
+    assert "this._refineCtx = null;" in render and "this._refine.cancel();" in render
+    assert "// Neue Daten: nachgeladene Fenster gehören zu den alten.\n          if (this._refine) this._refine.reset();" in ENTITY_JS

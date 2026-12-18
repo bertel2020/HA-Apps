@@ -401,6 +401,11 @@ lädt die Chart-Seite für den gezeigten Ausschnitt die Rohwerte nach (`/api/que
   (feste `id` `m:<entity_id>`) wechseln, grob außerhalb, fein im Fenster. Zurücksetzen schreibt die groben Daten zurück.
   Legende und Kennzahlen bleiben beim ganzen Zeitraum, der Tooltip zeigt die Sekunde.
 
+Die Entitätsseite (`entity_detail.js`) nutzt denselben Ablauf über `ZoomRefine.createController()` (Entprellen, eine Anfrage zugleich, Cache,
+Fehlersperre und Zusammensetzen stehen in `zoom-refine.js`, die Seite meldet nur Kontext, Ausschnitt, Achse, Breite und wie Daten ersetzt
+werden). Sie verfeinert eine Messwert-Linie in gruppierter Ansicht (`refineCapable`), nicht Zähler, Schalter, Vergleich, Rohwerte oder
+„Werte anzeigen“; die Hauptserie hat dort die feste `id` `val`. Die Chart-Seite hat den Ablauf noch als eigenen Code in `chart_editor.js`.
+
 Vier Einstellungen tragen das Verhalten, und die Voreinstellung von ECharts ist
 an jeder einzelnen die falsche:
 

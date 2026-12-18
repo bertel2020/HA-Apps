@@ -71,7 +71,128 @@
     };
   }
 
-  const api = {MAX_WINDOW_SECONDS, requestWindow, needsRefine, merge, createCache};
+  // Der Ablauf „Zoom → feinere Werte holen → in die Serien einsetzen“ für Seiten mit einer einfachen Serienstruktur
+  // (Entitätsseite). Die Seite liefert über `host` nur, was sie weiß; Entprellen, höchstens eine Anfrage zugleich,
+  // Cache, Fehlersperre und das Zusammensetzen der Daten stehen hier und sind unter node getestet.
+  //
+  // host.ctx()          aktueller Kontext {series: [...], windowEnd} oder null; ein neuer Kontext (neues Zeichnen) macht
+  //                     laufende Anfragen ungültig. Je Serie: {id, entityId, coarse, bucketSeconds, mapRow, refined}.
+  // host.visible()      gezeigter Ausschnitt {start, end} in ms oder null (kein Zoom)
+  // host.axis()         [min, max] der x-Achse in ms
+  // host.width()        Breite der Zeichenfläche in Pixeln
+  // host.fetchWindow(params, signal)  -> Promise der geparsten Antwort von /api/query-multi (wirft bei Fehlern)
+  // host.setData(updates, refined)    updates = [{series, data}]; refined = irgendeine Serie zeigt Rohwerte
+  // host.setState(state)              '' | 'loading' | 'raw' | 'thinned' | 'toolarge' | 'error' | 'limit'
+  function createController(host, options) {
+    const delay = options && options.delayMs != null ? options.delayMs : 300;
+    const failureHoldMs = options && options.failureHoldMs != null ? options.failureHoldMs : 30000;
+    let timer = null;
+    let abort = null;
+    let busy = false;
+    let pending = false;
+    let cache = null;
+    let failed = null;
+
+    function restore(ctx) {
+      const updates = [];
+      for (const x of ctx.series) {
+        if (!x.refined) continue;
+        x.refined = false;
+        updates.push({series: x, data: x.coarse});
+      }
+      if (updates.length) host.setData(updates, false);
+    }
+
+    function apply(ctx, rows, win) {
+      const updates = [];
+      let anyRaw = false, anyThinned = false, anyLimit = false;
+      for (const x of ctx.series) {
+        const entry = rows.get(x.entityId);
+        if (!entry) continue;
+        if (entry.limit_exceeded) { anyLimit = true; continue; }
+        const data = merge(
+          x.coarse, entry.points || [], win.from * 1000, win.to * 1000,
+          ctx.windowEnd != null ? ctx.windowEnd * 1000 : null, x.mapRow,
+        );
+        x.refined = true;
+        anyRaw = true;
+        if (entry.thinned) anyThinned = true;
+        updates.push({series: x, data});
+      }
+      if (updates.length) host.setData(updates, ctx.series.some(x => x.refined));
+      host.setState(anyLimit ? 'limit' : (anyThinned ? 'thinned' : (anyRaw ? 'raw' : '')));
+    }
+
+    async function run() {
+      const ctx = host.ctx();
+      if (!ctx) return;
+      // Höchstens eine Anfrage zugleich; was währenddessen gezoomt wird, kommt danach in einem Zug.
+      if (busy) { pending = true; return; }
+      const visible = host.visible();
+      const width = host.width();
+      const span = visible ? visible.end - visible.start : 0;
+      const wanted = visible ? ctx.series.filter(x => needsRefine(x.bucketSeconds, span, width)) : [];
+      const axis = host.axis();
+      const win = wanted.length ? requestWindow(visible, axis[0], axis[1]) : null;
+      if (!win) {
+        // Kein Ausschnitt, nichts zu verfeinern oder Ausschnitt über der Rohwerte-Grenze: grobe Daten zurück.
+        restore(ctx);
+        host.setState(visible && wanted.length ? 'toolarge' : '');
+        return;
+      }
+      const key = `${wanted.map(x => x.entityId).join(',')}|${win.from}|${win.to}|${width}`;
+      if (failed && failed.key === key && Date.now() < failed.until) { host.setState('error'); return; }
+      cache = cache || createCache(8);
+      let data = cache.get(key);
+      if (!data) {
+        busy = true;
+        host.setState('loading');
+        abort = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        try {
+          data = await host.fetchWindow({
+            entity_ids: wanted.map(x => x.entityId).join(','), raw: 'true',
+            from_ts: String(win.from), to_ts: String(win.to), px: String(width),
+          }, abort ? abort.signal : undefined);
+          cache.set(key, data);
+        } catch (error) {
+          if (error && error.name === 'AbortError') return;
+          if (ctx === host.ctx()) {
+            failed = {key, until: Date.now() + failureHoldMs};
+            host.setState('error');
+          }
+          return;
+        } finally {
+          busy = false;
+          abort = null;
+          if (pending && ctx === host.ctx()) { pending = false; schedule(); }
+        }
+      }
+      // Inzwischen neu gezeichnet oder neu geladen: die Antwort gehört zum alten Chart.
+      if (ctx !== host.ctx()) return;
+      apply(ctx, new Map((data.series || []).map(x => [x.entity_id, x])), win);
+    }
+
+    function schedule() {
+      if (!host.ctx()) return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => { timer = null; run(); }, delay);
+    }
+
+    return {
+      schedule,
+      // Neu gezeichnet: Entprellung, laufende Anfrage und Wartendes verwerfen (der Cache bleibt, siehe reset()).
+      cancel() {
+        if (timer) { clearTimeout(timer); timer = null; }
+        if (abort) { abort.abort(); abort = null; }
+        pending = false;
+      },
+      // Neue Daten geladen: nachgeladene Fenster und gemerkte Fehler gehören zu den alten.
+      reset() { cache = null; failed = null; },
+      run,
+    };
+  }
+
+  const api = {MAX_WINDOW_SECONDS, requestWindow, needsRefine, merge, createCache, createController};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.ZoomRefine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
