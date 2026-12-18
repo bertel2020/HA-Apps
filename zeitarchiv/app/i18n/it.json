@@ -4860,7 +4860,12 @@
     "Ungültiges Zeitfenster": "Finestra temporale non valida",
     "Ein freies Zeitfenster gibt es nur für Rohwerte": "Una finestra temporale libera esiste solo per i valori grezzi",
     "Das Zeitfenster ist zu kurz": "La finestra temporale è troppo breve",
-    "Das Zeitfenster ist zu lang (höchstens {days} Tage)": "La finestra temporale è troppo lunga (al massimo {days} giorni)"
+    "Das Zeitfenster ist zu lang (höchstens {days} Tage)": "La finestra temporale è troppo lunga (al massimo {days} giorni)",
+    "API ausprobieren": "Prova l’API",
+    "Zeitarchiv — API ausprobieren": "Zeitarchiv — Prova l’API",
+    "Die Export-API direkt hier ausprobieren: oben „Authorize“ wählen und den Lese-Token eintragen, dann bei einer Abfrage „Try it out“. Skripte und Grafana erreichen dieselbe API über Port 8127.": "Prova l’API di esportazione direttamente qui: scegli «Authorize» in alto e inserisci il token di lettura, poi «Try it out» su una richiesta. Script e Grafana raggiungono la stessa API sulla porta 8127.",
+    "Der Lesezugriff ist ausgeschaltet. Unter Einstellungen → Verbindung → Lesezugriff für Skripte einschalten und die Seite neu laden.": "L’accesso in lettura è disattivato. Attivalo in Impostazioni → Connessione → Accesso in lettura per script e ricarica la pagina.",
+    "Die Beschreibung der API ließ sich nicht laden.": "Impossibile caricare la descrizione dell’API."
   },
   "js": {
     "Anzahl": "Numero",

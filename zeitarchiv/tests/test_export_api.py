@@ -616,6 +616,53 @@ def test_demo_mode_answers_503_before_the_token(tmp_path: Path, monkeypatch: pyt
     index.close()
 
 
+def test_openapi_describes_only_health_and_the_export_without_a_token(api) -> None:
+    client, index, _state, _headers, _now = api
+    answer = client.get("/api/v1/export/openapi.json")
+    assert answer.status_code == 200
+    assert answer.headers["X-Zeitarchiv-Api-Version"] == "1"
+    spec = answer.json()
+    assert list(spec["paths"]) == ["/api/health", "/api/v1/export/entities", "/api/v1/export/query"]
+    assert spec["security"] == [{"readToken": []}]
+    assert spec["components"]["securitySchemes"]["readToken"]["scheme"] == "bearer"
+    assert "schemas" not in spec["components"]  # keine FastAPI-Validierungsfehler
+    for item in spec["paths"].values():
+        operation = item["get"]
+        assert "422" not in operation["responses"]
+        # Authorization übernimmt das Bearer-Schema; die Kopfzeile der Integration gehört nicht in die Beschreibung.
+        assert all(param["in"] == "query" for param in operation.get("parameters", []))
+    query = spec["paths"]["/api/v1/export/query"]["get"]
+    params = {param["name"]: param for param in query["parameters"]}
+    assert set(params) == {"entity_ids", "start", "end", "resolution", "agg", "format", "max_points", "tz"}
+    assert params["resolution"]["schema"]["enum"] == list(export_api.RESOLUTIONS)
+    assert {"400", "401", "403", "404", "429", "503"} <= set(query["responses"])
+    # Interne deutsche Docstrings bleiben draußen.
+    assert "Demo-Modus" not in answer.text and "Integration" not in spec["paths"]["/api/health"]["get"]["description"]
+
+    read_access.save(index, enabled=False, scope="include", entities=["sensor.netz"], exclude_presence=True)
+    off = client.get("/api/v1/export/openapi.json")
+    assert off.status_code == 404
+    assert off.json()["detail"]["code"] == "not_found"
+
+
+def test_openapi_answers_503_in_demo_mode(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    app, index, _state, _now = _client(tmp_path, monkeypatch, demo=True)
+    read_access.save(index, enabled=True, scope="all", entities=[], exclude_presence=True)
+    with TestClient(app) as client:
+        assert client.get("/api/v1/export/openapi.json").json()["detail"]["code"] == "demo_mode"
+    index.close()
+
+
+def test_the_app_has_its_own_api_page_instead_of_the_fastapi_docs(client) -> None:
+    for path in ("/docs", "/redoc", "/openapi.json"):
+        assert client.get(path).status_code == 404, path
+    page = client.get("/settings/api-docs")
+    assert page.status_code == 200
+    assert "vendor/swagger-ui/swagger-ui-bundle.js" in page.text and "js/api-docs.js" in page.text
+    assert 'data-spec="/api/v1/export/openapi.json"' in page.text
+    assert "cdn" not in page.text.lower()
+
+
 def test_too_many_queries_at_once_get_429_with_retry_after(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(export_api_routes, "MAX_RUNNING", 1)
     monkeypatch.setattr(export_api_routes, "WAIT_SECONDS", 0.01)

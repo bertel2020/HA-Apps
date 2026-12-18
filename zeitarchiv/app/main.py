@@ -440,7 +440,12 @@ def _notices_context(request: Request) -> dict:
     }
 
 
-app = FastAPI(title="Zeitarchiv", dependencies=i18n.dependencies(lambda: index))
+# Ohne die Doku-Seiten von FastAPI (/docs, /redoc, /openapi.json, Entscheidung 18.12.2026): Über Ingress beschrieben
+# sie alle internen Routen, und Swagger kam vom CDN. Die Export-API hat ihre eigene, gepflegte Beschreibung
+# (export_api_routes.py, /api/v1/export/openapi.json) und die Seite „API ausprobieren“.
+app = FastAPI(
+    title="Zeitarchiv", dependencies=i18n.dependencies(lambda: index), docs_url=None, redoc_url=None, openapi_url=None,
+)
 templates = Jinja2Templates(
     directory=str(APP_DIR / "templates"),
     context_processors=[_font_scale_context, _app_root_context, _nav_dashboards_context, _notices_context, i18n.make_context_processor(lambda: index)],

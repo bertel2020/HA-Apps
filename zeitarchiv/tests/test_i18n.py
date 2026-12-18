@@ -330,6 +330,9 @@ PYTHON_TEXT_KEYS = {"label", "title", "message", "detail", "error", "msg", "text
 UNTRANSLATED_PYTHON_TEXT_OK: dict[str, set[str]] = {
     "main.py": {"Zeitarchiv", "Rollups", "Backups"},
 }
+# Dateien, deren Texte bewusst Englisch bleiben: die OpenAPI-Beschreibung der Export-API (ROADMAP 1.65 B3) ist ein
+# Vertrag für Skripte, Postman und Client-Generatoren, wie ihre Fehlermeldungen; die Oberfläche zeigt sie nur in Swagger.
+UNTRANSLATED_PYTHON_FILES = {"export_api_routes.py"}
 
 
 def _python_modules():
@@ -387,6 +390,8 @@ def test_python_texts_for_the_page_go_through_tr() -> None:
     schluessel = set(CATALOG["js"]) | set(CATALOG["app"])
     gefunden: list[str] = []
     for path, tree in _python_modules():
+        if path.name in UNTRANSLATED_PYTHON_FILES:
+            continue
         erlaubt = UNTRANSLATED_PYTHON_TEXT_OK.get(path.name, set())
         for knoten in ast.walk(tree):
             kandidaten: list[tuple[ast.AST, str]] = []

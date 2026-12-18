@@ -1,4 +1,5 @@
-"""Routen der Export-API (ROADMAP 1.65, Schritt A): ``GET /api/v1/export/entities`` und ``GET /api/v1/export/query``.
+"""Routen der Export-API (ROADMAP 1.65): ``GET /api/v1/export/entities``, ``GET /api/v1/export/query`` und die
+maschinenlesbare Beschreibung ``GET /api/v1/export/openapi.json`` (Schritt B3).
 
 Erreichbar über Port 8127 (je ein exaktes ``location =`` in nginx.conf), nur mit dem Lese-Token (read_access.py) bei
 eingeschaltetem Lesezugriff. Reihenfolge der Prüfungen:
@@ -13,10 +14,17 @@ eingeschaltetem Lesezugriff. Reihenfolge der Prüfungen:
 
 Fehler haben die Form ``{"detail": {"code", "message"}}`` wie die Token-Prüfung; jede Antwort trägt den Header
 ``X-Zeitarchiv-Api-Version``.
+
+``openapi.json`` braucht keinen Token (sie enthält keine Daten, Postman importiert sie per Link), gibt es aber nur bei
+eingeschaltetem Lesezugriff (sonst 404) und nicht im Demo-Modus (503). Sie beschreibt nur ``/api/health`` und den
+Export, erzeugt aus den Routen selbst; Kopfzeilen wie ``Authorization`` ersetzt das Bearer-Schema, interne Kopfzeilen
+der Integration und die FastAPI-Validierungsfehler (422, die Routen prüfen selbst) fallen weg. Die Swagger-Seite der
+App (``read_access_routes.py``) liest dieselbe Beschreibung.
 """
 
 from __future__ import annotations
 
+import json
 import threading
 from collections.abc import Callable
 from datetime import datetime
@@ -24,8 +32,10 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Header, HTTPException, Query, Request, Response
+from fastapi.openapi.utils import get_openapi
+from fastapi.responses import JSONResponse
 
-from . import export_api
+from . import export_api, read_access
 from .read_access import ReadAccess
 from .storage.index import Index
 
@@ -34,6 +44,99 @@ VERSION_HEADER = "X-Zeitarchiv-Api-Version"
 MAX_RUNNING = 2
 WAIT_SECONDS = 5.0
 RETRY_AFTER_SECONDS = 5
+
+OPENAPI_PATH = "/api/v1/export/openapi.json"
+#: Was die Beschreibung zeigt, in dieser Reihenfolge.
+DOCUMENTED = ("/api/health", "/api/v1/export/entities", "/api/v1/export/query")
+
+# Texte der Beschreibung: Englisch wie die Fehlermeldungen (Clients und Postman lesen sie, nicht die Oberfläche).
+DESCRIPTION = (
+    "Read-only access to the Zeitarchiv archive for scripts, Grafana (Infinity) and other tools. "
+    "Authenticate with the read token from Settings → Connection → Read access for scripts "
+    "(`Authorization: Bearer <read token>`); only shared entities are visible. "
+    "Times go in as Unix time in seconds (values from 10^11 on count as milliseconds) and come back as `ts` "
+    "and as ISO 8601 `time` with offset. Errors have the form `{\"detail\": {\"code\": …, \"message\": …}}`; "
+    "rely on `code` only. Long queries come in parts: ask again with `start=next_start` until it is `null`. "
+    "Values after `complete_until` are provisional."
+)
+HEALTH_DOC = {
+    "summary": "Connection test",
+    "description": "Answers `{\"status\": \"ok\", …}` for a valid read token. 401 if the token is missing or wrong, "
+    "or read access is switched off.",
+}
+_ERROR = {"type": "object", "properties": {"detail": {"type": "object", "properties": {
+    "code": {"type": "string"}, "message": {"type": "string"}}}}}
+
+
+def _errors(*cases: tuple[int, str, str]) -> dict:
+    """Antworten für die OpenAPI-Beschreibung: je Status ein Beispiel mit Code und Anlass."""
+    grouped: dict[int, list[tuple[str, str]]] = {}
+    for status, code, when in cases:
+        grouped.setdefault(status, []).append((code, when))
+    return {
+        status: {
+            "description": "; ".join(f"`{code}`: {when}" for code, when in items),
+            "content": {"application/json": {"schema": _ERROR, "example": {
+                "detail": {"code": items[0][0], "message": items[0][1]}}}},
+        }
+        for status, items in grouped.items()
+    }
+
+
+_AUTH_ERRORS = (
+    (401, "unauthorized", "missing or invalid token, or read access is switched off"),
+    (403, "integration_token", "the integration token cannot be used here; use the read token"),
+    (503, "demo_mode", "Zeitarchiv is running in demo mode"),
+)
+_ENTITIES_EXAMPLE = {
+    "api_version": "1", "time_zone": "Europe/Berlin", "entities": [{
+        "entity_id": "sensor.power", "name": "Power", "kind": "counter", "unit": "kWh", "default_agg": "delta",
+        "aggs": ["delta"], "first_ts": 1793487600, "first": "2026-11-01T00:00:00+01:00",
+        "last_ts": 1793595600, "last": "2026-11-02T06:00:00+01:00",
+    }],
+}
+_QUERY_EXAMPLE = {
+    "api_version": "1", "resolution": "1d", "time_zone": "Europe/Berlin", "start": 1793487600, "end": 1793660400,
+    "complete_until": 1794308400, "next_start": None, "data": [{
+        "time": "2026-11-01T00:00:00+01:00", "ts": 1793487600, "entity_id": "sensor.power", "name": "Power",
+        "unit": "kWh", "agg": "delta", "value": 1.5,
+    }],
+}
+
+
+def export_openapi(routes: list) -> dict:
+    """OpenAPI-Beschreibung nur von ``/api/health`` und dem Export, aus den Routen der App erzeugt.
+
+    Erzeugt wird aus allen Routen und danach zugeschnitten: eingebundene Router stehen in ``app.routes`` nur
+    verschachtelt (``_IncludedRouter``), ein Filter vorher fände die Export-Routen nicht."""
+    spec = get_openapi(
+        title="Zeitarchiv export API", version=export_api.API_VERSION, description=DESCRIPTION, routes=routes,
+    )
+    paths = spec.get("paths", {})
+    spec["paths"] = {path: paths[path] for path in DOCUMENTED if path in paths}
+    for path, item in spec["paths"].items():
+        for operation in item.values():
+            params = [param for param in operation.get("parameters", []) if param.get("in") != "header"]
+            if params:
+                operation["parameters"] = params
+            else:
+                operation.pop("parameters", None)
+            operation.get("responses", {}).pop("422", None)
+            if path == "/api/health":
+                operation.update(HEALTH_DOC)
+                operation["responses"].update(_errors(_AUTH_ERRORS[0]))
+    components = spec.setdefault("components", {})
+    used = json.dumps(spec["paths"])
+    schemas = {name: schema for name, schema in components.get("schemas", {}).items()
+               if f"#/components/schemas/{name}" in used}
+    components.pop("schemas", None)
+    if schemas:
+        components["schemas"] = schemas
+    components["securitySchemes"] = {"readToken": {
+        "type": "http", "scheme": "bearer", "description": "The read token (starts with `zr_`).",
+    }}
+    spec["security"] = [{"readToken": []}]
+    return spec
 
 
 def _error(status: int, code: str, message: str, headers: dict | None = None) -> HTTPException:
@@ -49,6 +152,7 @@ def create_export_router(
 ) -> APIRouter:
     router = APIRouter()
     slots = threading.BoundedSemaphore(MAX_RUNNING)
+    described: list[dict] = []  # einmal erzeugt; die Routen ändern sich nach dem Start nicht
     clock = now or (lambda: datetime.now(tz))
 
     def authorize(request: Request, authorization: str | None) -> ReadAccess:
@@ -64,7 +168,26 @@ def create_export_router(
             raise _error(403, "integration_token", "the integration token cannot be used here; use the read token")
         return access
 
-    @router.get("/api/v1/export/entities")
+    @router.get(OPENAPI_PATH, include_in_schema=False)
+    def export_openapi_json(request: Request) -> JSONResponse:
+        """Beschreibung für Postman, Client-Generatoren und die Swagger-Seite der App; ohne Token."""
+        if demo_mode():
+            raise _error(503, "demo_mode", "Zeitarchiv is running in demo mode; the export is not available")
+        if not read_access.load(index).enabled:
+            raise _error(404, "not_found", "read access is switched off")
+        if not described:
+            described.append(export_openapi(request.app.routes))
+        return JSONResponse(described[0], headers={VERSION_HEADER: export_api.API_VERSION})
+
+    @router.get(
+        "/api/v1/export/entities",
+        summary="Entities the read token may see",
+        description="Kind (`measurement`, `counter`, `switch`, `state`), stored unit, possible `agg` values and the "
+        "time span of each shared entity with data, sorted by `entity_id`.",
+        responses={
+            200: {"content": {"application/json": {"example": _ENTITIES_EXAMPLE}}}, **_errors(*_AUTH_ERRORS),
+        },
+    )
     def export_entities(
         request: Request, response: Response, authorization: str | None = Header(default=None),
     ) -> dict:
@@ -75,18 +198,63 @@ def create_export_router(
 
     # Alles als Text und ohne Pflichtfelder: geprüft wird erst nach dem Token (sonst verriete ein 422 vor dem 401 die
     # Route), und Fehler kommen in der eigenen Form statt als FastAPI-Validierungsfehler.
-    @router.get("/api/v1/export/query")
+    @router.get(
+        "/api/v1/export/query",
+        summary="Values of shared entities",
+        description="Every bucket that touches `[start, end)` comes in full; empty buckets are left out (`long`) or "
+        "`null` (`wide`). Counters give the consumption per bucket, switches the on time in seconds, measurements "
+        "`value` plus `min` and `max`; state entities only with `raw`. More than `max_points` values end before a "
+        "point in time, `next_start` says where to continue.",
+        responses={
+            200: {"content": {"application/json": {"example": _QUERY_EXAMPLE}}},
+            **_errors(
+                (400, "bad_parameter", "a value is missing or invalid"),
+                (400, "too_many_entities", f"more than {export_api.MAX_ENTITIES} entities"),
+                (400, "agg_not_supported", "agg does not fit the kind, e.g. delta on a measurement"),
+                (400, "resolution_not_supported", "state entities without raw, or wide with raw"),
+                *_AUTH_ERRORS[:2],
+                (404, "unknown_entity", "unknown or not shared (deliberately the same)"),
+                (429, "busy", "two queries are already running; see Retry-After"),
+                _AUTH_ERRORS[2],
+            ),
+        },
+    )
     def export_query(
         request: Request,
         response: Response,
-        entity_ids: str | None = Query(default=None),
-        start: str | None = Query(default=None),
-        end: str | None = Query(default=None),
-        resolution: str | None = Query(default=None),
-        agg: str | None = Query(default=None),
-        format_: str | None = Query(default=None, alias="format"),
-        max_points: str | None = Query(default=None),
-        tz_name: str | None = Query(default=None, alias="tz"),
+        entity_ids: str | None = Query(
+            default=None, description=f"Comma-separated entity IDs, at most {export_api.MAX_ENTITIES}. Required.",
+            examples=["sensor.power"],
+        ),
+        start: str | None = Query(
+            default=None, description="Start, Unix time in seconds or milliseconds. Required.",
+            examples=["1793487600"],
+        ),
+        end: str | None = Query(
+            default=None, description="End (exclusive), Unix time in seconds or milliseconds. Required.",
+            examples=["1793660400"],
+        ),
+        resolution: str | None = Query(
+            default=None, description="Bucket size; `auto` (default) takes the finest that fits into `max_points`.",
+            json_schema_extra={"enum": list(export_api.RESOLUTIONS)},
+        ),
+        agg: str | None = Query(
+            default=None, description="Aggregation; default per kind (`default_agg` in the entity list).",
+            json_schema_extra={"enum": list(export_api.ALL_AGGS)},
+        ),
+        format_: str | None = Query(
+            default=None, alias="format", description="`long` (one row per value, default) or `wide` (one "
+            "column per entity, measurements also `<entity_id>.min`/`.max`).",
+            json_schema_extra={"enum": list(export_api.FORMATS)},
+        ),
+        max_points: str | None = Query(
+            default=None, description=f"Values per response, 1 to {export_api.MAX_POINTS} "
+            f"(default {export_api.DEFAULT_MAX_POINTS}).",
+        ),
+        tz_name: str | None = Query(
+            default=None, alias="tz", description="IANA time zone for `1d` and `1M`; default: the app's.",
+            examples=["Europe/Berlin"],
+        ),
         authorization: str | None = Header(default=None),
     ) -> dict:
         """Werte freigegebener Entitäten (``long`` oder ``wide``), bei großen Fenstern in Teilen (``next_start``)."""

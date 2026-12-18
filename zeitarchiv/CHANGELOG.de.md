@@ -30,6 +30,7 @@
   - Entitätenliste mit Art, Einheit und Zeitraum; Werte roh, je Minute (1, 5, 15), Stunde, Tag oder Monat für Messwerte, Zähler, Schalter und Zustände
   - Zeiten mit Versatz, lange Abfragen in Teilen und eine Angabe, bis wann die Werte endgültig sind
   - Eine Zeile je Wert oder eine Spalte je Entität, für Tabellen und Tabellenkalkulationen
+  - OpenAPI-Beschreibung für Postman und andere Werkzeuge; „API ausprobieren“ in den Einstellungen zum Lesezugriff
 - **Verbindung**: Einstellungen → Verbindung zeigt, wer seit dem Start der App über die Integration liest
   - Lovelace-Karte, KI-Zugriff, andere Integrationen mit Namen (z. B. Home Energy Center) und die Integration selbst
   - Mit der letzten Abfrage und wie oft die App belegt war oder eine Abfrage scheiterte

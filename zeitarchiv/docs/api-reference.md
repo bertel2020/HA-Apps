@@ -586,6 +586,25 @@ eintragen. Die Zeitzone des Dashboards verschiebt nur die Anzeige: Tagesbalken r
 
 Parameter werden erst nach dem Token geprüft.
 
+### `GET /api/v1/export/openapi.json`
+
+Maschinenlesbare Beschreibung (OpenAPI 3.1) von `/api/health` und dem Export, zum Import in Postman, Insomnia oder einen
+Client-Generator. Ohne Token, weil sie keine Daten enthält; `404` (`not_found`), solange der Lesezugriff aus ist,
+`503` (`demo_mode`) im Demo-Modus. Die Beschreibung entsteht aus den Routen selbst und kann also nicht veralten; das
+Bearer-Schema `readToken` steht für den Lese-Token.
+
+```bash
+curl -s http://homeassistant.local:8127/api/v1/export/openapi.json
+```
+
+### API ausprobieren
+
+Einstellungen → Verbindung → Lesezugriff für Skripte → **API ausprobieren** öffnet bei eingeschaltetem Lesezugriff
+Swagger UI mit derselben Beschreibung: oben „Authorize“, Lese-Token eintragen, dann bei einer Abfrage „Try it out“.
+Die Seite gibt es nur in der App; die Abfragen gehen über Ingress an dieselben Routen (Home Assistant reicht den Kopf
+`Authorization` durch). Der Token bleibt nur bis zum Verlassen der Seite im Browser. Swagger UI liegt in der App selbst,
+nichts wird von außen geladen. Die Standardseiten von FastAPI (`/docs`, `/redoc`, `/openapi.json`) gibt es nicht.
+
 ## Fehlerformate
 
 FastAPI-Standard: `4xx`/`5xx` mit `{"detail": "..."}`. Auth-Fehler immer

@@ -80,6 +80,7 @@ maßgeblich.
 | ZRender | 5.6.0 | Bestandteil des ECharts-Bundles | BSD-3-Clause |
 | IBM Plex Sans | v23 (variabel) | lokal gebündelt | SIL OFL-1.1 |
 | IBM Plex Mono | v20 | lokal gebündelt | SIL OFL-1.1 |
+| Swagger UI (swagger-ui-dist) | 5.36.0 | lokal gebündelt (`app/static/vendor/swagger-ui/`, Seite „API ausprobieren“) | Apache-2.0 |
 
 Lizenznachweise:
 
@@ -88,6 +89,7 @@ Lizenznachweise:
 - Apache ECharts: https://github.com/apache/echarts/blob/master/LICENSE
 - ZRender: https://github.com/ecomfe/zrender/blob/master/LICENSE
 - IBM Plex: https://github.com/IBM/plex/blob/master/LICENSE.txt
+- Swagger UI: https://github.com/swagger-api/swagger-ui/blob/master/LICENSE (Lizenz und NOTICE liegen neben den Dateien)
 
 Die beiden Schriften lagen bis September 2026 extern und wurden bei jedem
 Seitenaufruf von `fonts.googleapis.com` geladen; seit ZG-14 liegen sie als

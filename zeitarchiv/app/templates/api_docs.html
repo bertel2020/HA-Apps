@@ -1,0 +1,24 @@
+{# Einstellungen → Verbindung → Lesezugriff für Skripte → „API ausprobieren“ (ROADMAP 1.65 Schritt B3).
+
+   Swagger UI aus static/vendor/swagger-ui/ (lokal, kein CDN), gefüttert mit derselben Beschreibung, die Port 8127
+   unter /api/v1/export/openapi.json ausliefert. Die Seite gibt es nur in der App (Ingress), nicht auf Port 8127:
+   dort bleibt es bei JSON. „Try it out“ geht ebenfalls über Ingress; Home Assistant reicht den Header Authorization
+   unverändert durch (Core und Supervisor filtern ihn nicht), die App prüft den Lese-Token selbst. Ein Aufruf von
+   Port 8127 aus dieser Seite wäre ein fremder Ursprung und bräuchte CORS, das die API bewusst nicht anbietet. #}
+{% extends "base.html" %}
+{% block title %}{{ _("Zeitarchiv — API ausprobieren") }}{% endblock %}
+{% block page_css %}<link rel="stylesheet" href="{{ asset('vendor/swagger-ui/swagger-ui.css') }}">{% endblock %}
+{% block content %}
+  <div class="page api-docs-page">
+    <p><a class="btn btn-sm" href="{{ app_root }}/settings">{{ _("Zurück") }}</a></p>
+    <h1>{{ _("API ausprobieren") }}</h1>
+    <p class="sub">{{ _("Die Export-API direkt hier ausprobieren: oben „Authorize“ wählen und den Lese-Token eintragen, dann bei einer Abfrage „Try it out“. Skripte und Grafana erreichen dieselbe API über Port 8127.") }}</p>
+    <p class="hint hint-status" id="api-docs-status" hidden
+       data-off="{{ _('Der Lesezugriff ist ausgeschaltet. Unter Einstellungen → Verbindung → Lesezugriff für Skripte einschalten und die Seite neu laden.') }}"
+       data-demo="{{ _('Im Demo-Modus nicht verfügbar.') }}"
+       data-failed="{{ _('Die Beschreibung der API ließ sich nicht laden.') }}"></p>
+    <div id="swagger-ui" class="api-docs-swagger" data-spec="{{ app_root }}/api/v1/export/openapi.json" data-root="{{ app_root }}"></div>
+  </div>
+  <script src="{{ asset('vendor/swagger-ui/swagger-ui-bundle.js') }}"></script>
+  <script src="{{ asset('js/api-docs.js') }}"></script>
+{% endblock %}

@@ -140,6 +140,10 @@
         </div>
         <p class="hint hint-status">{{ _("Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.") }}</p>
       </details>
+      {% if rt_access.enabled %}
+      {# Swagger-Seite der Export-API (ROADMAP 1.65 B3): nur über die App, nicht auf Port 8127. #}
+      <p class="rt-api-docs"><a class="btn btn-sm" href="{{ app_root }}/settings/api-docs">{{ _("API ausprobieren") }}</a></p>
+      {% endif %}
     </div>
   </div>
 </form>

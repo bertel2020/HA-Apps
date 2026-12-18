@@ -557,6 +557,25 @@ dashboard time zone only shifts the display: daily bars follow `tz`.
 
 Parameters are checked only after the token.
 
+### `GET /api/v1/export/openapi.json`
+
+Machine-readable description (OpenAPI 3.1) of `/api/health` and the export, to import into Postman, Insomnia or a
+client generator. No token, since it holds no data; `404` (`not_found`) while read access is off, `503` (`demo_mode`)
+in demo mode. The description is built from the routes themselves, so it cannot go stale; the bearer scheme
+`readToken` stands for the read token.
+
+```bash
+curl -s http://homeassistant.local:8127/api/v1/export/openapi.json
+```
+
+### Try the API
+
+Settings → Connection → Read access for scripts → **Try the API** opens Swagger UI with the same description while
+read access is on: choose “Authorize” at the top, enter the read token, then “Try it out” on a request. The page exists
+only in the app; requests go through Ingress to the same routes (Home Assistant passes the `Authorization` header on).
+The token stays in the browser only until you leave the page. Swagger UI ships with the app; nothing is loaded from
+outside. FastAPI's default pages (`/docs`, `/redoc`, `/openapi.json`) do not exist.
+
 ## Error formats
 
 FastAPI standard: `4xx`/`5xx` with `{"detail": "..."}`. Auth errors always

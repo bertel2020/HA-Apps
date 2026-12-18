@@ -18383,6 +18383,26 @@
     "Das Zeitfenster ist zu lang (höchstens {days} Tage)": {
       "status": "machine",
       "source": "6bde6e74642e"
+    },
+    "API ausprobieren": {
+      "status": "machine",
+      "source": "3d2689b50ffa"
+    },
+    "Zeitarchiv — API ausprobieren": {
+      "status": "machine",
+      "source": "0a62823bfd77"
+    },
+    "Die Export-API direkt hier ausprobieren: oben „Authorize“ wählen und den Lese-Token eintragen, dann bei einer Abfrage „Try it out“. Skripte und Grafana erreichen dieselbe API über Port 8127.": {
+      "status": "machine",
+      "source": "5513a11d8026"
+    },
+    "Der Lesezugriff ist ausgeschaltet. Unter Einstellungen → Verbindung → Lesezugriff für Skripte einschalten und die Seite neu laden.": {
+      "status": "machine",
+      "source": "cc4886d8b09f"
+    },
+    "Die Beschreibung der API ließ sich nicht laden.": {
+      "status": "machine",
+      "source": "b57f4fb11ef3"
     }
   },
   "js": {

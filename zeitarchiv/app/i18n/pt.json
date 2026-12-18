@@ -4860,7 +4860,12 @@
     "Ungültiges Zeitfenster": "Janela de tempo inválida",
     "Ein freies Zeitfenster gibt es nur für Rohwerte": "Uma janela de tempo livre só existe para valores brutos",
     "Das Zeitfenster ist zu kurz": "A janela de tempo é demasiado curta",
-    "Das Zeitfenster ist zu lang (höchstens {days} Tage)": "A janela de tempo é demasiado longa (no máximo {days} dias)"
+    "Das Zeitfenster ist zu lang (höchstens {days} Tage)": "A janela de tempo é demasiado longa (no máximo {days} dias)",
+    "API ausprobieren": "Experimentar a API",
+    "Zeitarchiv — API ausprobieren": "Zeitarchiv — Experimentar a API",
+    "Die Export-API direkt hier ausprobieren: oben „Authorize“ wählen und den Lese-Token eintragen, dann bei einer Abfrage „Try it out“. Skripte und Grafana erreichen dieselbe API über Port 8127.": "Experimente a API de exportação diretamente aqui: escolha «Authorize» no topo e introduza o token de leitura, depois «Try it out» num pedido. Scripts e Grafana acedem à mesma API pela porta 8127.",
+    "Der Lesezugriff ist ausgeschaltet. Unter Einstellungen → Verbindung → Lesezugriff für Skripte einschalten und die Seite neu laden.": "O acesso de leitura está desligado. Ligue-o em Definições → Ligação → Acesso de leitura para scripts e recarregue a página.",
+    "Die Beschreibung der API ließ sich nicht laden.": "Não foi possível carregar a descrição da API."
   },
   "js": {
     "Anzahl": "Quantidade",

@@ -4992,7 +4992,12 @@
     "Ungültiges Zeitfenster": "Nieprawidłowe okno czasowe",
     "Ein freies Zeitfenster gibt es nur für Rohwerte": "Dowolne okno czasowe jest dostępne tylko dla wartości surowych",
     "Das Zeitfenster ist zu kurz": "Okno czasowe jest za krótkie",
-    "Das Zeitfenster ist zu lang (höchstens {days} Tage)": "Okno czasowe jest za długie (najwyżej {days} dni)"
+    "Das Zeitfenster ist zu lang (höchstens {days} Tage)": "Okno czasowe jest za długie (najwyżej {days} dni)",
+    "API ausprobieren": "Wypróbuj API",
+    "Zeitarchiv — API ausprobieren": "Zeitarchiv — Wypróbuj API",
+    "Die Export-API direkt hier ausprobieren: oben „Authorize“ wählen und den Lese-Token eintragen, dann bei einer Abfrage „Try it out“. Skripte und Grafana erreichen dieselbe API über Port 8127.": "Wypróbuj API eksportu bezpośrednio tutaj: wybierz u góry „Authorize” i wpisz token odczytu, a potem „Try it out” przy zapytaniu. Skrypty i Grafana korzystają z tego samego API przez port 8127.",
+    "Der Lesezugriff ist ausgeschaltet. Unter Einstellungen → Verbindung → Lesezugriff für Skripte einschalten und die Seite neu laden.": "Dostęp do odczytu jest wyłączony. Włącz go w Ustawienia → Połączenie → Dostęp do odczytu dla skryptów i odśwież stronę.",
+    "Die Beschreibung der API ließ sich nicht laden.": "Nie udało się wczytać opisu API."
   },
   "js": {
     "Anzahl": "Liczba",

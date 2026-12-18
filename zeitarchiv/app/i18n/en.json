@@ -4860,7 +4860,12 @@
     "Ungültiges Zeitfenster": "Invalid time window",
     "Ein freies Zeitfenster gibt es nur für Rohwerte": "A free time window is only available for raw values",
     "Das Zeitfenster ist zu kurz": "The time window is too short",
-    "Das Zeitfenster ist zu lang (höchstens {days} Tage)": "The time window is too long (at most {days} days)"
+    "Das Zeitfenster ist zu lang (höchstens {days} Tage)": "The time window is too long (at most {days} days)",
+    "API ausprobieren": "Try the API",
+    "Zeitarchiv — API ausprobieren": "Zeitarchiv — Try the API",
+    "Die Export-API direkt hier ausprobieren: oben „Authorize“ wählen und den Lese-Token eintragen, dann bei einer Abfrage „Try it out“. Skripte und Grafana erreichen dieselbe API über Port 8127.": "Try the export API right here: choose “Authorize” at the top and enter the read token, then “Try it out” on a request. Scripts and Grafana reach the same API on port 8127.",
+    "Der Lesezugriff ist ausgeschaltet. Unter Einstellungen → Verbindung → Lesezugriff für Skripte einschalten und die Seite neu laden.": "Read access is switched off. Switch it on under Settings → Connection → Read access for scripts and reload the page.",
+    "Die Beschreibung der API ließ sich nicht laden.": "The API description could not be loaded."
   },
   "js": {
     "Anzahl": "Count",

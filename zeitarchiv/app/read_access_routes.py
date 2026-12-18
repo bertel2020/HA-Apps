@@ -89,6 +89,12 @@ def make_router(
     def read_access_form(request: Request) -> HTMLResponse:
         return render(request)
 
+    @router.get("/settings/api-docs", response_class=HTMLResponse)
+    def api_docs(request: Request) -> HTMLResponse:
+        """„API ausprobieren“: Swagger UI für die Export-API (ROADMAP 1.65 B3). Die Seite lädt die Beschreibung selbst
+        und zeigt bei ausgeschaltetem Lesezugriff einen Hinweis; Port 8127 erreicht sie nicht (kein location in nginx)."""
+        return templates.TemplateResponse(request, "api_docs.html", {})
+
     @router.post("/settings/read-access", response_class=HTMLResponse)
     async def read_access_save(request: Request) -> HTMLResponse:
         form = await request.form()
