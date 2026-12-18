@@ -164,6 +164,8 @@ def test_settings_section_creates_shows_once_and_saves(client) -> None:
     before = {key: app_index.get_setting(key) for key in keys}
     try:
         assert 'hx-get="settings/read-access"' in client.get("/settings").text
+        # Ohne hx-disinherit erben die Token-Knöpfe das hx-select des Formulars, die Antwort bliebe leer.
+        assert 'hx-disinherit="hx-select hx-select-oob hx-target hx-swap"' in client.get("/settings/read-access").text
         assert "Lese-Token erzeugen" in client.get("/settings/read-access").text
         created = client.post("/settings/read-access/token").text
         token = created.split('id="rt-fresh-token">', 1)[1].split("<", 1)[0]

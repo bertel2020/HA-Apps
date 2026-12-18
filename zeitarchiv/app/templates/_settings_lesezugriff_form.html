@@ -1,12 +1,14 @@
 {# Abschnitt "Lesezugriff für Skripte" unter Einstellungen → Verbindung (read_access.py, ROADMAP 1.65
    Schritt 0). Wird per htmx in #lesezugriff-form geladen. Wie beim KI-Zugriff speichert jede Änderung
    sofort; hx-select nimmt nur Statuszeile und Freigabe-Marke heraus, damit Filter und Scrollposition
-   der Liste bleiben. Die Token-Knöpfe tauschen den ganzen Abschnitt. #}
+   der Liste bleiben. Die Token-Knöpfe tauschen den ganzen Abschnitt; hx-disinherit hält das
+   hx-select des Formulars von ihnen fern (htmx vererbt es sonst, die Antwort bliebe leer). #}
 <h3 class="settings-subsection-title">{{ _("Lesezugriff für Skripte") }}</h3>
 <p class="hint hint-status">{{ _("Ein zweiter Token, der nur lesen darf: für eigene Skripte, Grafana oder andere Werkzeuge. Er gilt für den Verbindungstest und die Energiewerte, nie zum Schreiben und nicht für die Karte oder den KI-Zugriff.") }}</p>
 
 <form id="rt-settings-form" hx-post="settings/read-access" hx-trigger="change" hx-target="#rt-save-status"
-      hx-select="#rt-save-status" hx-select-oob="#rt-scope-tag" hx-swap="outerHTML">
+      hx-select="#rt-save-status" hx-select-oob="#rt-scope-tag" hx-swap="outerHTML"
+      hx-disinherit="hx-select hx-select-oob hx-target hx-swap">
   <div class="settings-compact-list">
     <div class="settings-compact-row">
       <div class="settings-compact-row-text">
