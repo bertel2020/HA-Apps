@@ -40,7 +40,7 @@ must change `nginx.conf` in sync.
   `/api/health` and `/api/v1/export/*` while read access is on. Other routes,
   including the integration's energy routes (`/api/energy`,
   `/api/energy/months`), answer `403` with code `read_only_token`, with read
-  access off `401`. The export returns only shared entities. People and device
+  access off `401`. The export returns only shared entities and accepts only the read token: the integration token gets `403` with code `integration_token` there. People and device
   trackers are excluded by default. Rejections are counted separately
   (`read_denied`), not as auth errors.
 

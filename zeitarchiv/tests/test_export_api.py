@@ -1,0 +1,511 @@
+"""Export-API (export_api.py, export_api_routes.py, ROADMAP 1.65 Schritt A).
+
+Die Werte kommen über die Lesewege der Oberfläche; geprüft wird, dass der Export dieselben Zahlen liefert, an beiden
+Umstellungstagen richtig zählt, in Teilen ohne Verlust und Doppel abholt, ``complete_until`` richtig setzt und die
+Routen mit den festgelegten Codes antworten.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+from pathlib import Path
+from types import SimpleNamespace
+from zoneinfo import ZoneInfo
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+import pytest
+from fastapi import FastAPI
+from starlette.testclient import TestClient
+
+from app import api_routes, card_elements, energy_routes, energy_series, export_api, export_api_routes, logging_setup
+from app import read_access
+from app.read_access import ReadAccess
+from app.storage import hotbuffer, rollup
+from app.storage import query as query_mod
+from app.storage.coordinator import StorageCoordinator
+from app.storage.index import Index
+from app.storage.ingestion import IngestEvent, IngestionService
+
+TZ = ZoneInfo("Europe/Berlin")
+UTC = ZoneInfo("UTC")
+#: Laufender Monat November: September und Oktober stehen im Archiv (mit Rollup), der November im Hot Buffer.
+NOW = datetime(2026, 11, 10, 12, 30, tzinfo=TZ)
+ALL = ReadAccess(enabled=True, token_hash="x", scope="all", exclude_presence=False)
+
+
+def _ts(*args: int, tz: ZoneInfo = TZ) -> float:
+    return datetime(*args, tzinfo=tz).timestamp()
+
+
+def _set(index: Index, entity_id: str, **fields) -> None:
+    columns = ", ".join(f"{name} = ?" for name in fields)
+    with index._conn:  # noqa: SLF001
+        index._conn.execute(f"UPDATE entities SET {columns} WHERE entity_id = ?", (*fields.values(), entity_id))  # noqa: SLF001, S608
+
+
+def _store(
+    index: Index, data_dir: Path, entity_id: str, points: list[tuple[float, float]], *, domain: str = "sensor",
+    state_class: str | None = "measurement", unit: str | None = "°C", now: datetime = NOW,
+) -> None:
+    """Wie im Betrieb: abgeschlossene Monate im Archiv samt Rollup, der laufende im Hot Buffer."""
+    index.get_or_create_entity(entity_id, domain, state_class, unit)
+    aggregation_type = index.get_entity(entity_id)["aggregation_type"]
+    months: dict[tuple[int, int], list[tuple[float, float]]] = {}
+    for ts, value in points:
+        local = datetime.fromtimestamp(ts, TZ)
+        months.setdefault((local.year, local.month), []).append((ts, value))
+    for (year, month), rows in sorted(months.items()):
+        if (year, month) >= (now.year, now.month):
+            for ts, value in rows:
+                hotbuffer.append(data_dir, entity_id, ts, value, TZ)
+            continue
+        table = pa.table({"ts": [row[0] for row in rows], "value": [row[1] for row in rows]})
+        archive = data_dir / "archive" / entity_id
+        archive.mkdir(parents=True, exist_ok=True)
+        pq.write_table(table, archive / f"{year}-{month:02d}.parquet")
+        rollup.append_completed_month(data_dir, entity_id, aggregation_type, table, year, month, TZ, index=index)
+    for ts, value in points:
+        index.record_write(entity_id, ts, value)
+    _set(index, entity_id, last_seen_ts=min(points[-1][0], now.timestamp()))
+
+
+def _every(start: datetime, stop: datetime, minutes: int, value) -> list[tuple[float, float]]:
+    points, moment, step = [], start.timestamp(), 0
+    while moment < stop.timestamp():
+        points.append((moment, value(step)))
+        moment, step = moment + minutes * 60, step + 1
+    return points
+
+
+def _counter_points(start: datetime, stop: datetime) -> list[tuple[float, float]]:
+    """Zählerstand alle 20 Minuten; der Zuwachs schwankt und ist manchmal 0."""
+    total, points = 1000.0, []
+    for ts, step in _every(start, stop, 20, lambda step: step):
+        points.append((ts, round(total, 6)))
+        total += ((step * 7) % 11) * 0.05
+    return points
+
+
+@pytest.fixture
+def store(tmp_path: Path):
+    index = Index(tmp_path / "index.sqlite")
+    query_mod._DAILY_YEAR_CACHE.clear()  # noqa: SLF001
+    start = datetime(2026, 9, 1, tzinfo=TZ)
+    _store(index, tmp_path, "sensor.netz", _counter_points(start, NOW), state_class="total_increasing", unit="kWh")
+    _store(index, tmp_path, "sensor.temp", _every(start, NOW, 10, lambda step: 15 + (step % 37) / 4))
+    _store(
+        index, tmp_path, "switch.pumpe", _every(start, NOW, 45, lambda step: float(step % 3 == 0)),
+        domain="switch", state_class=None, unit=None,
+    )
+    yield index, tmp_path
+    index.close()
+    query_mod._DAILY_YEAR_CACHE.clear()  # noqa: SLF001
+
+
+def _query(store, entity_ids: str, start: float, end: float, *, now: datetime = NOW, access: ReadAccess = ALL, **params):
+    index, data_dir = store
+    request = export_api.parse_request(
+        index, access, TZ, entity_ids=entity_ids, start=str(start), end=str(end),
+        resolution=params.get("resolution"), agg=params.get("agg"), format_=params.get("format"),
+        max_points=None if params.get("max_points") is None else str(params["max_points"]), tz_name=params.get("tz"),
+    )
+    return export_api.query_answer(data_dir, index, TZ, request, now)
+
+
+def _by_ts(body: dict, entity_id: str, key: str = "value") -> dict:
+    return {row["ts"]: row[key] for row in body["data"] if row["entity_id"] == entity_id}
+
+
+# -- Gleiche Zahlen wie die Oberfläche -------------------------------------------------------------------------------
+
+
+def test_the_counter_per_day_equals_the_energy_route_in_both_zones(store) -> None:
+    index, data_dir = store
+    for tz in (TZ, UTC):
+        body = _query(store, "sensor.netz", _ts(2026, 9, 1, tz=tz), _ts(2026, 11, 11, tz=tz), resolution="1d", tz=tz.key)
+        window = energy_series.parse_window("day", "2026-09-01", "2026-11-11", tz)
+        energy = energy_routes.series_answer(data_dir, index, TZ, window, ["sensor.netz"], NOW)["entities"]["sensor.netz"]
+        expected = {
+            int(bound): pytest.approx(value, abs=1e-6)
+            for bound, value in zip(window.bounds, energy["values"]) if value is not None
+        }
+        assert _by_ts(body, "sensor.netz") == expected
+        assert {row["unit"] for row in body["data"]} == {"kWh"}
+        assert {row["agg"] for row in body["data"]} == {"delta"}
+
+
+@pytest.mark.parametrize(("day", "hours"), [((2026, 3, 29), 23), ((2026, 10, 25), 25)])
+def test_a_day_with_daylight_saving_change_has_23_or_25_hours(store, day, hours) -> None:
+    index, data_dir = store
+    if day[1] == 3:
+        _store(index, data_dir, "sensor.maerz", _counter_points(datetime(2026, 3, 28, tzinfo=TZ), datetime(2026, 3, 31, tzinfo=TZ)),
+               state_class="total_increasing", unit="kWh")
+        entity_id = "sensor.maerz"
+    else:
+        entity_id = "sensor.netz"
+    start = _ts(*day)
+    end = (datetime(*day, tzinfo=TZ) + timedelta(days=1)).timestamp()
+    hourly = _query(store, entity_id, start, end, resolution="1h")
+    daily = _query(store, entity_id, start, end, resolution="1d")
+    assert len(hourly["data"]) == hours
+    assert len(daily["data"]) == 1
+    assert sum(row["value"] for row in hourly["data"]) == pytest.approx(daily["data"][0]["value"], abs=1e-6)
+    times = [row["time"] for row in hourly["data"]]
+    assert len(set(times)) == hours  # keine Stunde doppelt, dank Versatz in "time"
+
+
+def test_measurement_hours_and_days_equal_the_charts_and_the_weather_dashboard(store) -> None:
+    index, data_dir = store
+    lo, hi = _ts(2026, 10, 20), _ts(2026, 11, 5)
+    body = _query(store, "sensor.temp", lo, hi, resolution="1h", agg="mean")
+    rows = query_mod.hourly_rows(
+        data_dir, index, "sensor.temp", "standard", datetime.fromtimestamp(lo, TZ), datetime.fromtimestamp(hi, TZ), TZ, NOW,
+    )
+    assert _by_ts(body, "sensor.temp") == {
+        int(row.bucket_start): pytest.approx(row.value, abs=1e-6) for row in rows if row.value is not None
+    }
+    assert _by_ts(body, "sensor.temp", "max") == {
+        int(row.bucket_start): pytest.approx(row.max_value, abs=1e-6) for row in rows if row.value is not None
+    }
+
+    days = _query(store, "sensor.temp", lo, hi, resolution="1d", agg="min")
+    points = query_mod.query_daily_series(
+        data_dir, index, "sensor.temp", datetime.fromtimestamp(lo, TZ), datetime.fromtimestamp(hi, TZ), TZ, NOW,
+    )
+    assert _by_ts(days, "sensor.temp") == {int(point.day_start): pytest.approx(point.min_value) for point in points}
+    assert _by_ts(days, "sensor.temp", "max") == {
+        int(point.day_start): pytest.approx(point.max_value) for point in points
+    }
+
+
+def test_days_in_another_zone_use_the_same_rule_as_the_weather_dashboard(store) -> None:
+    """Der eigene Weg für eine fremde Zone, in der App-Zone gerechnet, ergibt dieselben Tage wie query_daily_series."""
+    index, data_dir = store
+    lo, hi = _ts(2026, 10, 1), _ts(2026, 11, 10)
+    ctx = export_api._Ctx(data_dir, index, TZ, TZ, NOW, query_mod.QueryReadCache())  # noqa: SLF001
+    for entity_id in ("sensor.temp", "switch.pumpe"):
+        entity = export_api._entity(index.get_entity(entity_id))  # noqa: SLF001
+        agg = export_api.default_agg(entity.kind)
+        own = export_api._days_from_hours(ctx, entity, lo, hi, agg)  # noqa: SLF001
+        reference = export_api._days(ctx, entity, lo, hi, agg)  # noqa: SLF001
+        assert [ts for ts, _ in own] == [ts for ts, _ in reference]
+        assert [item["value"] for _, item in own] == pytest.approx([item["value"] for _, item in reference], abs=1e-6)
+
+
+def test_switches_are_1_or_0_raw_and_seconds_per_hour(store) -> None:
+    raw = _query(store, "switch.pumpe", _ts(2026, 11, 1), _ts(2026, 11, 2), resolution="raw")
+    assert {row["value"] for row in raw["data"]} == {0, 1}
+    assert all(isinstance(row["value"], int) for row in raw["data"])
+    assert {row["unit"] for row in raw["data"]} == {None}
+    assert "agg" not in raw["data"][0]
+    hours = _query(store, "switch.pumpe", _ts(2026, 11, 1), _ts(2026, 11, 2), resolution="1h")
+    assert len(hours["data"]) == 24
+    assert {row["unit"] for row in hours["data"]} == {"s"}
+    assert {row["agg"] for row in hours["data"]} == {"on_time"}
+    assert all(0 <= row["value"] <= 3600 for row in hours["data"])
+    assert sum(row["value"] for row in hours["data"]) > 0
+
+
+def test_state_entities_come_raw_as_text_and_refuse_other_resolutions(store) -> None:
+    index, data_dir = store
+    service = IngestionService(data_dir, index, TZ)
+    for position, (hour, state) in enumerate([(1, "heat"), (3, "off"), (5, "heat")]):
+        service.ingest(IngestEvent(f"climate-{position}", "climate.wohnzimmer", "climate", _ts(2026, 11, 2, hour), None, state=state))
+    body = _query(store, "climate.wohnzimmer", _ts(2026, 11, 2), _ts(2026, 11, 3))
+    assert body["resolution"] == "raw"
+    assert [row["value"] for row in body["data"]] == ["heat", "off", "heat"]
+    assert body["data"][0]["unit"] is None
+    with pytest.raises(export_api.ExportError) as err:
+        _query(store, "climate.wohnzimmer,sensor.temp", _ts(2026, 11, 2), _ts(2026, 11, 3), resolution="1h")
+    assert err.value.code == "resolution_not_supported"
+    entities = {item["entity_id"]: item for item in export_api.entities_answer(index, ALL, TZ)["entities"]}
+    assert entities["climate.wohnzimmer"]["kind"] == "state"
+    assert entities["climate.wohnzimmer"]["aggs"] == []
+
+
+# -- Abholen in Teilen -------------------------------------------------------------------------------------------------
+
+
+def _all_pages(store, entity_ids: str, start: float, end: float, **params) -> tuple[list[dict], int]:
+    rows, pages, cursor = [], 0, start
+    while cursor is not None:
+        body = _query(store, entity_ids, cursor, end, **params)
+        rows += body["data"]
+        cursor, pages = body["next_start"], pages + 1
+        assert pages < 200
+    return rows, pages
+
+
+@pytest.mark.parametrize("resolution", ["raw", "1h", "1d"])
+def test_pages_lose_and_repeat_nothing_across_months(store, resolution: str) -> None:
+    ids, lo, hi = "sensor.netz,sensor.temp,switch.pumpe", _ts(2026, 9, 1), _ts(2026, 11, 11)
+    whole = _query(store, ids, lo, hi, resolution=resolution, max_points=20000)
+    assert whole["next_start"] is None or resolution == "raw"
+    small = {"raw": 997, "1h": 301, "1d": 31}[resolution]
+    rows, pages = _all_pages(store, ids, lo, hi, resolution=resolution, max_points=small)
+    assert pages > 2
+    if whole["next_start"] is None:
+        assert rows == whole["data"]
+    keys = [(row["ts"], row["entity_id"]) for row in rows] if resolution != "raw" else None
+    if keys is not None:
+        assert len(keys) == len(set(keys))
+    assert rows == sorted(rows, key=lambda row: row["ts"])
+
+
+def test_rows_with_the_same_time_are_never_split(store) -> None:
+    index, data_dir = store
+    points = [(_ts(2026, 11, 3, hour), float(hour)) for hour in range(10)]
+    _store(index, data_dir, "sensor.a", points)
+    _store(index, data_dir, "sensor.b", points)
+    first = _query(store, "sensor.a,sensor.b", _ts(2026, 11, 3), _ts(2026, 11, 4), resolution="raw", max_points=3)
+    assert [(row["ts"], row["entity_id"]) for row in first["data"]] == [
+        (int(points[0][0]), "sensor.a"), (int(points[0][0]), "sensor.b"),
+    ]
+    assert first["next_start"] == int(points[1][0])
+    rows, _pages = _all_pages(store, "sensor.a,sensor.b", _ts(2026, 11, 3), _ts(2026, 11, 4), resolution="raw", max_points=3)
+    assert len(rows) == 20
+
+
+def test_auto_picks_hours_or_days_and_milliseconds_are_recognised(store) -> None:
+    week = _query(store, "sensor.temp", _ts(2026, 11, 1) * 1000, _ts(2026, 11, 8) * 1000)
+    assert week["resolution"] == "1h"
+    assert week["start"] == int(_ts(2026, 11, 1))
+    year = _query(store, "sensor.temp", _ts(2026, 1, 1), _ts(2027, 1, 1), max_points=5000)
+    assert year["resolution"] == "1d"
+    assert export_api.parse_time("1796079600000", "start") == 1796079600
+    assert export_api.parse_time("1796079600", "start") == 1796079600
+
+
+def test_buckets_are_aligned_and_complete_until_ignores_ended_entities(store) -> None:
+    index, data_dir = store
+    body = _query(store, "sensor.netz", _ts(2026, 11, 9, 10) + 600, _ts(2026, 11, 9, 12) + 60, resolution="1h")
+    assert [row["ts"] for row in body["data"]] == [int(_ts(2026, 11, 9, h)) for h in (10, 11, 12)]
+
+    _store(
+        index, data_dir, "sensor.alt", _counter_points(datetime(2026, 9, 1, tzinfo=TZ), datetime(2026, 9, 5, tzinfo=TZ)),
+        state_class="total_increasing", unit="kWh",
+    )
+    both = _query(store, "sensor.netz,sensor.alt", _ts(2026, 11, 1), _ts(2026, 11, 2), resolution="1d")
+    # Der letzte Zählerstand von sensor.netz (alle 20 Minuten bis vor NOW); sensor.alt ist beendet und zählt nicht.
+    assert both["complete_until"] == int(_ts(2026, 11, 10, 12, 20))
+    assert {row["entity_id"] for row in both["data"]} == {"sensor.netz"}  # nach dem Ende eines Zählers: nichts
+
+
+def test_parameter_errors_have_stable_codes(store) -> None:
+    cases = [
+        ({"entity_ids": ""}, "bad_parameter"),
+        ({"entity_ids": ",".join(f"sensor.x{i}" for i in range(17))}, "too_many_entities"),
+        ({"start": "abc"}, "bad_parameter"),
+        ({"start": "200", "end": "100"}, "bad_parameter"),
+        ({"resolution": "15min"}, "resolution_not_supported"),
+        ({"resolution": "2h"}, "bad_parameter"),
+        ({"format": "wide"}, "bad_parameter"),
+        ({"agg": "delta", "resolution": "1h"}, "agg_not_supported"),
+        ({"agg": "median"}, "bad_parameter"),
+        ({"max_points": "0"}, "bad_parameter"),
+        ({"max_points": "20001"}, "bad_parameter"),
+        ({"tz": "Mars/Base"}, "bad_parameter"),
+        ({"entity_ids": "sensor.gibtsnicht"}, "unknown_entity"),
+    ]
+    index, _data_dir = store
+    for change, code in cases:
+        params = {"entity_ids": "sensor.temp", "start": "1796079600", "end": "1796166000", **change}
+        with pytest.raises(export_api.ExportError) as err:
+            export_api.parse_request(
+                index, ALL, TZ, entity_ids=params["entity_ids"], start=params["start"], end=params["end"],
+                resolution=params.get("resolution"), agg=params.get("agg"), format_=params.get("format"),
+                max_points=params.get("max_points"), tz_name=params.get("tz"),
+            )
+        assert err.value.code == code, change
+
+
+# -- Routen ------------------------------------------------------------------------------------------------------------
+
+
+def _client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, demo: bool = False):
+    index = Index(tmp_path / "index.sqlite")
+    monkeypatch.setattr(
+        card_elements, "CONTEXT", card_elements.Context(energie=SimpleNamespace(deps=SimpleNamespace(data_dir=tmp_path))),
+    )
+    now = datetime.now(TZ).replace(minute=0, second=0, microsecond=0)
+    _store(
+        index, tmp_path, "sensor.netz", _counter_points(now - timedelta(hours=6), now),
+        state_class="total_increasing", unit="kWh", now=now,
+    )
+    _store(index, tmp_path, "sensor.geheim", [(now.timestamp() - 3600, 1.0)], now=now)
+    coordinator = StorageCoordinator()
+    deps = api_routes.ApiDependencies(
+        data_dir=tmp_path, index=index, tz=TZ, coordinator=coordinator,
+        ingestion=IngestionService(tmp_path, index, TZ, coordinator),
+        api_token=lambda: "integration-token", app_version="0.0.0-test",
+        collect_notices=lambda: [], latest_backup=lambda: None, demo_mode_active=demo,
+    )
+    state = api_routes.ApiState()
+    app = FastAPI()
+    app.include_router(api_routes.create_api_router(deps, state))
+    for key in ("api_auth_failure", "api_read_denied", "api_read"):
+        logging_setup._RATE_LIMIT_STATE.pop(key, None)  # noqa: SLF001
+    return app, index, state, now
+
+
+@pytest.fixture
+def api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    app, index, state, now = _client(tmp_path, monkeypatch)
+    token = read_access.generate(index)
+    read_access.save(index, enabled=True, scope="include", entities=["sensor.netz"], exclude_presence=True)
+    with TestClient(app) as client:
+        yield client, index, state, {"Authorization": f"Bearer {token}"}, now
+    index.close()
+
+
+def _params(now: datetime, **extra) -> dict:
+    return {"entity_ids": "sensor.netz", "start": int(now.timestamp() - 6 * 3600), "end": int(now.timestamp()), **extra}
+
+
+def test_the_read_token_gets_entities_and_values_with_the_version_header(api) -> None:
+    client, _index, state, headers, now = api
+    entities = client.get("/api/v1/export/entities", headers=headers)
+    assert entities.status_code == 200
+    assert entities.headers["X-Zeitarchiv-Api-Version"] == "1"
+    assert [item["entity_id"] for item in entities.json()["entities"]] == ["sensor.netz"]
+    response = client.get("/api/v1/export/query", params=_params(now, resolution="1h"), headers=headers)
+    assert response.status_code == 200, response.text
+    assert response.headers["X-Zeitarchiv-Api-Version"] == "1"
+    body = response.json()
+    assert len(body["data"]) == 6
+    assert body["next_start"] is None
+    assert state.connection_stats["auth_failures"] == 0
+
+
+@pytest.mark.parametrize(
+    ("headers", "status", "code"),
+    [
+        ({"Authorization": "Bearer integration-token"}, 403, "integration_token"),
+        ({"Authorization": "Bearer falsch"}, 401, "unauthorized"),
+        ({}, 401, "unauthorized"),
+    ],
+)
+def test_other_tokens_are_refused_with_a_code(api, headers, status, code) -> None:
+    client, _index, state, _headers, now = api
+    for path in ("/api/v1/export/entities", "/api/v1/export/query"):
+        response = client.get(path, params=_params(now), headers=headers)
+        assert response.status_code == status
+        assert response.json()["detail"]["code"] == code
+        assert response.headers["X-Zeitarchiv-Api-Version"] == "1"
+    if code == "integration_token":
+        assert state.connection_stats["auth_failures"] == 0
+
+
+def test_switched_off_read_access_is_401(api) -> None:
+    client, index, _state, headers, now = api
+    read_access.save(index, enabled=False, scope="include", entities=["sensor.netz"], exclude_presence=True)
+    response = client.get("/api/v1/export/query", params=_params(now), headers=headers)
+    assert response.status_code == 401
+    assert response.json()["detail"]["code"] == "unauthorized"
+
+
+def test_unknown_and_not_shared_entities_answer_the_same_404(api) -> None:
+    client, _index, _state, headers, now = api
+    answers = [
+        client.get("/api/v1/export/query", params=_params(now, entity_ids=entity_id), headers=headers)
+        for entity_id in ("sensor.geheim", "sensor.gibtsnicht")
+    ]
+    assert [answer.status_code for answer in answers] == [404, 404]
+    assert {answer.json()["detail"]["code"] for answer in answers} == {"unknown_entity"}
+
+
+def test_parameters_are_checked_only_after_the_token(api) -> None:
+    client, _index, _state, headers, now = api
+    assert client.get("/api/v1/export/query", params={"start": "x"}).status_code == 401
+    response = client.get("/api/v1/export/query", params={"start": "x"}, headers=headers)
+    assert response.status_code == 400
+    assert response.json()["detail"]["code"] == "bad_parameter"
+
+
+def test_demo_mode_answers_503_before_the_token(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    app, index, _state, now = _client(tmp_path, monkeypatch, demo=True)
+    with TestClient(app) as client:
+        for headers in ({}, {"Authorization": "Bearer falsch"}):
+            response = client.get("/api/v1/export/query", params=_params(now), headers=headers)
+            assert response.status_code == 503
+            assert response.json()["detail"]["code"] == "demo_mode"
+    index.close()
+
+
+def test_too_many_queries_at_once_get_429_with_retry_after(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(export_api_routes, "MAX_RUNNING", 1)
+    monkeypatch.setattr(export_api_routes, "WAIT_SECONDS", 0.01)
+    app, index, _state, now = _client(tmp_path, monkeypatch)
+    token = read_access.generate(index)
+    read_access.save(index, enabled=True, scope="all", entities=[], exclude_presence=True)
+    original = export_api.query_answer
+    inside = []
+
+    def nested(*args, **kwargs):
+        # Während die erste Abfrage läuft, kommt eine zweite: kein Platz mehr.
+        if not inside:
+            inside.append(client.get("/api/v1/export/query", params=_params(now), headers=headers))
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(export_api, "query_answer", nested)
+    headers = {"Authorization": f"Bearer {token}"}
+    with TestClient(app) as client:
+        assert client.get("/api/v1/export/query", params=_params(now), headers=headers).status_code == 200
+    assert inside[0].status_code == 429
+    assert inside[0].json()["detail"]["code"] == "busy"
+    assert inside[0].headers["Retry-After"] == "5"
+    index.close()
+
+
+# -- Vertrag -------------------------------------------------------------------------------------------------------
+
+
+def test_contract_v1(tmp_path: Path) -> None:
+    """Feste Beispielantwort: ``v1`` darf sich nicht unbemerkt ändern (neue Felder nur mit Absicht)."""
+    index = Index(tmp_path / "index.sqlite")
+    _store(
+        index, tmp_path, "sensor.strom",
+        [(_ts(2026, 11, 1, 0), 100.0), (_ts(2026, 11, 1, 12), 101.5), (_ts(2026, 11, 2, 6), 104.0)],
+        state_class="total_increasing", unit="kWh",
+    )
+    _set(index, "sensor.strom", friendly_name="Strom", last_seen_ts=_ts(2026, 11, 10, 12))
+    _store(index, tmp_path, "sensor.temp", [(_ts(2026, 11, 2, 6), 20.0), (_ts(2026, 11, 2, 6, 30), 22.0)])
+    _set(index, "sensor.temp", last_seen_ts=_ts(2026, 11, 10, 12))
+
+    assert export_api.entities_answer(index, ALL, TZ) == {
+        "api_version": "1", "time_zone": "Europe/Berlin",
+        "entities": [
+            {"entity_id": "sensor.strom", "name": "Strom", "kind": "counter", "unit": "kWh", "default_agg": "delta",
+             "aggs": ["delta"], "first_ts": 1793487600, "first": "2026-11-01T00:00:00+01:00",
+             "last_ts": 1793595600, "last": "2026-11-02T06:00:00+01:00"},
+            {"entity_id": "sensor.temp", "name": "sensor.temp", "kind": "measurement", "unit": "°C",
+             "default_agg": "mean", "aggs": ["mean", "min", "max"], "first_ts": 1793595600,
+             "first": "2026-11-02T06:00:00+01:00", "last_ts": 1793597400, "last": "2026-11-02T06:30:00+01:00"},
+        ],
+    }
+    request = export_api.parse_request(
+        index, ALL, TZ, entity_ids="sensor.strom", start="1793487600", end="1793660400", resolution="1d", agg=None,
+        format_=None, max_points=None, tz_name=None,
+    )
+    assert export_api.query_answer(tmp_path, index, TZ, request, NOW) == {
+        "api_version": "1", "resolution": "1d", "time_zone": "Europe/Berlin", "start": 1793487600, "end": 1793660400,
+        "complete_until": 1794308400, "next_start": None,
+        "data": [
+            {"time": "2026-11-01T00:00:00+01:00", "ts": 1793487600, "entity_id": "sensor.strom", "name": "Strom",
+             "unit": "kWh", "agg": "delta", "value": 1.5},
+            {"time": "2026-11-02T00:00:00+01:00", "ts": 1793574000, "entity_id": "sensor.strom", "name": "Strom",
+             "unit": "kWh", "agg": "delta", "value": 2.5},
+        ],
+    }
+    request = export_api.parse_request(
+        index, ALL, TZ, entity_ids="sensor.temp", start="1793595600", end="1793599200", resolution="raw", agg=None,
+        format_=None, max_points=None, tz_name=None,
+    )
+    assert export_api.query_answer(tmp_path, index, TZ, request, NOW)["data"] == [
+        {"time": "2026-11-02T06:00:00+01:00", "ts": 1793595600, "entity_id": "sensor.temp", "name": "sensor.temp",
+         "unit": "°C", "value": 20.0},
+        {"time": "2026-11-02T06:30:00+01:00", "ts": 1793597400, "entity_id": "sensor.temp", "name": "sensor.temp",
+         "unit": "°C", "value": 22.0},
+    ]
+    index.close()

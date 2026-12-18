@@ -9,6 +9,7 @@ Zwei Zielgruppen, zwei Erreichbarkeiten (siehe [security.md](security.md)):
   - Auswahl-Assistent: `/api/catalog`, `/api/selection/jobs`, `/api/selection/ack`
   - Lovelace-Karte: `/api/card/*` (je Route einzeln freigegeben)
   - Energie für andere Integrationen: `/api/energy/months`, `/api/energy`
+  - Export für Skripte und Grafana: `/api/v1/export/entities`, `/api/v1/export/query` (nur mit dem Lese-Token)
   - KI-Zugriff: `/api/ai/*` (zusätzlich hinter dem Schalter „KI-Zugriff“)
 
   Der Token der Integration berechtigt zum Lesen und zum Schreiben. Für
@@ -447,6 +448,116 @@ Integration schickt das als Kopf `X-Zeitarchiv-Caller` mit (Buchstaben, Ziffern,
 Zeichen). Die App zählt damit unter Einstellungen → Verbindung → „Abfragen über die Integration“ je Abnehmer
 (`app/consumers.py`); ohne Namen zählt die Abfrage nach ihrer Art. Auf Antwort und Berechtigung hat der Kopf keinen
 Einfluss.
+
+## Export-API für Skripte und Grafana (Port `8127`)
+
+Lesender Zugriff auf das Archiv (`app/export_api.py`, Routen in `app/export_api_routes.py`), nur mit dem
+[Lese-Token](#lese-token-für-skripte) und nur für freigegebene Entitäten. Gedacht für Skripte (`curl`, Python, Node-RED)
+und Grafana (Infinity-Plugin). Erste Ausbaustufe: Format `long`, Auflösungen `raw`, `1h` und `1d`.
+
+- Jede Antwort trägt den Kopf `X-Zeitarchiv-Api-Version: 1`.
+- Zeiten gehen als Unix-Zeit hinein (Sekunden; Werte ab 10¹¹ gelten als Millisekunden, wie Grafana sie mit
+  `${__from}`/`${__to}` schickt) und kommen als `ts` (Unix-Zeit) und `time` (ISO 8601 **mit Versatz**) zurück.
+- Fehler: `{"detail": {"code": "…", "message": "…"}}`. `message` ist immer Englisch; Skripte werten nur `code` aus.
+
+### `GET /api/v1/export/entities`
+
+Was der Lese-Token sehen darf, nach `entity_id` sortiert:
+
+```json
+{"api_version": "1", "time_zone": "Europe/Berlin", "entities": [
+  {"entity_id": "sensor.strom", "name": "Strom", "kind": "counter", "unit": "kWh",
+   "default_agg": "delta", "aggs": ["delta"],
+   "first_ts": 1793487600, "first": "2026-11-01T00:00:00+01:00",
+   "last_ts": 1793595600, "last": "2026-11-02T06:00:00+01:00"}
+]}
+```
+
+`kind`: `measurement` (Messwert), `counter` (Zähler), `switch` (Schalter), `state` (Zustand). `unit` ist die gespeicherte
+Einheit der Entität; der Export rechnet nicht um (anders als `/api/energy`).
+
+### `GET /api/v1/export/query`
+
+| Parameter | Pflicht | Werte | Standard |
+|---|---|---|---|
+| `entity_ids` | ja | durch Komma getrennt, höchstens 16 | – |
+| `start`, `end` | ja | Unix-Zeit in s oder ms, halboffen `[start, end)` | – |
+| `resolution` | nein | `auto`, `raw`, `1h`, `1d` | `auto` |
+| `agg` | nein | `mean`, `min`, `max` (Messwert), `delta` (Zähler), `on_time` (Schalter) | je Art `default_agg` |
+| `format` | nein | `long` | `long` |
+| `max_points` | nein | 1 bis 20 000, mindestens die Zahl der Entitäten | 5 000 |
+| `tz` | nein | IANA-Name; wirkt nur auf `1d` | Zeitzone der App |
+
+- `auto` nimmt `1h`, wenn das Fenster in Stunden unter `max_points` bleibt (geteilt durch die Zahl der Entitäten), sonst
+  `1d`. Nur Zustände: `raw`.
+- `1h` sind absolute Stunden: ein Umstellungstag hat 23 oder 25 Werte, `time` bleibt durch den Versatz eindeutig. `1d`
+  beginnt um Mitternacht in `tz`.
+- Jeder Abschnitt, der `[start, end)` berührt, kommt ganz; `start` und `end` der Antwort nennen das ausgerichtete Fenster.
+- Werte je Art:
+  - Messwert: `value` nach `agg`, dazu immer `min` und `max`. `1h` wie in den Charts, `1d` wie im Wetterdashboard (Ø der
+    Stunden-Ø, echte Min/Max).
+  - Zähler: `raw` sind die Zählerstände; `1h`/`1d` der Verbrauch je Abschnitt (`agg` `delta`), dieselben Zahlen wie im
+    Energiedashboard, in der Einheit der Entität.
+  - Schalter: `raw` als `1`/`0`; `1h`/`1d` die Einschaltdauer in Sekunden (`unit` `s`, `agg` `on_time`).
+  - Zustand: nur `raw`, `value` ist der Zustand als Text (`"heat"`, `"unavailable"`).
+- Zeilen mit `raw` haben kein `agg`, `min` und `max`.
+- Leere Abschnitte fehlen (vor dem ersten Wert, nach dem Ende einer Entität, in der Zukunft, ganz in einer bekannten Lücke).
+  Ein Zähler ohne Verbrauch oder ein ganz ausgeschalteter Schalter ergibt `0`.
+- `flags` ist für später reserviert (z. B. Ausfall, bereinigt) und fehlt in dieser Fassung.
+
+```json
+{"api_version": "1", "resolution": "1d", "time_zone": "Europe/Berlin",
+ "start": 1793487600, "end": 1793660400, "complete_until": 1794308400, "next_start": null,
+ "data": [
+  {"time": "2026-11-01T00:00:00+01:00", "ts": 1793487600, "entity_id": "sensor.strom", "name": "Strom",
+   "unit": "kWh", "agg": "delta", "value": 1.5}
+ ]}
+```
+
+**`complete_until`:** Bis hierhin sind alle Werte endgültig (letzter empfangener Wert der laufenden Entitäten, höchstens
+jetzt). Ein Abschnitt, der danach endet, ist vorläufig (laufende Stunde, laufender Tag); wer Werte speichert, holt ihn
+später noch einmal.
+
+**In Teilen abholen:** `data` ist nach Zeit, dann nach Entität sortiert. Bekäme die Antwort mehr als `max_points` Zeilen,
+endet sie vor einem Zeitpunkt, und `next_start` nennt, wo es weitergeht; Zeilen mit gleicher Zeit landen nie in zwei
+Teilen. Erneut mit `start=next_start` fragen, bis `next_start` `null` ist:
+
+```python
+import requests
+
+URL = "http://homeassistant.local:8127/api/v1/export/query"
+AUTH = {"Authorization": "Bearer zr_…"}
+rows, start = [], 1672527600
+while start is not None:
+    body = requests.get(URL, headers=AUTH, timeout=60, params={
+        "entity_ids": "sensor.strom", "start": start, "end": 1798758000, "resolution": "1h"}).json()
+    rows += body["data"]
+    start = body["next_start"]
+```
+
+```bash
+curl "http://homeassistant.local:8127/api/v1/export/query?entity_ids=sensor.strom&start=1796079600&end=1798758000&resolution=1d" \
+  -H "Authorization: Bearer zr_…"
+```
+
+**Grafana (Infinity):** Typ JSON, URL `…/api/v1/export/query?entity_ids=…&start=${__from}&end=${__to}`, Root/Rows `data`,
+Spalte `time` als Zeit, `value` als Zahl; Kopf `Authorization` in der Datenquelle. Grafana als App in Home Assistant
+erreicht Zeitarchiv unter `http://c1c17729-zeitarchiv:8127` (nicht `localhost`); diese Adresse unter „Allowed hosts“
+eintragen. Die Zeitzone des Dashboards verschiebt nur die Anzeige: Tagesbalken richten sich nach `tz`.
+
+| HTTP | `code` | Wann |
+|---|---|---|
+| `401` | `unauthorized` | Token fehlt oder ist falsch, Lesezugriff aus |
+| `403` | `integration_token` | Token der Integration statt Lese-Token |
+| `400` | `bad_parameter` | fehlender oder ungültiger Wert |
+| `400` | `too_many_entities` | mehr als 16 Entitäten |
+| `400` | `agg_not_supported` | `agg` passt nicht zur Art, z. B. `delta` auf einem Messwert |
+| `400` | `resolution_not_supported` | Zustand ohne `raw`; `1min`, `5min`, `15min`, `1M` folgen später |
+| `404` | `unknown_entity` | unbekannt **oder** nicht freigegeben (absichtlich gleich) |
+| `429` | `busy` | schon zwei Abfragen laufen und keine wird binnen 5 s frei; mit `Retry-After` |
+| `503` | `demo_mode` | Zeitarchiv läuft im Demo-Modus (vor der Token-Prüfung) |
+
+Parameter werden erst nach dem Token geprüft.
 
 ## Fehlerformate
 

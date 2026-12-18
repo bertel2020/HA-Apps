@@ -9,6 +9,7 @@ Two audiences, two reachabilities (see [security.md](security.md)):
   - Selection assistant: `/api/catalog`, `/api/selection/jobs`, `/api/selection/ack`
   - Lovelace card: `/api/card/*` (each route released individually)
   - Energy for other integrations: `/api/energy/months`, `/api/energy`
+  - Export for scripts and Grafana: `/api/v1/export/entities`, `/api/v1/export/query` (read token only)
   - AI access: `/api/ai/*` (additionally behind the "AI access" switch)
 
   The integration token allows both reading and writing. For your own
@@ -419,6 +420,115 @@ Other integrations call both energy routes through the client of the Zeitarchiv 
 the integration sends it as the header `X-Zeitarchiv-Caller` (letters, digits, spaces, `._/-`, at most 64 characters).
 The app uses it to count per consumer under Settings → Connection → "Requests through the integration"
 (`app/consumers.py`); without a name, a request counts by its kind. The header has no effect on the answer or on access.
+
+## Export API for scripts and Grafana (port `8127`)
+
+Read access to the archive (`app/export_api.py`, routes in `app/export_api_routes.py`), only with the
+[read token](#read-token-for-scripts) and only for shared entities. Meant for scripts (`curl`, Python, Node-RED) and
+Grafana (Infinity plugin). First stage: format `long`, resolutions `raw`, `1h` and `1d`.
+
+- Every response carries the header `X-Zeitarchiv-Api-Version: 1`.
+- Times go in as Unix time (seconds; values from 10¹¹ on count as milliseconds, as Grafana sends them with
+  `${__from}`/`${__to}`) and come back as `ts` (Unix time) and `time` (ISO 8601 **with offset**).
+- Errors: `{"detail": {"code": "…", "message": "…"}}`. `message` is always English; scripts only evaluate `code`.
+
+### `GET /api/v1/export/entities`
+
+What the read token may see, sorted by `entity_id`:
+
+```json
+{"api_version": "1", "time_zone": "Europe/Berlin", "entities": [
+  {"entity_id": "sensor.power", "name": "Power", "kind": "counter", "unit": "kWh",
+   "default_agg": "delta", "aggs": ["delta"],
+   "first_ts": 1793487600, "first": "2026-11-01T00:00:00+01:00",
+   "last_ts": 1793595600, "last": "2026-11-02T06:00:00+01:00"}
+]}
+```
+
+`kind`: `measurement`, `counter`, `switch`, `state`. `unit` is the stored unit of the entity; the export does not convert
+(unlike `/api/energy`).
+
+### `GET /api/v1/export/query`
+
+| Parameter | Required | Values | Default |
+|---|---|---|---|
+| `entity_ids` | yes | comma-separated, at most 16 | – |
+| `start`, `end` | yes | Unix time in s or ms, half-open `[start, end)` | – |
+| `resolution` | no | `auto`, `raw`, `1h`, `1d` | `auto` |
+| `agg` | no | `mean`, `min`, `max` (measurement), `delta` (counter), `on_time` (switch) | per kind `default_agg` |
+| `format` | no | `long` | `long` |
+| `max_points` | no | 1 to 20,000, at least the number of entities | 5,000 |
+| `tz` | no | IANA name; only affects `1d` | time zone of the app |
+
+- `auto` picks `1h` if the window in hours stays below `max_points` (divided by the number of entities), otherwise `1d`.
+  State entities only: `raw`.
+- `1h` are absolute hours: a day with a clock change has 23 or 25 values, `time` stays unique thanks to the offset. `1d`
+  starts at midnight in `tz`.
+- Every bucket that touches `[start, end)` comes in full; `start` and `end` of the response give the aligned window.
+- Values per kind:
+  - Measurement: `value` according to `agg`, plus always `min` and `max`. `1h` as in the charts, `1d` as in the weather
+    dashboard (mean of the hourly means, real min/max).
+  - Counter: `raw` are the meter readings; `1h`/`1d` the consumption per bucket (`agg` `delta`), the same numbers as in
+    the energy dashboard, in the unit of the entity.
+  - Switch: `raw` as `1`/`0`; `1h`/`1d` the on time in seconds (`unit` `s`, `agg` `on_time`).
+  - State: only `raw`, `value` is the state as text (`"heat"`, `"unavailable"`).
+- Rows with `raw` have no `agg`, `min` and `max`.
+- Empty buckets are left out (before the first value, after an entity ended, in the future, entirely inside a known gap).
+  A counter without consumption or a switch that was off all the time gives `0`.
+- `flags` is reserved for later (e.g. outage, cleaned) and is absent in this version.
+
+```json
+{"api_version": "1", "resolution": "1d", "time_zone": "Europe/Berlin",
+ "start": 1793487600, "end": 1793660400, "complete_until": 1794308400, "next_start": null,
+ "data": [
+  {"time": "2026-11-01T00:00:00+01:00", "ts": 1793487600, "entity_id": "sensor.power", "name": "Power",
+   "unit": "kWh", "agg": "delta", "value": 1.5}
+ ]}
+```
+
+**`complete_until`:** Up to here all values are final (last received value of the running entities, at most now). A bucket
+that ends later is provisional (running hour, running day); if you store values, fetch it again later.
+
+**Fetching in parts:** `data` is sorted by time, then by entity. If the response would have more than `max_points` rows, it
+ends before a point in time and `next_start` says where to continue; rows with the same time never end up in two parts.
+Ask again with `start=next_start` until `next_start` is `null`:
+
+```python
+import requests
+
+URL = "http://homeassistant.local:8127/api/v1/export/query"
+AUTH = {"Authorization": "Bearer zr_…"}
+rows, start = [], 1672527600
+while start is not None:
+    body = requests.get(URL, headers=AUTH, timeout=60, params={
+        "entity_ids": "sensor.power", "start": start, "end": 1798758000, "resolution": "1h"}).json()
+    rows += body["data"]
+    start = body["next_start"]
+```
+
+```bash
+curl "http://homeassistant.local:8127/api/v1/export/query?entity_ids=sensor.power&start=1796079600&end=1798758000&resolution=1d" \
+  -H "Authorization: Bearer zr_…"
+```
+
+**Grafana (Infinity):** type JSON, URL `…/api/v1/export/query?entity_ids=…&start=${__from}&end=${__to}`, root/rows `data`,
+column `time` as time, `value` as number; header `Authorization` in the data source. Grafana as an app in Home Assistant
+reaches Zeitarchiv at `http://c1c17729-zeitarchiv:8127` (not `localhost`); add this address to "Allowed hosts". The
+dashboard time zone only shifts the display: daily bars follow `tz`.
+
+| HTTP | `code` | When |
+|---|---|---|
+| `401` | `unauthorized` | token missing or wrong, read access off |
+| `403` | `integration_token` | integration token instead of the read token |
+| `400` | `bad_parameter` | missing or invalid value |
+| `400` | `too_many_entities` | more than 16 entities |
+| `400` | `agg_not_supported` | `agg` does not fit the kind, e.g. `delta` on a measurement |
+| `400` | `resolution_not_supported` | state without `raw`; `1min`, `5min`, `15min`, `1M` follow later |
+| `404` | `unknown_entity` | unknown **or** not shared (deliberately the same) |
+| `429` | `busy` | two queries already running and none frees up within 5 s; with `Retry-After` |
+| `503` | `demo_mode` | Zeitarchiv runs in demo mode (before the token check) |
+
+Parameters are checked only after the token.
 
 ## Error formats
 

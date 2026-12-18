@@ -1016,6 +1016,20 @@ def _hourly_rows(
     return completed + live
 
 
+def hourly_rows(
+    data_dir: Path, index: Index, entity_id: str, aggregation_type: str, window_start: datetime, window_end: datetime,
+    tz: ZoneInfo, now_local: datetime, read_cache: QueryReadCache | None = None,
+) -> list[rollup.FineRow]:
+    """Stundenzeilen eines Messwerts (Ø, Min, Max) oder Schalters (Einschaltdauer) über ein freies Fenster, für die
+    Export-API (export_api.py). Derselbe Weg wie die Tageswerte (``_daily_points``): Schalter zählen im laufenden
+    Monat ab dem Zustand, der zu Monatsbeginn galt (``_hourly_rows`` ließe diese erste Strecke weg)."""
+    if aggregation_type not in ("standard", "switch"):
+        raise ValueError(aggregation_type)
+    return _query_completed_plus_live_fine(
+        data_dir, index, entity_id, aggregation_type, "line", window_start, window_end, tz, now_local, read_cache,
+    )
+
+
 def silent_hours(
     data_dir: Path, index: Index, entity_id: str, window_start: datetime, window_end: datetime, tz: ZoneInfo,
     now_local: datetime, read_cache: QueryReadCache | None = None,

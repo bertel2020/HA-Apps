@@ -5,7 +5,7 @@ Grafana oder anderen Werkzeugen Zugriff geben will, soll das ohne Schreibrechte 
 können. Dafür gibt es diesen Lese-Token:
 
 - Er gilt nur auf den Routen, die ``check_auth(..., level="read")`` aufrufen: heute
-  ``/api/health``, später ``/api/v1/export/*``. Überall sonst antwortet die App mit 403
+  ``/api/health`` und ``/api/v1/export/*`` (export_api_routes.py). Überall sonst antwortet die App mit 403
   und dem Code ``read_only_token``. Die Energie-Routen (``/api/energy``,
   ``/api/energy/months``) gehören der Integration und bleiben ihm verschlossen
   (Entscheidung 18.12.2026): ihre Antwort ist auf das Home Energy Center zugeschnitten.

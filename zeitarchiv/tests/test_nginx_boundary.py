@@ -42,6 +42,8 @@ PUBLIC_ENDPOINTS = {
     "/api/card/elements", "/api/card/element",
     # Monatswerte der Energiebilanz und Energie einzelner Zähler für andere Integrationen: hinter Token.
     "/api/energy/months", "/api/energy",
+    # Export-API für Skripte und Grafana (ROADMAP 1.65): nur mit dem Lese-Token.
+    "/api/v1/export/entities", "/api/v1/export/query",
 }
 
 #: Der Ingress-Proxy von Home Assistant, dazu der eigene Container.

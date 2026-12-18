@@ -26,6 +26,9 @@
   - Gilt für Verbindungstest und Export, nie schreiben, nicht Karte, KI-Zugriff oder die Energiewerte der Integration
   - Eigene Auswahl der freigegebenen Entitäten; Personen und Geräte-Tracker standardmäßig ausgeschlossen
   - Standardmäßig aus; wird nur einmal angezeigt und lässt sich neu erzeugen oder entfernen
+- **Export-API**: Skripte und Grafana (Infinity) lesen das Archiv mit dem Lese-Token (siehe API-Referenz)
+  - Entitätenliste mit Art, Einheit und Zeitraum; Werte roh, je Stunde oder je Tag für Messwerte, Zähler, Schalter und Zustände
+  - Zeiten mit Versatz, lange Abfragen in Teilen und eine Angabe, bis wann die Werte endgültig sind
 - **Verbindung**: Einstellungen → Verbindung zeigt, wer seit dem Start der App über die Integration liest
   - Lovelace-Karte, KI-Zugriff, andere Integrationen mit Namen (z. B. Home Energy Center) und die Integration selbst
   - Mit der letzten Abfrage und wie oft die App belegt war oder eine Abfrage scheiterte

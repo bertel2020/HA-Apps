@@ -45,7 +45,8 @@ die nginx-Allowlist blockiert — ABER ein Refactoring, das `/api/health` oder
   eingeschaltetem Lesezugriff. Andere Routen, auch die Energie-Routen der
   Integration (`/api/energy`, `/api/energy/months`), antworten `403` mit Code
   `read_only_token`, bei ausgeschaltetem Lesezugriff `401`. Der Export
-  liefert nur freigegebene Entitäten. Personen und
+  liefert nur freigegebene Entitäten und nimmt nur den Lese-Token: Der Token
+  der Integration bekommt dort `403` mit Code `integration_token`. Personen und
   Geräte-Tracker sind standardmäßig ausgeschlossen. Ablehnungen zählen
   getrennt (`read_denied`), nicht als Auth-Fehler.
 

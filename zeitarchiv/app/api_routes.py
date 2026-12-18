@@ -22,6 +22,7 @@ from . import ai_settings, ha_integration, read_access, selection_jobs
 from .ai_routes import AiDependencies, create_ai_router
 from .card_routes import create_card_router
 from .energy_routes import create_energy_router
+from .export_api_routes import create_export_router
 from .selection_routes import create_catalog_router
 from .chart_period import stichtag_or_400, stichtag_window
 from .chart_types import SERIES_STYLE_KINDS, SERIES_STYLE_TYPES
@@ -1251,6 +1252,9 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
     )))
     router.include_router(create_catalog_router(deps.data_dir, check_auth))
     router.include_router(create_energy_router(deps.index, deps.tz, check_auth))
+    router.include_router(create_export_router(
+        deps.data_dir, deps.index, deps.tz, check_auth, lambda: deps.demo_mode_active,
+    ))
     router.include_router(create_card_router(
         deps.index, str(deps.tz), check_auth, api_query_multi,
         card_table_query,
