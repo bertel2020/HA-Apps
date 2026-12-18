@@ -6427,6 +6427,13 @@
     "±1 Tag": "±1 dzień",
     "±1 Woche": "±1 tydzień",
     "±1 Monat": "±1 miesiąc",
-    "±1 Jahr": "±1 rok"
+    "±1 Jahr": "±1 rok",
+    "Lädt feinere Werte …": "Ładowanie dokładniejszych wartości …",
+    "Im Ausschnitt: Rohwerte.": "W tym wycinku: wartości surowe.",
+    "Im Ausschnitt: Rohwerte, auf die Chartbreite ausgedünnt (kleinster und größter Wert je Bildpunkt).": "W tym wycinku: wartości surowe, zredukowane do szerokości wykresu (wartość najmniejsza i największa na piksel).",
+    "Feinere Werte gibt es ab einem Ausschnitt von höchstens {days} Tagen.": "Dokładniejsze wartości są dostępne dla wycinka o długości najwyżej {days} dni.",
+    "Feinere Werte konnten nicht geladen werden.": "Nie udało się załadować dokładniejszych wartości.",
+    "Für einen Teil der Serien sind es zu viele Rohwerte, sie bleiben grob.": "Dla części serii jest zbyt wiele wartości surowych; pozostają zgrubne.",
+    "{punkte} — {geste}; beim Hineinzoomen werden feinere Werte nachgeladen.": "{punkte} — {geste}; po powiększeniu doładowywane są dokładniejsze wartości."
   }
 }

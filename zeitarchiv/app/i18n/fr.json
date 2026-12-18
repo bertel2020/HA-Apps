@@ -6233,6 +6233,13 @@
     "±1 Tag": "±1 jour",
     "±1 Woche": "±1 semaine",
     "±1 Monat": "±1 mois",
-    "±1 Jahr": "±1 an"
+    "±1 Jahr": "±1 an",
+    "Lädt feinere Werte …": "Chargement de valeurs plus fines …",
+    "Im Ausschnitt: Rohwerte.": "Dans cette section : valeurs brutes.",
+    "Im Ausschnitt: Rohwerte, auf die Chartbreite ausgedünnt (kleinster und größter Wert je Bildpunkt).": "Dans cette section : valeurs brutes, réduites à la largeur du graphique (valeur minimale et maximale par pixel).",
+    "Feinere Werte gibt es ab einem Ausschnitt von höchstens {days} Tagen.": "Des valeurs plus fines sont disponibles pour une section de {days} jours au maximum.",
+    "Feinere Werte konnten nicht geladen werden.": "Les valeurs plus fines n'ont pas pu être chargées.",
+    "Für einen Teil der Serien sind es zu viele Rohwerte, sie bleiben grob.": "Pour une partie des séries, il y a trop de valeurs brutes ; elles restent grossières.",
+    "{punkte} — {geste}; beim Hineinzoomen werden feinere Werte nachgeladen.": "{punkte} — {geste} ; des valeurs plus fines sont chargées lors du zoom avant."
   }
 }

@@ -6233,6 +6233,13 @@
     "±1 Tag": "±1 día",
     "±1 Woche": "±1 semana",
     "±1 Monat": "±1 mes",
-    "±1 Jahr": "±1 año"
+    "±1 Jahr": "±1 año",
+    "Lädt feinere Werte …": "Cargando valores más finos …",
+    "Im Ausschnitt: Rohwerte.": "En este tramo: valores brutos.",
+    "Im Ausschnitt: Rohwerte, auf die Chartbreite ausgedünnt (kleinster und größter Wert je Bildpunkt).": "En este tramo: valores brutos, reducidos al ancho del gráfico (valor mínimo y máximo por píxel).",
+    "Feinere Werte gibt es ab einem Ausschnitt von höchstens {days} Tagen.": "Hay valores más finos para un tramo de como máximo {days} días.",
+    "Feinere Werte konnten nicht geladen werden.": "No se pudieron cargar los valores más finos.",
+    "Für einen Teil der Serien sind es zu viele Rohwerte, sie bleiben grob.": "Para una parte de las series hay demasiados valores brutos; siguen siendo gruesas.",
+    "{punkte} — {geste}; beim Hineinzoomen werden feinere Werte nachgeladen.": "{punkte} — {geste}; al acercar se cargan valores más finos."
   }
 }

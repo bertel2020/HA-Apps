@@ -191,6 +191,19 @@ Wie `/api/query`, aber `entity_ids` (kommagetrennt, max.
 is_current}`, ein Eintrag in `series` je Entität mit `friendly_name`, `unit`,
 `decimals`, `display_mode`, `aggregation_type`, `chart_type`, `points`.
 
+**Freies Rohwert-Fenster** (Zoom auf der Chart-Seite): `from_ts` und `to_ts` (Unix-Sekunden, Ende ausgeschlossen)
+liefern die Rohwerte genau dieses Fensters, nur zusammen mit `raw=true`.
+
+- Das Fenster ist mindestens 1 Sekunde und höchstens `MAX_RAW_WINDOW_SECONDS` (8 Tage) lang. Verstöße ergeben `400`: nur
+  einer der beiden Werte, nicht endlich, ohne `raw`, zusammen mit `compare`, `heatmap` oder `columns`.
+- `range`, `offset`, `continuous`, `previous_years`, `kinds` und `metrics` haben dann keine Wirkung. Das Ende wird bei „jetzt“ gekappt
+  (`window_end`), `period_end` ist das angefragte Ende. Liegt der erste Wert nach dem Beginn, steht davor ein Haltepunkt (`held: true`).
+- Zusätzliche Felder je Serie: `raw_count` (gelieferte Rohwerte ohne Haltepunkt), `thinned`, `limit_exceeded`, `window_start`, `window_end`.
+- Mit `px` (Chartbreite in Pixeln, 50 bis 4000) werden die Rohwerte auf die Breite ausgedünnt: je Bildpunkt der erste, letzte,
+  kleinste und größte Wert, also nur echte Rohwerte (`thinned: true`). Statt `413` bei mehr als `MAX_RAW_QUERY_POINTS` Werten
+  durchläuft der Server bis zu `MAX_RAW_SCAN_ROWS` (1 Mio.) Zeilen je Entität; darüber ist nur diese Serie leer
+  (`limit_exceeded: true`). Zustände werden nie ausgedünnt. Ohne `px` gilt unverändert die Grenze mit `413`.
+
 `metrics` (optional, kommagetrennt `entity_id:wert`) wählt je Schalter, was die
 Serie zeigt: `duration` (Einschaltdauer in Sekunden, Vorgabe), `count` (Anzahl
 der Einschaltungen) oder `both`. Ohne Eintrag gilt der Anzeigemodus der Entität

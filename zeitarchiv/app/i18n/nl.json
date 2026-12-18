@@ -6233,6 +6233,13 @@
     "±1 Tag": "±1 dag",
     "±1 Woche": "±1 week",
     "±1 Monat": "±1 maand",
-    "±1 Jahr": "±1 jaar"
+    "±1 Jahr": "±1 jaar",
+    "Lädt feinere Werte …": "Fijnere waarden laden …",
+    "Im Ausschnitt: Rohwerte.": "In dit gedeelte: ruwe waarden.",
+    "Im Ausschnitt: Rohwerte, auf die Chartbreite ausgedünnt (kleinster und größter Wert je Bildpunkt).": "In dit gedeelte: ruwe waarden, teruggebracht tot de breedte van de grafiek (laagste en hoogste waarde per pixel).",
+    "Feinere Werte gibt es ab einem Ausschnitt von höchstens {days} Tagen.": "Fijnere waarden zijn beschikbaar voor een gedeelte van hoogstens {days} dagen.",
+    "Feinere Werte konnten nicht geladen werden.": "Fijnere waarden konden niet worden geladen.",
+    "Für einen Teil der Serien sind es zu viele Rohwerte, sie bleiben grob.": "Voor een deel van de reeksen zijn er te veel ruwe waarden; ze blijven grof.",
+    "{punkte} — {geste}; beim Hineinzoomen werden feinere Werte nachgeladen.": "{punkte} — {geste}; bij inzoomen worden fijnere waarden nageladen."
   }
 }

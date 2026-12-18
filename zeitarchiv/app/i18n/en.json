@@ -6233,6 +6233,13 @@
     "±1 Tag": "±1 day",
     "±1 Woche": "±1 week",
     "±1 Monat": "±1 month",
-    "±1 Jahr": "±1 year"
+    "±1 Jahr": "±1 year",
+    "Lädt feinere Werte …": "Loading finer values …",
+    "Im Ausschnitt: Rohwerte.": "In this section: raw values.",
+    "Im Ausschnitt: Rohwerte, auf die Chartbreite ausgedünnt (kleinster und größter Wert je Bildpunkt).": "In this section: raw values, thinned to the chart width (lowest and highest value per pixel).",
+    "Feinere Werte gibt es ab einem Ausschnitt von höchstens {days} Tagen.": "Finer values are available for a section of at most {days} days.",
+    "Feinere Werte konnten nicht geladen werden.": "Finer values could not be loaded.",
+    "Für einen Teil der Serien sind es zu viele Rohwerte, sie bleiben grob.": "For some series there are too many raw values; they stay coarse.",
+    "{punkte} — {geste}; beim Hineinzoomen werden feinere Werte nachgeladen.": "{punkte} — {geste}; finer values are loaded when you zoom in."
   }
 }

@@ -6233,6 +6233,13 @@
     "±1 Tag": "±1 giorno",
     "±1 Woche": "±1 settimana",
     "±1 Monat": "±1 mese",
-    "±1 Jahr": "±1 anno"
+    "±1 Jahr": "±1 anno",
+    "Lädt feinere Werte …": "Caricamento di valori più fini …",
+    "Im Ausschnitt: Rohwerte.": "In questa sezione: valori grezzi.",
+    "Im Ausschnitt: Rohwerte, auf die Chartbreite ausgedünnt (kleinster und größter Wert je Bildpunkt).": "In questa sezione: valori grezzi, ridotti alla larghezza del grafico (valore minimo e massimo per pixel).",
+    "Feinere Werte gibt es ab einem Ausschnitt von höchstens {days} Tagen.": "I valori più fini sono disponibili per una sezione di al massimo {days} giorni.",
+    "Feinere Werte konnten nicht geladen werden.": "Impossibile caricare i valori più fini.",
+    "Für einen Teil der Serien sind es zu viele Rohwerte, sie bleiben grob.": "Per una parte delle serie i valori grezzi sono troppi; restano grossolane.",
+    "{punkte} — {geste}; beim Hineinzoomen werden feinere Werte nachgeladen.": "{punkte} — {geste}; con lo zoom avanti vengono caricati valori più fini."
   }
 }

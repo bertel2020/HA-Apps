@@ -4,7 +4,10 @@ Der Zoom ist eine Lupe INNERHALB des geladenen Zeitraums, kein zweiter Weg,
 den Zeitraum zu wechseln: `entity_detail.js` nagelt die x-Achse hart auf das
 Abfragefenster fest (min/max aus windowStart/periodEnd), der Zoom wählt nur
 einen Ausschnitt darin. Deshalb gibt es dazu weder eine Serveranfrage noch
-einen URL- oder Optionszustand.
+einen URL- oder Optionszustand. Eine Ausnahme ist das Nachladen feinerer
+Werte für den gezeigten Ausschnitt (zoom-refine.js, Roadmap 1.100; Tests unten
+und in test_zoom_refine_js.py): die Zoom-Zusagen bleiben, nur die Daten der
+Hauptserien wechseln.
 
 Die Zusagen hier sind fast alle über die *Konfiguration*, nicht über die
 Optik — und das mit Absicht: die Voreinstellungen von ECharts sind an jeder
@@ -289,7 +292,7 @@ def test_the_chart_page_zooms_only_on_the_general_time_axis() -> None:
     """
     # Allgemeine Zeitachse und Zeitstrahl (P4); alle anderen Pfade haben vorher ein eigenes return.
     assert CHART_EDITOR_JS.count("ChartZoom.config(") == 2
-    assert "const zoomOn = !singleBucket && this.zoomPointCount > ChartZoom.minPoints;" in CHART_EDITOR_JS
+    assert "const zoomOn = !singleBucket && (this.zoomPointCount > ChartZoom.minPoints || refineSeries.length > 0);" in CHART_EDITOR_JS
     assert "...(zoomOn ? {dataZoom: [ChartZoom.config(dynamicYAxis && !axisHasBar.size ? 'filter' : 'none')], brush: ChartZoom.brush()} : {})" in CHART_EDITOR_JS
 
 
@@ -379,3 +382,66 @@ def test_the_timeline_zooms_and_rebuilds_its_columns() -> None:
 def test_a_redraw_cancels_a_pending_timeline_rebuild() -> None:
     render = CHART_EDITOR_JS.split("\n        render() {")[1]
     assert "cancelAnimationFrame(this._tlFrame)" in render[:render.index("this.renderMultiYear();")]
+
+
+REFINE_JS = (APP / "static/js/zoom-refine.js").read_text(encoding="utf-8")
+
+
+def _method(name: str, until: str) -> str:
+    start = CHART_EDITOR_JS.index(name)
+    return CHART_EDITOR_JS[start:CHART_EDITOR_JS.index(until, start)]
+
+
+def test_refining_hangs_off_the_zoom_event_and_is_loaded_before_the_page() -> None:
+    assert "this.scheduleRefine();" in CHART_EDITOR_JS.split("chartInstance.on('dataZoom'")[1].split("ChartZoom.attachGestures")[0]
+    html = template_text("chart_editor.html")
+    assert html.index("js/zoom-refine.js") < html.index("js/pages/chart_editor.js")
+    assert html.index("js/chart-zoom.js") < html.index("js/zoom-refine.js")
+
+
+def test_refined_data_replaces_only_the_series_data_never_the_whole_option() -> None:
+    """Ein setOption mit `true` würde dataZoom und damit den gewählten Ausschnitt wegwerfen."""
+    body = CHART_EDITOR_JS.split("applyRefine(ctx, rows, win) {")[1].split("\n        },\n")[0]
+    assert "chartInstance.setOption({animationDurationUpdate: 0, series: update});" in body
+    assert ", true)" not in body
+    assert "x.holdEntry.data = data;" in body, "der Tooltip-Halter braucht die neuen Daten"
+    assert "ctx.setBucket(" in body
+
+
+def test_main_series_have_a_stable_id_and_only_plain_lines_are_refined() -> None:
+    assert "id: 'm:' + s.entity_id," in CHART_EDITOR_JS
+    cond = CHART_EDITOR_JS.split("if (refineBase && chartType === 'line'")[1].split("{")[0]
+    assert "!s.source_type" in cond and "s.aggregation_type === 'standard'" in cond and "!isStackedBar" in cond
+    base = CHART_EDITOR_JS.split("const refineBase = ")[1].split(";")[0]
+    for needed in ("!this.raw", "!this.timeline", "!this.compare", "!this.showValues", "this.resolutionPreset === 'auto'"):
+        assert needed in base
+
+
+def test_the_request_is_a_free_raw_window_with_the_chart_width() -> None:
+    body = _method("async refineNow() {", "applyRefine(ctx, rows, win) {")
+    for needed in ("raw: 'true'", "from_ts: String(win.from)", "to_ts: String(win.to)", "px: String(width)"):
+        assert needed in body
+    assert "signal: this._refineAbort.signal" in body
+    assert "if (this._refineBusy) { this._refinePending = true; return; }" in body, "höchstens eine Anfrage zugleich"
+    assert "if (ctx !== this._refineCtx) return;" in body, "eine Antwort für einen alten Chart wird verworfen"
+
+
+def test_a_redraw_and_a_reload_drop_the_refine_state() -> None:
+    render = CHART_EDITOR_JS.split("        render() {")[1]
+    reset = render.split("this._timelineActive = false;")[1].split("this._tlFrame")[0]
+    for needed in ("this._refineCtx = null;", "clearTimeout(this._refineTimer)", "this._refineAbort.abort()"):
+        assert needed in reset
+    # Alle drei stehen vor dem ersten frühen return von render().
+    assert render.index("this._refineCtx = null;") < render.index("if (!this.hasData)")
+    assert "// Neue Daten: nachgeladene Fenster gehören zu den alten.\n          this._refineCache = null;" in CHART_EDITOR_JS
+
+
+def test_refining_is_never_saved() -> None:
+    save = CHART_EDITOR_JS.split("async save(")[1].split("\n        },\n")[0]
+    assert "refine" not in save.lower() and "from_ts" not in save
+
+
+def test_the_refine_module_has_no_dom_or_echarts_dependency() -> None:
+    for forbidden in ("document.", "chartInstance", "echarts", "fetch("):
+        assert forbidden not in REFINE_JS
+    assert "MAX_WINDOW_SECONDS = 8 * 86400" in REFINE_JS

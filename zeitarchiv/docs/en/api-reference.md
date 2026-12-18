@@ -181,6 +181,20 @@ Like `/api/query`, but `entity_ids` (comma-separated, max.
 is_current}`, one entry in `series` per entity with `friendly_name`, `unit`,
 `decimals`, `display_mode`, `aggregation_type`, `chart_type`, `points`.
 
+**Free raw-value window** (zoom on the chart page): `from_ts` and `to_ts` (Unix seconds, end excluded) return the raw values of
+exactly that window, only together with `raw=true`.
+
+- The window is at least 1 second and at most `MAX_RAW_WINDOW_SECONDS` (8 days) long. Violations give `400`: only one of the two
+  values, not finite, without `raw`, together with `compare`, `heatmap` or `columns`.
+- `range`, `offset`, `continuous`, `previous_years`, `kinds` and `metrics` have no effect then. The end is capped at "now"
+  (`window_end`), `period_end` is the requested end. If the first value lies after the start, a hold point (`held: true`) precedes it.
+- Additional fields per series: `raw_count` (raw values returned, without the hold point), `thinned`, `limit_exceeded`,
+  `window_start`, `window_end`.
+- With `px` (chart width in pixels, 50 to 4000) the raw values are thinned to that width: the first, last, lowest and highest
+  value per pixel, so only real raw values (`thinned: true`). Instead of `413` above `MAX_RAW_QUERY_POINTS` values, the server
+  scans up to `MAX_RAW_SCAN_ROWS` (1 million) rows per entity; above that only this series is empty (`limit_exceeded: true`).
+  States are never thinned. Without `px` the limit with `413` applies unchanged.
+
 Here `compare_mode` additionally accepts `longterm` (“Long-term” in the
 chart editor), together with `previous_years` (default `1`, `0` = all
 previous years, negative → `400`). It only applies with `compare=true`,

@@ -23376,6 +23376,34 @@
     "±1 Jahr": {
       "status": "machine",
       "source": "c6d03bb745af"
+    },
+    "Lädt feinere Werte …": {
+      "status": "machine",
+      "source": "ea2a921e3a1f"
+    },
+    "Im Ausschnitt: Rohwerte.": {
+      "status": "machine",
+      "source": "50274bfa3273"
+    },
+    "Im Ausschnitt: Rohwerte, auf die Chartbreite ausgedünnt (kleinster und größter Wert je Bildpunkt).": {
+      "status": "machine",
+      "source": "6913f0a47447"
+    },
+    "Feinere Werte gibt es ab einem Ausschnitt von höchstens {days} Tagen.": {
+      "status": "machine",
+      "source": "1020330a0392"
+    },
+    "Feinere Werte konnten nicht geladen werden.": {
+      "status": "machine",
+      "source": "4bc439e75539"
+    },
+    "Für einen Teil der Serien sind es zu viele Rohwerte, sie bleiben grob.": {
+      "status": "machine",
+      "source": "b4d2dc111a59"
+    },
+    "{punkte} — {geste}; beim Hineinzoomen werden feinere Werte nachgeladen.": {
+      "status": "machine",
+      "source": "c8b830483e24"
     }
   }
 }

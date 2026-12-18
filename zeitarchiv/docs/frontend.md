@@ -385,10 +385,21 @@ Abfragefenster genagelt ist (`min: windowStart`, `max: periodEnd`), damit der
 Chart immer die ganze gewählte Periode zeigt — auch dort, wo keine Daten
 liegen. Der Zoom wählt einen Ausschnitt *innerhalb* dieser Grenzen; sein
 Vollzustand ist per Definition die ohnehin sichtbare Periode. Daraus folgt der
-Rest: keine Serveranfrage (die Punkte sind geladen), kein URL-Zustand
+Rest: keine Serveranfrage für den Zoom selbst (die Punkte sind geladen; das Nachladen feinerer Werte s. u.), kein URL-Zustand
 (`range`/`offset` behalten ihre Bedeutung), kein Eintrag in den Chart-Optionen
 der Entität. Ein Neuzeichnen verwirft den Ausschnitt von selbst, weil
 `setOption(option, true)` die ganze Komponente ersetzt.
+
+**Feinere Werte beim Hineinzoomen** (Roadmap 1.100, `static/js/zoom-refine.js`, Ablauf in `chart_editor.js`): Bei Auflösung „Auto“
+lädt die Chart-Seite für den gezeigten Ausschnitt die Rohwerte nach (`/api/query-multi` mit `raw`, `from_ts`, `to_ts`, `px`).
+
+- Nur gruppierte Messwert-Linien: nicht Zähler, Schalter, Anzahl, gestapelte Balken, Rohwerte-Ansicht (schon fein), Vergleich,
+  „Werte anzeigen“, Zeitstrahl, Heatmap, Jahre. Ausschnitte über 8 Tage bleiben grob (Hinweis in der Zeile unter dem Chart).
+- Ablauf: nach dem letzten Zoom-Ereignis 300 ms Ruhe, höchstens eine Anfrage zugleich (Zoomen währenddessen löst danach eine neue aus),
+  Antworten für einen alten Chart werden verworfen, Cache je Fenster (acht Einträge), nach einem Fehler 30 s keine Wiederholung.
+- Angewendet wird per `setOption({series: [{id, data}]})` OHNE `true`: Achse und `dataZoom` bleiben, nur die Daten der Hauptserien
+  (feste `id` `m:<entity_id>`) wechseln, grob außerhalb, fein im Fenster. Zurücksetzen schreibt die groben Daten zurück.
+  Legende und Kennzahlen bleiben beim ganzen Zeitraum, der Tooltip zeigt die Sekunde.
 
 Vier Einstellungen tragen das Verhalten, und die Voreinstellung von ECharts ist
 an jeder einzelnen die falsche:
