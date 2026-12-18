@@ -27,8 +27,9 @@
   - Its own selection of shared entities; people and device trackers excluded by default
   - Off by default; shown only once and can be recreated or removed
 - **Export API**: scripts and Grafana (Infinity) can read the archive with the read token (see the API reference)
-  - Entity list with kind, unit and time span; values raw, per hour or per day for measurements, counters, switches and states
+  - Entity list with kind, unit and time span; values raw, per hour, per day or per month for measurements, counters, switches and states
   - Times with offset, long queries in parts, and a marker up to which values are final
+  - One row per value, or one column per entity for tables and spreadsheets
 - **Connection**: Settings → Connection lists who reads through the integration since the app started
   - Lovelace card, AI access, other integrations by name (e.g. Home Energy Center) and the integration itself
   - With the last request and how often the app was busy or a request failed

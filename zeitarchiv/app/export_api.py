@@ -1,22 +1,23 @@
-"""Export-API für Skripte, Grafana und andere Werkzeuge (ROADMAP 1.65, Schritt A): Logik ohne Routen.
+"""Export-API für Skripte, Grafana und andere Werkzeuge (ROADMAP 1.65, Schritte A und B): Logik ohne Routen.
 
 ``GET /api/v1/export/entities`` sagt, was der Lese-Token sehen darf; ``GET /api/v1/export/query`` liefert die Werte
 (Routen in ``export_api_routes.py``). Gelesen wird über dieselben Wege wie in der Oberfläche, damit die Zahlen
 übereinstimmen:
 
 * Messwerte: ``raw`` aus den Rohwerten, ``1h`` aus den Stundenzeilen (Ø, Min, Max wie in den Charts), ``1d`` wie im
-  Wetterdashboard (``query_daily_series``: Ø der Stunden-Ø, echte Min/Max).
-* Zähler: ``raw`` sind die Zählerstände; ``1h`` und ``1d`` der Zuwachs je Abschnitt über
+  Wetterdashboard (``query_daily_series``: Ø der Stunden-Ø, echte Min/Max), ``1M`` wie die Linien der Jahresansicht.
+* Zähler: ``raw`` sind die Zählerstände; ``1h``, ``1d`` und ``1M`` der Zuwachs je Abschnitt über
   ``energy_series.slot_increments`` (dieselben Zahlen wie im Energiedashboard und in ``/api/energy``, aber in der
   Einheit der Entität, ohne Umrechnung auf kWh).
 * Schalter: ``raw`` als ``1``/``0``, sonst die Einschaltdauer in Sekunden.
 * Zustände: nur ``raw``, der Zustand als Text.
 
-Abschnitte bis ``1h`` liegen in absoluter Zeit (ein Umstellungstag hat 23 oder 25 Stunden), ``1d`` beginnt um
-Mitternacht in ``tz``. Jeder Abschnitt, der ``[start, end)`` berührt, kommt ganz. Leere Abschnitte fehlen.
+Abschnitte bis ``1h`` liegen in absoluter Zeit (ein Umstellungstag hat 23 oder 25 Stunden), ``1d`` und ``1M``
+beginnen um Mitternacht in ``tz``. Jeder Abschnitt, der ``[start, end)`` berührt, kommt ganz. Leere Abschnitte fehlen
+(im Format ``long``); ``wide`` hat eine Zeile je Zeitpunkt mit einem Wert und ``null`` in den übrigen Spalten.
 
-Lange Abfragen kommen in Teilen: Je Entität werden höchstens ``max_points + 1`` Zeilen gelesen, monatsweise (``1d``:
-jahresweise) und mit Abbruch, sobald es reicht. Zusammengeführt wird nach Zeit, dann Entität; geschnitten nur vor einem
+Lange Abfragen kommen in Teilen: Je Entität werden höchstens ``max_points + 1`` Zeilen gelesen, monatsweise (``1d`` und
+``1M``: jahresweise) und mit Abbruch, sobald es reicht. Zusammengeführt wird nach Zeit, dann Entität; geschnitten nur vor einem
 neuen Zeitpunkt, sodass bis ``next_start`` alle Entitäten vollständig sind. Hat eine Entität ``max_points + 1`` Zeilen
 geliefert, liegt der Schnitt spätestens bei ihrer letzten gelesenen Zeile: alles davor ist vollständig gelesen.
 """
@@ -49,11 +50,13 @@ MS_THRESHOLD = 10**11
 #: Nachkommastellen verdichteter Werte (Mittelwerte hätten sonst Rundungsrauschen).
 DIGITS = 6
 
-#: Schritt A. ``1min``, ``5min``, ``15min`` und ``1M`` folgen mit Schritt B.
-RESOLUTIONS = ("auto", "raw", "1h", "1d")
-LATER_RESOLUTIONS = ("1min", "5min", "15min", "1M")
-FORMATS = ("long",)
-LATER_FORMATS = ("wide", "csv")
+#: ``1min``, ``5min`` und ``15min`` folgen mit Schritt B2.
+RESOLUTIONS = ("auto", "raw", "1h", "1d", "1M")
+LATER_RESOLUTIONS = ("1min", "5min", "15min")
+FORMATS = ("long", "wide")
+LATER_FORMATS = ("csv",)
+#: Stufen, deren Abschnitte in ``tz`` liegen und jahresweise gelesen werden.
+_CALENDAR = ("1d", "1M")
 
 KINDS = {"standard": "measurement", "counter": "counter", "switch": "switch", STATE_TYPE: "state"}
 AGGS = {"measurement": ("mean", "min", "max"), "counter": ("delta",), "switch": ("on_time",), "state": ()}
@@ -92,6 +95,7 @@ class Request:
     agg: str | None
     max_points: int
     tz: ZoneInfo
+    format: str = "long"
 
 
 # --- Hilfen -------------------------------------------------------------------------------------------------------
@@ -202,7 +206,7 @@ def parse_request(
     if format_ in LATER_FORMATS:
         raise _bad(f"format '{format_}' is not available yet")
     if format_ not in FORMATS:
-        raise _bad("'format' must be 'long'")
+        raise _bad("'format' must be 'long' or 'wide'")
     if agg is not None and agg != "" and agg not in ALL_AGGS:
         raise _bad(f"'agg' must be one of {', '.join(ALL_AGGS)}")
     try:
@@ -230,6 +234,8 @@ def parse_request(
         resolution = "raw" if kinds == {"state"} else _auto(start_ts, end_ts, points, len(entities))
     if resolution != "raw" and "state" in kinds:
         raise ExportError(400, "resolution_not_supported", "state entities are only available with resolution=raw")
+    if format_ == "wide" and resolution == "raw":
+        raise ExportError(400, "resolution_not_supported", "format=wide needs a fixed resolution, not raw")
     chosen = agg or None
     if chosen is not None and resolution != "raw":
         for entity in entities:
@@ -237,11 +243,12 @@ def parse_request(
                 raise ExportError(
                     400, "agg_not_supported", f"agg '{chosen}' is not available for {entity.entity_id} ({entity.kind})",
                 )
-    return Request(entities, start_ts, end_ts, resolution, chosen, points, tz)
+    return Request(entities, start_ts, end_ts, resolution, chosen, points, tz, format_)
 
 
 def _auto(start: float, end: float, max_points: int, count: int) -> str:
-    """Die feinste Stufe, bei der das Fenster unter ``max_points`` bleibt; reicht auch ``1d`` nicht, in Teilen."""
+    """Die feinste Stufe, bei der das Fenster unter ``max_points`` bleibt; reicht auch ``1d`` nicht, in Teilen. Nie
+    ``1M``: Kalendermonate sind ungleich lang, das käme für ein Grafana-Panel überraschend (Entscheidung 18.12.2026)."""
     hours = math.ceil((end - start // 3600 * 3600) / 3600)
     return "1h" if hours * count <= max_points else "1d"
 
@@ -259,6 +266,17 @@ def _next_day(ts: int, tz: ZoneInfo) -> int:
     return int(datetime(local.year, local.month, local.day, tzinfo=tz).timestamp())
 
 
+def _month_start(ts: float, tz: ZoneInfo) -> int:
+    local = datetime.fromtimestamp(ts, tz)
+    return int(datetime(local.year, local.month, 1, tzinfo=tz).timestamp())
+
+
+def _next_month(ts: int, tz: ZoneInfo) -> int:
+    local = datetime.fromtimestamp(ts, tz)
+    year, month = (local.year + 1, 1) if local.month == 12 else (local.year, local.month + 1)
+    return int(datetime(year, month, 1, tzinfo=tz).timestamp())
+
+
 def bucket_range(resolution: str, start: float, end: float, tz: ZoneInfo) -> tuple[float, float]:
     """Auf Abschnitte ausgerichtetes Fenster: vom Abschnitt, der ``start`` enthält, bis hinter den, der vor ``end``
     endet. ``raw`` bleibt genau."""
@@ -267,6 +285,9 @@ def bucket_range(resolution: str, start: float, end: float, tz: ZoneInfo) -> tup
     if resolution == "1d":
         last = _day_start(end, tz)
         return float(_day_start(start, tz)), float(last if last == end else _next_day(last, tz))
+    if resolution == "1M":
+        last = _month_start(end, tz)
+        return float(_month_start(start, tz)), float(last if last == end else _next_month(last, tz))
     return start, end
 
 
@@ -342,11 +363,15 @@ def _hour_starts(lo: float, hi: float) -> list[int]:
     return list(range(int(lo), int(hi), 3600)) if int(lo) % 3600 == 0 else []
 
 
-def _day_starts(lo: float, hi: float, tz: ZoneInfo) -> list[int]:
+def _day_starts(lo: float, hi: float, tz: ZoneInfo, step=_next_day) -> list[int]:
     starts = [int(lo)]
-    while (following := _next_day(starts[-1], tz)) < hi:
+    while (following := step(starts[-1], tz)) < hi:
         starts.append(following)
     return starts
+
+
+def _month_starts(lo: float, hi: float, tz: ZoneInfo) -> list[int]:
+    return _day_starts(lo, hi, tz, _next_month)
 
 
 def _measure(agg: str, value: float | None, low: float | None, high: float | None) -> dict | None:
@@ -376,9 +401,13 @@ def _hours(ctx: _Ctx, entity: Entity, lo: float, hi: float, agg: str) -> list[tu
     return _switch_with_zeros(ctx, entity, out, _hour_starts(lo, hi)) if entity.kind == "switch" else out
 
 
-def _days_from_hours(ctx: _Ctx, entity: Entity, lo: float, hi: float, agg: str) -> list[tuple[float, dict]]:
+def _days_from_hours(
+    ctx: _Ctx, entity: Entity, lo: float, hi: float, agg: str, monthly: bool = False,
+) -> list[tuple[float, dict]]:
     """Tageswerte in einer anderen Zone als der App-Zone: dieselbe Rechnung wie ``query_mod._daily_points``, aber die
-    Stundenzeilen in der App-Zone gelesen (Archivmonate) und erst die Tage in ``tz`` gebildet."""
+    Stundenzeilen in der App-Zone gelesen (Archivmonate) und erst die Tage in ``tz`` gebildet. ``monthly``: dasselbe
+    für Monate in ``tz`` (die Monats-Rollups liegen in der App-Zone und passen dann nicht)."""
+    start_of = _month_start if monthly else _day_start
     is_switch = entity.kind == "switch"
     read_from = lo if is_switch else lo - query_mod.DAILY_CARRY_HOURS * 3600.0
     rows = query_mod.hourly_rows(
@@ -391,7 +420,7 @@ def _days_from_hours(ctx: _Ctx, entity: Entity, lo: float, hi: float, agg: str) 
     for row in rows:
         if not lo <= row.bucket_start < hi or ((row.on_seconds is None) if is_switch else (row.value is None)):
             continue
-        grouped.setdefault(_day_start(row.bucket_start, ctx.tz), []).append(row)
+        grouped.setdefault(start_of(row.bucket_start, ctx.tz), []).append(row)
     out = []
     for day in sorted(grouped):
         day_rows = grouped[day]
@@ -406,7 +435,9 @@ def _days_from_hours(ctx: _Ctx, entity: Entity, lo: float, hi: float, agg: str) 
             max(maxima) if maxima else None,
         )
         out.append((float(day), item))
-    return _switch_with_zeros(ctx, entity, out, _day_starts(lo, hi, ctx.tz)) if is_switch else out
+    if not is_switch:
+        return out
+    return _switch_with_zeros(ctx, entity, out, (_month_starts if monthly else _day_starts)(lo, hi, ctx.tz))
 
 
 def _days(ctx: _Ctx, entity: Entity, lo: float, hi: float, agg: str) -> list[tuple[float, dict]]:
@@ -425,6 +456,26 @@ def _days(ctx: _Ctx, entity: Entity, lo: float, hi: float, agg: str) -> list[tup
         elif (item := _measure(agg, point.value, point.min_value, point.max_value)) is not None:
             out.append((float(point.day_start), item))
     return _switch_with_zeros(ctx, entity, out, _day_starts(lo, hi, ctx.tz)) if entity.kind == "switch" else out
+
+
+def _months(ctx: _Ctx, entity: Entity, lo: float, hi: float, agg: str) -> list[tuple[float, dict]]:
+    """Monatswerte wie die Linien der Jahresansicht (Rollup plus laufender Monat); in einer fremden Zone aus Stunden."""
+    if ctx.tz.key != ctx.app_tz.key:
+        return _days_from_hours(ctx, entity, lo, hi, agg, monthly=True)
+    rows = query_mod.monthly_rows(
+        ctx.data_dir, ctx.index, entity.entity_id, entity.row["aggregation_type"], _dt(lo, ctx.tz), _dt(hi, ctx.tz),
+        ctx.tz, ctx.now.astimezone(ctx.app_tz), ctx.cache,
+    )
+    out = []
+    for row in sorted(rows, key=lambda item: item.bucket_start):
+        if not lo <= row.bucket_start < hi:
+            continue
+        if entity.kind == "switch":
+            if row.on_seconds is not None:
+                out.append((float(row.bucket_start), {"value": _round(row.on_seconds)}))
+        elif (item := _measure(agg, row.value, row.min_value, row.max_value)) is not None:
+            out.append((float(row.bucket_start), item))
+    return _switch_with_zeros(ctx, entity, out, _month_starts(lo, hi, ctx.tz)) if entity.kind == "switch" else out
 
 
 def _counter_buckets(
@@ -462,10 +513,11 @@ def _counter_hours(ctx: _Ctx, entity: Entity, lo: float, hi: float) -> list[tupl
     return _counter_buckets(ctx, entity, list(range(int(lo), int(hi) + 1, 3600)), 3600)
 
 
-def _counter_days(ctx: _Ctx, entity: Entity, lo: float, hi: float) -> list[tuple[float, dict]]:
+def _counter_days(ctx: _Ctx, entity: Entity, lo: float, hi: float, step=_next_day) -> list[tuple[float, dict]]:
+    """Zuwachs je Ortstag (bzw. mit ``step=_next_month`` je Ortsmonat): dieselben Zahlen wie im Energiedashboard."""
     bounds = [int(lo)]
     while bounds[-1] < hi:
-        bounds.append(_next_day(bounds[-1], ctx.tz))
+        bounds.append(step(bounds[-1], ctx.tz))
     try:
         slot = energy_series.slot_for(bounds)
     except energy_series.RequestError:
@@ -483,17 +535,31 @@ def entity_rows(ctx: _Ctx, entity: Entity, request: Request, lo: float, hi: floa
         stop = min(hi, max(last, ctx.now.timestamp()) + 1.0)
         return _raw_rows(ctx, entity, max(lo, first), stop, limit) if max(lo, first) < stop else []
     agg = request.agg or default_agg(entity.kind)
-    yearly = request.resolution == "1d"
+    resolution = request.resolution
+    yearly = resolution in _CALENDAR
+    now_ts = ctx.now.timestamp()
     # Vor dem ersten Wert gibt es nichts; nach dem letzten haben Messwerte noch gehaltene Stunden, Zähler Nullen.
-    begin = max(lo, float(_day_start(first, ctx.tz)) if yearly else float(int(first) // 3600 * 3600))
     # Nichts nach jetzt lesen (ein ``end`` weit in der Zukunft ergäbe sonst Hunderte leere Monate).
-    stop = min(hi, float(_next_day(_day_start(ctx.now.timestamp(), ctx.tz), ctx.tz)) if yearly
-               else float(math.ceil(ctx.now.timestamp() / 3600) * 3600))
+    if resolution == "1M":
+        begin, stop = float(_month_start(first, ctx.tz)), float(_next_month(_month_start(now_ts, ctx.tz), ctx.tz))
+    elif resolution == "1d":
+        begin, stop = float(_day_start(first, ctx.tz)), float(_next_day(_day_start(now_ts, ctx.tz), ctx.tz))
+    else:
+        begin, stop = float(int(first) // 3600 * 3600), float(math.ceil(now_ts / 3600) * 3600)
+    begin, stop = max(lo, begin), min(hi, stop)
     out: list[tuple[float, dict]] = []
-    # 1h in UTC-Monaten (Grenzen auf vollen Stunden, auch bei Zonen mit halber Stunde Versatz), 1d in Jahren von tz.
+    # 1h in UTC-Monaten (Grenzen auf vollen Stunden, auch bei Zonen mit halber Stunde Versatz), 1d und 1M in Jahren
+    # von tz.
     for chunk_lo, chunk_hi in _chunks(begin, stop, ctx.tz if yearly else timezone.utc, yearly):
         if entity.kind == "counter":
-            part = _counter_days(ctx, entity, chunk_lo, chunk_hi) if yearly else _counter_hours(ctx, entity, chunk_lo, chunk_hi)
+            if resolution == "1M":
+                part = _counter_days(ctx, entity, chunk_lo, chunk_hi, _next_month)
+            elif yearly:
+                part = _counter_days(ctx, entity, chunk_lo, chunk_hi)
+            else:
+                part = _counter_hours(ctx, entity, chunk_lo, chunk_hi)
+        elif resolution == "1M":
+            part = _months(ctx, entity, chunk_lo, chunk_hi, agg)
         elif yearly:
             part = _days(ctx, entity, chunk_lo, chunk_hi, agg)
         else:
@@ -535,7 +601,7 @@ def complete_until(entities: list[Entity], now: datetime, last_received: float |
 def query_answer(
     data_dir: Path, index: Index, app_tz: ZoneInfo, request: Request, now: datetime,
 ) -> dict:
-    """Antwort von ``/api/v1/export/query`` im Format ``long``, mit ``next_start`` für das Abholen in Teilen."""
+    """Antwort von ``/api/v1/export/query`` (``long`` oder ``wide``), mit ``next_start`` für das Abholen in Teilen."""
     ctx = _Ctx(data_dir, index, app_tz, request.tz, now, query_mod.QueryReadCache())
     lo, hi = bucket_range(request.resolution, request.start, request.end, request.tz)
     limit = request.max_points + 1
@@ -556,6 +622,17 @@ def query_answer(
             merged = [item for item in merged if item[0] < cut]
             next_start = _ts_out(cut)
 
+    answer = {
+        "api_version": API_VERSION, "resolution": request.resolution, "time_zone": request.tz.key,
+        "start": _ts_out(lo), "end": _ts_out(hi),
+        "complete_until": _ts_out(complete_until(request.entities, now, index.get_last_received_ts())),
+        "next_start": next_start,
+    }
+    if request.format == "wide":
+        columns = wide_columns(request)
+        answer["columns"] = columns
+        answer["data"] = _wide_rows(request, merged, [column["key"] for column in columns])
+        return answer
     data = []
     for ts, order, _sequence, item in merged:
         entity = request.entities[order]
@@ -563,15 +640,43 @@ def query_answer(
         if request.resolution == "raw":
             row["unit"] = None if entity.kind == "switch" else entity.unit
         else:
-            agg = request.agg or default_agg(entity.kind)
-            row["unit"] = "s" if entity.kind == "switch" else entity.unit
-            row["agg"] = agg
+            row["unit"] = _unit(entity)
+            row["agg"] = request.agg or default_agg(entity.kind)
         row.update(item)
         data.append(row)
-    return {
-        "api_version": API_VERSION, "resolution": request.resolution, "time_zone": request.tz.key,
-        "start": _ts_out(lo), "end": _ts_out(hi),
-        "complete_until": _ts_out(complete_until(request.entities, now, index.get_last_received_ts())),
-        "next_start": next_start, "data": data,
-    }
+    answer["data"] = data
+    return answer
+
+
+def _unit(entity: Entity) -> str | None:
+    return "s" if entity.kind == "switch" else entity.unit
+
+
+def wide_columns(request: Request) -> list[dict]:
+    """Spalten von ``format=wide``: je Entität eine mit der unveränderten ``entity_id`` als Schlüssel; Messwerte dazu
+    ``<entity_id>.min`` und ``<entity_id>.max`` (Entscheidung 18.12.2026), genau wie ``long`` sie mitgibt. Eine
+    ``entity_id`` hat genau einen Punkt, die Zusatzspalten fallen also nie mit einer echten Entität zusammen."""
+    columns = []
+    for entity in request.entities:
+        agg = request.agg or default_agg(entity.kind)
+        base = {"entity_id": entity.entity_id, "name": entity.name, "unit": _unit(entity)}
+        columns.append({"key": entity.entity_id, **base, "agg": agg})
+        if entity.kind == "measurement":
+            columns.append({"key": f"{entity.entity_id}.min", **base, "agg": "min"})
+            columns.append({"key": f"{entity.entity_id}.max", **base, "agg": "max"})
+    return columns
+
+
+def _wide_rows(request: Request, merged: list[tuple[float, int, int, dict]], keys: list[str]) -> list[dict]:
+    """Eine Zeile je Zeitpunkt, an dem mindestens eine Entität einen Wert hat; alle Spalten immer da, sonst ``null``."""
+    rows: dict[float, dict] = {}
+    for ts, order, _sequence, item in merged:
+        row = rows.get(ts)
+        if row is None:
+            row = rows[ts] = {"time": iso(ts, request.tz), "ts": _ts_out(ts), **dict.fromkeys(keys)}
+        entity_id = request.entities[order].entity_id
+        row[entity_id] = item["value"]
+        if "min" in item:
+            row[f"{entity_id}.min"], row[f"{entity_id}.max"] = item["min"], item["max"]
+    return [rows[ts] for ts in sorted(rows)]
 

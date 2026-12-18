@@ -1,4 +1,4 @@
-"""Export-API (export_api.py, export_api_routes.py, ROADMAP 1.65 Schritt A).
+"""Export-API (export_api.py, export_api_routes.py, ROADMAP 1.65 Schritte A und B).
 
 Die Werte kommen über die Lesewege der Oberfläche; geprüft wird, dass der Export dieselben Zahlen liefert, an beiden
 Umstellungstagen richtig zählt, in Teilen ohne Verlust und Doppel abholt, ``complete_until`` richtig setzt und die
@@ -224,6 +224,92 @@ def test_state_entities_come_raw_as_text_and_refuse_other_resolutions(store) -> 
     assert entities["climate.wohnzimmer"]["aggs"] == []
 
 
+def test_months_equal_the_energy_dashboard_and_add_up_from_days(store) -> None:
+    """``1M``: Zähler wie das Energiedashboard je Monat (auch in UTC); Schalter und Messwerte passen zu ihren Tagen
+    (Einschaltdauer als Summe, Min/Max als Extremwerte). Der Oktober hat die Umstellung auf Winterzeit."""
+    index, data_dir = store
+    for tz in (TZ, UTC):
+        lo, hi = _ts(2026, 9, 1, tz=tz), _ts(2026, 12, 1, tz=tz)
+        months = _query(store, "sensor.netz,switch.pumpe,sensor.temp", lo, hi, resolution="1M", tz=tz.key)
+        assert months["resolution"] == "1M"
+        starts = [int(_ts(2026, month, 1, tz=tz)) for month in (9, 10, 11)]
+        assert sorted(_by_ts(months, "sensor.netz")) == starts
+        window = energy_series.parse_window("month", "2026-09", "2026-12", tz)
+        energy = energy_routes.series_answer(data_dir, index, TZ, window, ["sensor.netz"], NOW)["entities"]["sensor.netz"]
+        assert _by_ts(months, "sensor.netz") == {
+            int(bound): pytest.approx(value, abs=1e-6) for bound, value in zip(window.bounds, energy["values"])
+        }
+        days = _query(store, "switch.pumpe,sensor.temp", lo, hi, resolution="1d", tz=tz.key, max_points=20000)
+        for start, stop in zip(starts, [*starts[1:], int(hi)]):
+            def inside(entity_id: str, key: str = "value", start=start, stop=stop, days=days) -> list[float]:
+                return [value for ts, value in _by_ts(days, entity_id, key).items() if start <= ts < stop]
+            assert _by_ts(months, "switch.pumpe")[start] == pytest.approx(sum(inside("switch.pumpe")), abs=1e-3)
+            assert _by_ts(months, "sensor.temp", "min")[start] == pytest.approx(min(inside("sensor.temp", "min")))
+            assert _by_ts(months, "sensor.temp", "max")[start] == pytest.approx(max(inside("sensor.temp", "max")))
+        assert {row["unit"] for row in months["data"] if row["entity_id"] == "switch.pumpe"} == {"s"}
+
+
+def test_months_of_measurements_and_switches_equal_the_year_charts(store) -> None:
+    """In der App-Zone kommen Monate über denselben Weg wie die Linien der Jahresansicht."""
+    index, data_dir = store
+    lo, hi = _ts(2026, 9, 1), _ts(2026, 12, 1)
+    body = _query(store, "sensor.temp,switch.pumpe", lo, hi, resolution="1M")
+    for entity_id, aggregation_type in (("sensor.temp", "standard"), ("switch.pumpe", "switch")):
+        rows = query_mod.monthly_rows(
+            data_dir, index, entity_id, aggregation_type, datetime.fromtimestamp(lo, TZ),
+            datetime.fromtimestamp(hi, TZ), TZ, NOW,
+        )
+        expected = {
+            int(row.bucket_start): pytest.approx(row.on_seconds if aggregation_type == "switch" else row.value, abs=1e-6)
+            for row in rows
+        }
+        assert _by_ts(body, entity_id) == expected
+    aligned = _query(store, "sensor.netz", _ts(2026, 10, 15), _ts(2026, 11, 2), resolution="1M")
+    assert (aligned["start"], aligned["end"]) == (int(_ts(2026, 10, 1)), int(_ts(2026, 12, 1)))
+
+
+def test_wide_is_long_with_one_column_per_entity(store) -> None:
+    index, data_dir = store
+    # Ein Messwert, der erst am 9. November beginnt: davor hat er keine Stunden, in wide steht dort null.
+    _store(index, data_dir, "sensor.neu", _every(datetime(2026, 11, 9, 12, tzinfo=TZ), NOW, 10, lambda step: 5.0))
+    ids, lo, hi = "sensor.netz,sensor.neu,switch.pumpe", _ts(2026, 11, 8), _ts(2026, 11, 11)
+    long = _query(store, ids, lo, hi, resolution="1h")
+    wide = _query(store, ids, lo, hi, resolution="1h", format="wide")
+    assert {key: wide[key] for key in wide if key not in ("columns", "data")} == {
+        key: long[key] for key in long if key != "data"
+    }
+    assert [column["key"] for column in wide["columns"]] == [
+        "sensor.netz", "sensor.neu", "sensor.neu.min", "sensor.neu.max", "switch.pumpe",
+    ]
+    assert wide["columns"][3] == {
+        "key": "sensor.neu.max", "entity_id": "sensor.neu", "name": "sensor.neu", "unit": "°C", "agg": "max",
+    }
+    assert wide["columns"][4]["unit"] == "s"
+    back = []
+    for row in wide["data"]:
+        assert set(row) == {"time", "ts", *(column["key"] for column in wide["columns"])}
+        for entity_id in ("sensor.netz", "sensor.neu", "switch.pumpe"):
+            if row[entity_id] is not None:
+                back.append((row["ts"], entity_id, row[entity_id]))
+    assert back == [(row["ts"], row["entity_id"], row["value"]) for row in long["data"]]
+    neu = {row["ts"]: row for row in long["data"] if row["entity_id"] == "sensor.neu"}
+    assert all(row["sensor.neu.min"] == neu[row["ts"]]["min"] for row in wide["data"] if row["ts"] in neu)
+    before = [row for row in wide["data"] if row["ts"] < _ts(2026, 11, 9, 12)]
+    assert before and all(row["sensor.neu"] is None and row["sensor.neu.max"] is None for row in before)
+    assert all(row["sensor.netz"] is not None for row in before)
+
+
+def test_wide_needs_a_fixed_resolution_and_pages_like_long(store) -> None:
+    with pytest.raises(export_api.ExportError) as err:
+        _query(store, "sensor.temp", _ts(2026, 11, 1), _ts(2026, 11, 2), resolution="raw", format="wide")
+    assert err.value.code == "resolution_not_supported"
+    ids, lo, hi = "sensor.netz,sensor.temp", _ts(2026, 9, 1), _ts(2026, 11, 11)
+    whole = _query(store, ids, lo, hi, resolution="1d", format="wide", max_points=20000)
+    rows, pages = _all_pages(store, ids, lo, hi, resolution="1d", format="wide", max_points=31)
+    assert pages > 2
+    assert rows == whole["data"]
+
+
 # -- Abholen in Teilen -------------------------------------------------------------------------------------------------
 
 
@@ -237,12 +323,12 @@ def _all_pages(store, entity_ids: str, start: float, end: float, **params) -> tu
     return rows, pages
 
 
-@pytest.mark.parametrize("resolution", ["raw", "1h", "1d"])
+@pytest.mark.parametrize("resolution", ["raw", "1h", "1d", "1M"])
 def test_pages_lose_and_repeat_nothing_across_months(store, resolution: str) -> None:
     ids, lo, hi = "sensor.netz,sensor.temp,switch.pumpe", _ts(2026, 9, 1), _ts(2026, 11, 11)
     whole = _query(store, ids, lo, hi, resolution=resolution, max_points=20000)
     assert whole["next_start"] is None or resolution == "raw"
-    small = {"raw": 997, "1h": 301, "1d": 31}[resolution]
+    small = {"raw": 997, "1h": 301, "1d": 31, "1M": 4}[resolution]
     rows, pages = _all_pages(store, ids, lo, hi, resolution=resolution, max_points=small)
     assert pages > 2
     if whole["next_start"] is None:
@@ -321,7 +407,8 @@ def test_parameter_errors_have_stable_codes(store) -> None:
         ({"start": "200", "end": "100"}, "bad_parameter"),
         ({"resolution": "15min"}, "resolution_not_supported"),
         ({"resolution": "2h"}, "bad_parameter"),
-        ({"format": "wide"}, "bad_parameter"),
+        ({"format": "wide", "resolution": "raw"}, "resolution_not_supported"),
+        ({"format": "csv"}, "bad_parameter"),
         ({"agg": "delta", "resolution": "1h"}, "agg_not_supported"),
         ({"agg": "median"}, "bad_parameter"),
         ({"max_points": "0"}, "bad_parameter"),
@@ -529,4 +616,36 @@ def test_contract_v1(tmp_path: Path) -> None:
         {"time": "2026-11-02T06:30:00+01:00", "ts": 1793597400, "entity_id": "sensor.temp", "name": "sensor.temp",
          "unit": "°C", "value": 22.0},
     ]
+    columns = [
+        {"key": "sensor.strom", "entity_id": "sensor.strom", "name": "Strom", "unit": "kWh", "agg": "delta"},
+        {"key": "sensor.temp", "entity_id": "sensor.temp", "name": "sensor.temp", "unit": "°C", "agg": "mean"},
+        {"key": "sensor.temp.min", "entity_id": "sensor.temp", "name": "sensor.temp", "unit": "°C", "agg": "min"},
+        {"key": "sensor.temp.max", "entity_id": "sensor.temp", "name": "sensor.temp", "unit": "°C", "agg": "max"},
+    ]
+    request = export_api.parse_request(
+        index, ALL, TZ, entity_ids="sensor.strom,sensor.temp", start="1793487600", end="1793660400", resolution="1d",
+        agg=None, format_="wide", max_points=None, tz_name=None,
+    )
+    assert export_api.query_answer(tmp_path, index, TZ, request, NOW) == {
+        "api_version": "1", "resolution": "1d", "time_zone": "Europe/Berlin", "start": 1793487600, "end": 1793660400,
+        "complete_until": 1794308400, "next_start": None, "columns": columns,
+        "data": [
+            {"time": "2026-11-01T00:00:00+01:00", "ts": 1793487600, "sensor.strom": 1.5, "sensor.temp": None,
+             "sensor.temp.min": None, "sensor.temp.max": None},
+            {"time": "2026-11-02T00:00:00+01:00", "ts": 1793574000, "sensor.strom": 2.5, "sensor.temp": 21.923077,
+             "sensor.temp.min": 20.0, "sensor.temp.max": 22.0},
+        ],
+    }
+    request = export_api.parse_request(
+        index, ALL, TZ, entity_ids="sensor.strom,sensor.temp", start="1793487600", end="1793660400", resolution="1M",
+        agg=None, format_="wide", max_points=None, tz_name=None,
+    )
+    assert export_api.query_answer(tmp_path, index, TZ, request, NOW) == {
+        "api_version": "1", "resolution": "1M", "time_zone": "Europe/Berlin", "start": 1793487600, "end": 1796079600,
+        "complete_until": 1794308400, "next_start": None, "columns": columns,
+        "data": [
+            {"time": "2026-11-01T00:00:00+01:00", "ts": 1793487600, "sensor.strom": 4.0, "sensor.temp": 21.92,
+             "sensor.temp.min": 20.0, "sensor.temp.max": 22.0},
+        ],
+    }
     index.close()

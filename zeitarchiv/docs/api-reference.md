@@ -453,7 +453,7 @@ Einfluss.
 
 Lesender Zugriff auf das Archiv (`app/export_api.py`, Routen in `app/export_api_routes.py`), nur mit dem
 [Lese-Token](#lese-token-für-skripte) und nur für freigegebene Entitäten. Gedacht für Skripte (`curl`, Python, Node-RED)
-und Grafana (Infinity-Plugin). Erste Ausbaustufe: Format `long`, Auflösungen `raw`, `1h` und `1d`.
+und Grafana (Infinity-Plugin). Formate `long` und `wide`, Auflösungen `raw`, `1h`, `1d` und `1M`.
 
 - Jede Antwort trägt den Kopf `X-Zeitarchiv-Api-Version: 1`.
 - Zeiten gehen als Unix-Zeit hinein (Sekunden; Werte ab 10¹¹ gelten als Millisekunden, wie Grafana sie mit
@@ -482,23 +482,23 @@ Einheit der Entität; der Export rechnet nicht um (anders als `/api/energy`).
 |---|---|---|---|
 | `entity_ids` | ja | durch Komma getrennt, höchstens 16 | – |
 | `start`, `end` | ja | Unix-Zeit in s oder ms, halboffen `[start, end)` | – |
-| `resolution` | nein | `auto`, `raw`, `1h`, `1d` | `auto` |
+| `resolution` | nein | `auto`, `raw`, `1h`, `1d`, `1M` (Kalendermonat) | `auto` |
 | `agg` | nein | `mean`, `min`, `max` (Messwert), `delta` (Zähler), `on_time` (Schalter) | je Art `default_agg` |
-| `format` | nein | `long` | `long` |
+| `format` | nein | `long` (eine Zeile je Wert), `wide` (eine Spalte je Entität) | `long` |
 | `max_points` | nein | 1 bis 20 000, mindestens die Zahl der Entitäten | 5 000 |
-| `tz` | nein | IANA-Name; wirkt nur auf `1d` | Zeitzone der App |
+| `tz` | nein | IANA-Name; wirkt nur auf `1d` und `1M` | Zeitzone der App |
 
 - `auto` nimmt `1h`, wenn das Fenster in Stunden unter `max_points` bleibt (geteilt durch die Zahl der Entitäten), sonst
-  `1d`. Nur Zustände: `raw`.
+  `1d`; nie `1M`, längere Fenster kommen in Teilen. Nur Zustände: `raw`.
 - `1h` sind absolute Stunden: ein Umstellungstag hat 23 oder 25 Werte, `time` bleibt durch den Versatz eindeutig. `1d`
-  beginnt um Mitternacht in `tz`.
+  und `1M` beginnen um Mitternacht in `tz`.
 - Jeder Abschnitt, der `[start, end)` berührt, kommt ganz; `start` und `end` der Antwort nennen das ausgerichtete Fenster.
 - Werte je Art:
   - Messwert: `value` nach `agg`, dazu immer `min` und `max`. `1h` wie in den Charts, `1d` wie im Wetterdashboard (Ø der
-    Stunden-Ø, echte Min/Max).
-  - Zähler: `raw` sind die Zählerstände; `1h`/`1d` der Verbrauch je Abschnitt (`agg` `delta`), dieselben Zahlen wie im
-    Energiedashboard, in der Einheit der Entität.
-  - Schalter: `raw` als `1`/`0`; `1h`/`1d` die Einschaltdauer in Sekunden (`unit` `s`, `agg` `on_time`).
+    Stunden-Ø, echte Min/Max), `1M` wie die Linien der Jahresansicht.
+  - Zähler: `raw` sind die Zählerstände; `1h`/`1d`/`1M` der Verbrauch je Abschnitt (`agg` `delta`), dieselben Zahlen wie
+    im Energiedashboard, in der Einheit der Entität.
+  - Schalter: `raw` als `1`/`0`; `1h`/`1d`/`1M` die Einschaltdauer in Sekunden (`unit` `s`, `agg` `on_time`).
   - Zustand: nur `raw`, `value` ist der Zustand als Text (`"heat"`, `"unavailable"`).
 - Zeilen mit `raw` haben kein `agg`, `min` und `max`.
 - Leere Abschnitte fehlen (vor dem ersten Wert, nach dem Ende einer Entität, in der Zukunft, ganz in einer bekannten Lücke).
@@ -513,6 +513,29 @@ Einheit der Entität; der Export rechnet nicht um (anders als `/api/energy`).
    "unit": "kWh", "agg": "delta", "value": 1.5}
  ]}
 ```
+
+**`format=wide`:** eine Zeile je Zeitpunkt, eine Spalte je Entität; nur mit fester Auflösung (`raw` ergibt
+`resolution_not_supported`). `columns` beschreibt die Spalten. Schlüssel ist die unveränderte `entity_id`; Messwerte
+bekommen dazu `<entity_id>.min` und `<entity_id>.max`. Eine Zeile gibt es, sobald mindestens eine Entität dort einen
+Wert hat; die übrigen Spalten sind `null`. Die Hülle ist dieselbe wie bei `long`, `max_points` zählt Werte (Zeilen mal
+Entitäten, Min/Max nicht extra).
+
+```json
+{"api_version": "1", "resolution": "1d", "time_zone": "Europe/Berlin",
+ "start": 1793487600, "end": 1793660400, "complete_until": 1794308400, "next_start": null,
+ "columns": [
+  {"key": "sensor.strom", "entity_id": "sensor.strom", "name": "Strom", "unit": "kWh", "agg": "delta"},
+  {"key": "sensor.temp", "entity_id": "sensor.temp", "name": "sensor.temp", "unit": "°C", "agg": "mean"},
+  {"key": "sensor.temp.min", "entity_id": "sensor.temp", "name": "sensor.temp", "unit": "°C", "agg": "min"},
+  {"key": "sensor.temp.max", "entity_id": "sensor.temp", "name": "sensor.temp", "unit": "°C", "agg": "max"}],
+ "data": [
+  {"time": "2026-11-01T00:00:00+01:00", "ts": 1793487600, "sensor.strom": 1.5,
+   "sensor.temp": null, "sensor.temp.min": null, "sensor.temp.max": null}
+ ]}
+```
+
+Die Punkte in den Spaltennamen liest JSONPath ohne Anführungszeichen als Verschachtelung: in Infinity und `jq` daher
+`$["sensor.strom"]` bzw. `jq '.data[]["sensor.strom"]'` schreiben.
 
 **`complete_until`:** Bis hierhin sind alle Werte endgültig, höchstens jetzt. Ein Abschnitt, der danach endet, ist
 vorläufig (laufende Stunde, laufender Tag); wer Werte speichert, holt ihn später noch einmal. Messwerte zählen bis zu
@@ -554,7 +577,7 @@ eintragen. Die Zeitzone des Dashboards verschiebt nur die Anzeige: Tagesbalken r
 | `400` | `bad_parameter` | fehlender oder ungültiger Wert |
 | `400` | `too_many_entities` | mehr als 16 Entitäten |
 | `400` | `agg_not_supported` | `agg` passt nicht zur Art, z. B. `delta` auf einem Messwert |
-| `400` | `resolution_not_supported` | Zustand ohne `raw`; `1min`, `5min`, `15min`, `1M` folgen später |
+| `400` | `resolution_not_supported` | Zustand ohne `raw`, `wide` mit `raw`; `1min`, `5min`, `15min` folgen später |
 | `404` | `unknown_entity` | unbekannt **oder** nicht freigegeben (absichtlich gleich) |
 | `429` | `busy` | schon zwei Abfragen laufen und keine wird binnen 5 s frei; mit `Retry-After` |
 | `503` | `demo_mode` | Zeitarchiv läuft im Demo-Modus (vor der Token-Prüfung) |

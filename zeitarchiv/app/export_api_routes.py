@@ -89,7 +89,7 @@ def create_export_router(
         tz_name: str | None = Query(default=None, alias="tz"),
         authorization: str | None = Header(default=None),
     ) -> dict:
-        """Werte freigegebener Entitäten im Format ``long``, bei großen Fenstern in Teilen (``next_start``)."""
+        """Werte freigegebener Entitäten (``long`` oder ``wide``), bei großen Fenstern in Teilen (``next_start``)."""
         access = authorize(request, authorization)
         try:
             parsed = export_api.parse_request(

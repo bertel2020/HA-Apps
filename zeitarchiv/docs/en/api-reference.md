@@ -425,7 +425,7 @@ The app uses it to count per consumer under Settings → Connection → "Request
 
 Read access to the archive (`app/export_api.py`, routes in `app/export_api_routes.py`), only with the
 [read token](#read-token-for-scripts) and only for shared entities. Meant for scripts (`curl`, Python, Node-RED) and
-Grafana (Infinity plugin). First stage: format `long`, resolutions `raw`, `1h` and `1d`.
+Grafana (Infinity plugin). Formats `long` and `wide`, resolutions `raw`, `1h`, `1d` and `1M`.
 
 - Every response carries the header `X-Zeitarchiv-Api-Version: 1`.
 - Times go in as Unix time (seconds; values from 10¹¹ on count as milliseconds, as Grafana sends them with
@@ -454,23 +454,23 @@ What the read token may see, sorted by `entity_id`:
 |---|---|---|---|
 | `entity_ids` | yes | comma-separated, at most 16 | – |
 | `start`, `end` | yes | Unix time in s or ms, half-open `[start, end)` | – |
-| `resolution` | no | `auto`, `raw`, `1h`, `1d` | `auto` |
+| `resolution` | no | `auto`, `raw`, `1h`, `1d`, `1M` (calendar month) | `auto` |
 | `agg` | no | `mean`, `min`, `max` (measurement), `delta` (counter), `on_time` (switch) | per kind `default_agg` |
-| `format` | no | `long` | `long` |
+| `format` | no | `long` (one row per value), `wide` (one column per entity) | `long` |
 | `max_points` | no | 1 to 20,000, at least the number of entities | 5,000 |
-| `tz` | no | IANA name; only affects `1d` | time zone of the app |
+| `tz` | no | IANA name; only affects `1d` and `1M` | time zone of the app |
 
-- `auto` picks `1h` if the window in hours stays below `max_points` (divided by the number of entities), otherwise `1d`.
-  State entities only: `raw`.
+- `auto` picks `1h` if the window in hours stays below `max_points` (divided by the number of entities), otherwise `1d`;
+  never `1M`, longer windows come in parts. State entities only: `raw`.
 - `1h` are absolute hours: a day with a clock change has 23 or 25 values, `time` stays unique thanks to the offset. `1d`
-  starts at midnight in `tz`.
+  and `1M` start at midnight in `tz`.
 - Every bucket that touches `[start, end)` comes in full; `start` and `end` of the response give the aligned window.
 - Values per kind:
   - Measurement: `value` according to `agg`, plus always `min` and `max`. `1h` as in the charts, `1d` as in the weather
-    dashboard (mean of the hourly means, real min/max).
-  - Counter: `raw` are the meter readings; `1h`/`1d` the consumption per bucket (`agg` `delta`), the same numbers as in
-    the energy dashboard, in the unit of the entity.
-  - Switch: `raw` as `1`/`0`; `1h`/`1d` the on time in seconds (`unit` `s`, `agg` `on_time`).
+    dashboard (mean of the hourly means, real min/max), `1M` as the lines of the year view.
+  - Counter: `raw` are the meter readings; `1h`/`1d`/`1M` the consumption per bucket (`agg` `delta`), the same numbers
+    as in the energy dashboard, in the unit of the entity.
+  - Switch: `raw` as `1`/`0`; `1h`/`1d`/`1M` the on time in seconds (`unit` `s`, `agg` `on_time`).
   - State: only `raw`, `value` is the state as text (`"heat"`, `"unavailable"`).
 - Rows with `raw` have no `agg`, `min` and `max`.
 - Empty buckets are left out (before the first value, after an entity ended, in the future, entirely inside a known gap).
@@ -485,6 +485,29 @@ What the read token may see, sorted by `entity_id`:
    "unit": "kWh", "agg": "delta", "value": 1.5}
  ]}
 ```
+
+**`format=wide`:** one row per point in time, one column per entity; only with a fixed resolution (`raw` gives
+`resolution_not_supported`). `columns` describes the columns. The key is the unchanged `entity_id`; measurements also get
+`<entity_id>.min` and `<entity_id>.max`. A row exists as soon as at least one entity has a value there; the other
+columns are `null`. The envelope is the same as for `long`; `max_points` counts values (rows times entities, min/max not
+extra).
+
+```json
+{"api_version": "1", "resolution": "1d", "time_zone": "Europe/Berlin",
+ "start": 1793487600, "end": 1793660400, "complete_until": 1794308400, "next_start": null,
+ "columns": [
+  {"key": "sensor.power", "entity_id": "sensor.power", "name": "Power", "unit": "kWh", "agg": "delta"},
+  {"key": "sensor.temp", "entity_id": "sensor.temp", "name": "sensor.temp", "unit": "°C", "agg": "mean"},
+  {"key": "sensor.temp.min", "entity_id": "sensor.temp", "name": "sensor.temp", "unit": "°C", "agg": "min"},
+  {"key": "sensor.temp.max", "entity_id": "sensor.temp", "name": "sensor.temp", "unit": "°C", "agg": "max"}],
+ "data": [
+  {"time": "2026-11-01T00:00:00+01:00", "ts": 1793487600, "sensor.power": 1.5,
+   "sensor.temp": null, "sensor.temp.min": null, "sensor.temp.max": null}
+ ]}
+```
+
+JSONPath without quotes reads the dots in the column names as nesting: in Infinity and `jq` write `$["sensor.power"]`
+or `jq '.data[]["sensor.power"]'`.
 
 **`complete_until`:** Up to here all values are final, at most now. A bucket that ends later is provisional (running
 hour, running day); if you store values, fetch it again later. Measurements count up to their last received value.
@@ -525,7 +548,7 @@ dashboard time zone only shifts the display: daily bars follow `tz`.
 | `400` | `bad_parameter` | missing or invalid value |
 | `400` | `too_many_entities` | more than 16 entities |
 | `400` | `agg_not_supported` | `agg` does not fit the kind, e.g. `delta` on a measurement |
-| `400` | `resolution_not_supported` | state without `raw`; `1min`, `5min`, `15min`, `1M` follow later |
+| `400` | `resolution_not_supported` | state without `raw`, `wide` with `raw`; `1min`, `5min`, `15min` follow later |
 | `404` | `unknown_entity` | unknown **or** not shared (deliberately the same) |
 | `429` | `busy` | two queries already running and none frees up within 5 s; with `Retry-After` |
 | `503` | `demo_mode` | Zeitarchiv runs in demo mode (before the token check) |
