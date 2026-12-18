@@ -46,6 +46,8 @@ WAIT_SECONDS = 5.0
 RETRY_AFTER_SECONDS = 5
 
 OPENAPI_PATH = "/api/v1/export/openapi.json"
+#: Pflichtparameter der Abfrage (in der Route optional, damit ihr Fehlen 400 ``bad_parameter`` ergibt, nicht 422).
+REQUIRED = ("entity_ids", "start", "end")
 #: Gruppe in Swagger UI (sonst „default“).
 TAG = "Export"
 #: Was die Beschreibung zeigt, in dieser Reihenfolge.
@@ -125,6 +127,10 @@ def export_openapi(routes: list) -> dict:
                 examples = param.get("schema", {}).get("examples")
                 if examples:
                     param["example"] = examples[0]
+                # Die Route nimmt sie optional an, um selbst mit 400 und Code zu antworten; für Swagger und
+                # Client-Generatoren sind sie Pflicht.
+                if param["name"] in REQUIRED:
+                    param["required"] = True
             operation["tags"] = [TAG]
             if params:
                 operation["parameters"] = params
