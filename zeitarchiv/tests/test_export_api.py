@@ -275,6 +275,9 @@ def test_auto_picks_hours_or_days_and_milliseconds_are_recognised(store) -> None
     assert year["resolution"] == "1d"
     assert export_api.parse_time("1796079600000", "start") == 1796079600
     assert export_api.parse_time("1796079600", "start") == 1796079600
+    # "time" und "ts" nennen dieselbe Millisekunde (isoformat schneidet ab, ts rundet).
+    assert export_api.iso(1797579775.0629, TZ) == "2026-12-18T08:42:55.063+01:00"
+    assert export_api._ts_out(1797579775.0629) == 1797579775.063  # noqa: SLF001
 
 
 def test_buckets_are_aligned_and_complete_until_ignores_ended_entities(store) -> None:
@@ -290,6 +293,24 @@ def test_buckets_are_aligned_and_complete_until_ignores_ended_entities(store) ->
     # Der letzte Zählerstand von sensor.netz (alle 20 Minuten bis vor NOW); sensor.alt ist beendet und zählt nicht.
     assert both["complete_until"] == int(_ts(2026, 11, 10, 12, 20))
     assert {row["entity_id"] for row in both["data"]} == {"sensor.netz"}  # nach dem Ende eines Zählers: nichts
+
+
+def test_quiet_switches_and_counters_do_not_hold_complete_until_back(store) -> None:
+    """Schalter, Zustände und Zähler meldet Home Assistant nur bei einer Änderung: Für sie gilt der letzte Empfang
+    überhaupt. Ein Messwert hält ``complete_until`` dagegen mit seinem eigenen letzten Empfang zurück."""
+    index, _data_dir = store
+    received = _ts(2026, 11, 10, 12, 20)
+    _set(index, "switch.pumpe", last_ts=_ts(2026, 11, 9, 14), last_seen_ts=_ts(2026, 11, 9, 14))
+    _set(index, "sensor.netz", last_ts=_ts(2026, 11, 8, 9), last_seen_ts=_ts(2026, 11, 8, 9))
+    _set(index, "sensor.temp", last_seen_ts=received)
+    assert index.get_last_received_ts() == received
+    lo, hi = _ts(2026, 11, 7), _ts(2026, 11, 8)
+    assert _query(store, "switch.pumpe,sensor.netz", lo, hi, resolution="1d")["complete_until"] == int(received)
+    # Ein Messwert, der seit einer Stunde nichts geliefert hat, bremst; die Verbindung allein reicht für ihn nicht.
+    _set(index, "sensor.temp", last_ts=_ts(2026, 11, 10, 11), last_seen_ts=_ts(2026, 11, 10, 11))
+    _set(index, "switch.pumpe", last_seen_ts=received)  # Die Verbindung steht weiter.
+    both = _query(store, "switch.pumpe,sensor.temp", lo, hi, resolution="1d")
+    assert both["complete_until"] == int(_ts(2026, 11, 10, 11))
 
 
 def test_parameter_errors_have_stable_codes(store) -> None:

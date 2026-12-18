@@ -514,9 +514,11 @@ Einheit der Entität; der Export rechnet nicht um (anders als `/api/energy`).
  ]}
 ```
 
-**`complete_until`:** Bis hierhin sind alle Werte endgültig (letzter empfangener Wert der laufenden Entitäten, höchstens
-jetzt). Ein Abschnitt, der danach endet, ist vorläufig (laufende Stunde, laufender Tag); wer Werte speichert, holt ihn
-später noch einmal.
+**`complete_until`:** Bis hierhin sind alle Werte endgültig, höchstens jetzt. Ein Abschnitt, der danach endet, ist
+vorläufig (laufende Stunde, laufender Tag); wer Werte speichert, holt ihn später noch einmal. Messwerte zählen bis zu
+ihrem letzten empfangenen Wert. Zähler, Schalter und Zustände meldet Home Assistant nur bei einer Änderung: Für sie gilt
+der letzte Wert, der von Home Assistant überhaupt ankam (solange etwas ankommt, steht die Verbindung). Beendete
+Entitäten zählen nicht mit.
 
 **In Teilen abholen:** `data` ist nach Zeit, dann nach Entität sortiert. Bekäme die Antwort mehr als `max_points` Zeilen,
 endet sie vor einem Zeitpunkt, und `next_start` nennt, wo es weitergeht; Zeilen mit gleicher Zeit landen nie in zwei

@@ -486,8 +486,10 @@ What the read token may see, sorted by `entity_id`:
  ]}
 ```
 
-**`complete_until`:** Up to here all values are final (last received value of the running entities, at most now). A bucket
-that ends later is provisional (running hour, running day); if you store values, fetch it again later.
+**`complete_until`:** Up to here all values are final, at most now. A bucket that ends later is provisional (running
+hour, running day); if you store values, fetch it again later. Measurements count up to their last received value.
+Home Assistant reports counters, switches and states only when they change: for them the last value received from Home
+Assistant at all counts (as long as something arrives, the connection is up). Ended entities do not count.
 
 **Fetching in parts:** `data` is sorted by time, then by entity. If the response would have more than `max_points` rows, it
 ends before a point in time and `next_start` says where to continue; rows with the same time never end up in two parts.

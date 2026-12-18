@@ -111,8 +111,9 @@ def _ts_out(ts: float) -> int | float:
 
 
 def iso(ts: float, tz: ZoneInfo) -> str:
-    moment = datetime.fromtimestamp(ts, tz)
-    return moment.isoformat(timespec="seconds" if float(ts).is_integer() else "milliseconds")
+    """ISO mit Versatz, auf dieselben Millisekunden gerundet wie ``ts`` (isoformat schneidet sonst ab)."""
+    shown = _ts_out(ts)
+    return datetime.fromtimestamp(shown, tz).isoformat(timespec="seconds" if isinstance(shown, int) else "milliseconds")
 
 
 def _round(value: float | None) -> float | None:
@@ -506,15 +507,28 @@ def entity_rows(ctx: _Ctx, entity: Entity, request: Request, lo: float, hi: floa
 # --- Abfrage ------------------------------------------------------------------------------------------------------
 
 
-def complete_until(entities: list[Entity], now: datetime) -> float:
-    """Bis wann alle Werte endgültig sind: der älteste letzte Empfang der laufenden Entitäten, höchstens jetzt.
-    Beendete Entitäten (``energy_series.entity_end``) zählen nicht, sonst bliebe der Wert für immer stehen."""
+#: Arten, die Home Assistant nur bei einer Änderung meldet: Ihr eigener letzter Empfang sagt nichts darüber, bis wann ihr
+#: Wert feststeht (eine Pumpe, die tagelang aus ist; eine Wallbox ohne Ladung).
+_CHANGE_ONLY_KINDS = ("counter", "switch", "state")
+
+
+def complete_until(entities: list[Entity], now: datetime, last_received: float | None) -> float:
+    """Bis wann alle Werte endgültig sind, höchstens jetzt.
+
+    Messwerte: ihr letzter Empfang (Home Assistant meldet auch unveränderte Werte erneut). Zähler, Schalter und
+    Zustände: der letzte Empfang von Home Assistant überhaupt (``last_received``, über alle Entitäten); solange
+    irgendetwas ankommt, steht die Verbindung, und ohne Meldung hat sich ihr Wert nicht geändert. Fehlt der Wert, gilt
+    ihr eigener letzter Empfang. Beendete Entitäten (``energy_series.entity_end``) zählen nicht, sonst bliebe der Wert
+    für immer stehen."""
     now_ts = now.timestamp()
-    moments = [
-        min(entity_last_seen(entity.row) or float(entity.row["last_ts"]), now_ts)
-        for entity in entities
-        if entity.row["last_ts"] and energy_series.entity_end(entity.row, now) is None
-    ]
+    moments = []
+    for entity in entities:
+        if not entity.row["last_ts"] or energy_series.entity_end(entity.row, now) is not None:
+            continue
+        own = entity_last_seen(entity.row) or float(entity.row["last_ts"])
+        if entity.kind in _CHANGE_ONLY_KINDS and last_received is not None:
+            own = max(own, last_received)
+        moments.append(min(own, now_ts))
     return min(moments) if moments else now_ts
 
 
@@ -556,7 +570,8 @@ def query_answer(
         data.append(row)
     return {
         "api_version": API_VERSION, "resolution": request.resolution, "time_zone": request.tz.key,
-        "start": _ts_out(lo), "end": _ts_out(hi), "complete_until": _ts_out(complete_until(request.entities, now)),
+        "start": _ts_out(lo), "end": _ts_out(hi),
+        "complete_until": _ts_out(complete_until(request.entities, now, index.get_last_received_ts())),
         "next_start": next_start, "data": data,
     }
 

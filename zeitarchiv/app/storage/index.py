@@ -4532,6 +4532,14 @@ class Index:
             row = self._conn.execute("SELECT MAX(last_ts) AS last_ts FROM entities").fetchone()
             return row["last_ts"] if row and row["last_ts"] is not None else None
 
+    def get_last_received_ts(self) -> float | None:
+        """Zeitpunkt des zuletzt von Home Assistant EMPFANGENEN Werts über alle Entitäten (MAX(last_seen_ts)). Anders
+        als get_last_write_ts() zählen von der App selbst nachgeschriebene Werte (heartbeat_auto.py) nicht mit: Der
+        Wert belegt, dass die Verbindung zur Integration bis dahin stand (Export-API, ``complete_until``)."""
+        with self._lock, self._conn:
+            row = self._conn.execute("SELECT MAX(last_seen_ts) AS seen FROM entities").fetchone()
+            return row["seen"] if row and row["seen"] is not None else None
+
     def record_stats_snapshot_if_stale(self, min_interval_seconds: float = 3600, extra_size_bytes: int = 0) -> bool:
         """Schreibt einen neuen Übersichts-Schnappschuss, aber nur wenn der
         letzte mindestens min_interval_seconds zurückliegt (Konzept Abschnitt
