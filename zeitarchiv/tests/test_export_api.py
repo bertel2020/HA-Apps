@@ -249,6 +249,22 @@ def test_months_equal_the_energy_dashboard_and_add_up_from_days(store) -> None:
         assert {row["unit"] for row in months["data"] if row["entity_id"] == "switch.pumpe"} == {"s"}
 
 
+def test_a_switch_that_is_on_now_counts_only_up_to_now(store) -> None:
+    """Live gefunden: Bis zum Ende des laufenden Abschnitts gelesen, zählte ein eingeschalteter Schalter die Zukunft
+    mit (Stunde 3600 s nach 52 Minuten). Gelesen wird wie in den Charts höchstens bis jetzt, in jeder Zone."""
+    index, data_dir = store
+    _store(index, data_dir, "switch.an", [(_ts(2026, 11, 9, 10), 1.0)], domain="switch", state_class=None, unit=None)
+    lo, hi = _ts(2026, 11, 1), _ts(2026, 12, 1)
+    expected = {"1h": 30 * 60, "1d": 12.5 * 3600, "1M": 26.5 * 3600}
+    for tz in (TZ, UTC):
+        for resolution, seconds in expected.items():
+            body = _query(store, "switch.an", lo, hi, resolution=resolution, tz=tz.key, max_points=20000)
+            last = body["data"][-1]
+            if resolution == "1d" and tz is UTC:
+                seconds = 11.5 * 3600  # Der UTC-Tag beginnt um 01:00 Ortszeit.
+            assert last["value"] == pytest.approx(seconds), (tz.key, resolution)
+
+
 def test_months_of_measurements_and_switches_equal_the_year_charts(store) -> None:
     """In der App-Zone kommen Monate über denselben Weg wie die Linien der Jahresansicht."""
     index, data_dir = store

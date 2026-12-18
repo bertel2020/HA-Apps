@@ -323,6 +323,13 @@ def _dt(ts: float, tz: ZoneInfo) -> datetime:
     return datetime.fromtimestamp(ts, tz)
 
 
+def _read_end(ctx: _Ctx, hi: float) -> float:
+    """Gelesen wird höchstens bis jetzt, wie in den Charts und im Wetterdashboard (``query._window`` deckelt dort das
+    Ende). Bis zum Ende des laufenden Abschnitts gelesen, zählte ein eingeschalteter Schalter die Zukunft mit (live
+    gesehen: laufende Stunde 3600 s nach 52 Minuten, Dezember 24,8 Tage am 18.)."""
+    return min(hi, ctx.now.timestamp())
+
+
 def _raw_rows(ctx: _Ctx, entity: Entity, lo: float, hi: float, limit: int) -> list[tuple[float, dict]]:
     labels: dict[int, str] = {}
     if entity.kind == "state":
@@ -385,8 +392,10 @@ def _measure(agg: str, value: float | None, low: float | None, high: float | Non
 
 def _hours(ctx: _Ctx, entity: Entity, lo: float, hi: float, agg: str) -> list[tuple[float, dict]]:
     aggregation_type = entity.row["aggregation_type"]
+    if (end := _read_end(ctx, hi)) <= lo:
+        return []
     rows = query_mod.hourly_rows(
-        ctx.data_dir, ctx.index, entity.entity_id, aggregation_type, _dt(lo, ctx.app_tz), _dt(hi, ctx.app_tz),
+        ctx.data_dir, ctx.index, entity.entity_id, aggregation_type, _dt(lo, ctx.app_tz), _dt(end, ctx.app_tz),
         ctx.app_tz, ctx.now.astimezone(ctx.app_tz), ctx.cache,
     )
     out = []
@@ -410,9 +419,11 @@ def _days_from_hours(
     start_of = _month_start if monthly else _day_start
     is_switch = entity.kind == "switch"
     read_from = lo if is_switch else lo - query_mod.DAILY_CARRY_HOURS * 3600.0
+    if (end := _read_end(ctx, hi)) <= lo:
+        return []
     rows = query_mod.hourly_rows(
         ctx.data_dir, ctx.index, entity.entity_id, entity.row["aggregation_type"], _dt(read_from, ctx.app_tz),
-        _dt(hi, ctx.app_tz), ctx.app_tz, ctx.now.astimezone(ctx.app_tz), ctx.cache,
+        _dt(end, ctx.app_tz), ctx.app_tz, ctx.now.astimezone(ctx.app_tz), ctx.cache,
     )
     if not is_switch:
         rows = query_mod._carry_forward_hours(rows, hi, ctx.now.timestamp())  # noqa: SLF001
@@ -443,8 +454,10 @@ def _days_from_hours(
 def _days(ctx: _Ctx, entity: Entity, lo: float, hi: float, agg: str) -> list[tuple[float, dict]]:
     if ctx.tz.key != ctx.app_tz.key:
         return _days_from_hours(ctx, entity, lo, hi, agg)
+    if (end := _read_end(ctx, hi)) <= lo:
+        return []
     points = query_mod.query_daily_series(
-        ctx.data_dir, ctx.index, entity.entity_id, _dt(lo, ctx.tz), _dt(hi, ctx.tz), ctx.tz,
+        ctx.data_dir, ctx.index, entity.entity_id, _dt(lo, ctx.tz), _dt(end, ctx.tz), ctx.tz,
         ctx.now.astimezone(ctx.app_tz), ctx.cache,
     )
     out = []
@@ -462,8 +475,10 @@ def _months(ctx: _Ctx, entity: Entity, lo: float, hi: float, agg: str) -> list[t
     """Monatswerte wie die Linien der Jahresansicht (Rollup plus laufender Monat); in einer fremden Zone aus Stunden."""
     if ctx.tz.key != ctx.app_tz.key:
         return _days_from_hours(ctx, entity, lo, hi, agg, monthly=True)
+    if (end := _read_end(ctx, hi)) <= lo:
+        return []
     rows = query_mod.monthly_rows(
-        ctx.data_dir, ctx.index, entity.entity_id, entity.row["aggregation_type"], _dt(lo, ctx.tz), _dt(hi, ctx.tz),
+        ctx.data_dir, ctx.index, entity.entity_id, entity.row["aggregation_type"], _dt(lo, ctx.tz), _dt(end, ctx.tz),
         ctx.tz, ctx.now.astimezone(ctx.app_tz), ctx.cache,
     )
     out = []
