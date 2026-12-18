@@ -42,13 +42,14 @@
       <button type="button" class="btn btn-sm" hx-get="settings/read-access" hx-target="#lesezugriff-form" hx-swap="innerHTML">{{ _("Erledigt, ausblenden") }}</button>
       {% elif rt_access.has_token %}
       <div class="rt-token-row">
-        <div class="val mono rt-token-hint">{{ rt_access.token_hint }}</div>
+        <div class="val mono rt-token-hint">••••••••••••••••</div>
         <button type="button" class="btn btn-danger" hx-post="settings/read-access/token" hx-target="#lesezugriff-form" hx-swap="innerHTML"
                 hx-confirm="{{ _('Neuen Lese-Token erzeugen? Der bisherige wird sofort ungültig.') }}">{{ _("Neu generieren") }}</button>
         <button type="button" class="btn" hx-post="settings/read-access/token/remove" hx-target="#lesezugriff-form" hx-swap="innerHTML"
                 hx-confirm="{{ _('Lese-Token entfernen? Skripte, die ihn nutzen, bekommen danach keinen Zugriff mehr.') }}">{{ _("Entfernen") }}</button>
       </div>
-      <p class="hint hint-status">{% if rt_created_at %}{{ _("Erzeugt am {date}.", date=rt_created_at) }} {% endif %}{{ _("Neu generieren macht den bisherigen sofort ungültig, Entfernen löscht ihn ganz.") }}</p>
+      <p class="hint hint-status">&nbsp;</p>
+      <p class="hint hint-status">{% if rt_created_at %}{{ _("Erzeugt am {date}.", date=rt_created_at) }} {% endif %}<code>{{ rt_access.token_hint }}</code> · {{ _("Neu generieren macht den bisherigen sofort ungültig, Entfernen löscht ihn ganz.") }}</p>
       {% else %}
       <div class="rt-token-row">
         <div class="val rt-token-hint">{{ _("Noch kein Lese-Token") }}</div>

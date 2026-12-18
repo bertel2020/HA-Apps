@@ -2165,8 +2165,7 @@
           }
           if (requestId !== this._requestId) return;
           // Neue Daten: nachgeladene Fenster gehören zu den alten.
-          this._refineCache = null;
-          this._refineFailed = null;
+          if (this._refine) this._refine.reset();
           if (heatmapData) {
             const cellsById = new Map((heatmapData.series || []).map(x => [x.entity_id, x.cells]));
             for (const entry of data.series || []) if (cellsById.get(entry.entity_id)) entry.cells = cellsById.get(entry.entity_id);
@@ -2278,102 +2277,34 @@
           ChartZoom.reset(chartInstance);
           this.zoomRange = null;
         },
-        // Nachladen beim Zoom (Roadmap 1.100, zoom-refine.js): Nach dem letzten Zoom-Ereignis 300 ms Ruhe, dann für
-        // den gezeigten Ausschnitt die Rohwerte holen und in die Serien einsetzen. Achse und Zoom bleiben, nur die
-        // Daten der Hauptserien wechseln (setOption OHNE true); ohne Ausschnitt gehen die groben Daten zurück.
-        scheduleRefine() {
-          if (!this._refineCtx) return;
-          if (this._refineTimer) clearTimeout(this._refineTimer);
-          this._refineTimer = setTimeout(() => { this._refineTimer = 0; this.refineNow(); }, 300);
-        },
-        async refineNow() {
-          const ctx = this._refineCtx;
-          if (!ctx || !chartInstance) return;
-          // Höchstens eine Anfrage zugleich; was währenddessen gezoomt wird, kommt danach in einem Zug.
-          if (this._refineBusy) { this._refinePending = true; return; }
-          const visible = this.zoomRange;
-          const chartEl = document.getElementById('chart');
-          const width = Math.max(60, Math.round((chartEl ? chartEl.clientWidth : 600) - 30));
-          const span = visible ? visible.end - visible.start : 0;
-          const wanted = visible ? ctx.series.filter(x => ZoomRefine.needsRefine(x.bucketSeconds, span, width)) : [];
-          const win = wanted.length ? ZoomRefine.requestWindow(visible, this._zoomFrom, this._zoomTo) : null;
-          if (!win) {
-            // Kein Ausschnitt, nichts zu verfeinern oder Ausschnitt über der Rohwerte-Grenze: grobe Daten zurück.
-            this.applyRefine(ctx, null);
-            this.refineState = visible && wanted.length ? 'toolarge' : '';
-            return;
-          }
-          const key = `${wanted.map(x => x.entityId).join(',')}|${win.from}|${win.to}|${width}`;
-          const failed = this._refineFailed;
-          if (failed && failed.key === key && Date.now() < failed.until) { this.refineState = 'error'; return; }
-          this._refineCache = this._refineCache || ZoomRefine.createCache(8);
-          let data = this._refineCache.get(key);
-          if (!data) {
-            this._refineBusy = true;
-            this.refineState = 'loading';
-            this._refineAbort = new AbortController();
-            try {
-              const params = new URLSearchParams({
-                entity_ids: wanted.map(x => x.entityId).join(','), raw: 'true',
-                from_ts: String(win.from), to_ts: String(win.to), px: String(width),
-              });
-              const res = await fetch(`${BASE}/api/query-multi?${params}`, {signal: this._refineAbort.signal});
+        // Nachladen beim Zoom (Roadmap 1.100): Ablauf und Zusammensetzen stehen in ZoomRefine.createController()
+        // (zoom-refine.js), die Seite sagt ihm nur, wo Ausschnitt, Achse und Serien liegen und wie Daten ersetzt werden.
+        createRefineController() {
+          return ZoomRefine.createController({
+            ctx: () => this._refineCtx,
+            visible: () => this.zoomRange,
+            axis: () => [this._zoomFrom, this._zoomTo],
+            width: () => {
+              const chartEl = document.getElementById('chart');
+              return Math.max(60, Math.round((chartEl ? chartEl.clientWidth : 600) - 30));
+            },
+            fetchWindow: async (params, signal) => {
+              const res = await fetch(`${BASE}/api/query-multi?${new URLSearchParams(params)}`, {signal});
               if (!res.ok) throw new Error(String(res.status));
-              data = await res.json();
-              this._refineCache.set(key, data);
-            } catch (error) {
-              if (error && error.name === 'AbortError') return;
-              if (ctx === this._refineCtx) {
-                this._refineFailed = {key, until: Date.now() + 30000};
-                this.refineState = 'error';
-              }
-              return;
-            } finally {
-              this._refineBusy = false;
-              this._refineAbort = null;
-              if (this._refinePending && ctx === this._refineCtx) {
-                this._refinePending = false;
-                this.scheduleRefine();
-              }
-            }
-          }
-          // Inzwischen neu gezeichnet oder neu geladen: die Antwort gehört zum alten Chart.
-          if (ctx !== this._refineCtx) return;
-          const rows = new Map((data.series || []).map(x => [x.entity_id, x]));
-          this.applyRefine(ctx, rows, win);
-        },
-        // rows = null: grobe Daten zurück; sonst Map(entity_id -> Serie des Servers) für das Fenster win.
-        applyRefine(ctx, rows, win) {
-          if (!chartInstance || ctx !== this._refineCtx) return;
-          const update = [];
-          let anyRefined = false, anyThinned = false, anyLimit = false;
-          for (const x of ctx.series) {
-            const entry = rows ? rows.get(x.entityId) : null;
-            if (!rows && !x.refined) continue;
-            if (rows && !entry) continue;
-            if (entry && entry.limit_exceeded) { anyLimit = true; continue; }
-            let data = x.coarse;
-            if (entry) {
-              data = ZoomRefine.merge(
-                x.coarse, entry.points || [], win.from * 1000, win.to * 1000,
-                ctx.windowEnd != null ? ctx.windowEnd * 1000 : null,
-                p => (p.value == null || !Number.isFinite(p.value)) ? null
-                  : [p.ts * 1000, p.value * x.factor, p.ts * 1000, x.unit, x.decimals, x.isDuration],
-              );
-              anyRefined = true;
-              if (entry.thinned) anyThinned = true;
-            }
-            x.refined = !!entry;
-            x.holdEntry.data = data;
-            update.push({id: x.id, data});
-          }
-          if (update.length) {
-            // 0 = Rohwerte: der Tooltip nennt dann auch die Sekunde.
-            ctx.setBucket(ctx.series.some(x => x.refined) ? 0 : ctx.baseBucket);
-            chartInstance.setOption({animationDurationUpdate: 0, series: update});
-            this.updateThresholdOutside(this._thresholdAxes);
-          }
-          this.refineState = anyLimit ? 'limit' : (anyThinned ? 'thinned' : (anyRefined ? 'raw' : ''));
+              return res.json();
+            },
+            // Nur die Daten der Hauptserien wechseln (setOption OHNE true): Achse und dataZoom bleiben.
+            setData: (updates, refined) => {
+              const ctx = this._refineCtx;
+              if (!chartInstance || !ctx) return;
+              for (const u of updates) u.series.holdEntry.data = u.data;
+              // 0 = Rohwerte: der Tooltip nennt dann auch die Sekunde.
+              ctx.setBucket(refined ? 0 : ctx.baseBucket);
+              chartInstance.setOption({animationDurationUpdate: 0, series: updates.map(u => ({id: u.series.id, data: u.data}))});
+              this.updateThresholdOutside(this._thresholdAxes);
+            },
+            setState: state => { this.refineState = state; },
+          });
         },
         // Grund, warum das Nachladen gerade ruht: null (läuft), 'off' (abgeschaltet), 'edit' (Editor offen),
         // 'zoom' (ein Ausschnitt ist gewählt, ein Neuzeichnen würde ihn verwerfen) oder 'past' (ein
@@ -2428,6 +2359,7 @@
           if (!chartInstance) {
             chartInstance = newChartInstance();
             AxisFit.attach(chartInstance);
+            this._refine = this.createRefineController();
             chartInstance.on('dataZoom', () => {
               const [zoom] = chartInstance.getOption().dataZoom || [];
               this.zoomRange = ChartZoom.visibleWindow(zoom, this._zoomFrom, this._zoomTo);
@@ -2435,7 +2367,7 @@
               // zum Neuberechnen der Beschriftung, die sonst noch die alte Spanne zeigte.
               chartInstance.setOption({xAxis: {axisLabel: {formatter: v => this.zoomTickLabel(v) ?? this._tickBase(v)}}});
               this.updateThresholdOutside(this._thresholdAxes);
-              this.scheduleRefine();
+              this._refine.schedule();
               // Zeitstrahl: ein Bildpunkt ist jetzt eine andere Zeitspanne, die Spalten neu bilden (einmal je Bild).
               if (this._timelineActive && !this._tlFrame) {
                 this._tlFrame = requestAnimationFrame(() => { this._tlFrame = 0; this.updateTimeline(); });
@@ -2455,9 +2387,7 @@
           this._refineCtx = null;
           this.refineState = '';
           this.refineAvailable = false;
-          if (this._refineTimer) { clearTimeout(this._refineTimer); this._refineTimer = 0; }
-          if (this._refineAbort) { this._refineAbort.abort(); this._refineAbort = null; }
-          this._refinePending = false;
+          this._refine.cancel();
           // Ein noch ausstehendes Neuverdichten gehört zum alten Ausschnitt.
           if (this._tlFrame) { cancelAnimationFrame(this._tlFrame); this._tlFrame = 0; }
           // Name der Anzahl-Linie neben der Dauer folgt dem (umbenennbaren) Namen der Dauer-Serie.
@@ -3044,6 +2974,8 @@
                   id: 'm:' + s.entity_id, entityId: s.entity_id, coarse: mainData.slice(), holdEntry,
                   bucketSeconds: detectResolutionSeconds(mainPoints), unit: s.unit, factor: s.unit_factor || 1,
                   decimals: seriesDecimals, isDuration: isDurationSeries(s), refined: false,
+                  mapRow: p => (p.value == null || !Number.isFinite(p.value)) ? null
+                    : [p.ts * 1000, p.value * (s.unit_factor || 1), p.ts * 1000, s.unit, seriesDecimals, isDurationSeries(s)],
                 });
               }
             }

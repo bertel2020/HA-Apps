@@ -54,7 +54,7 @@ DOCUMENTED = ("/api/health", "/api/v1/export/entities", "/api/v1/export/query")
 # Texte der Beschreibung: Englisch wie die Fehlermeldungen (Clients und Postman lesen sie, nicht die Oberfläche).
 DESCRIPTION = (
     "Read-only access to the Zeitarchiv archive for scripts, Grafana (Infinity) and other tools. "
-    "Authenticate with the read token from Settings → Connection → Read access for scripts "
+    "Authenticate with the read token from Settings → Connection → API access (read-only) "
     "(`Authorization: Bearer <read token>`); only shared entities are visible. "
     "Times go in as Unix time in seconds (values from 10^11 on count as milliseconds) and come back as `ts` "
     "and as ISO 8601 `time` with offset. Errors have the form `{\"detail\": {\"code\": …, \"message\": …}}`; "

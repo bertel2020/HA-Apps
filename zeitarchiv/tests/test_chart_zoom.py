@@ -393,7 +393,7 @@ def _method(name: str, until: str) -> str:
 
 
 def test_refining_hangs_off_the_zoom_event_and_is_loaded_before_the_page() -> None:
-    assert "this.scheduleRefine();" in CHART_EDITOR_JS.split("chartInstance.on('dataZoom'")[1].split("ChartZoom.attachGestures")[0]
+    assert "this._refine.schedule();" in CHART_EDITOR_JS.split("chartInstance.on('dataZoom'")[1].split("ChartZoom.attachGestures")[0]
     html = template_text("chart_editor.html")
     assert html.index("js/zoom-refine.js") < html.index("js/pages/chart_editor.js")
     assert html.index("js/chart-zoom.js") < html.index("js/zoom-refine.js")
@@ -401,11 +401,11 @@ def test_refining_hangs_off_the_zoom_event_and_is_loaded_before_the_page() -> No
 
 def test_refined_data_replaces_only_the_series_data_never_the_whole_option() -> None:
     """Ein setOption mit `true` würde dataZoom und damit den gewählten Ausschnitt wegwerfen."""
-    body = CHART_EDITOR_JS.split("applyRefine(ctx, rows, win) {")[1].split("\n        },\n")[0]
-    assert "chartInstance.setOption({animationDurationUpdate: 0, series: update});" in body
+    body = CHART_EDITOR_JS.split("setData: (updates, refined) => {")[1].split("setState:")[0]
+    assert "chartInstance.setOption({animationDurationUpdate: 0, series: updates.map(u => ({id: u.series.id, data: u.data}))});" in body
     assert ", true)" not in body
-    assert "x.holdEntry.data = data;" in body, "der Tooltip-Halter braucht die neuen Daten"
-    assert "ctx.setBucket(" in body
+    assert "u.series.holdEntry.data = u.data;" in body, "der Tooltip-Halter braucht die neuen Daten"
+    assert "ctx.setBucket(refined ? 0 : ctx.baseBucket);" in body
 
 
 def test_main_series_have_a_stable_id_and_only_plain_lines_are_refined() -> None:
@@ -417,23 +417,26 @@ def test_main_series_have_a_stable_id_and_only_plain_lines_are_refined() -> None
         assert needed in base
 
 
-def test_the_request_is_a_free_raw_window_with_the_chart_width() -> None:
-    body = _method("async refineNow() {", "applyRefine(ctx, rows, win) {")
-    for needed in ("raw: 'true'", "from_ts: String(win.from)", "to_ts: String(win.to)", "px: String(width)"):
-        assert needed in body
-    assert "signal: this._refineAbort.signal" in body
-    assert "if (this._refineBusy) { this._refinePending = true; return; }" in body, "höchstens eine Anfrage zugleich"
-    assert "if (ctx !== this._refineCtx) return;" in body, "eine Antwort für einen alten Chart wird verworfen"
+def test_the_chart_page_refines_through_the_shared_controller() -> None:
+    """Anfrage (raw, from_ts, to_ts, px), eine Anfrage zugleich und das Verwerfen alter Antworten prüft der Controller selbst (node-Tests)."""
+    body = _method("createRefineController() {", "// Grund, warum das Nachladen gerade ruht")
+    assert "return ZoomRefine.createController({" in body
+    assert "fetch(`${BASE}/api/query-multi?${new URLSearchParams(params)}`, {signal})" in body
+    for forbidden in ("_refineBusy", "_refinePending", "_refineTimer", "_refineCache"):
+        assert forbidden not in CHART_EDITOR_JS
+    for needed in ("raw: 'true'", "from_ts: String(win.from)", "to_ts: String(win.to)", "px: String(width)",
+                   "if (busy) { pending = true; return; }", "if (ctx !== host.ctx()) return;"):
+        assert needed in REFINE_JS
 
 
 def test_a_redraw_and_a_reload_drop_the_refine_state() -> None:
     render = CHART_EDITOR_JS.split("        render() {")[1]
     reset = render.split("this._timelineActive = false;")[1].split("this._tlFrame")[0]
-    for needed in ("this._refineCtx = null;", "clearTimeout(this._refineTimer)", "this._refineAbort.abort()"):
+    for needed in ("this._refineCtx = null;", "this._refine.cancel();"):
         assert needed in reset
     # Alle drei stehen vor dem ersten frühen return von render().
     assert render.index("this._refineCtx = null;") < render.index("if (!this.hasData)")
-    assert "// Neue Daten: nachgeladene Fenster gehören zu den alten.\n          this._refineCache = null;" in CHART_EDITOR_JS
+    assert "// Neue Daten: nachgeladene Fenster gehören zu den alten.\n          if (this._refine) this._refine.reset();" in CHART_EDITOR_JS
 
 
 def test_refining_is_never_saved() -> None:
