@@ -34,7 +34,7 @@ def make_router(
     def when(ts: float | None) -> str | None:
         return f"{format_timestamp(ts, tz)} {format_time(ts, tz)}" if ts else None
 
-    def context(saved: bool = False) -> dict:
+    def context(saved: bool = False, opened: bool = False) -> dict:
         index = get_index()
         access = read_access.load(index)
         rows = index.list_entities()
@@ -72,6 +72,7 @@ def make_router(
             "rt_missing": sorted(access.entities - {row["entity_id"] for row in rows}),
             "rt_created_at": when(access.token_created),
             "rt_saved": saved,
+            "rt_open": opened,
             "rt_example_entity": example,
             "rt_lan": addresses.lan,
             "rt_ip": addresses.ip,
@@ -119,12 +120,12 @@ def make_router(
     def read_access_token(request: Request) -> HTMLResponse:
         read_access.generate(get_index())
         logger.info("Lese-Token erzeugt · event=read_token_generated")
-        return render(request)
+        return render(request, opened=True)
 
     @router.post("/settings/read-access/token/remove", response_class=HTMLResponse)
     def read_access_token_remove(request: Request) -> HTMLResponse:
         read_access.remove_token(get_index())
         logger.info("Lese-Token entfernt · event=read_token_removed")
-        return render(request)
+        return render(request, opened=True)
 
     return router

@@ -182,8 +182,17 @@
 </div>
 
 <div class="settings-minor-section">
-  <h4 class="settings-minor-title">{{ _("Chart-Optionen (Standardwerte)") }} {{ hint_button(_('Chart-Optionen')) }}</h4>
-  {% call hint_body() %}{{ _("Startwerte für das Optionen-Menü der Chart-Seite. Wird dort etwas geändert, gilt das dauerhaft für diese eine Entität — bis „Auf Standard zurücksetzen“.") }}{% endcall %}
+  {# Einklappbar, zu: Die Kopfzeile nennt die zwei Werte, die man hier am ehesten sucht. htmx tauscht dieses Formular bei
+     jeder Änderung komplett aus; den offenen Zustand merkt sich der Listener in settings.js über die id. #}
+  <details class="ki-fold sec-fold" id="fold-chart-options">
+    <summary class="sec-summary">
+      <h4 class="settings-minor-title">{{ _("Chart-Optionen (Standardwerte)") }}</h4>
+      <span class="sec-tags">
+        <span class="ki-tag rt-quiet">{{ _("Statistik in Legende") }}: {% for k, l in on_off_options %}{% if k == entity_chart_stats %}{{ l }}{% endif %}{% endfor %}</span>
+        <span class="ki-tag rt-quiet">{{ _("Legenden-Stil") }}: {% for k, l in entity_legend_style_options %}{% if k == entity_legend_style %}{{ l }}{% endif %}{% endfor %}</span>
+      </span>
+    </summary>
+    <p class="hint hint-status">{{ _("Startwerte für das Optionen-Menü der Chart-Seite. Wird dort etwas geändert, gilt das dauerhaft für diese eine Entität — bis „Auf Standard zurücksetzen“.") }}</p>
   <div class="settings-compact-list">
     <div class="settings-compact-row">
       <div class="settings-compact-row-text">
@@ -321,5 +330,6 @@
       </span>
     </div>
   </div>
+  </details>
 </div>
 {% if saved %}<p class="save-status">{{ _("✓ Gespeichert") }}</p>{% endif %}

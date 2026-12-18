@@ -1,3 +1,17 @@
+    // Einklappbare Bereiche (details.sec-fold[id]) bleiben offen, wenn htmx das umgebende Formular austauscht:
+    // Die Chart-Optionen speichern bei jeder Änderung und laden sich komplett neu, der Diagnose-Bereich pollt.
+    let offeneFolds = [];
+    document.addEventListener('htmx:beforeSwap', (evt) => {
+      const ziel = evt.detail && evt.detail.target;
+      offeneFolds = ziel && ziel.querySelectorAll
+        ? Array.from(ziel.querySelectorAll('details.sec-fold[id][open]')).map((d) => d.id)
+        : [];
+    });
+    document.addEventListener('htmx:afterSettle', () => {
+      offeneFolds.forEach((id) => { const d = document.getElementById(id); if (d) d.open = true; });
+      offeneFolds = [];
+    });
+
     // Aus-/Einblenden des heutigen Tipps (im "Alle Tipps"-Dialog, siehe
     // _tips_list_body.html) wirkt sich auch auf das Glocken-Menü aus —
     // htmx:afterRequest bubbelt vom auslösenden Button bis hierher hoch,

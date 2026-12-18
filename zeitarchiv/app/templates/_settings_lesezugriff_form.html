@@ -3,7 +3,24 @@
    sofort; hx-select nimmt nur Statuszeile und Freigabe-Marke heraus, damit Filter und Scrollposition
    der Liste bleiben. Die Token-Knöpfe tauschen den ganzen Abschnitt; hx-disinherit hält das
    hx-select des Formulars von ihnen fern (htmx vererbt es sonst, die Antwort bliebe leer). #}
-<h3 class="settings-subsection-title">{{ _("API-Zugriff (nur lesen)") }}</h3>
+{# Einklappbar, standardmäßig zu: Die Kopfzeile zeigt den Status (#rt-status-tags), der nach jedem Speichern
+   der Einstellung per hx-select-oob mitgezogen wird. Die Token-Knöpfe tauschen den ganzen Abschnitt und
+   rendern ihn mit rt_open aufgeklappt, sonst würde er sich unter dem Klick wieder schließen. Aufgeklappt
+   blendet das CSS die Marken aus, weil die Nutzungskarten darunter dasselbe zeigen. #}
+<details class="ki-fold rt-fold"{% if rt_open %} open{% endif %}>
+<summary class="rt-summary">
+  <h3 class="settings-subsection-title">{{ _("API-Zugriff (nur lesen)") }}</h3>
+  <span class="rt-tags" id="rt-status-tags">
+    <span class="ki-tag rt-state {{ 'rt-state-on' if rt_access.enabled else 'rt-state-off' }}">{{ _("An") if rt_access.enabled else _("Aus") }}</span>
+    {% if not rt_access.has_token %}
+    <span class="ki-tag rt-quiet">{{ _("Noch kein Lese-Token") }}</span>
+    {% else %}
+    <span class="ki-tag rt-quiet">{{ _("Zuletzt benutzt") }}: {{ rt_last_read_at or _("Seit dem Start noch nicht") }}</span>
+    <span class="ki-tag rt-quiet">{{ _("Abfragen seit Start") }}: {{ rt_read_count }}</span>
+    <span class="ki-tag {{ 'rt-warn' if rt_denied else 'rt-quiet' }}">{{ _("Abgelehnt seit Start") }}: {{ rt_denied }}</span>
+    {% endif %}
+  </span>
+</summary>
 <p class="hint hint-status">{{ _("Ein zweiter Token, der nur lesen darf: für eigene Skripte, Grafana oder andere Werkzeuge. Er gilt für den Verbindungstest und den Export, nie zum Schreiben und nicht für die Karte, den KI-Zugriff oder die Energiewerte der Integration.") }}</p>
 {# Swagger-Seite der Export-API (ROADMAP 1.65 B3): nur über die App, nicht auf Port 8127; eigener Tab, damit die
    Einstellungen beim Hin- und Herkopieren von Token und Beispielen offen bleiben. Immer sichtbar: Die Seite
@@ -11,7 +28,7 @@
 <p class="hint hint-status rt-api-docs"><a href="{{ app_root }}/settings/api-docs" target="_blank" rel="noopener">{{ _("API ausprobieren") }} ↗</a></p>
 
 <form id="rt-settings-form" hx-post="settings/read-access" hx-trigger="change" hx-target="#rt-save-status"
-      hx-select="#rt-save-status" hx-select-oob="#rt-scope-tag" hx-swap="outerHTML"
+      hx-select="#rt-save-status" hx-select-oob="#rt-scope-tag, #rt-status-tags" hx-swap="outerHTML"
       hx-disinherit="hx-select hx-select-oob hx-target hx-swap">
   <div class="settings-compact-list">
     <div class="settings-compact-row">
@@ -202,3 +219,4 @@ print(len(rows), rows[:3])</code>
   </div>
 </form>
 <p class="save-status" id="rt-save-status">{% if rt_saved %}{{ _("✓ Gespeichert") }}{% endif %}</p>
+</details>

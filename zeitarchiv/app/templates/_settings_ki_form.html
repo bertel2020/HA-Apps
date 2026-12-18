@@ -8,7 +8,7 @@
    Filter noch Scrollposition der Liste zurückgesetzt werden. Das Filterfeld hält
    sein change-Event zurück (onchange), damit es kein Speichern auslöst. #}
 <form id="ki-settings-form" hx-post="settings/ai" hx-trigger="change" hx-target="#ki-save-status"
-      hx-select="#ki-save-status" hx-select-oob="#ki-changes-count,#ki-changes-list" hx-swap="outerHTML">
+      hx-select="#ki-save-status" hx-select-oob="#ki-changes-count,#ki-changes-list,#ki-scope-tags,#ki-tools-tags" hx-swap="outerHTML">
   <div class="settings-compact-list">
     <div class="settings-compact-row">
       <div class="settings-compact-row-text">
@@ -28,8 +28,12 @@
   <p class="hint hint-warn ki-privacy">{{ _("Mit dem Einschalten können Dienste wie Anthropic (Claude) oder OpenAI (ChatGPT) Daten aus deinem Archiv abrufen: die Antworten auf konkrete Fragen, nicht das ganze Archiv. Die Freigabe „Für Assist freigeben“ von Home Assistant gilt hier nicht; maßgeblich ist die Auswahl unten.") }}</p>
 
   <div class="settings-subsection ki-scope ki-dependent">
-    <h3 class="settings-subsection-title">{{ _("Freigegebene Entitäten") }} {{ hint_button(_('Freigegebene Entitäten')) }}</h3>
-    {% call hint_body() %}{{ _("Gesperrte Entitäten sind für die KI nicht vorhanden, auch nicht in der Suche.") }}{% endcall %}
+    {# Einklappbar, zu: Die Kopfzeile zeigt den Umfang und wird beim Speichern per hx-select-oob mitgezogen. Die
+       Felder im zugeklappten Block gehen beim Speichern trotzdem mit. #}
+    <details class="ki-fold sec-fold" id="fold-ki-scope">
+    <summary class="sec-summary"><h3 class="settings-subsection-title">{{ _("Freigegebene Entitäten") }}</h3>
+      <span class="sec-tags" id="ki-scope-tags"><span class="ki-tag">{% for k, l in ai_scope_options %}{% if k == ai_access.scope %}{{ l }}{% endif %}{% endfor %}</span></span></summary>
+    <p class="hint hint-status">{{ _("Gesperrte Entitäten sind für die KI nicht vorhanden, auch nicht in der Suche.") }}</p>
     <div class="settings-compact-list">
       <div class="settings-compact-row">
         <div class="settings-compact-row-text">
@@ -80,12 +84,15 @@
         {% endfor %}
       </div>
     </div>
+    </details>
 
   </div>
 
   <div class="settings-subsection ki-tools ki-dependent">
-    <h3 class="settings-subsection-title">{{ _("Werkzeuge") }} {{ hint_button(_('Werkzeuge')) }}</h3>
-    {% call hint_body() %}{{ _("Abgeschaltete Werkzeuge stehen der KI nicht zur Verfügung. Die Energiebilanz gibt es nur, wenn das Energiedashboard eingerichtet ist.") }}{% endcall %}
+    <details class="ki-fold sec-fold" id="fold-ki-tools">
+    <summary class="sec-summary"><h3 class="settings-subsection-title">{{ _("Werkzeuge") }}</h3>
+      <span class="sec-tags" id="ki-tools-tags"><span class="ki-tag rt-quiet">{{ _("{count} von {total}", count=ai_tools|selectattr("enabled")|list|length, total=ai_tools|length) }}</span></span></summary>
+    <p class="hint hint-status">{{ _("Abgeschaltete Werkzeuge stehen der KI nicht zur Verfügung. Die Energiebilanz gibt es nur, wenn das Energiedashboard eingerichtet ist.") }}</p>
     <div class="ki-tool-chips">
       {% for tool in ai_tools %}
       <label class="filter-chip">
@@ -94,6 +101,7 @@
       </label>
       {% endfor %}
     </div>
+    </details>
   </div>
 
   <div class="settings-subsection ki-notes ki-dependent">
@@ -112,8 +120,14 @@
 </form>
 
 <div class="settings-subsection ki-usage ki-dependent">
-  <h3 class="settings-subsection-title">{{ _("Nutzung") }} {{ hint_button(_('Nutzung')) }}</h3>
-  {% call hint_body() %}{{ _("Nur zur Information. Gezählt wird je Tag und 90 Tage lang aufbewahrt, ohne Inhalte der Fragen. Es wird nichts gesperrt.") }}{% endcall %}
+  <details class="ki-fold sec-fold" id="fold-ki-usage">
+  <summary class="sec-summary"><h3 class="settings-subsection-title">{{ _("Nutzung") }}</h3>
+    <span class="sec-tags">
+      <span class="ki-tag rt-quiet">{{ _("Zuletzt genutzt") }}: {{ ai_usage.last_used or _("Noch nie") }}</span>
+      <span class="ki-tag rt-quiet">{{ _n("{count} Aufruf", "{count} Aufrufe", ai_usage.total) }}</span>
+      {% if ai_usage.rejected_week %}<span class="ki-tag rt-warn">{{ _("Abgelehnt (7 Tage)") }}: {{ ai_usage.rejected_week }}</span>{% endif %}
+    </span></summary>
+  <p class="hint hint-status">{{ _("Nur zur Information. Gezählt wird je Tag und 90 Tage lang aufbewahrt, ohne Inhalte der Fragen. Es wird nichts gesperrt.") }}</p>
   <div class="settings-compact-list">
     <div class="settings-compact-row">
       <span class="settings-compact-label">{{ _("Zuletzt genutzt") }}</span>
@@ -194,6 +208,7 @@
 {% if ai_usage.admin %}
   <p class="hint hint-status">{{ _("Zugriffe mit Administratorkonto sind normal, wenn die Adresse mit der API-ID verwendet wird: Der Client sieht dann nur die Zeitarchiv-Werkzeuge. Verwende nicht die allgemeine Adresse /api/mcp mit den Voreinstellungen.") }}</p>
   {% endif %}
+  </details>
 </div>
 
 <div class="settings-subsection ki-help ki-dependent">

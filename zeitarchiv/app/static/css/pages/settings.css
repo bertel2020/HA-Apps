@@ -147,6 +147,24 @@
   .ki-fold[open] > summary{margin-bottom:8px;}
   .ki-fold > summary.hint{display:inline-flex;margin:8px 0 0;}
   .ki-fold > summary.hint::after{margin-left:8px;}
+  /* API-Zugriff (nur lesen): Kopfzeile mit Statusmarken, zugeklappt der einzige Hinweis auf den Zustand. */
+  .rt-fold > summary.rt-summary{flex-wrap:wrap;row-gap:6px;}
+  .rt-fold > summary.rt-summary .settings-subsection-title{margin:0;}
+  .rt-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+  .rt-fold[open] > summary .rt-tags{display:none;}
+  .rt-fold > .hint:first-of-type{margin-top:0;}
+  .ki-tag.rt-quiet{color:var(--ink-muted);background:transparent;box-shadow:inset 0 0 0 1px var(--border);}
+  .ki-tag.rt-state::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:currentColor;}
+  .ki-tag.rt-state-off{color:var(--ink-muted);box-shadow:inset 0 0 0 1px var(--border);}
+  .ki-tag.rt-warn{color:var(--danger);background:var(--danger-soft);}
+  @media (max-width:640px){.rt-tags{flex-basis:100%;order:3;}}
+  /* Einklappbare Bereiche mit Statusmarken (Diagnose, Chart-Optionen, KI-Zugriff): zugeklappt zeigt die Kopfzeile
+     den Stand, aufgeklappt übernimmt der Inhalt. Dieselben Marken wie beim API-Zugriff (.rt-*). */
+  .sec-fold > summary.sec-summary{flex-wrap:wrap;row-gap:6px;}
+  .sec-fold > summary.sec-summary :is(h3,h4){margin:0;}
+  .sec-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+  .sec-fold[open] > summary .sec-tags{display:none;}
+  @media (max-width:640px){.sec-tags{flex-basis:100%;order:3;}}
   .ki-warn-value{color:var(--warning);}
   .ki-changes{list-style:none;margin:0 0 6px;padding:0;font-size:calc(13px * var(--font-scale, 1));}
   .ki-changes li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid var(--border);}

@@ -1,7 +1,12 @@
 <div id="debug-tools" {% if capture_armed or trace_entity_id %}hx-get="settings/logging/debug" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
 
+  {# Einklappbar. Der Bereich pollt alle 3 s und wird dabei ausgetauscht: Solange etwas läuft oder aufgezeichnet ist,
+     kommt der Block deshalb offen vom Server, sonst würde er sich unter dem Nutzer schließen. Eine Marke gibt es
+     nur, solange es wartet bzw. verfolgt wird. #}
   <div class="settings-subsection">
-    <h3 class="settings-subsection-title">{{ _("Nächsten Schreibvorgang aufzeichnen") }}</h3>
+    <details class="ki-fold sec-fold" id="fold-diag-capture"{% if capture_armed or capture_payload_json %} open{% endif %}>
+    <summary class="sec-summary"><h3 class="settings-subsection-title">{{ _("Nächsten Schreibvorgang aufzeichnen") }}</h3>
+      {% if capture_armed %}<span class="sec-tags"><span class="ki-tag">{{ _("⏳ Wartet auf den nächsten Schreibvorgang …") }}</span></span>{% endif %}</summary>
     <p class="hint hint-warn">{{ _("Zeichnet einmalig den nächsten Schreibvorgang auf (ohne API-Token), dann automatisch aus. Enthält sensible Entitäts-IDs und Rohwerte, wird nach spätestens 60 Minuten gelöscht.") }}</p>
     {% if capture_armed %}
     <p class="save-status">{{ _("⏳ Wartet auf den nächsten Schreibvorgang …") }}</p>
@@ -23,10 +28,13 @@
       <button type="button" class="btn" hx-post="settings/logging/capture-write/arm" hx-target="#debug-tools" hx-swap="outerHTML">{{ _("Nächsten Schreibvorgang aufzeichnen") }}</button>
     </div>
     {% endif %}
+    </details>
   </div>
 
   <div class="settings-subsection">
-    <h3 class="settings-subsection-title">{{ _("Entität verfolgen") }}</h3>
+    <details class="ki-fold sec-fold" id="fold-diag-trace"{% if trace_entity_id %} open{% endif %}>
+    <summary class="sec-summary"><h3 class="settings-subsection-title">{{ _("Entität verfolgen") }}</h3>
+      {% if trace_entity_id %}<span class="sec-tags"><span class="ki-tag"><code>{{ trace_entity_id }}</code></span></span>{% endif %}</summary>
     <p class="hint hint-warn">{{ _("Protokolliert 15 Minuten lang Werte und Ingest-Ergebnisse einer Entität, dann automatisch aus. Die Rohwerte bleiben entsprechend der Supervisor-Aufbewahrung im Protokoll.") }}</p>
     {% if trace_entity_id %}
     <p class="save-status">{{ _("🔴 Verfolgt <code>{trace_entity_id}</code> &middot; noch {trace_expires_in_minutes} Minute(n)", trace_entity_id=trace_entity_id, trace_expires_in_minutes=trace_expires_in_minutes) }}</p>
@@ -72,6 +80,7 @@
       <button type="submit" class="btn" style="margin-left:auto;" :disabled="!entityId">{{ _("Verfolgen starten (15 Min.)") }}</button>
     </form>
     {% endif %}
+    </details>
   </div>
 
 </div>

@@ -87,14 +87,18 @@
           {% call hint_body('settings-section-description') %}{{ _("Werkzeuge zur Fehlersuche und Laufzeitinformationen der App.") }}{% endcall %}
           {% include "_settings_debug_tools.html" %}
           <div class="settings-subsection">
-            <h3 class="settings-subsection-title">{{ _("Diagnosebericht") }} {{ hint_button(_('Diagnosebericht')) }}</h3>
-            {% call hint_body() %}{{ _("Betriebs- und Konfigurationsdaten, keine Token, Messwerte oder Entitäts-IDs.") }}{% endcall %}
+            <details class="ki-fold sec-fold" id="fold-diag-report">
+            <summary class="sec-summary"><h3 class="settings-subsection-title">{{ _("Diagnosebericht") }}</h3></summary>
+            <p class="hint hint-status">{{ _("Betriebs- und Konfigurationsdaten, keine Token, Messwerte oder Entitäts-IDs.") }}</p>
             <div class="actionbar" style="justify-content:flex-end;">
               <a class="btn" href="settings/diagnostics">{{ _("Diagnosedaten herunterladen") }}</a>
             </div>
+            </details>
           </div>
           <div class="settings-subsection">
-            <h3 class="settings-subsection-title">{{ _("Prozess") }}</h3>
+            <details class="ki-fold sec-fold" id="fold-diag-process">
+            <summary class="sec-summary"><h3 class="settings-subsection-title">{{ _("Prozess") }}</h3>
+              <span class="sec-tags"><span class="ki-tag rt-quiet">{{ _("Laufzeit") }}: {{ uptime }}</span></span></summary>
             <div class="settings-compact-list">
               <div class="settings-compact-row" id="settings-ram" hx-get="settings/ram" hx-trigger="load" hx-swap="outerHTML">
                 <span class="settings-compact-label">{{ _("RAM-Verbrauch") }}</span>
@@ -109,10 +113,14 @@
                 <span class="settings-compact-value">{{ uptime }}</span>
               </div>
             </div>
+            </details>
           </div>
           <div class="settings-subsection">
-            <h3 class="settings-subsection-title">{{ _("Hintergrundprozesse") }} {{ hint_button(_('Hintergrundprozesse')) }}</h3>
-            {% call hint_body() %}{{ _("Was der Wartungsplaner alle 30 Sekunden prüft, mit letztem Lauf und Status.") }}{% endcall %}
+            {% set bg_errors = background_processes|selectattr('pill_class', 'equalto', 'error')|list|length %}
+            <details class="ki-fold sec-fold" id="fold-diag-background">
+            <summary class="sec-summary"><h3 class="settings-subsection-title">{{ _("Hintergrundprozesse") }}</h3>
+              <span class="sec-tags">{% if bg_errors %}<span class="ki-tag rt-warn">{{ _("Fehler") }}: {{ bg_errors }}</span>{% else %}<span class="ki-tag rt-quiet">{{ _("OK") }}</span>{% endif %}</span></summary>
+            <p class="hint hint-status">{{ _("Was der Wartungsplaner alle 30 Sekunden prüft, mit letztem Lauf und Status.") }}</p>
             <div>
               {% for proc in background_processes %}
               <div class="bgproc-row">
@@ -125,10 +133,14 @@
               </div>
               {% endfor %}
             </div>
+            </details>
           </div>
           <div class="settings-subsection">
-            <h3 class="settings-subsection-title">{{ _("Sperren") }} {{ hint_button(_('Sperren')) }}</h3>
-            {% call hint_body() %}{{ _("Wie oft ein Zugriff wegen Überlastung nicht rechtzeitig drankam — einzelne Vorkommen sind normal (z. B. während eines Backups oder einer Index-Optimierung), erst Häufung wäre auffällig.") }}{% endcall %}
+            {% set lock_busy = lock_status|selectattr('pill_class', 'equalto', 'pending')|list %}
+            <details class="ki-fold sec-fold" id="fold-diag-locks">
+            <summary class="sec-summary"><h3 class="settings-subsection-title">{{ _("Sperren") }}</h3>
+              <span class="sec-tags">{% if lock_busy %}{% for proc in lock_busy %}<span class="ki-tag rt-warn">{{ proc.name }}: {{ proc.pill_label }}</span>{% endfor %}{% else %}<span class="ki-tag rt-quiet">{{ _("OK") }}</span>{% endif %}</span></summary>
+            <p class="hint hint-status">{{ _("Wie oft ein Zugriff wegen Überlastung nicht rechtzeitig drankam — einzelne Vorkommen sind normal (z. B. während eines Backups oder einer Index-Optimierung), erst Häufung wäre auffällig.") }}</p>
             <div>
               {% for proc in lock_status %}
               <div class="bgproc-row">
@@ -141,6 +153,7 @@
               </div>
               {% endfor %}
             </div>
+            </details>
           </div>
         </section>
 
