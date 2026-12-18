@@ -114,6 +114,15 @@
      alles darunter betrifft nur den eingeschalteten Zugriff. Wie beim Umfang per :has() am
      verdeckten Feld, damit es ohne Neuladen mitgeht. Die Auswahl bleibt im Formular. */
   #ki-form:has(#ki-enabled-input[value="0"]) .ki-dependent{display:none;}
+  /* Lesezugriff für Skripte (read_access.py): eigener Abschnitt unter dem Token der Integration, gleiche
+     Bausteine wie der KI-Zugriff. Bei "Aus" bleibt nur der Schalter stehen. */
+  #lesezugriff-form{margin-top:24px;padding-top:20px;border-top:1px solid var(--border);}
+  #lesezugriff-form:has(#rt-enabled-input[value="0"]) .rt-dependent{display:none;}
+  #lesezugriff-form .rt-dependent > .field{margin-top:14px;}
+  #lesezugriff-form .rt-dependent > .settings-subsection{margin-top:20px;padding-top:16px;border-top:1px solid var(--border);}
+  .rt-token-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+  .rt-token-row .rt-token-hint{flex:1;min-width:110px;max-width:none;}
+  @media (max-width:480px){.rt-token-row .rt-token-hint{flex-basis:100%;}}
   /* Einklappbare Blöcke (Einrichtung, Hinweise, Aufschlüsselung): der Titel ist der Schalter,
      der Chevron zeigt den Zustand. Native <details>, damit es ohne Skript und auch nach
      einem htmx-Austausch funktioniert. */

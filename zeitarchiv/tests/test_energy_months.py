@@ -50,7 +50,7 @@ def energy(monkeypatch: pytest.MonkeyPatch) -> _Energy:
 
 
 def _client() -> TestClient:
-    def check_auth(authorization, request_id, version) -> None:
+    def check_auth(authorization, request_id, version, **_options) -> None:
         if authorization != AUTH["Authorization"]:
             raise HTTPException(status_code=401)
 

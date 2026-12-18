@@ -29,8 +29,7 @@ die nginx-Allowlist blockiert — ABER ein Refactoring, das `/api/health` oder
 - Vergleich über `secrets.compare_digest` (Timing-Angriff-resistent), nicht
   `==`.
 - Gilt für alle Routen, die nginx auf `:8127` durchlässt, lesende wie
-  schreibende. Es gibt keinen Nur-Lese-Token. Die Ingress-Oberfläche
-  selbst hat **kein**
+  schreibende. Die Ingress-Oberfläche selbst hat **kein**
   eigenes Login — Authentifizierung übernimmt dort vollständig Home
   Assistants Supervisor-Ingress.
 - Fehlversuche werden gezählt (`connection_stats.auth_failures`,
@@ -38,6 +37,17 @@ die nginx-Allowlist blockiert — ABER ein Refactoring, das `/api/health` oder
   angezeigt. Wiederholte Auth-Warnungen werden gedrosselt; Token oder
   Authorization-Header erscheinen dabei nie im Log. Es gibt keinen Lockout,
   nur Sichtbarkeit.
+- Zusätzlich ein optionaler **Lese-Token** für eigene Skripte
+  (`app/read_access.py`): Präfix `zr_`, 256 Bit, gespeichert nur als
+  SHA-256-Hash (`settings.read_token_hash`), Vergleich per
+  `hmac.compare_digest`. Er wird nur geprüft, wenn der Token der Integration
+  nicht passt, und gilt nur für `/api/health`, `/api/energy` und
+  `/api/energy/months` bei eingeschaltetem Lesezugriff. Andere Routen
+  antworten `403` mit Code `read_only_token`, bei ausgeschaltetem Lesezugriff
+  `401`. `/api/energy` filtert auf die freigegebenen Entitäten; nicht
+  freigegebene sehen aus wie unbekannte (ohne Einheit). Personen und
+  Geräte-Tracker sind standardmäßig ausgeschlossen. Ablehnungen zählen
+  getrennt (`read_denied`), nicht als Auth-Fehler.
 
 ## Logging und sensible Diagnosedaten
 

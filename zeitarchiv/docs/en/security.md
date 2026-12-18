@@ -26,13 +26,23 @@ must change `nginx.conf` in sync.
   regenerable under **Settings → Connection**.
 - Comparison via `secrets.compare_digest` (timing-attack resistant), not `==`.
 - Applies to all routes that nginx lets through on `:8127`, reading and
-  writing alike. There is no read-only token. The Ingress interface itself has
+  writing alike. The Ingress interface itself has
   **no** login of its own — authentication there is handled entirely by Home
   Assistant's Supervisor Ingress.
 - Failed attempts are counted (`connection_stats.auth_failures`,
   `last_auth_failure_ts`) and shown under **Settings → Connection**. Repeated
   auth warnings are throttled; token or authorization header never appear in
   the log in the process. There is no lockout, only visibility.
+- In addition, an optional **read token** for your own scripts
+  (`app/read_access.py`): prefix `zr_`, 256 bits, stored only as a SHA-256
+  hash (`settings.read_token_hash`), compared with `hmac.compare_digest`. It is
+  checked only when the integration token does not match, and works only for
+  `/api/health`, `/api/energy` and `/api/energy/months` while read access is
+  on. Other routes answer `403` with code `read_only_token`, with read access
+  off `401`. `/api/energy` filters to the shared entities; entities that are
+  not shared look like unknown ones (without a unit). People and device
+  trackers are excluded by default. Rejections are counted separately
+  (`read_denied`), not as auth errors.
 
 ## Logging and sensitive diagnostic data
 

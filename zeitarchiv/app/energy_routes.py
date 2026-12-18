@@ -103,8 +103,11 @@ def create_energy_router(index: Index, tz: ZoneInfo, check_auth: Callable[..., N
         authorization: str | None = Header(default=None),
         x_zeitarchiv_integration_version: str | None = Header(default=None),
     ) -> dict:
-        """Energie (kWh) und Beträge je Monat eines Jahres, dazu der erste Tag mit Daten."""
-        check_auth(authorization, getattr(request.state, "request_id", "-"), x_zeitarchiv_integration_version)
+        """Energie (kWh) und Beträge je Monat eines Jahres, dazu der erste Tag mit Daten. Auch mit dem Lese-Token:
+        nur Summen über die Rollen des Energiedashboards, keine einzelnen Entitäten (Entscheidung 18.12.2026)."""
+        check_auth(
+            authorization, getattr(request.state, "request_id", "-"), x_zeitarchiv_integration_version, level="read",
+        )
         from . import currency  # noqa: PLC0415
         from .energiedashboard_routes import _load_config  # noqa: PLC0415 — zieht fast die ganze App nach sich
 
@@ -138,8 +141,11 @@ def create_energy_router(index: Index, tz: ZoneInfo, check_auth: Callable[..., N
         authorization: str | None = Header(default=None),
         x_zeitarchiv_integration_version: str | None = Header(default=None),
     ) -> dict:
-        """Energie (kWh) einzelner Zähler je Stunde, Tag, Monat oder Jahr, dazu Abdeckung und Lücken."""
-        check_auth(authorization, getattr(request.state, "request_id", "-"), x_zeitarchiv_integration_version)
+        """Energie (kWh) einzelner Zähler je Stunde, Tag, Monat oder Jahr, dazu Abdeckung und Lücken. Mit dem
+        Lese-Token sieht eine nicht freigegebene Entität aus wie eine unbekannte (ohne Einheit)."""
+        grant = check_auth(
+            authorization, getattr(request.state, "request_id", "-"), x_zeitarchiv_integration_version, level="read",
+        )
         # Alles erst nach dem Token geprüft (sonst verriete ein 422 vor dem 401 die Route), deshalb ohne Pflichtfelder.
         try:
             entity_ids = list(dict.fromkeys(entity_id or []))
@@ -165,9 +171,14 @@ def create_energy_router(index: Index, tz: ZoneInfo, check_auth: Callable[..., N
         if not series_slot.acquire(timeout=SERIES_WAIT_SECONDS):
             raise HTTPException(status_code=429, detail=tr("Zu viele gleichzeitige Abfragen"))
         try:
-            return series_answer(
-                energy.deps.data_dir, index, tz, window, entity_ids, datetime.now(tz), include_gaps=gaps != "0",
+            allowed = entity_ids if grant is None else [item for item in entity_ids if grant.allows(item)]
+            answer = series_answer(
+                energy.deps.data_dir, index, tz, window, allowed, datetime.now(tz), include_gaps=gaps != "0",
             )
+            if len(allowed) < len(entity_ids):
+                hidden = energy_series.unknown_answer(include_gaps=gaps != "0")
+                answer["entities"] = {item: answer["entities"].get(item) or hidden for item in entity_ids}
+            return answer
         finally:
             series_slot.release()
 

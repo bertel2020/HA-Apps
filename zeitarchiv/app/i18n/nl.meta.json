@@ -18164,6 +18164,122 @@
     "Wirkt erst später, auf archivierte Monate": {
       "status": "machine",
       "source": "3bbc6a552f70"
+    },
+    "Abfragen seit Start": {
+      "status": "machine",
+      "source": "8ae32333a943"
+    },
+    "Abgelehnt seit Start": {
+      "status": "machine",
+      "source": "8d475e763401"
+    },
+    "Aus ist der Standard. Ausgeschaltet wird der Lese-Token abgelehnt, auch wenn er noch gespeichert ist.": {
+      "status": "machine",
+      "source": "b51abf6bb79e"
+    },
+    "Beispiel": {
+      "status": "machine",
+      "source": "77434e3c8137"
+    },
+    "Darf lesen und schreiben. Nur in die Integration eintragen; für Skripte gibt es unten den Lese-Token.": {
+      "status": "machine",
+      "source": "6c7dd9797dfa"
+    },
+    "Der Lese-Token darf hier nicht zugreifen.": {
+      "status": "machine",
+      "source": "74764ffe402f"
+    },
+    "Eigene Auswahl, unabhängig vom KI-Zugriff. Nicht freigegebene Entitäten sehen für den Lese-Token aus wie unbekannte. Die Monatsbilanz des Energiedashboards zählt nicht dazu: sie ist frei, sobald der Lesezugriff an ist.": {
+      "status": "machine",
+      "source": "d6c1f4921296"
+    },
+    "Ein zweiter Token, der nur lesen darf: für eigene Skripte, Grafana oder andere Werkzeuge. Er gilt für den Verbindungstest und die Energiewerte, nie zum Schreiben und nicht für die Karte oder den KI-Zugriff.": {
+      "status": "machine",
+      "source": "81e9218886fd"
+    },
+    "Erlaubt: /api/health, /api/energy, /api/energy/months. Andere Pfade antworten mit 403 und dem Code read_only_token.": {
+      "status": "machine",
+      "source": "ae96256b0699"
+    },
+    "Erledigt, ausblenden": {
+      "status": "machine",
+      "source": "b6e502d21d1b"
+    },
+    "Erzeugt am {date}.": {
+      "status": "machine",
+      "source": "79e9b0522536"
+    },
+    "Lese-Token": {
+      "status": "machine",
+      "source": "9e2793798d92"
+    },
+    "Lese-Token entfernen? Skripte, die ihn nutzen, bekommen danach keinen Zugriff mehr.": {
+      "status": "machine",
+      "source": "95bdb73e9829"
+    },
+    "Lese-Token erzeugen": {
+      "status": "machine",
+      "source": "cf15f0f6c948"
+    },
+    "Lesezugriff aus": {
+      "status": "machine",
+      "source": "9db2c125956d"
+    },
+    "Lesezugriff erlauben": {
+      "status": "machine",
+      "source": "fbdcc318d79b"
+    },
+    "Lesezugriff für Skripte": {
+      "status": "machine",
+      "source": "cb7b8d2dbb21"
+    },
+    "Lesezugriffe": {
+      "status": "machine",
+      "source": "0e149e22ac5f"
+    },
+    "Neu erzeugen macht den bisherigen sofort ungültig, Entfernen löscht ihn ganz.": {
+      "status": "machine",
+      "source": "b857c3172e4d"
+    },
+    "Neuen Lese-Token erzeugen? Der bisherige wird sofort ungültig.": {
+      "status": "machine",
+      "source": "fed6ff91a79a"
+    },
+    "Noch kein Lese-Token": {
+      "status": "machine",
+      "source": "c7c3cee1c892"
+    },
+    "Nur jetzt sichtbar.": {
+      "status": "machine",
+      "source": "46380d619931"
+    },
+    "Personen und Geräte-Tracker bleiben für den Lese-Token unsichtbar.": {
+      "status": "machine",
+      "source": "6a310590a816"
+    },
+    "Seit dem Start noch nicht": {
+      "status": "machine",
+      "source": "bf120d3d598d"
+    },
+    "Tageswerte eines Zählers. Statt homeassistant.local geht im selben Netz auch die IP-Adresse; der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.": {
+      "status": "machine",
+      "source": "3af22ce60377"
+    },
+    "Zeitarchiv speichert den Lese-Token nicht im Klartext; nach dem Verlassen der Seite lässt er sich nicht mehr anzeigen, nur neu erzeugen.": {
+      "status": "machine",
+      "source": "8258f20a4aa5"
+    },
+    "Zuletzt benutzt": {
+      "status": "machine",
+      "source": "8480d4bb9ee7"
+    },
+    "nur lesen": {
+      "status": "machine",
+      "source": "490ed7d34e3f"
+    },
+    "{count} von {total}": {
+      "status": "machine",
+      "source": "7ce62acddc9f"
     }
   },
   "js": {

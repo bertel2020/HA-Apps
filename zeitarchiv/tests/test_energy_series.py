@@ -549,7 +549,7 @@ def client(store, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(card_elements, "CONTEXT", card_elements.Context(energie=SimpleNamespace(deps=SimpleNamespace(data_dir=data_dir))))
     _counter(index, data_dir, "sensor.netz", YEAR_POINTS)
 
-    def check_auth(authorization, request_id, version) -> None:
+    def check_auth(authorization, request_id, version, **_options) -> None:
         if authorization != AUTH["Authorization"]:
             raise HTTPException(status_code=401)
 

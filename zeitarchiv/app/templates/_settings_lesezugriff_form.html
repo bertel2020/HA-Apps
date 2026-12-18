@@ -1,0 +1,144 @@
+{# Abschnitt "Lesezugriff für Skripte" unter Einstellungen → Verbindung (read_access.py, ROADMAP 1.65
+   Schritt 0). Wird per htmx in #lesezugriff-form geladen. Wie beim KI-Zugriff speichert jede Änderung
+   sofort; hx-select nimmt nur Statuszeile und Freigabe-Marke heraus, damit Filter und Scrollposition
+   der Liste bleiben. Die Token-Knöpfe tauschen den ganzen Abschnitt. #}
+<h3 class="settings-subsection-title">{{ _("Lesezugriff für Skripte") }}</h3>
+<p class="hint hint-status">{{ _("Ein zweiter Token, der nur lesen darf: für eigene Skripte, Grafana oder andere Werkzeuge. Er gilt für den Verbindungstest und die Energiewerte, nie zum Schreiben und nicht für die Karte oder den KI-Zugriff.") }}</p>
+
+<form id="rt-settings-form" hx-post="settings/read-access" hx-trigger="change" hx-target="#rt-save-status"
+      hx-select="#rt-save-status" hx-select-oob="#rt-scope-tag" hx-swap="outerHTML">
+  <div class="settings-compact-list">
+    <div class="settings-compact-row">
+      <div class="settings-compact-row-text">
+        <div class="settings-compact-label">{{ _("Lesezugriff erlauben") }}</div>
+        <div class="settings-compact-hint hint">{{ _("Aus ist der Standard. Ausgeschaltet wird der Lese-Token abgelehnt, auch wenn er noch gespeichert ist.") }}</div>
+      </div>
+      <span class="dd-picker-wrap">
+        <button type="button" class="btn btn-sm" id="rt-enabled-btn" onclick="toggleDDPicker('rt-enabled')">{{ _("An") if rt_access.enabled else _("Aus") }} ▾</button>
+        <input type="hidden" name="enabled" id="rt-enabled-input" value="{{ '1' if rt_access.enabled else '0' }}">
+        <div class="dd-picker-popover" id="rt-enabled-popover">
+          <div class="dd-picker-row" data-label="{{ _('An') }}" onclick="selectDDOption('rt-enabled', '1', this.dataset.label)">{{ _("An") }}</div>
+          <div class="dd-picker-row" data-label="{{ _('Aus') }}" onclick="selectDDOption('rt-enabled', '0', this.dataset.label)">{{ _("Aus") }}</div>
+        </div>
+      </span>
+    </div>
+  </div>
+
+  <div class="rt-dependent">
+    <div class="field rt-token">
+      <label>{{ _("Lese-Token") }}</label>
+      {% if rt_fresh_token %}
+      <div class="ki-copy-row">
+        <code class="ki-copy-text" id="rt-fresh-token">{{ rt_fresh_token }}</code>
+        <button type="button" class="btn" onclick="copyKiInstruction(this, 'rt-fresh-token')" data-done="{{ _('In Zwischenablage kopiert.') }}">{{ _("Kopieren") }}</button>
+      </div>
+      <p class="hint hint-warn"><strong>{{ _("Nur jetzt sichtbar.") }}</strong> {{ _("Zeitarchiv speichert den Lese-Token nicht im Klartext; nach dem Verlassen der Seite lässt er sich nicht mehr anzeigen, nur neu erzeugen.") }}</p>
+      <button type="button" class="btn btn-sm" hx-get="settings/read-access" hx-target="#lesezugriff-form" hx-swap="innerHTML">{{ _("Erledigt, ausblenden") }}</button>
+      {% elif rt_access.has_token %}
+      <div class="rt-token-row">
+        <div class="val mono rt-token-hint">{{ rt_access.token_hint }}</div>
+        <button type="button" class="btn btn-danger" hx-post="settings/read-access/token" hx-target="#lesezugriff-form" hx-swap="innerHTML"
+                hx-confirm="{{ _('Neuen Lese-Token erzeugen? Der bisherige wird sofort ungültig.') }}">{{ _("Neu erzeugen") }}</button>
+        <button type="button" class="btn" hx-post="settings/read-access/token/remove" hx-target="#lesezugriff-form" hx-swap="innerHTML"
+                hx-confirm="{{ _('Lese-Token entfernen? Skripte, die ihn nutzen, bekommen danach keinen Zugriff mehr.') }}">{{ _("Entfernen") }}</button>
+      </div>
+      <p class="hint hint-status">{% if rt_created_at %}{{ _("Erzeugt am {date}.", date=rt_created_at) }} {% endif %}{{ _("Neu erzeugen macht den bisherigen sofort ungültig, Entfernen löscht ihn ganz.") }}</p>
+      {% else %}
+      <div class="rt-token-row">
+        <div class="val rt-token-hint">{{ _("Noch kein Lese-Token") }}</div>
+        <button type="button" class="btn btn-primary" hx-post="settings/read-access/token" hx-target="#lesezugriff-form" hx-swap="innerHTML">{{ _("Lese-Token erzeugen") }}</button>
+      </div>
+      {% endif %}
+    </div>
+
+    {% if rt_access.has_token and not rt_fresh_token %}
+    <div class="field">
+      <label>{{ _("Lesezugriffe") }}</label>
+      <div class="status-grid connection-status-grid">
+        <div class="connection-status-cards">
+          <div class="status-card">
+            <span class="status-card-label">{{ _("Zuletzt benutzt") }}</span>
+            <strong class="status-card-mono">{{ rt_last_read_at or _("Seit dem Start noch nicht") }}</strong>
+          </div>
+          <div class="status-card">
+            <span class="status-card-label">{{ _("Abfragen seit Start") }}</span>
+            <strong>{{ rt_read_count }}</strong>
+          </div>
+          <div class="status-card{% if rt_denied %} status-card-danger{% endif %}">
+            <span class="status-card-label">{{ _("Abgelehnt seit Start") }}</span>
+            <strong>{{ rt_denied }}</strong>
+            {% if rt_last_denied_at %}<span class="status-card-detail">{{ _("Zuletzt {last_auth_failure_at}", last_auth_failure_at=rt_last_denied_at) }}{% if rt_last_denied_reason %} · {{ rt_last_denied_reason }}{% endif %}</span>{% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="settings-subsection ki-scope rt-scope">
+      <details class="ki-fold">
+        <summary class="settings-subsection-title">{{ _("Freigegebene Entitäten") }} <span class="ki-tag" id="rt-scope-tag">{% if rt_access.scope == "all" %}{{ rt_scope_label }}{% else %}{{ rt_scope_label }} · {{ _("{count} von {total}", count=rt_allowed_count, total=rt_entity_count) }}{% endif %}</span></summary>
+        <p class="hint hint-status">{{ _("Eigene Auswahl, unabhängig vom KI-Zugriff. Nicht freigegebene Entitäten sehen für den Lese-Token aus wie unbekannte. Die Monatsbilanz des Energiedashboards zählt nicht dazu: sie ist frei, sobald der Lesezugriff an ist.") }}</p>
+        <div class="settings-compact-list">
+          <div class="settings-compact-row">
+            <div class="settings-compact-row-text"><div class="settings-compact-label">{{ _("Umfang") }}</div></div>
+            <span class="dd-picker-wrap">
+              <button type="button" class="btn btn-sm" id="rt-scope-btn" onclick="toggleDDPicker('rt-scope')">{{ rt_scope_label }} ▾</button>
+              <input type="hidden" name="scope" id="rt-scope-input" value="{{ rt_access.scope }}">
+              <div class="dd-picker-popover" id="rt-scope-popover">
+                {% for key, label in rt_scope_options %}
+                <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('rt-scope', '{{ key }}', this.dataset.label)">{{ label }}</div>
+                {% endfor %}
+              </div>
+            </span>
+          </div>
+          <div class="settings-compact-row">
+            <div class="settings-compact-row-text">
+              <div class="settings-compact-label">{{ _("Anwesenheit ausschließen") }}</div>
+              <div class="settings-compact-hint hint">{{ _("Personen und Geräte-Tracker bleiben für den Lese-Token unsichtbar.") }}</div>
+            </div>
+            <span class="dd-picker-wrap">
+              <button type="button" class="btn btn-sm" id="rt-presence-btn" onclick="toggleDDPicker('rt-presence')">{{ _("An") if rt_access.exclude_presence else _("Aus") }} ▾</button>
+              <input type="hidden" name="exclude_presence" id="rt-presence-input" value="{{ '1' if rt_access.exclude_presence else '0' }}">
+              <div class="dd-picker-popover" id="rt-presence-popover">
+                <div class="dd-picker-row" data-label="{{ _('An') }}" onclick="selectDDOption('rt-presence', '1', this.dataset.label)">{{ _("An") }}</div>
+                <div class="dd-picker-row" data-label="{{ _('Aus') }}" onclick="selectDDOption('rt-presence', '0', this.dataset.label)">{{ _("Aus") }}</div>
+              </div>
+            </span>
+          </div>
+        </div>
+        <div class="ki-entity-list">
+          <input type="search" class="search" autocomplete="off" placeholder="{{ _('Entitäten filtern …') }}"
+                 oninput="filterKiEntities(this)" onchange="event.stopPropagation()" aria-label="{{ _('Entitäten filtern …') }}">
+          <div class="ki-entity-rows">
+            {% for entity in rt_entities %}
+            <label class="ki-entity-row" data-search="{{ (entity.label ~ ' ' ~ entity.entity_id)|lower }}">
+              <input type="checkbox" name="entity" value="{{ entity.entity_id }}" {% if entity.checked %}checked{% endif %}>
+              <span class="names"><span class="name">{{ entity.label }}</span><span class="id">{{ entity.entity_id }}</span></span>
+              <span class="ki-entity-unit">{{ entity.unit or '–' }}</span>
+            </label>
+            {% endfor %}
+            {% for entity_id in rt_missing %}
+            <label class="ki-entity-row">
+              <input type="checkbox" name="entity" value="{{ entity_id }}" checked>
+              <span class="names"><span class="name">{{ entity_id }}</span><span class="id">{{ _("nicht mehr im Archiv") }}</span></span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="settings-subsection">
+      <details class="ki-fold">
+        <summary class="settings-subsection-title">{{ _("Beispiel") }} <span class="ki-tag">curl</span></summary>
+        <p class="hint hint-status">{{ _("Tageswerte eines Zählers. Statt homeassistant.local geht im selben Netz auch die IP-Adresse; der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.") }}</p>
+        <div class="ki-copy-row">
+          <code class="ki-copy-text" id="rt-example">curl -G http://homeassistant.local:8127/api/energy -H "Authorization: Bearer &lt;{{ _('Lese-Token') }}&gt;" --data-urlencode "entity_id={{ rt_example_entity }}" --data-urlencode "resolution=day" --data-urlencode "from={{ rt_example_from }}" --data-urlencode "to={{ rt_example_to }}"</code>
+          <button type="button" class="btn" onclick="copyKiInstruction(this, 'rt-example')" data-done="{{ _('In Zwischenablage kopiert.') }}">{{ _("Kopieren") }}</button>
+        </div>
+        <p class="hint hint-status">{{ _("Erlaubt: /api/health, /api/energy, /api/energy/months. Andere Pfade antworten mit 403 und dem Code read_only_token.") }}</p>
+      </details>
+    </div>
+  </div>
+</form>
+<p class="save-status" id="rt-save-status">{% if rt_saved %}{{ _("✓ Gespeichert") }}{% endif %}</p>

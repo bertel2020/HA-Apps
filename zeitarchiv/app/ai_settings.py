@@ -16,7 +16,8 @@ import json
 import re
 from dataclasses import dataclass
 
-from .storage.index import PRESENCE_DOMAINS, Index
+from .read_access import scope_allows
+from .storage.index import Index
 
 SETTING_ENABLED = "ai_enabled"
 SETTING_SCOPE = "ai_entity_scope"
@@ -58,13 +59,7 @@ class AiAccess:
     def allows(self, entity_id: str) -> bool:
         """Ob die KI die Entität sehen darf. Gilt in jedem Werkzeug, auch in
         der Suche: Eine gesperrte Entität ist für das Modell nicht vorhanden."""
-        if self.exclude_presence and entity_id.split(".", 1)[0] in PRESENCE_DOMAINS:
-            return False
-        if self.scope == "exclude":
-            return entity_id not in self.entities
-        if self.scope == "include":
-            return entity_id in self.entities
-        return True
+        return scope_allows(entity_id, self.scope, self.entities, self.exclude_presence)
 
 
 def load(index: Index) -> AiAccess:

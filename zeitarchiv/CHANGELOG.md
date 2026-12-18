@@ -22,6 +22,10 @@
 - **API**: other integrations in Home Assistant can read the monthly values of the energy dashboard, so they can show older years (see the API reference)
 - **API**: other integrations can also read the energy of single counters per hour, day, month or year, e.g. a wallbox, up to 16 counters per query (see the API reference)
 - **API**: the energy of single counters now names each counter's rule and whether it came from the hourly summary, the gap list can be left out, and a second query waits up to 5 seconds instead of being refused at once (see the API reference)
+- **Read access for scripts**: a second token that can only read, under Settings → Connection
+  - Reads the connection test and energy values, never writes, not the card or AI access
+  - Its own selection of shared entities; people and device trackers excluded by default
+  - Off by default; shown only once and can be recreated or removed
 
 ### Changed
 

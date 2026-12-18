@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
-from . import ai_settings, ha_integration, selection_jobs
+from . import ai_settings, ha_integration, read_access, selection_jobs
 from .ai_routes import AiDependencies, create_ai_router
 from .card_routes import create_card_router
 from .energy_routes import create_energy_router
@@ -162,6 +162,12 @@ class ApiState:
         "write_requests_ok": 0,
         "auth_failures": 0,
         "last_auth_failure_ts": None,
+        # Lese-Token (read_access.py): eigene Zähler, damit die Seite "Verbindung" für die Integration unberührt bleibt.
+        "read_requests_ok": 0,
+        "last_read_ts": None,
+        "read_denied": 0,
+        "last_read_denied_ts": None,
+        "last_read_denied_reason": None,
     })
     write_capture_lock: threading.Lock = field(default_factory=threading.Lock)
     write_capture: dict = field(default_factory=lambda: {
@@ -449,8 +455,15 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
         integration_version: str | None = None,
         *,
         missing_token_is_healthcheck: bool = False,
-    ) -> None:
-        """missing_token_is_healthcheck (nur von /api/health gesetzt): der
+        level: str = "full",
+    ) -> read_access.ReadAccess | None:
+        """Prüft den Bearer-Token. ``level="full"`` (Standard): nur der Token der Integration. ``level="read"``:
+        auch der Lese-Token (read_access.py), wenn der Lesezugriff an ist; dann kommt seine Freigabe zurück, beim
+        Token der Integration None. Der Lese-Token auf einer ``full``-Route ergibt 403 mit Code
+        ``read_only_token``, bei ausgeschaltetem Lesezugriff 401. Beides zählt im eigenen Zähler
+        ``read_denied``, nicht bei den Auth-Fehlern der Integration.
+
+        missing_token_is_healthcheck (nur von /api/health gesetzt): der
         Docker-HEALTHCHECK (siehe healthcheck.py/Dockerfile) fragt diesen
         Endpunkt alle 30s absichtlich OHNE Token ab — dieselbe Ausnahme wie
         in logging_setup.py::log_http_request() für die Zugriffs-Log-Zeile,
@@ -465,6 +478,10 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
         if authorization is None or not secrets.compare_digest(
             authorization.encode("utf-8", "surrogatepass"), expected.encode("utf-8", "surrogatepass")
         ):
+            if authorization is not None and authorization.startswith("Bearer "):
+                access = read_access.lookup(deps.index, authorization[len("Bearer "):])
+                if access is not None:
+                    return read_grant(access, level, request_id)
             if not (missing_token_is_healthcheck and authorization is None):
                 state.connection_stats["auth_failures"] += 1
                 state.connection_stats["last_auth_failure_ts"] = time.time()
@@ -480,6 +497,35 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
             raise HTTPException(status_code=401, detail=tr("Ungültiger oder fehlender API-Token"))
         if integration_version:
             ha_integration.record_seen(deps.index, integration_version)
+        return None
+
+    def read_grant(access: read_access.ReadAccess, level: str, request_id: str) -> read_access.ReadAccess:
+        """Der Lese-Token stimmt. Ob er hier gilt, entscheiden Schalter und Stufe der Route."""
+        stats = state.connection_stats
+        reason = None
+        if not access.enabled:
+            reason, status, detail = "disabled", 401, tr("Ungültiger oder fehlender API-Token")
+        elif level != "read":
+            reason, status = "read_only", 403
+            detail = {"code": read_access.CODE_READ_ONLY, "message": tr("Der Lese-Token darf hier nicht zugreifen.")}
+        if reason is not None:
+            stats["read_denied"] = stats.get("read_denied", 0) + 1
+            stats["last_read_denied_ts"] = time.time()
+            stats["last_read_denied_reason"] = reason
+            log_rate_limited(
+                logger, logging.WARNING, "api_read_denied",
+                "Lese-Token abgelehnt · event=api_read_denied reason=%s request_id=%s gesamt_seit_start=%d",
+                reason, request_id, stats["read_denied"], interval_seconds=300,
+            )
+            raise HTTPException(status_code=status, detail=detail)
+        stats["read_requests_ok"] = stats.get("read_requests_ok", 0) + 1
+        stats["last_read_ts"] = time.time()
+        log_rate_limited(
+            logger, logging.INFO, "api_read",
+            "Lesezugriff mit Lese-Token · event=api_read request_id=%s gesamt_seit_start=%d",
+            request_id, stats["read_requests_ok"], interval_seconds=300,
+        )
+        return access
 
     def parse_series_kinds_or_400(raw: str, allowed: tuple[str, ...] = SERIES_STYLE_KINDS) -> dict[str, str]:
         out: dict[str, str] = {}
@@ -525,6 +571,7 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
                 getattr(request.state, "request_id", "-"),
                 x_zeitarchiv_integration_version,
                 missing_token_is_healthcheck=True,
+                level="read",
             )
         except HTTPException as exc:
             exc.detail = {"message": exc.detail, "demo_mode": deps.demo_mode_active}

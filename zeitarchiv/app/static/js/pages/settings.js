@@ -49,8 +49,9 @@
       const tag = document.getElementById('ki-notes-tag');
       tag.textContent = textarea.value.trim() ? tag.dataset.filled : tag.dataset.empty;
     }
-    function copyKiInstruction(button) {
-      const text = document.getElementById('ki-instruction').textContent.trim();
+    // Auch für den Lesezugriff (Lese-Token, curl-Beispiel): id des Elements mit dem Text.
+    function copyKiInstruction(button, id = 'ki-instruction') {
+      const text = document.getElementById(id).textContent.trim();
       const done = () => {
         const label = button.textContent;
         button.textContent = button.dataset.done;

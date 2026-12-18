@@ -42,9 +42,11 @@ it stays empty or old, the cause is step 5 (filters) or step 3/4 (token/host).
 The full interface is only reachable through the authenticated Home Assistant
 Ingress. The published port `8127` serves the integration: it writes the
 values there and, for the Lovelace card, AI access and other integrations,
-also reads data from the archive. Every call needs the API token. This one
-token allows both reading and writing, so it belongs only in the integration
-and not in third-party scripts or tools.
+also reads data from the archive. Every call needs a token. The API token
+allows both reading and writing, so it belongs only in the integration. For
+your own scripts there is a read token under **Settings → Connection → Read
+access for scripts**: it only reads energy values of the shared entities and
+is off by default.
 
 ## Configuration
 

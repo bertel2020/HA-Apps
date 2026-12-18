@@ -348,8 +348,10 @@ transfer is then handled by an automation of your own, e.g. using `rclone`.
 | Supervisor Ingress, internal port `8099` | Full interface and administration |
 | Published port `8127` | Only the endpoints for the integration: writing, status and notices, reading for the Lovelace card, energy and AI access, entity catalog |
 
-All endpoints on port `8127` require a bearer token. The same token allows
-both reading and writing; it belongs only in the integration. The interface,
+All endpoints on port `8127` require a bearer token. The API token allows
+both reading and writing; it belongs only in the integration. For your own
+scripts there is a read token that only reads energy values of shared
+entities (Settings → Connection, off by default). The interface,
 free queries, exports, backups, imports and administration routes respond with
 HTTP 404 there. Import paths are normalized, archives are checked for zip-bomb
 patterns, and dynamic content is served with restrictive security headers.

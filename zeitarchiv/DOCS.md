@@ -45,9 +45,11 @@ Die vollständige Oberfläche ist nur über den authentifizierten
 Home-Assistant-Ingress erreichbar. Der veröffentlichte Port `8127` dient der
 Integration: Sie schreibt darüber die Werte und liest für die Lovelace-Karte,
 den KI-Zugriff und andere Integrationen auch Daten aus dem Archiv. Jeder
-Aufruf braucht den API-Token. Dieser eine Token berechtigt zum Lesen und zum
-Schreiben, deshalb gehört er nur in die Integration und nicht in fremde
-Skripte oder Werkzeuge.
+Aufruf braucht einen Token. Der API-Token berechtigt zum Lesen und zum
+Schreiben, deshalb gehört er nur in die Integration. Für eigene Skripte gibt
+es unter **Einstellungen → Verbindung → Lesezugriff für Skripte** einen
+Lese-Token: Er liest nur Energiewerte der freigegebenen Entitäten und ist
+standardmäßig aus.
 
 ## Konfiguration
 

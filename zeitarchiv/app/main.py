@@ -145,6 +145,7 @@ from .storage.paths import ENTITY_ID_MAX_LENGTH, ENTITY_ID_PATTERN, InvalidEntit
 from .timezone_config import load_timezone
 from .version import APP_VERSION
 from . import ai_settings_routes, api_routes, dashboard_grid, entity_areas, entity_category_routes, ha_integration, selection_routes
+from . import read_access_routes
 from .import_routes import ImportDependencies, ImportService
 from .index_optimization import (
     build_index_detail_context,
@@ -798,6 +799,7 @@ app.include_router(
         _api_state,
     )
 )
+app.include_router(read_access_routes.make_router(lambda: index, templates, TZ, lambda: _CONNECTION_STATS))
 
 _report_service = ReportService(ReportDependencies(
     data_dir=DATA_DIR,
