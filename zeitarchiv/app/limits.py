@@ -35,6 +35,9 @@ MAX_RAW_QUERY_POINTS = 100_000
 # Freies Zeitfenster der Rohwert-Abfrage (from_ts/to_ts, Zoom auf der Chart-Seite, Roadmap 1.100): höchstens so lang.
 # Passt zu den Zeiträumen mit Rohwerten (Stunde, Tag, Woche) und hält die Lesekosten je Zoomschritt begrenzt.
 MAX_RAW_WINDOW_SECONDS = 8 * 86400
+# Mit px (Ausdünnen auf die Chartbreite) darf eine Entität so viele Rohzeilen DURCHLAUFEN, statt bei MAX_RAW_QUERY_POINTS
+# abzubrechen; darüber bleibt sie leer (limit_exceeded). Begrenzt die Rechenzeit, nicht die Antwortgröße.
+MAX_RAW_SCAN_ROWS = 1_000_000
 # Wie viele zusammenhängende Markierungs-Bänder ein Chart höchstens zeichnet.
 # Gekappt werden BÄNDER, nicht Markierungen: benachbarte Zeitstempel werden
 # vorher zu einem Block zusammengefasst (siehe marked_ranges_in_window() in

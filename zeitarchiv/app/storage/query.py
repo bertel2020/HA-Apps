@@ -27,12 +27,12 @@ from zoneinfo import ZoneInfo
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
-from . import cleanup, rollup
+from . import cleanup, rollup, thin
 from . import counter_rule as counter_rule_mod
 from .hotbuffer import hot_path, read_rows
 from .index import STATE_TYPE, STATE_UNAVAILABLE_INDEX, Index, filter_deleted_occurrences, resolution_seconds
 from .paths import entity_dir, parquet_files
-from ..limits import MAX_COMPARE_YEARS, MAX_RAW_QUERY_POINTS
+from ..limits import MAX_COMPARE_YEARS, MAX_RAW_QUERY_POINTS, MAX_RAW_SCAN_ROWS
 
 # "quarter" bieten nur die Tabellen an (ROADMAP 1.85); Charts und Karte kennen es nicht.
 RANGE_KEYS = ("hour", "day", "week", "month", "quarter", "year", "decade")
@@ -2272,7 +2272,7 @@ def query_raw_series(
     now_local = now.astimezone(tz)
     window_start, window_end, period_end = _window(range_key, now_local, offset, continuous)
 
-    points = _raw_window_points(
+    points, _thinned = _raw_window_points(
         data_dir, index, entity_id, window_start.timestamp(), window_end.timestamp(), tz, now_local,
         MAX_RAW_QUERY_POINTS, QueryReadCache(),
     )
@@ -2294,24 +2294,27 @@ def query_raw_series(
 
 def _raw_window_points(
     data_dir: Path, index: Index, entity_id: str, start_ts: float, end_ts: float, tz: ZoneInfo,
-    now_local: datetime, max_rows: int, read_cache: QueryReadCache,
-) -> list[dict]:
+    now_local: datetime, max_rows: int, read_cache: QueryReadCache, px: int = 0,
+) -> tuple[list[dict], bool]:
     """Rohwerte in [start_ts, end_ts) als Punkte, vorn ein Haltepunkt (``held``), falls der erste Wert nach dem Beginn
     liegt. Gemeinsam für das Zeitraum-Fenster (query_raw_series) und das freie Fenster (query_raw_window).
 
     Der Cache hält die geparste Hot-CSV des laufenden Monats: Reihe und Randwert lesen sie sonst je einmal, bei jedem
     Zoomschritt und jeder Entität."""
-    points = [
-        {"ts": ts, "value": value, "min": None, "max": None}
-        for ts, value in cleanup.iter_raw_rows(
-            data_dir, index, entity_id, start_ts, end_ts, tz,
-            now=now_local, max_rows=max_rows, hot_rows_loader=read_cache.read_hot_rows,
-        )
-    ]
+    rows = cleanup.iter_raw_rows(
+        data_dir, index, entity_id, start_ts, end_ts, tz,
+        now=now_local, max_rows=max_rows, hot_rows_loader=read_cache.read_hot_rows,
+    )
+    thinned = False
+    if px > 0:
+        pairs, thinned = thin.thin_for_pixels(rows, start_ts, end_ts, px)
+    else:
+        pairs = list(rows)
+    points = [{"ts": ts, "value": value, "min": None, "max": None} for ts, value in pairs]
     boundary_value = _boundary_value(data_dir, entity_id, start_ts, tz, read_cache, index)
     if boundary_value is not None and (not points or points[0]["ts"] > start_ts):
         points.insert(0, {"ts": start_ts, "value": boundary_value, "min": None, "max": None, "held": True})
-    return points
+    return points, thinned
 
 
 def query_raw_window(
@@ -2322,9 +2325,14 @@ def query_raw_window(
     end_ts: float,
     tz: ZoneInfo,
     now: datetime,
-    max_rows: int = MAX_RAW_QUERY_POINTS,
+    px: int = 0,
 ) -> dict:
     """Rohwerte in einem frei gewählten Fenster [start_ts, end_ts) (Zoom auf der Chart-Seite, Roadmap 1.100).
+
+    Mit ``px`` > 0 wird auf die Chartbreite ausgedünnt (thin.thin_for_pixels) und es gibt keinen Abbruch bei
+    MAX_RAW_QUERY_POINTS: durchlaufen werden bis zu MAX_RAW_SCAN_ROWS Zeilen, darüber ist die Serie leer und trägt
+    ``limit_exceeded``. Ohne ``px`` gilt wie bei query_raw_series() die Grenze MAX_RAW_QUERY_POINTS (ResultLimitExceeded).
+    Zustände werden nie ausgedünnt.
 
     Gleiche Form wie query_raw_series(), aber das Fenster kommt vom Aufrufer statt aus Zeitraum und Versatz. Das
     Ende wird bei „jetzt“ gekappt (``window_end``, wie dort), ``period_end`` ist das angefragte Ende."""
@@ -2343,16 +2351,27 @@ def query_raw_window(
         "is_current": end_ts > now_ts,
         "raw_count": 0,
         "thinned": False,
+        "limit_exceeded": False,
     }
     if entity is None:
         return result
     result["aggregation_type"] = entity["aggregation_type"]
-    points = _raw_window_points(
-        data_dir, index, entity_id, start_ts, window_end, tz, now_local, max_rows, QueryReadCache(),
-    )
+    is_state = entity["aggregation_type"] == STATE_TYPE
+    thin_px = 0 if is_state else px
+    try:
+        points, thinned = _raw_window_points(
+            data_dir, index, entity_id, start_ts, window_end, tz, now_local,
+            MAX_RAW_SCAN_ROWS if thin_px else MAX_RAW_QUERY_POINTS, QueryReadCache(), thin_px,
+        )
+    except cleanup.ResultLimitExceeded:
+        if not thin_px:
+            raise
+        result["limit_exceeded"] = True
+        return result
     result["points"] = points
+    result["thinned"] = thinned
     result["raw_count"] = sum(1 for p in points if not p.get("held"))
-    if entity["aggregation_type"] == STATE_TYPE:
+    if is_state:
         result["chart_type"] = "timeline"
         result["states"] = state_legend(index, entity_id)
     return result

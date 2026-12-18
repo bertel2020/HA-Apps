@@ -40,6 +40,7 @@ from .limits import (
 from .logging_setup import log_rate_limited
 from .route_support import storage_locked
 from .storage import query as query_mod
+from .storage import thin as thin_mod
 from .storage.coordinator import StorageCoordinator
 from .storage.index import DASHBOARD_TILE_RANGES, Index
 from .storage.ingestion import IngestEvent, IngestionService, legacy_event_id
@@ -957,6 +958,7 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
             elif raw and free_window:
                 result = query_mod.query_raw_window(
                     deps.data_dir, deps.index, entity_id, from_ts, to_ts, deps.tz, datetime.now(deps.tz),
+                    px=thin_mod.clamp_px(px) if px > 0 else 0,
                 )
             elif raw:
                 result = query_mod.query_raw_series(
@@ -987,7 +989,7 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
             # und CSV (die Oberfläche zeigt nie den Index).
             if free_window:
                 entry.update(
-                    raw_count=result["raw_count"], thinned=result["thinned"],
+                    raw_count=result["raw_count"], thinned=result["thinned"], limit_exceeded=result["limit_exceeded"],
                     window_start=result["window_start"], window_end=result["window_end"],
                 )
             if result.get("states") is not None:
