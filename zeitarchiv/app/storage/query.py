@@ -27,7 +27,7 @@ from zoneinfo import ZoneInfo
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
-from . import cleanup, rollup, thin
+from . import cleanup, hot_cache, rollup, thin
 from . import counter_rule as counter_rule_mod
 from .hotbuffer import hot_path, read_rows
 from .index import STATE_TYPE, STATE_UNAVAILABLE_INDEX, Index, filter_deleted_occurrences, resolution_seconds
@@ -84,7 +84,9 @@ class QueryReadCache:
     dadurch braucht der Append-Pfad keine globale Cache-Invalidierung.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, shared: hot_cache.HotRowsCache | None = None) -> None:
+        # shared: prozessweiter Cache der Monats-CSV (hot_cache.py). Nur die Rohwert-Fenster-Abfrage setzt ihn.
+        self.shared = shared
         self._hot_rows: dict[Path, list[tuple[float, float]]] = {}
         self._hot_rows_extremes: dict[Path, list[tuple[float, float, float | None, float | None]]] = {}
         # Schlüssel (entity_id, level) statt Pfad: rollup_path() geht über
@@ -108,6 +110,9 @@ class QueryReadCache:
     # Beide Sichten (mit und ohne Min/Max) kommen aus EINEM Parse der Datei: iter_records() liest ohnehin jede Zeile
     # vollständig, read_rows() wirft Min/Max danach nur weg. Zwei getrennte Caches parsten dieselbe Monats-CSV je Request
     # zweimal (einmal für die Reihe, einmal für den Randwert), und eine kaputte Zeile wurde zweimal gemeldet.
+    def hot_window(self, path: Path, start_ts: float, end_ts: float, extremes: bool) -> list[tuple] | None:
+        return self.shared.window(path, start_ts, end_ts, extremes) if self.shared is not None else None
+
     def read_hot_rows(self, path: Path) -> list[tuple[float, float]]:
         if path not in self._hot_rows:
             self._hot_rows[path] = [(row[0], row[1]) for row in self.read_hot_rows_with_extremes(path)]
@@ -442,16 +447,24 @@ def _boundary_point(
     ungefilterten Lesen (Aufrufer ohne Zugriff auf den Index)."""
     before_local = datetime.fromtimestamp(before_ts, tz)
     month_start = before_local.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    rows = _hot_rows(hot_path(data_dir, entity_id, before_ts, tz), read_cache)
+    hot_file = hot_path(data_dir, entity_id, before_ts, tz)
     deleted = index.get_deleted_counts(entity_id, month_start.timestamp(), before_ts) if index is not None else {}
-    candidates = ((ts, value) for ts, value in rows if ts < before_ts)
-    if deleted:
+    shared_prior = False
+    if read_cache is not None and read_cache.shared is not None and not deleted:
+        shared_prior = read_cache.shared.last_before(hot_file, before_ts)
+    if shared_prior is not False:
+        # Aus dem prozessweiten Cache (hot_cache.py), ohne die Monatsdatei zu lesen.
+        prior = shared_prior
+    elif deleted:
+        rows = _hot_rows(hot_file, read_cache)
+        candidates = ((ts, value) for ts, value in rows if ts < before_ts)
         # Wie _read_hot_rows_filtered: nach (ts, value) sortiert, dann die ersten markierten Vorkommen je Zeitstempel weg.
         kept = filter_deleted_occurrences(sorted(candidates), deleted)
         prior = kept[-1] if kept else None
     else:
         # Der letzte Wert vor dem Fenster: das größte (ts, value)-Paar, ohne die ganze Datei dafür zu sortieren.
-        prior = max(candidates, default=None)
+        rows = _hot_rows(hot_file, read_cache)
+        prior = max(((ts, value) for ts, value in rows if ts < before_ts), default=None)
     if prior is not None:
         return prior[0], prior[1]
 
@@ -2274,7 +2287,7 @@ def query_raw_series(
 
     points, _thinned = _raw_window_points(
         data_dir, index, entity_id, window_start.timestamp(), window_end.timestamp(), tz, now_local,
-        MAX_RAW_QUERY_POINTS, QueryReadCache(),
+        MAX_RAW_QUERY_POINTS, QueryReadCache(hot_cache.SHARED),
     )
     result = {
         "entity_id": entity_id,
@@ -2304,6 +2317,7 @@ def _raw_window_points(
     rows = cleanup.iter_raw_rows(
         data_dir, index, entity_id, start_ts, end_ts, tz,
         now=now_local, max_rows=max_rows, hot_rows_loader=read_cache.read_hot_rows,
+        hot_window_loader=read_cache.hot_window,
     )
     thinned = False
     if px > 0:
@@ -2361,7 +2375,7 @@ def query_raw_window(
     try:
         points, thinned = _raw_window_points(
             data_dir, index, entity_id, start_ts, window_end, tz, now_local,
-            MAX_RAW_SCAN_ROWS if thin_px else MAX_RAW_QUERY_POINTS, QueryReadCache(), thin_px,
+            MAX_RAW_SCAN_ROWS if thin_px else MAX_RAW_QUERY_POINTS, QueryReadCache(hot_cache.SHARED), thin_px,
         )
     except cleanup.ResultLimitExceeded:
         if not thin_px:

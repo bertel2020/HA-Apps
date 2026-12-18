@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 from datetime import datetime
 from pathlib import Path
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from zoneinfo import ZoneInfo
 
 from .atomic import write_text_atomically
@@ -171,30 +171,38 @@ def iter_records(path: Path, corrupt_lines: list[str] | None = None) -> Iterator
     if not path.exists():
         return
     with path.open("r", encoding="utf-8") as handle:
-        for line in handle:
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                record = _parse_line(line)
-            except ValueError:
-                # Nach einem unsauberen Absturz kann das Dateisystem den Rest einer
-                # noch nicht geflushten Zeile als Nullbytes zurückliefern (ext4 u. a.
-                # nach Stromausfall/hartem Kill) — eine einzelne so kaputte Zeile darf
-                # weder die Abfrage noch den Wartungsplaner noch den Crash-Reconciliation-
-                # Lauf für die ganze restliche Datei/Installation lahmlegen. Reine Nullbyte-Reste vor
-                # einer vollständigen Zeile rettet _parse_line(); was danach noch nicht lesbar ist, ist verloren
-                # und wird übersprungen.
-                logger.warning(
-                    "Kaputte Hot-Buffer-Zeile übersprungen · event=hotbuffer_corrupt_line "
-                    "path=%s snippet=%r",
-                    path, line[:80],
-                )
-                if corrupt_lines is not None:
-                    corrupt_lines.append(line[:80])
-                continue
-            if record is not None:
-                yield record
+        yield from records_from_lines(handle, path, corrupt_lines)
+
+
+def records_from_lines(
+    lines: Iterable[str], path: Path, corrupt_lines: list[str] | None = None,
+) -> Iterator[HotRecord]:
+    """Datensätze aus Textzeilen einer Hot-Datei; kaputte Zeilen werden übersprungen und gemeldet (s. iter_records).
+    Eigene Funktion, damit der Lese-Cache (hot_cache.py) neu angehängte Zeilen mit denselben Regeln auswertet."""
+    for line in lines:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            record = _parse_line(line)
+        except ValueError:
+            # Nach einem unsauberen Absturz kann das Dateisystem den Rest einer
+            # noch nicht geflushten Zeile als Nullbytes zurückliefern (ext4 u. a.
+            # nach Stromausfall/hartem Kill) — eine einzelne so kaputte Zeile darf
+            # weder die Abfrage noch den Wartungsplaner noch den Crash-Reconciliation-
+            # Lauf für die ganze restliche Datei/Installation lahmlegen. Reine Nullbyte-Reste vor
+            # einer vollständigen Zeile rettet _parse_line(); was danach noch nicht lesbar ist, ist verloren
+            # und wird übersprungen.
+            logger.warning(
+                "Kaputte Hot-Buffer-Zeile übersprungen · event=hotbuffer_corrupt_line "
+                "path=%s snippet=%r",
+                path, line[:80],
+            )
+            if corrupt_lines is not None:
+                corrupt_lines.append(line[:80])
+            continue
+        if record is not None:
+            yield record
 
 
 def read_records(path: Path) -> list[HotRecord]:

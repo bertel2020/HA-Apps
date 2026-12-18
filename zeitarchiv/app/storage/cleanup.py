@@ -928,13 +928,24 @@ def iter_raw_rows(
     max_rows: int | None = None,
     hot_rows_loader: Callable[[Path], list[tuple]] | None = None,
     extremes: bool = False,
+    hot_window_loader: Callable[[Path, float, float, bool], list[tuple] | None] | None = None,
 ):
     """Streamt Rohwerte monatsweise und wendet Soft-Deletes je Partition an.
 
     extremes=True liefert (ts, value, min_value, max_value) statt (ts, value); ein hot_rows_loader muss dann ebenfalls
-    solche Zeilen liefern."""
+    solche Zeilen liefern.
+
+    ``hot_window_loader(path, start_ts, end_ts, extremes)`` darf die Zeilen der Hot-Datei in [start_ts, end_ts) fertig
+    sortiert liefern (hot_cache.py) oder None, dann wird die ganze Datei wie bisher gelesen und sortiert."""
     if hot_rows_loader is None:
         hot_rows_loader = read_rows_with_extremes if extremes else read_rows
+
+    def hot_batch(hot_file: Path) -> list[tuple]:
+        if hot_window_loader is not None:
+            rows = hot_window_loader(hot_file, start_ts, end_ts, extremes)
+            if rows is not None:
+                return rows
+        return sorted(hot_rows_loader(hot_file), key=_ts_and_value)
     now_month_key = (now or datetime.now(tz)).strftime("%Y-%m")
     emitted = 0
 
@@ -948,7 +959,7 @@ def iter_raw_rows(
         )
         if month_key == now_month_key:
             path = hot_path(data_dir, entity_id, datetime(year, month, 15, tzinfo=tz).timestamp(), tz)
-            batches = [sorted(hot_rows_loader(path), key=_ts_and_value)]
+            batches = [hot_batch(path)]
         else:
             archive_path = entity_dir(data_dir, "archive", entity_id) / f"{month_key}.parquet"
             if not archive_path.exists():
@@ -959,7 +970,7 @@ def iter_raw_rows(
                 stale_hot = hot_path(data_dir, entity_id, datetime(year, month, 15, tzinfo=tz).timestamp(), tz)
                 if not stale_hot.exists():
                     continue
-                batches = [sorted(hot_rows_loader(stale_hot), key=_ts_and_value)]
+                batches = [hot_batch(stale_hot)]
             else:
                 batches = _archive_batches(archive_path, start_ts, end_ts, extremes)
         marked_values = deleted_values_of(deleted)
