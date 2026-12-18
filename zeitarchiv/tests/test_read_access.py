@@ -58,19 +58,19 @@ def _read_token(index: Index, *, enabled: bool = True, scope: str = "include", e
     return {"Authorization": f"Bearer {token}"}
 
 
-def test_only_the_hash_is_stored_and_a_new_token_replaces_the_old(setup) -> None:
+def test_the_hash_checks_the_token_and_the_clear_text_is_kept_for_display(setup) -> None:
     _client, index, _state = setup
     first = read_access.generate(index)
     assert first.startswith(read_access.TOKEN_PREFIX)
-    stored = {key: index.get_setting(key) for key in (read_access.SETTING_TOKEN_HASH, read_access.SETTING_TOKEN_HINT)}
-    assert first not in "".join(value or "" for value in stored.values())
-    assert stored[read_access.SETTING_TOKEN_HASH] == read_access.hash_token(first)
+    assert index.get_setting(read_access.SETTING_TOKEN_HASH) == read_access.hash_token(first)
+    assert read_access.load(index).token_plain == first
     second = read_access.generate(index)
     access = read_access.load(index)
     assert read_access.matches(access, second)
     assert not read_access.matches(access, first)
     read_access.remove_token(index)
     assert not read_access.matches(read_access.load(index), second)
+    assert read_access.load(index).token_plain == ""
 
 
 def test_read_token_works_on_health(setup) -> None:
@@ -148,7 +148,7 @@ def test_settings_section_creates_shows_once_and_saves(client) -> None:
     from app.main import index as app_index
 
     keys = (
-        read_access.SETTING_ENABLED, read_access.SETTING_TOKEN_HASH, read_access.SETTING_TOKEN_HINT,
+        read_access.SETTING_ENABLED, read_access.SETTING_TOKEN_HASH, read_access.SETTING_TOKEN_HINT, read_access.SETTING_TOKEN_PLAIN,
         read_access.SETTING_TOKEN_CREATED, read_access.SETTING_SCOPE, read_access.SETTING_ENTITY_LIST,
         read_access.SETTING_EXCLUDE_PRESENCE,
     )
@@ -159,10 +159,15 @@ def test_settings_section_creates_shows_once_and_saves(client) -> None:
         assert 'hx-disinherit="hx-select hx-select-oob hx-target hx-swap"' in client.get("/settings/read-access").text
         assert "Lese-Token erzeugen" in client.get("/settings/read-access").text
         created = client.post("/settings/read-access/token").text
-        token = created.split('id="rt-fresh-token">', 1)[1].split("<", 1)[0]
+        token = read_access.load(app_index).token_plain
         assert token.startswith(read_access.TOKEN_PREFIX)
-        again = client.get("/settings/read-access").text
-        assert token not in again and read_access.load(app_index).token_hint in again
+        # Wie beim API-Token: Anzeigen und Kopieren sind da, der Wert steckt im Attribut, das Feld zeigt Punkte.
+        for page in (created, client.get("/settings/read-access").text):
+            assert f'data-token="{token}"' in page and "toggleTokenVisibility" in page and "copyToken" in page
+        # Ein Token ohne Klartext (vor dieser Änderung erzeugt) zeigt die Knöpfe nicht und sagt, was zu tun ist.
+        app_index.set_settings({read_access.SETTING_TOKEN_PLAIN: ""})
+        legacy = client.get("/settings/read-access").text
+        assert "toggleTokenVisibility" not in legacy and "einmal neu generieren" in legacy
         client.post("/settings/read-access", data={"enabled": "1", "scope": "bogus", "entity": ["sensor.x"]})
         access = read_access.load(app_index)
         assert access.enabled and access.scope == "include" and access.entities == {"sensor.x"}

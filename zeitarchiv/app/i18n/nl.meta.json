@@ -18197,10 +18197,6 @@
       "status": "machine",
       "source": "74764ffe402f"
     },
-    "Erledigt, ausblenden": {
-      "status": "machine",
-      "source": "b6e502d21d1b"
-    },
     "Erzeugt am {date}.": {
       "status": "machine",
       "source": "79e9b0522536"
@@ -18233,6 +18229,10 @@
       "status": "machine",
       "source": "06c566dd2900"
     },
+    "Zum Anzeigen und Kopieren einmal neu generieren.": {
+      "status": "machine",
+      "source": "356cb6b16489"
+    },
     "Neuen Lese-Token erzeugen? Der bisherige wird sofort ungültig.": {
       "status": "machine",
       "source": "fed6ff91a79a"
@@ -18241,10 +18241,6 @@
       "status": "machine",
       "source": "c7c3cee1c892"
     },
-    "Nur jetzt sichtbar.": {
-      "status": "machine",
-      "source": "46380d619931"
-    },
     "Personen und Geräte-Tracker bleiben für den Lese-Token unsichtbar.": {
       "status": "machine",
       "source": "6a310590a816"
@@ -18252,10 +18248,6 @@
     "Seit dem Start noch nicht": {
       "status": "machine",
       "source": "bf120d3d598d"
-    },
-    "Zeitarchiv speichert den Lese-Token nicht im Klartext; nach dem Verlassen der Seite lässt er sich nicht mehr anzeigen, nur neu erzeugen.": {
-      "status": "machine",
-      "source": "8258f20a4aa5"
     },
     "Zuletzt benutzt": {
       "status": "machine",

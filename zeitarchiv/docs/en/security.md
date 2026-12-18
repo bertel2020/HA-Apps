@@ -34,8 +34,9 @@ must change `nginx.conf` in sync.
   auth warnings are throttled; token or authorization header never appear in
   the log in the process. There is no lockout, only visibility.
 - In addition, an optional **read token** for your own scripts
-  (`app/read_access.py`): prefix `zr_`, 256 bits, stored only as a SHA-256
-  hash (`settings.read_token_hash`), compared with `hmac.compare_digest`. It is
+  (`app/read_access.py`): prefix `zr_`, 256 bits, checked against a SHA-256
+  hash (`settings.read_token_hash`) with `hmac.compare_digest`; like the integration's token, the
+  plain text is kept in the settings (`settings.read_token_plain`, for "Show" and "Copy"). It is
   checked only when the integration token does not match, and works only for
   `/api/health` and `/api/v1/export/*` while read access is on. Other routes,
   including the integration's energy routes (`/api/energy`,

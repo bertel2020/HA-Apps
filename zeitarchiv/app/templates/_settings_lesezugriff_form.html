@@ -33,23 +33,22 @@
   <div class="rt-dependent">
     <div class="field rt-token">
       <label>{{ _("Lese-Token") }}</label>
-      {% if rt_fresh_token %}
-      <div class="ki-copy-row">
-        <code class="ki-copy-text" id="rt-fresh-token">{{ rt_fresh_token }}</code>
-        <button type="button" class="btn" onclick="copyKiInstruction(this, 'rt-fresh-token')" data-done="{{ _('In Zwischenablage kopiert.') }}">{{ _("Kopieren") }}</button>
-      </div>
-      <p class="hint hint-warn"><strong>{{ _("Nur jetzt sichtbar.") }}</strong> {{ _("Zeitarchiv speichert den Lese-Token nicht im Klartext; nach dem Verlassen der Seite lässt er sich nicht mehr anzeigen, nur neu erzeugen.") }}</p>
-      <button type="button" class="btn btn-sm" hx-get="settings/read-access" hx-target="#lesezugriff-form" hx-swap="innerHTML">{{ _("Erledigt, ausblenden") }}</button>
-      {% elif rt_access.has_token %}
+      {% if rt_access.has_token %}
+      {# Wie die Zeile des API-Tokens (_settings_verbindung_form.html): Punkte, Anzeigen, Kopieren, Neu generieren.
+         Ein Token aus der Zeit vor dem Klartext hat keinen Wert zum Anzeigen: dann ohne die beiden Knöpfe. #}
       <div class="rt-token-row">
-        <div class="val mono rt-token-hint">••••••••••••••••</div>
+        <div class="val mono rt-token-hint" id="rt-token-value" data-token="{{ rt_access.token_plain }}" data-masked="true">••••••••••••••••</div>
+        {% if rt_access.token_plain %}
+        <button type="button" class="btn" onclick="toggleTokenVisibility(this, 'rt-token-value')">{{ _("Anzeigen") }}</button>
+        <button type="button" class="btn" onclick="copyToken('rt-token-value', 'rt-token-copy-status')">{{ _("Kopieren") }}</button>
+        {% endif %}
         <button type="button" class="btn btn-danger" hx-post="settings/read-access/token" hx-target="#lesezugriff-form" hx-swap="innerHTML"
                 hx-confirm="{{ _('Neuen Lese-Token erzeugen? Der bisherige wird sofort ungültig.') }}">{{ _("Neu generieren") }}</button>
         <button type="button" class="btn" hx-post="settings/read-access/token/remove" hx-target="#lesezugriff-form" hx-swap="innerHTML"
                 hx-confirm="{{ _('Lese-Token entfernen? Skripte, die ihn nutzen, bekommen danach keinen Zugriff mehr.') }}">{{ _("Entfernen") }}</button>
       </div>
-      <p class="hint hint-status">&nbsp;</p>
-      <p class="hint hint-status">{% if rt_created_at %}{{ _("Erzeugt am {date}.", date=rt_created_at) }} {% endif %}<code>{{ rt_access.token_hint }}</code> · {{ _("Neu generieren macht den bisherigen sofort ungültig, Entfernen löscht ihn ganz.") }}</p>
+      <p class="hint hint-status" id="rt-token-copy-status">&nbsp;</p>
+      <p class="hint hint-status">{% if rt_created_at %}{{ _("Erzeugt am {date}.", date=rt_created_at) }} {% endif %}{{ _("Neu generieren macht den bisherigen sofort ungültig, Entfernen löscht ihn ganz.") }}{% if not rt_access.token_plain %} {{ _("Zum Anzeigen und Kopieren einmal neu generieren.") }}{% endif %}</p>
       {% else %}
       <div class="rt-token-row">
         <div class="val rt-token-hint">{{ _("Noch kein Lese-Token") }}</div>
@@ -58,7 +57,7 @@
       {% endif %}
     </div>
 
-    {% if rt_access.has_token and not rt_fresh_token %}
+    {% if rt_access.has_token %}
     <div class="field">
       <label>{{ _("Nutzung") }}</label>
       <div class="status-grid connection-status-grid">

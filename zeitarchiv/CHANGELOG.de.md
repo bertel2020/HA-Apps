@@ -26,7 +26,7 @@
 - **API-Zugriff (nur lesen)**: Ein zweiter Token, der nur lesen darf, unter Einstellungen → Verbindung
   - Gilt für Verbindungstest und Export, nie schreiben, nicht Karte, KI-Zugriff oder die Energiewerte der Integration
   - Eigene Auswahl der freigegebenen Entitäten; Personen und Geräte-Tracker standardmäßig ausgeschlossen
-  - Standardmäßig aus; wird nur einmal angezeigt und lässt sich neu erzeugen oder entfernen
+  - Standardmäßig aus; lässt sich wie der API-Token anzeigen und kopieren, neu generieren oder entfernen
 - **Export-API**: Skripte und Grafana (Infinity) lesen das Archiv mit dem Lese-Token (siehe API-Referenz)
   - Entitätenliste mit Art, Einheit und Zeitraum; Werte roh, je Minute (1, 5, 15), Stunde, Tag oder Monat für Messwerte, Zähler, Schalter und Zustände
   - Zeiten mit Versatz, lange Abfragen in Teilen und eine Angabe, bis wann die Werte endgültig sind

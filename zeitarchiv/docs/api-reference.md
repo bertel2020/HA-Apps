@@ -25,7 +25,7 @@ Alle Endpunkte in `app/api_routes.py`; Implementierung siehe dort.
 ## Lese-Token für Skripte
 
 Unter **Einstellungen → Verbindung → API-Zugriff (nur lesen)** lässt sich ein zweiter Token erzeugen (`app/read_access.py`).
-Er beginnt mit `zr_`, wird nur einmal im Klartext angezeigt und nur als SHA-256-Hash gespeichert.
+Er beginnt mit `zr_`, lässt sich wie der API-Token anzeigen und kopieren und wird gegen einen SHA-256-Hash geprüft.
 
 - Gilt nur für `/api/health` und `/api/v1/export/*`, und nur, solange „Lesezugriff erlauben“ an ist.
 - Auf allen anderen Routen von Port `8127`, auch auf `/api/energy` und `/api/energy/months`: `403` mit `{"detail": {"code": "read_only_token", "message": …}}`.

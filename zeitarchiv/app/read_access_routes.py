@@ -1,8 +1,8 @@
 """Einstellungen → Verbindung → „Lesezugriff für Skripte“ (read_access.py, ROADMAP 1.65 Schritt 0).
 
 Eigenes Modul statt main.py (Zeilenbudget, siehe test_route_modules.py). Der Abschnitt wird wie der
-KI-Zugriff per htmx nachgeladen und speichert jede Änderung sofort. Der Klartext eines neuen
-Lese-Tokens steht nur in der Antwort auf „Lese-Token erzeugen“; danach kennt die App nur den Hash.
+KI-Zugriff per htmx nachgeladen und speichert jede Änderung sofort. Der Klartext des Lese-Tokens
+liegt wie beim Token der Integration in den Einstellungen (Anzeigen/Kopieren).
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ def make_router(
     def when(ts: float | None) -> str | None:
         return f"{format_timestamp(ts, tz)} {format_time(ts, tz)}" if ts else None
 
-    def context(saved: bool = False, fresh_token: str | None = None) -> dict:
+    def context(saved: bool = False) -> dict:
         index = get_index()
         access = read_access.load(index)
         rows = index.list_entities()
@@ -71,7 +71,6 @@ def make_router(
             ],
             "rt_missing": sorted(access.entities - {row["entity_id"] for row in rows}),
             "rt_created_at": when(access.token_created),
-            "rt_fresh_token": fresh_token,
             "rt_saved": saved,
             "rt_example_entity": example,
             "rt_lan": addresses.lan,
@@ -118,9 +117,9 @@ def make_router(
 
     @router.post("/settings/read-access/token", response_class=HTMLResponse)
     def read_access_token(request: Request) -> HTMLResponse:
-        token = read_access.generate(get_index())
+        read_access.generate(get_index())
         logger.info("Lese-Token erzeugt · event=read_token_generated")
-        return render(request, fresh_token=token)
+        return render(request)
 
     @router.post("/settings/read-access/token/remove", response_class=HTMLResponse)
     def read_access_token_remove(request: Request) -> HTMLResponse:

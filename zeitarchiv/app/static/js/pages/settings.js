@@ -29,8 +29,8 @@
         btn.disabled = false;
       }
     }
-    function toggleTokenVisibility(btn) {
-      const el = document.getElementById('token-value');
+    function toggleTokenVisibility(btn, id = 'token-value') {
+      const el = document.getElementById(id);
       const masked = el.dataset.masked === 'true';
       el.textContent = masked ? el.dataset.token : '••••••••••••••••';
       el.dataset.masked = masked ? 'false' : 'true';
@@ -69,9 +69,9 @@
       try { document.execCommand('copy'); done(); } catch (err) { /* markieren und manuell kopieren */ }
       document.body.removeChild(temp);
     }
-    function copyToken() {
-      const el = document.getElementById('token-value');
-      const status = document.getElementById('token-copy-status');
+    function copyToken(id = 'token-value', statusId = 'token-copy-status') {
+      const el = document.getElementById(id);
+      const status = document.getElementById(statusId);
       const text = el.dataset.token;
       const showStatus = (msg) => {
         status.textContent = msg;

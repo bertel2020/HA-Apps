@@ -24,7 +24,7 @@ All endpoints are in `app/api_routes.py`; see there for the implementation.
 ## Read token for scripts
 
 Under **Settings → Connection → API access (read-only)** you can create a second token (`app/read_access.py`). It starts
-with `zr_`, is shown in plain text only once and is stored only as a SHA-256 hash.
+with `zr_`, can be shown and copied like the API token and is checked against a SHA-256 hash.
 
 - It works only for `/api/health` and `/api/v1/export/*`, and only while "Allow read access" is on.
 - On every other route of port `8127`, including `/api/energy` and `/api/energy/months`: `403` with `{"detail": {"code": "read_only_token", "message": …}}`.

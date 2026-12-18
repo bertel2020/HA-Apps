@@ -38,9 +38,10 @@ die nginx-Allowlist blockiert — ABER ein Refactoring, das `/api/health` oder
   Authorization-Header erscheinen dabei nie im Log. Es gibt keinen Lockout,
   nur Sichtbarkeit.
 - Zusätzlich ein optionaler **Lese-Token** für eigene Skripte
-  (`app/read_access.py`): Präfix `zr_`, 256 Bit, gespeichert nur als
-  SHA-256-Hash (`settings.read_token_hash`), Vergleich per
-  `hmac.compare_digest`. Er wird nur geprüft, wenn der Token der Integration
+  (`app/read_access.py`): Präfix `zr_`, 256 Bit, geprüft gegen den
+  SHA-256-Hash (`settings.read_token_hash`) per `hmac.compare_digest`; der
+  Klartext liegt wie beim Token der Integration in den Einstellungen
+  (`settings.read_token_plain`, für „Anzeigen“ und „Kopieren“). Er wird nur geprüft, wenn der Token der Integration
   nicht passt, und gilt nur für `/api/health` und `/api/v1/export/*` bei
   eingeschaltetem Lesezugriff. Andere Routen, auch die Energie-Routen der
   Integration (`/api/energy`, `/api/energy/months`), antworten `403` mit Code

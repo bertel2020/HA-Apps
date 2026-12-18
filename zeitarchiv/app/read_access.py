@@ -9,8 +9,10 @@ können. Dafür gibt es diesen Lese-Token:
   und dem Code ``read_only_token``. Die Energie-Routen (``/api/energy``,
   ``/api/energy/months``) gehören der Integration und bleiben ihm verschlossen
   (Entscheidung 18.12.2026): ihre Antwort ist auf das Home Energy Center zugeschnitten.
-- Gespeichert wird nur sein SHA-256-Hash. Bei 256 Bit Zufall braucht es kein
-  langsames Verfahren; der Klartext steht nur einmal nach dem Erzeugen auf der Seite.
+- Geprüft wird gegen den gespeicherten SHA-256-Hash (bei 256 Bit Zufall braucht es kein langsames Verfahren).
+  Daneben liegt der Klartext, damit „Anzeigen“ und „Kopieren“ wie beim Token der Integration gehen
+  (Entscheidung 18.12.2026: gleiches Verhalten, gleiche Schutzstufe wie der API-Token, der mehr darf). Ein vor
+  dieser Entscheidung erzeugter Token hat keinen Klartext und braucht ein einmaliges „Neu generieren“.
 - Ein Schalter (Standard: aus) und eine eigene Freigabe je Entität begrenzen, was er
   sieht. Die Freigabe ist unabhängig von der des KI-Zugriffs (andere Abnehmer).
 - Die Einstellungen liegen in der Datenbank des Datenverzeichnisses. Im Demo-Modus
@@ -31,6 +33,7 @@ from .storage.index import PRESENCE_DOMAINS, Index
 SETTING_ENABLED = "read_access_enabled"
 SETTING_TOKEN_HASH = "read_token_hash"
 SETTING_TOKEN_HINT = "read_token_hint"
+SETTING_TOKEN_PLAIN = "read_token_plain"
 SETTING_TOKEN_CREATED = "read_token_created"
 SETTING_SCOPE = "read_access_scope"
 SETTING_ENTITY_LIST = "read_access_entity_list"
@@ -65,6 +68,7 @@ class ReadAccess:
     enabled: bool = False
     token_hash: str = ""
     token_hint: str = ""
+    token_plain: str = ""
     token_created: float | None = None
     scope: str = "include"
     entities: frozenset[str] = frozenset()
@@ -97,6 +101,7 @@ def load(index: Index) -> ReadAccess:
         enabled=index.get_setting(SETTING_ENABLED, "0") == "1",
         token_hash=index.get_setting(SETTING_TOKEN_HASH, "") or "",
         token_hint=index.get_setting(SETTING_TOKEN_HINT, "") or "",
+        token_plain=index.get_setting(SETTING_TOKEN_PLAIN, "") or "",
         token_created=created_ts,
         scope=scope if scope in SCOPES else "include",
         entities=frozenset(item for item in listed if isinstance(item, str)),
@@ -121,18 +126,19 @@ def lookup(index: Index, presented: str) -> ReadAccess | None:
 
 
 def generate(index: Index, now: float | None = None) -> str:
-    """Erzeugt einen neuen Lese-Token, ersetzt den alten und gibt den Klartext zurück (nur dieses eine Mal)."""
+    """Erzeugt einen neuen Lese-Token, ersetzt den alten und gibt den Klartext zurück."""
     token = TOKEN_PREFIX + secrets.token_urlsafe(TOKEN_BYTES)
     index.set_settings({
         SETTING_TOKEN_HASH: hash_token(token),
         SETTING_TOKEN_HINT: f"{token[:7]}…{token[-2:]}",
+        SETTING_TOKEN_PLAIN: token,
         SETTING_TOKEN_CREATED: str(time.time() if now is None else now),
     })
     return token
 
 
 def remove_token(index: Index) -> None:
-    index.set_settings({SETTING_TOKEN_HASH: "", SETTING_TOKEN_HINT: "", SETTING_TOKEN_CREATED: ""})
+    index.set_settings({SETTING_TOKEN_HASH: "", SETTING_TOKEN_HINT: "", SETTING_TOKEN_PLAIN: "", SETTING_TOKEN_CREATED: ""})
 
 
 def save(index: Index, *, enabled: bool, scope: str, entities: list[str], exclude_presence: bool) -> None:

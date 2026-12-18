@@ -26,7 +26,7 @@
 - **API access (read-only)**: a second token that can only read, under Settings → Connection
   - Works for the connection test and the export, never writes, not the card, AI access or the integration’s energy values
   - Its own selection of shared entities; people and device trackers excluded by default
-  - Off by default; shown only once and can be recreated or removed
+  - Off by default; can be shown and copied like the API token, regenerated or removed
 - **Export API**: scripts and Grafana (Infinity) can read the archive with the read token (see the API reference)
   - Entity list with kind, unit and time span; values raw, per minute (1, 5, 15), hour, day or month for measurements, counters, switches and states
   - Times with offset, long queries in parts, and a marker up to which values are final
