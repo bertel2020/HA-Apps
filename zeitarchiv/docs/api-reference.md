@@ -615,7 +615,8 @@ curl -s http://homeassistant.local:8127/api/v1/export/openapi.json
 Einstellungen → Verbindung → API-Zugriff (nur lesen) → **Beispiele** zeigt die fertigen Adressen dieses Systems
 (Hostname und IP vom Supervisor, für die Grafana-App der interne Name dieser App) und die erste freigegebene Entität.
 
-1. Plugin **Infinity** installieren, Datenquelle anlegen.
+1. Plugin **Infinity** installieren (ID `yesoreyeram-infinity-datasource`; in der Grafana-App von Home Assistant unter
+   `plugins` genau so eintragen, `infinity` allein findet Grafana nicht), Datenquelle anlegen.
 2. Authentifizierung **Bearer Token** mit dem Lese-Token. Unter **Allowed hosts** die Adresse eintragen:
    - Grafana als App auf demselben Home Assistant: `http://<interner Name der App>:8127` (steht in den Beispielen; nur im
      internen Netz von Home Assistant gültig).
