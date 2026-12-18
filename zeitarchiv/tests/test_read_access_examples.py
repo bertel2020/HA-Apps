@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import html
 import json
+import logging
+import urllib.error
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -68,7 +70,7 @@ def test_examples_show_the_supervisor_addresses(page) -> None:
     assert "http://haus.local:8127/api/v1/export/query?entity_ids=sensor.temp&start=${__from}" in text
 
 
-def test_supervisor_answers_become_addresses(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_supervisor_answers_become_addresses(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> None:
     answers = {
         "/host/info": {"hostname": "Haus"},
         "/network/info": {"interfaces": [
@@ -83,11 +85,18 @@ def test_supervisor_answers_become_addresses(monkeypatch: pytest.MonkeyPatch) ->
     assert host_address.current() == host_address.Addresses("haus.local", "192.168.1.20", "a0d7b954-zeitarchiv")
 
     def refused(path: str, token: str) -> dict:
-        raise OSError("403")
+        if path == "/network/info":
+            raise TimeoutError
+        if path == "/addons/self/info":
+            return {}
+        raise urllib.error.HTTPError(path, 403, "Forbidden", {}, None)  # type: ignore[arg-type]
 
     monkeypatch.setattr(host_address, "_get", refused)
-    host_address._load("token")  # noqa: SLF001
+    with caplog.at_level(logging.INFO, logger=host_address.__name__):
+        host_address._load("token")  # noqa: SLF001
     assert host_address.current() == host_address.Addresses()
+    # Die Info-Zeile nennt je fehlender Adresse den Grund, ohne Debug-Log.
+    assert "problems=/host/info:HTTP 403,/network/info:TimeoutError,/addons/self/info:leer" in caplog.text
     assert host_address.current().lan == "homeassistant.local"
     assert host_address._host({"hostname": "bad host; rm"}) is None  # noqa: SLF001
     assert json.dumps(host_address.current().__dict__)  # nur einfache Werte

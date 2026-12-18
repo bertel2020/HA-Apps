@@ -10,7 +10,8 @@ Die Beispiele zeigen statt eines festen ``homeassistant.local`` die Adressen die
 
 Die Rolle ``default`` darf alle drei lesen (``/.+/info`` und ``/addons/self/…``). Abgefragt wird einmal, in einem
 Hintergrund-Thread beim Start, mit kurzem Timeout; was fehlt, bleibt ``None`` und die Beispiele nehmen
-``homeassistant.local``. Ohne ``SUPERVISOR_TOKEN`` (Testinstanz, Standalone) wird nichts abgefragt.
+``homeassistant.local``. Das Ergebnis steht einmal je Start als Info-Zeile im Log (``event=example_addresses``),
+mit dem Grund für jede fehlende Adresse. Ohne ``SUPERVISOR_TOKEN`` (Testinstanz, Standalone) wird nichts abgefragt.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ import json
 import logging
 import os
 import threading
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
 
@@ -79,22 +81,37 @@ def _internal(info: dict) -> str | None:
     return name if name and name.replace("-", "").replace("_", "").isalnum() else None
 
 
-def _read(path: str, token: str, parse) -> str | None:
+def _reason(exc: Exception) -> str:
+    """Kurzer Grund für das Log, ohne Antworttext: ``HTTP 403`` oder der Name der Ausnahme."""
+    if isinstance(exc, urllib.error.HTTPError):
+        return f"HTTP {exc.code}"
+    return type(exc).__name__
+
+
+def _read(path: str, token: str, parse, problems: list[str]) -> str | None:
     try:
-        return parse(_get(path, token))
+        value = parse(_get(path, token))
     except Exception as exc:  # Netzwerk, HTTP (auch 403 bei fehlender Rolle), JSON: das Beispiel nimmt den Platzhalter
-        logger.debug("Supervisor %s nicht lesbar: %s", path, exc)
+        problems.append(f"{path}:{_reason(exc)}")
         return None
+    if value is None:
+        problems.append(f"{path}:leer")
+    return value
 
 
 def _load(token: str) -> None:
     global _current
+    problems: list[str] = []
     _current = Addresses(
-        host=_read("/host/info", token, _host),
-        ip=_read("/network/info", token, _ip),
-        internal=_read("/addons/self/info", token, _internal),
+        host=_read("/host/info", token, _host, problems),
+        ip=_read("/network/info", token, _ip, problems),
+        internal=_read("/addons/self/info", token, _internal, problems),
     )
-    logger.debug("Adressen für die Beispiele: %s", _current)
+    # Einmal je Start auf Info-Stufe: Nur so sieht man ohne Debug-Log, warum die Beispiele den Platzhalter zeigen.
+    logger.info(
+        "Adressen für die API-Beispiele · event=example_addresses host=%s ip=%s internal=%s problems=%s",
+        _current.host or "-", _current.ip or "-", _current.internal or "-", ",".join(problems) or "-",
+    )
 
 
 def start() -> None:
