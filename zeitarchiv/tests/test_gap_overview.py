@@ -60,6 +60,23 @@ def test_the_most_gaps_come_first(client, entities) -> None:
     assert html.index("sensor.go_test_b") < html.index("sensor.go_test_a")
 
 
+def test_the_default_view_hides_switched_off_entities_and_bulk_actions_follow_it(client, entities) -> None:
+    index, _ids = entities
+    index.set_config("sensor.go_test_b", gap_threshold="off")
+    html = client.get("/housekeeping/luecken-erkennung").text
+    assert 'sensor.go_test_a' in html and "sensor.go_test_b" not in html and "Eingeschaltet" in html
+    assert "sensor.go_test_b" in client.get("/housekeeping/luecken-erkennung?status=all").text
+    # „Auf alle setzen“ ohne Filter im Formular betrifft nur die sichtbaren, eingeschalteten Entitäten.
+    preview = client.post("/housekeeping/luecken-erkennung/preview", data={"threshold": "30", "all": "1"}).text
+    assert "sensor.go_test_a" in preview and "sensor.go_test_b" not in preview
+
+
+def test_switched_off_entities_are_sorted_behind_the_ones_that_fit() -> None:
+    from app import gap_recommendation as gr
+
+    assert gr.STATUS_RANK[gr.STATUS_OK] < gr.STATUS_RANK[gr.STATUS_DISABLED] < gr.STATUS_RANK[gr.STATUS_INSUFFICIENT]
+
+
 def test_state_entities_are_not_listed(client, entities) -> None:
     index, _ids = entities
     assert index.get_or_create_entity("sensor.go_test_text", "sensor", None, None, state=True) == "state"

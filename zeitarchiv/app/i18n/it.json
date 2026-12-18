@@ -1514,6 +1514,8 @@
     "Quote": "Quota",
     "{marked_label} von {total_label}": "{marked_label} di {total_label}",
     "Keine Entität hat die Ausreißer-Erkennung eingeschaltet.": "Nessuna entità ha attivato il rilevamento dei valori anomali.",
+    "Eingeschaltet": "Attivo",
+    "Bei keiner Entität ist die Erkennung eingeschaltet. Unter „Alle“ stehen sie alle.": "Il rilevamento non è attivo per nessuna entità. Sono tutte elencate in «Tutte».",
     "Empfohlen": "Consigliato",
     "Speicherindex prüfen und bereits markierte Datensätze endgültig aus Hot Buffer und Archiv entfernen.": "Verifica l'indice dell'accumulo e rimuovi definitivamente dall'hot buffer e dall'archivio i record già contrassegnati.",
     "Host-Dateisystem": "File system dell'host",

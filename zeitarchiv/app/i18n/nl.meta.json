@@ -5877,6 +5877,14 @@
       "status": "machine",
       "source": "b810dd27ac2b"
     },
+    "Eingeschaltet": {
+      "status": "machine",
+      "source": "7d05f9502b4f"
+    },
+    "Bei keiner Entität ist die Erkennung eingeschaltet. Unter „Alle“ stehen sie alle.": {
+      "status": "machine",
+      "source": "116b6a73ed0b"
+    },
     "Empfohlen": {
       "status": "machine",
       "source": "91a94bf71912"

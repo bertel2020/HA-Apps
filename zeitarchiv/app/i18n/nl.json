@@ -1514,6 +1514,8 @@
     "Quote": "Aandeel",
     "{marked_label} von {total_label}": "{marked_label} van {total_label}",
     "Keine Entität hat die Ausreißer-Erkennung eingeschaltet.": "Geen enkele entiteit heeft uitschieterdetectie ingeschakeld.",
+    "Eingeschaltet": "Ingeschakeld",
+    "Bei keiner Entität ist die Erkennung eingeschaltet. Unter „Alle“ stehen sie alle.": "Voor geen enkele entiteit is de detectie ingeschakeld. Ze staan allemaal onder ‘Alle’.",
     "Empfohlen": "Aanbevolen",
     "Speicherindex prüfen und bereits markierte Datensätze endgültig aus Hot Buffer und Archiv entfernen.": "Opslagindex controleren en reeds gemarkeerde records definitief uit hot buffer en archief verwijderen.",
     "Host-Dateisystem": "Host-bestandssysteem",

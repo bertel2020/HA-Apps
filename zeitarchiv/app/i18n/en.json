@@ -1514,6 +1514,8 @@
     "Quote": "Rate",
     "{marked_label} von {total_label}": "{marked_label} of {total_label}",
     "Keine Entität hat die Ausreißer-Erkennung eingeschaltet.": "No entity has outlier detection enabled.",
+    "Eingeschaltet": "Enabled",
+    "Bei keiner Entität ist die Erkennung eingeschaltet. Unter „Alle“ stehen sie alle.": "Detection is not enabled for any entity. All of them are listed under “All”.",
     "Empfohlen": "Recommended",
     "Speicherindex prüfen und bereits markierte Datensätze endgültig aus Hot Buffer und Archiv entfernen.": "Check the storage index and permanently remove already marked records from hot buffer and archive.",
     "Host-Dateisystem": "Host file system",

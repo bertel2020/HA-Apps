@@ -47,11 +47,12 @@
 {% endif %}
 {% if oo.total %}
 <div class="oo-chips">
-  {% for key, label, count in [('all', _("Alle"), oo.total), ('too_sensitive', _("Zu empfindlich"), oo.counts.too_sensitive), ('coarser', _("Könnte gröber sein"), oo.counts.coarser), ('finer', _("Könnte feiner sein"), oo.counts.finer), ('ok', _("Passt"), oo.counts.ok), ('unsuitable', _("Nicht geeignet"), oo.counts.unsuitable), ('blind', _("Greift kaum"), oo.counts.blind), ('disabled', _("Ausgeschaltet"), oo.counts.disabled), ('insufficient', _("Noch keine Empfehlung"), oo.counts.insufficient)] %}
+  {% for key, label, count in [('enabled', _("Eingeschaltet"), oo.counts.enabled), ('all', _("Alle"), oo.total), ('too_sensitive', _("Zu empfindlich"), oo.counts.too_sensitive), ('coarser', _("Könnte gröber sein"), oo.counts.coarser), ('finer', _("Könnte feiner sein"), oo.counts.finer), ('ok', _("Passt"), oo.counts.ok), ('unsuitable', _("Nicht geeignet"), oo.counts.unsuitable), ('blind', _("Greift kaum"), oo.counts.blind), ('disabled', _("Ausgeschaltet"), oo.counts.disabled), ('insufficient', _("Noch keine Empfehlung"), oo.counts.insufficient)] %}
   <button type="button" class="oo-chip" aria-pressed="{{ 'true' if oo.status == key else 'false' }}"
           hx-get="{{ oo_url }}?status={{ key }}" hx-target="#outlier-overview" hx-swap="innerHTML">{{ label }} {{ count }}</button>
   {% endfor %}
 </div>
+{% if oo.rows %}
 <form id="oo-form">
   <input type="hidden" name="status" value="{{ oo.status }}">
   <div class="gc-bar" data-gc-bar>
@@ -105,6 +106,9 @@
   </div>
   <p class="oo-key">{{ _("Grenzfälle sind Markierungen, die bei der nächstgröberen Einstellung verschwinden. Gefüllt ist die aktuelle Schwelle, gestrichelt die empfohlene. „Echte Fehler“ sind Treffer je 30 Tage, die auch bei 100× bleiben.") }}</p>
 </form>
+{% else %}
+<div class="tbl-wrap"><div class="empty">{{ _("Bei keiner Entität ist die Erkennung eingeschaltet. Unter „Alle“ stehen sie alle.") if oo.status == 'enabled' else _("Keine Entitäten.") }}</div></div>
+{% endif %}
 {% else %}
 <div class="tbl-wrap"><div class="empty">{{ _("Keine Entität hat die Ausreißer-Erkennung eingeschaltet.") }}</div></div>
 {% endif %}

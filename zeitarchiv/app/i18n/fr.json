@@ -1514,6 +1514,8 @@
     "Quote": "Taux",
     "{marked_label} von {total_label}": "{marked_label} sur {total_label}",
     "Keine Entität hat die Ausreißer-Erkennung eingeschaltet.": "Aucune entité n’a activé la détection des valeurs aberrantes.",
+    "Eingeschaltet": "Activé",
+    "Bei keiner Entität ist die Erkennung eingeschaltet. Unter „Alle“ stehen sie alle.": "La détection n’est activée pour aucune entité. Elles figurent toutes sous « Toutes ».",
     "Empfohlen": "Recommandé",
     "Speicherindex prüfen und bereits markierte Datensätze endgültig aus Hot Buffer und Archiv entfernen.": "Vérifier l’index de stockage et supprimer définitivement du hot buffer et de l’archive les enregistrements déjà marqués.",
     "Host-Dateisystem": "Système de fichiers de l’hôte",

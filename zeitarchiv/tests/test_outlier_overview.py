@@ -55,11 +55,35 @@ def _row(html: str, entity_id: str) -> str:
 
 
 def test_each_assessment_is_shown(client, entities) -> None:
-    html = client.get("/housekeeping/ausreisser").text
+    html = client.get("/housekeeping/ausreisser?status=all").text
     assert "Zu empfindlich" in _row(html, IDS[0]) and "50×" in _row(html, IDS[0])
     assert "Könnte feiner sein" in _row(html, IDS[1])
     assert "Nicht geeignet" in _row(html, IDS[2]) and "Bereinigung öffnen" in _row(html, IDS[2])
     assert "Ausgeschaltet" in _row(html, IDS[3])
+
+
+def test_the_default_view_hides_switched_off_entities_but_the_chips_keep_them_reachable(client, entities) -> None:
+    html = client.get("/housekeeping/ausreisser").text
+    assert IDS[0] in html and IDS[3] not in html
+    assert "Eingeschaltet" in html and 'aria-pressed="true"' in html
+    assert IDS[3] in client.get("/housekeeping/ausreisser?status=disabled").text
+    assert IDS[3] in client.get("/housekeeping/ausreisser?status=all").text
+    assert IDS[3] not in client.get("/housekeeping/ausreisser?status=bogus").text
+
+
+def test_the_default_view_says_so_when_every_entity_is_switched_off(client, entities) -> None:
+    index = entities
+    before = {e["entity_id"]: e["outlier_threshold"] for e in index.list_entities()}
+    try:
+        for entity_id in before:
+            index.set_config(entity_id, outlier_threshold="off")
+        html = client.get("/housekeeping/ausreisser").text
+        assert "Bei keiner Entität ist die Erkennung eingeschaltet" in html
+        assert "Eingeschaltet 0" in html and IDS[3] not in html
+        assert IDS[3] in client.get("/housekeeping/ausreisser?status=all").text
+    finally:
+        for entity_id, old in before.items():
+            index.set_config(entity_id, outlier_threshold=old)
 
 
 def test_only_rows_with_a_different_recommendation_can_be_selected_and_applied(client, entities) -> None:

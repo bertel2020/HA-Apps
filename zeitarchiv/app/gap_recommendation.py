@@ -185,7 +185,7 @@ def recommendation_for(index, entity, now: float) -> dict:
 
 #: Reihenfolge der Beurteilungen in Listen: zuerst, was Aufmerksamkeit braucht.
 STATUS_RANK = {
-    STATUS_UNSUITABLE: 0, STATUS_TOO_SENSITIVE: 1, STATUS_FINER: 2, STATUS_DISABLED: 3, STATUS_OK: 4, STATUS_INSUFFICIENT: 5,
+    STATUS_UNSUITABLE: 0, STATUS_TOO_SENSITIVE: 1, STATUS_FINER: 2, STATUS_OK: 3, STATUS_DISABLED: 4, STATUS_INSUFFICIENT: 5,
 }
 
 

@@ -1514,6 +1514,8 @@
     "Quote": "Tasa",
     "{marked_label} von {total_label}": "{marked_label} de {total_label}",
     "Keine Entität hat die Ausreißer-Erkennung eingeschaltet.": "Ninguna entidad tiene activada la detección de valores atípicos.",
+    "Eingeschaltet": "Activado",
+    "Bei keiner Entität ist die Erkennung eingeschaltet. Unter „Alle“ stehen sie alle.": "La detección no está activada en ninguna entidad. Todas aparecen en «Todas».",
     "Empfohlen": "Recomendado",
     "Speicherindex prüfen und bereits markierte Datensätze endgültig aus Hot Buffer und Archiv entfernen.": "Comprobar el índice de almacenamiento y eliminar definitivamente del hot buffer y del archivo los registros ya marcados.",
     "Host-Dateisystem": "Sistema de ficheros del host",

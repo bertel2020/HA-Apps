@@ -1123,14 +1123,35 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
     )
 
     # --- Lücken-Erkennung: Übersicht und Sammelaktion (Housekeeping) ---------------------------------------------
-    _GAP_FILTERS = ("all", "too_sensitive", "unsuitable", "finer", "ok", "disabled", "insufficient")
+    # Beide Übersichten starten mit „Eingeschaltet“ (Schwelle nicht „Aus“): Wer die Erkennung für die meisten
+    # Entitäten ausgeschaltet hat, sähe sonst unter „Alle“ eine lange Liste, in der nichts zu tun ist. „Ausgeschaltet“ und
+    # „Alle“ bleiben als Chips erreichbar (ausgeschaltete ohne Messung nur unter „Alle“). Der Schlüssel gehört in die Whitelists unten, denn alle Sammelaktionen rechnen
+    # ihre Zeilen mit dem Filter aus dem Formular neu aus; unbekannte Werte fallen auf diesen Standard zurück.
+    _OVERVIEW_DEFAULT_FILTER = "enabled"
+
+    def _overview_counts(rows: list[dict], filters: tuple[str, ...]) -> dict[str, int]:
+        """Zähler der Chips: je Beurteilung die Zeilen, „Eingeschaltet“ nach der Einstellung (nicht nach der Beurteilung)."""
+        counts = {key: sum(1 for r in rows if r["status"] == key) for key in filters if key not in ("all", "enabled")}
+        counts["enabled"] = sum(1 for r in rows if r["threshold"] != "off")
+        return counts
+
+    def _overview_shown(rows: list[dict], status: str) -> list[dict]:
+        if status == "all":
+            return rows
+        if status == "enabled":
+            # Nach der Einstellung, nicht nach der Beurteilung: Eine ausgeschaltete Entität ohne Messung gilt dort als
+            # „Noch keine Empfehlung“ und wäre sonst im Standard sichtbar.
+            return [r for r in rows if r["threshold"] != "off"]
+        return [r for r in rows if r["status"] == status]
+
+    _GAP_FILTERS = ("enabled", "all", "too_sensitive", "unsuitable", "finer", "ok", "disabled", "insufficient")
 
     def _gap_status(value) -> str:
         """Gewählter Filter („Chip“) der Übersicht; Unbekanntes gilt als „alle“."""
-        return value if value in _GAP_FILTERS else "all"
+        return value if value in _GAP_FILTERS else _OVERVIEW_DEFAULT_FILTER
 
     def _gap_overview_context(
-        *, message: str | None = None, undo: list[str] | None = None, confirm: dict | None = None, status: str = "all",
+        *, message: str | None = None, undo: list[str] | None = None, confirm: dict | None = None, status: str = _OVERVIEW_DEFAULT_FILTER,
     ) -> dict:
         """Zeilen des Abschnitts „Lücken-Erkennung“: je Entität Methode, Schwelle, gefundene Lücken (aus dem Cache der
         Datenqualität, nur zur aktuellen Schwelle und Methode gültig, sonst „–“) und Beginn der Aufzeichnung. ``status``
@@ -1180,8 +1201,8 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
             if recommendation["recommended"] == "off" and entity_id in energy_texts and differs:
                 rows[-1]["status_tip"] += " " + tr(str(gap_recommendation.ENERGY_OFF_NOTE))
         rows.sort(key=lambda r: (r["rank"], r["gaps"] is None, -(r["gaps"] or 0), r["friendly_name"].lower()))
-        counts = {key: sum(1 for r in rows if r["status"] == key) for key in _GAP_FILTERS[1:]}
-        shown = rows if status == "all" else [r for r in rows if r["status"] == status]
+        counts = _overview_counts(rows, _GAP_FILTERS)
+        shown = _overview_shown(rows, status)
         return {
             "rows": shown, "total": len(rows), "counts": counts, "status": status,
             "message": message, "undo": undo or [], "confirm": confirm,
@@ -1211,7 +1232,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
         return deps.templates.TemplateResponse(request, "_gap_overview.html", {"gap_overview": _gap_overview_context(**context)})
 
     @router.get("/housekeeping/luecken-erkennung", response_class=HTMLResponse)
-    def gap_overview_view(request: Request, status: str = "all") -> HTMLResponse:
+    def gap_overview_view(request: Request, status: str = _OVERVIEW_DEFAULT_FILTER) -> HTMLResponse:
         return _gap_overview_response(request, status=_gap_status(status))
 
     @router.post("/housekeeping/luecken-erkennung/preview", response_class=HTMLResponse)
@@ -1230,7 +1251,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
         }
         return _gap_overview_response(request, confirm=confirm, status=confirm["status"])
 
-    def _gap_set(request: Request, changes: list[tuple[dict, str]], status: str = "all") -> HTMLResponse:
+    def _gap_set(request: Request, changes: list[tuple[dict, str]], status: str = _OVERVIEW_DEFAULT_FILTER) -> HTMLResponse:
         """Setzt die Schwelle je Entität (Zeile, neue Schwelle) und stößt die Neumessung der Lücken an. Nur die Einstellung
         ändert sich, nie Daten; je Entität mit kurzer Sperre, eine gerade gesperrte (Backup, Import) bleibt stehen."""
         done: list[tuple[dict, str]] = []
@@ -1336,14 +1357,14 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
         return _gap_overview_response(request, message=message)
 
     # --- Ausreißer-Erkennung: Beurteilung und Sammelaktion (Housekeeping) ----------------------------------------
-    _OUTLIER_FILTERS = ("all", "too_sensitive", "unsuitable", "blind", "coarser", "finer", "ok", "disabled", "insufficient")
+    _OUTLIER_FILTERS = ("enabled", "all", "too_sensitive", "unsuitable", "blind", "coarser", "finer", "ok", "disabled", "insufficient")
 
     def _outlier_status(value) -> str:
         """Gewählter Filter („Chip“) der Übersicht; Unbekanntes gilt als „alle“."""
-        return value if value in _OUTLIER_FILTERS else "all"
+        return value if value in _OUTLIER_FILTERS else _OVERVIEW_DEFAULT_FILTER
 
     def _outlier_overview_context(
-        *, message: str | None = None, undo: list[str] | None = None, confirm: dict | None = None, status: str = "all",
+        *, message: str | None = None, undo: list[str] | None = None, confirm: dict | None = None, status: str = _OVERVIEW_DEFAULT_FILTER,
     ) -> dict:
         """Zeilen des Abschnitts „Ausreißer“: je Entität mit Ausreißer-Erkennung Schwelle, Beurteilung und die Grenzfälle
         je Stufe (aus dem Stufen-Profil im Cache, siehe outlier_recommendation). Entitäten, bei denen die Erkennung
@@ -1385,8 +1406,8 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
             if not show_recommended:
                 rows[-1]["recommended_label"] = "–"
         rows.sort(key=lambda r: (r["rank"], -(r["errors"] or 0), r["friendly_name"].lower()))
-        counts = {key: sum(1 for r in rows if r["status"] == key) for key in _OUTLIER_FILTERS[1:]}
-        shown = rows if status == "all" else [r for r in rows if r["status"] == status]
+        counts = _overview_counts(rows, _OUTLIER_FILTERS)
+        shown = _overview_shown(rows, status)
         return {
             "rows": shown, "total": len(rows), "counts": counts, "status": status, "message": message,
             "undo": undo or [], "confirm": confirm,
@@ -1407,7 +1428,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
         return deps.templates.TemplateResponse(request, "_outlier_overview.html", {"outlier_overview": _outlier_overview_context(**context)})
 
     @router.get("/housekeeping/ausreisser", response_class=HTMLResponse)
-    def outlier_overview_view(request: Request, status: str = "all") -> HTMLResponse:
+    def outlier_overview_view(request: Request, status: str = _OVERVIEW_DEFAULT_FILTER) -> HTMLResponse:
         return _outlier_overview_response(request, status=_outlier_status(status))
 
     @router.post("/housekeeping/ausreisser/recommend/preview", response_class=HTMLResponse)

@@ -1536,6 +1536,8 @@
     "Quote": "Wskaźnik",
     "{marked_label} von {total_label}": "{marked_label} z {total_label}",
     "Keine Entität hat die Ausreißer-Erkennung eingeschaltet.": "Żadna encja nie ma włączonego wykrywania wartości odstających.",
+    "Eingeschaltet": "Włączone",
+    "Bei keiner Entität ist die Erkennung eingeschaltet. Unter „Alle“ stehen sie alle.": "Wykrywanie nie jest włączone dla żadnej encji. Wszystkie są wymienione w „Wszystkie”.",
     "Empfohlen": "Zalecane",
     "Speicherindex prüfen und bereits markierte Datensätze endgültig aus Hot Buffer und Archiv entfernen.": "Sprawdź indeks magazynu danych i trwale usuń już oznaczone rekordy z hot buffer i archiwum.",
     "Host-Dateisystem": "System plików hosta",
