@@ -10,6 +10,14 @@ import pytest
 from _paths import APP
 
 JS = APP / "static/js"
+
+
+def test_every_legend_skips_held_points_for_min_and_max() -> None:
+    # Drei Stellen rechnen die Legende: Kachel und Karte, Chart-Editor, Verlauf einer Entität.
+    for path in (JS / "legend-render.js", JS / "pages/chart_editor.js", JS / "pages/entity_detail.js"):
+        text = path.read_text(encoding="utf-8")
+        assert "filter(p => !p.held)" in text, path.name
+        assert ".points.map(p => Number.isFinite(p.min)" not in text and " points.map(p => Number.isFinite(p.min)" not in text
 SCRIPT = """
 const fs = require('fs');
 global.window = global;

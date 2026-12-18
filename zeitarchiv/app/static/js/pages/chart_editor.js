@@ -961,8 +961,11 @@
         // — relevant für switchOnDuration() im Rohwerte-Modus.
         seriesStatsFor(s, points, windowEnd) {
           const values = points.map(p => p.value).filter(Number.isFinite);
-          const minima = points.map(p => Number.isFinite(p.min) ? p.min : p.value).filter(Number.isFinite);
-          const maxima = points.map(p => Number.isFinite(p.max) ? p.max : p.value).filter(Number.isFinite);
+          // Abschnitte ohne eigene Meldung (held) zählen nicht für Min/Max, außer es gibt keine anderen (legend-render.js).
+          const reported = points.filter(p => !p.held);
+          const measured = reported.length ? reported : points;
+          const minima = measured.map(p => Number.isFinite(p.min) ? p.min : p.value).filter(Number.isFinite);
+          const maxima = measured.map(p => Number.isFinite(p.max) ? p.max : p.value).filter(Number.isFinite);
           const isDuration = this.isDurationSeries(s);
           const formatted = value => {
             if (isDuration) return NumberFormat.fmtDuration(value);

@@ -472,8 +472,11 @@
         },
         get entityStat() {
           const values = this.points.map(p => p.value).filter(Number.isFinite);
-          const minima = this.points.map(p => Number.isFinite(p.min) ? p.min : p.value).filter(Number.isFinite);
-          const maxima = this.points.map(p => Number.isFinite(p.max) ? p.max : p.value).filter(Number.isFinite);
+          // Abschnitte ohne eigene Meldung (held) zählen nicht für Min/Max, außer es gibt keine anderen (legend-render.js).
+          const reported = this.points.filter(p => !p.held);
+          const measured = reported.length ? reported : this.points;
+          const minima = measured.map(p => Number.isFinite(p.min) ? p.min : p.value).filter(Number.isFinite);
+          const maxima = measured.map(p => Number.isFinite(p.max) ? p.max : p.value).filter(Number.isFinite);
           const isSwitch = this.aggregationType === 'switch';
           const hasSum = (this.aggregationType === 'counter' && !this.raw) || isSwitch;
           // Schalter-Rohwerte (Zeitstrahl, Rohwerte-Linie) sind 0/1: Min, Max und Ø sagen nichts, daher null.
