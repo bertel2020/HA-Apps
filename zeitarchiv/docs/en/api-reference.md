@@ -25,20 +25,16 @@ All endpoints are in `app/api_routes.py`; see there for the implementation.
 Under **Settings → Connection → Read access for scripts** you can create a second token (`app/read_access.py`). It starts
 with `zr_`, is shown in plain text only once and is stored only as a SHA-256 hash.
 
-- It works only for `/api/health`, `/api/energy` and `/api/energy/months`, and only while "Allow read access" is on.
-- On every other route of port `8127`: `403` with `{"detail": {"code": "read_only_token", "message": …}}`.
+- It works only for `/api/health` and `/api/v1/export/*`, and only while "Allow read access" is on.
+- On every other route of port `8127`, including `/api/energy` and `/api/energy/months`: `403` with `{"detail": {"code": "read_only_token", "message": …}}`.
 - With read access switched off: `401`, as with a wrong token.
-- `/api/energy` returns only shared entities (a separate selection, independent of AI access). An entity that is not
-  shared answers like an unknown one: `status: "unknown"`, without a unit.
-- `/api/energy/months` is always allowed with the read token while read access is on.
+- The export returns only shared entities (a separate selection, independent of AI access).
+- The energy routes belong to the integration: their answer is shaped for other integrations such as the Home Energy
+  Center and may change with the integration. The export is meant for scripts.
 - Requests and rejections since start are shown in the same settings section.
 
 ```bash
-curl -G http://homeassistant.local:8127/api/energy \
-  -H "Authorization: Bearer zr_…" \
-  --data-urlencode "entity_id=sensor.electricity_meter" \
-  --data-urlencode "resolution=day" \
-  --data-urlencode "from=2026-12-01" --data-urlencode "to=2026-12-19"
+curl http://homeassistant.local:8127/api/health -H "Authorization: Bearer zr_…"
 ```
 
 ## `POST /api/write`
@@ -307,7 +303,7 @@ route answers `409` with the reason, `404` for an unknown key, `400` for invalid
 ## `GET /api/energy/months` — energy balance per month (port `8127`)
 
 For other integrations that want to show years older than Home Assistant's long-term statistics
-(`app/energy_routes.py`). Checks the API token or the read token, capability `energy_months`. `year` picks the calendar year.
+(`app/energy_routes.py`). Checks the API token (the read token gets `403`), capability `energy_months`. `year` picks the calendar year.
 
 The response carries `first_day` (first day with data), `tz` (the time zone the months are cut in), `currency` and `months`: per month with data `month` (`2025-11`), in kWh `pv`,
 `house`, `import`, `export`, `battery_in`, `battery_out`, and the amounts `import_cost`, `avoided_cost` and `feed_in`. They
@@ -318,7 +314,7 @@ are the figures of the energy dashboard. `null` means: not set up, or the price 
 ## `GET /api/energy` — energy counters per hour, day, month or year (port `8127`)
 
 For other integrations that want to show single counters over older periods than Home Assistant's long-term statistics
-reach, e.g. the wallbox (`app/energy_routes.py`, computed in `app/energy_series.py`). Checks the API token or the read token, capability
+reach, e.g. the wallbox (`app/energy_routes.py`, computed in `app/energy_series.py`). Checks the API token (the read token gets `403`), capability
 `energy`. The balance (PV, import, export, house, prices) stays with `/api/energy/months`; this route returns single
 entities, with or without a role in the energy dashboard. The energy dashboard does not have to be set up for it.
 

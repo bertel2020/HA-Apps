@@ -374,12 +374,6 @@ def _empty(status: str, source_unit: str | None, *, gaps: bool = True) -> dict:
     return answer
 
 
-def unknown_answer(*, include_gaps: bool = True) -> dict:
-    """Antwort für eine unbekannte Entität ohne Einheit: so sieht auch eine für den Lese-Token nicht freigegebene
-    aus, damit die Antwort nicht verrät, dass es sie gibt (read_access.py)."""
-    return _empty("unknown", None, gaps=include_gaps)
-
-
 def entity_answer(
     data_dir: Path, index: Index, app_tz: ZoneInfo, window: Window, entity_id: str, now: datetime,
     read_cache: query_mod.QueryReadCache, *, include_gaps: bool = True,

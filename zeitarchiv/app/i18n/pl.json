@@ -4938,9 +4938,6 @@
     "Beispiel": "Przykład",
     "Darf lesen und schreiben. Nur in die Integration eintragen; für Skripte gibt es unten den Lese-Token.": "Może odczytywać i zapisywać. Wpisz go tylko w integracji; dla skryptów służy token odczytu poniżej.",
     "Der Lese-Token darf hier nicht zugreifen.": "Token odczytu nie ma tu dostępu.",
-    "Eigene Auswahl, unabhängig vom KI-Zugriff. Nicht freigegebene Entitäten sehen für den Lese-Token aus wie unbekannte. Die Monatsbilanz des Energiedashboards zählt nicht dazu: sie ist frei, sobald der Lesezugriff an ist.": "Osobny wybór, niezależny od dostępu AI. Dla tokenu odczytu nieudostępnione encje wyglądają jak nieznane. Miesięczny bilans pulpitu energii się do tego nie wlicza: jest dostępny, gdy tylko dostęp do odczytu jest włączony.",
-    "Ein zweiter Token, der nur lesen darf: für eigene Skripte, Grafana oder andere Werkzeuge. Er gilt für den Verbindungstest und die Energiewerte, nie zum Schreiben und nicht für die Karte oder den KI-Zugriff.": "Drugi token, który może tylko odczytywać: dla własnych skryptów, Grafany lub innych narzędzi. Działa dla testu połączenia i wartości energii, nigdy do zapisu ani dla karty czy dostępu AI.",
-    "Erlaubt: /api/health, /api/energy, /api/energy/months. Andere Pfade antworten mit 403 und dem Code read_only_token.": "Dozwolone: /api/health, /api/energy, /api/energy/months. Inne ścieżki odpowiadają kodem 403 i kodem read_only_token.",
     "Erledigt, ausblenden": "Gotowe, ukryj",
     "Erzeugt am {date}.": "Utworzono {date}.",
     "Lese-Token": "Token odczytu",
@@ -4956,7 +4953,6 @@
     "Nur jetzt sichtbar.": "Widoczny tylko teraz.",
     "Personen und Geräte-Tracker bleiben für den Lese-Token unsichtbar.": "Osoby i lokalizatory urządzeń pozostają niewidoczne dla tokenu odczytu.",
     "Seit dem Start noch nicht": "Jeszcze nie od uruchomienia",
-    "Tageswerte eines Zählers. Statt homeassistant.local geht im selben Netz auch die IP-Adresse; der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.": "Wartości dzienne licznika. Zamiast homeassistant.local w tej samej sieci działa też adres IP; port to zawsze 8127. Nieszyfrowane HTTP, więc używaj go tylko we własnej sieci lub przez VPN.",
     "Zeitarchiv speichert den Lese-Token nicht im Klartext; nach dem Verlassen der Seite lässt er sich nicht mehr anzeigen, nur neu erzeugen.": "Zeitarchiv nie zapisuje tokenu odczytu jawnym tekstem; po opuszczeniu strony nie da się go już wyświetlić, można go tylko utworzyć ponownie.",
     "Zuletzt benutzt": "Ostatnio użyty",
     "nur lesen": "tylko odczyt",
@@ -4985,7 +4981,11 @@
       "few": "{count} odbiorcy",
       "many": "{count} odbiorców",
       "other": "{count} odbiorcy"
-    }
+    },
+    "Ein zweiter Token, der nur lesen darf: für eigene Skripte, Grafana oder andere Werkzeuge. Er gilt für den Verbindungstest und den Export, nie zum Schreiben und nicht für die Karte, den KI-Zugriff oder die Energiewerte der Integration.": "Drugi token, który może tylko odczytywać: dla własnych skryptów, Grafany lub innych narzędzi. Działa dla testu połączenia i eksportu, nigdy do zapisu ani dla karty, dostępu AI czy wartości energii integracji.",
+    "Eigene Auswahl, unabhängig vom KI-Zugriff. Nicht freigegebene Entitäten sehen für den Lese-Token aus wie unbekannte.": "Własny wybór, niezależny od dostępu AI. Nieudostępnione encje wyglądają dla tokena odczytu jak nieznane.",
+    "Verbindungstest mit dem Lese-Token. Statt homeassistant.local geht im selben Netz auch die IP-Adresse; der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.": "Test połączenia z tokenem odczytu. Zamiast homeassistant.local w tej samej sieci działa też adres IP; port to zawsze 8127. Nieszyfrowany HTTP, więc używaj go tylko we własnej sieci lub przez VPN.",
+    "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": "Dozwolone: /api/health i /api/v1/export/…. Inne ścieżki, także /api/energy, odpowiadają kodem 403 i read_only_token."
   },
   "js": {
     "Anzahl": "Liczba",

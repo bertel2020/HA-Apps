@@ -373,8 +373,8 @@ z. B. mit `rclone`.
 
 Alle Endpunkte auf Port `8127` benötigen einen Bearer-Token. Der API-Token
 berechtigt zum Lesen und zum Schreiben; er gehört nur in die Integration. Für
-eigene Skripte gibt es einen Lese-Token, der nur Energiewerte freigegebener
-Entitäten liest (Einstellungen → Verbindung, standardmäßig aus).
+eigene Skripte gibt es einen Lese-Token für den Verbindungstest und den Export
+freigegebener Entitäten (Einstellungen → Verbindung, standardmäßig aus).
 Oberfläche, freie Abfragen, Exporte, Backups, Importe und Verwaltungsrouten
 antworten dort mit HTTP 404. Importpfade werden normalisiert, Archive auf Zip-Bomb-Muster geprüft
 und dynamische Inhalte mit restriktiven Sicherheitsheadern ausgeliefert.

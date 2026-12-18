@@ -4808,9 +4808,6 @@
     "Beispiel": "Example",
     "Darf lesen und schreiben. Nur in die Integration eintragen; für Skripte gibt es unten den Lese-Token.": "Can read and write. Enter it only in the integration; for scripts, use the read token below.",
     "Der Lese-Token darf hier nicht zugreifen.": "The read token is not allowed here.",
-    "Eigene Auswahl, unabhängig vom KI-Zugriff. Nicht freigegebene Entitäten sehen für den Lese-Token aus wie unbekannte. Die Monatsbilanz des Energiedashboards zählt nicht dazu: sie ist frei, sobald der Lesezugriff an ist.": "A separate selection, independent of AI access. For the read token, entities that are not shared look like unknown ones. The monthly balance of the energy dashboard is not part of this: it is available as soon as read access is on.",
-    "Ein zweiter Token, der nur lesen darf: für eigene Skripte, Grafana oder andere Werkzeuge. Er gilt für den Verbindungstest und die Energiewerte, nie zum Schreiben und nicht für die Karte oder den KI-Zugriff.": "A second token that can only read: for your own scripts, Grafana or other tools. It works for the connection test and the energy values, never for writing and not for the card or AI access.",
-    "Erlaubt: /api/health, /api/energy, /api/energy/months. Andere Pfade antworten mit 403 und dem Code read_only_token.": "Allowed: /api/health, /api/energy, /api/energy/months. Other paths answer with 403 and the code read_only_token.",
     "Erledigt, ausblenden": "Done, hide",
     "Erzeugt am {date}.": "Created on {date}.",
     "Lese-Token": "Read token",
@@ -4826,7 +4823,6 @@
     "Nur jetzt sichtbar.": "Visible only now.",
     "Personen und Geräte-Tracker bleiben für den Lese-Token unsichtbar.": "People and device trackers stay invisible to the read token.",
     "Seit dem Start noch nicht": "Not yet since start",
-    "Tageswerte eines Zählers. Statt homeassistant.local geht im selben Netz auch die IP-Adresse; der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.": "Daily values of a meter. Instead of homeassistant.local, the IP address also works on the same network; the port is always 8127. Unencrypted HTTP, so use it only on your own network or via VPN.",
     "Zeitarchiv speichert den Lese-Token nicht im Klartext; nach dem Verlassen der Seite lässt er sich nicht mehr anzeigen, nur neu erzeugen.": "Zeitarchiv does not store the read token in plain text; once you leave the page it cannot be shown again, only recreated.",
     "Zuletzt benutzt": "Last used",
     "nur lesen": "read only",
@@ -4853,7 +4849,11 @@
       "source_other": "{count} Abnehmer",
       "one": "{count} consumer",
       "other": "{count} consumers"
-    }
+    },
+    "Ein zweiter Token, der nur lesen darf: für eigene Skripte, Grafana oder andere Werkzeuge. Er gilt für den Verbindungstest und den Export, nie zum Schreiben und nicht für die Karte, den KI-Zugriff oder die Energiewerte der Integration.": "A second token that can only read: for your own scripts, Grafana or other tools. It works for the connection test and the export, never for writing, and not for the card, AI access or the integration’s energy values.",
+    "Eigene Auswahl, unabhängig vom KI-Zugriff. Nicht freigegebene Entitäten sehen für den Lese-Token aus wie unbekannte.": "A selection of its own, independent of AI access. Entities that are not shared look unknown to the read token.",
+    "Verbindungstest mit dem Lese-Token. Statt homeassistant.local geht im selben Netz auch die IP-Adresse; der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.": "Connection test with the read token. Instead of homeassistant.local, the IP address also works on the same network; the port is always 8127. Unencrypted HTTP, so only use it on your own network or over a VPN.",
+    "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": "Allowed: /api/health and /api/v1/export/…. Other paths, including /api/energy, answer with 403 and the code read_only_token."
   },
   "js": {
     "Anzahl": "Count",

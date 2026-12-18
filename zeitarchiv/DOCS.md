@@ -48,8 +48,8 @@ den KI-Zugriff und andere Integrationen auch Daten aus dem Archiv. Jeder
 Aufruf braucht einen Token. Der API-Token berechtigt zum Lesen und zum
 Schreiben, deshalb gehört er nur in die Integration. Für eigene Skripte gibt
 es unter **Einstellungen → Verbindung → Lesezugriff für Skripte** einen
-Lese-Token: Er liest nur Energiewerte der freigegebenen Entitäten und ist
-standardmäßig aus.
+Lese-Token: Er gilt für den Verbindungstest und den Export der freigegebenen
+Entitäten, nie zum Schreiben, und ist standardmäßig aus.
 
 ## Konfiguration
 

@@ -350,7 +350,7 @@ transfer is then handled by an automation of your own, e.g. using `rclone`.
 
 All endpoints on port `8127` require a bearer token. The API token allows
 both reading and writing; it belongs only in the integration. For your own
-scripts there is a read token that only reads energy values of shared
+scripts there is a read token for the connection test and the export of shared
 entities (Settings → Connection, off by default). The interface,
 free queries, exports, backups, imports and administration routes respond with
 HTTP 404 there. Import paths are normalized, archives are checked for zip-bomb

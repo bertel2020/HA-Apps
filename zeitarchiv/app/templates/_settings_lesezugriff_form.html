@@ -4,7 +4,7 @@
    der Liste bleiben. Die Token-Knöpfe tauschen den ganzen Abschnitt; hx-disinherit hält das
    hx-select des Formulars von ihnen fern (htmx vererbt es sonst, die Antwort bliebe leer). #}
 <h3 class="settings-subsection-title">{{ _("Lesezugriff für Skripte") }}</h3>
-<p class="hint hint-status">{{ _("Ein zweiter Token, der nur lesen darf: für eigene Skripte, Grafana oder andere Werkzeuge. Er gilt für den Verbindungstest und die Energiewerte, nie zum Schreiben und nicht für die Karte oder den KI-Zugriff.") }}</p>
+<p class="hint hint-status">{{ _("Ein zweiter Token, der nur lesen darf: für eigene Skripte, Grafana oder andere Werkzeuge. Er gilt für den Verbindungstest und den Export, nie zum Schreiben und nicht für die Karte, den KI-Zugriff oder die Energiewerte der Integration.") }}</p>
 
 <form id="rt-settings-form" hx-post="settings/read-access" hx-trigger="change" hx-target="#rt-save-status"
       hx-select="#rt-save-status" hx-select-oob="#rt-scope-tag" hx-swap="outerHTML"
@@ -79,7 +79,7 @@
     <div class="settings-subsection ki-scope rt-scope">
       <details class="ki-fold">
         <summary class="settings-subsection-title">{{ _("Freigegebene Entitäten") }} <span class="ki-tag" id="rt-scope-tag">{% if rt_access.scope == "all" %}{{ rt_scope_label }}{% else %}{{ rt_scope_label }} · {{ _("{count} von {total}", count=rt_allowed_count, total=rt_entity_count) }}{% endif %}</span></summary>
-        <p class="hint hint-status">{{ _("Eigene Auswahl, unabhängig vom KI-Zugriff. Nicht freigegebene Entitäten sehen für den Lese-Token aus wie unbekannte. Die Monatsbilanz des Energiedashboards zählt nicht dazu: sie ist frei, sobald der Lesezugriff an ist.") }}</p>
+        <p class="hint hint-status">{{ _("Eigene Auswahl, unabhängig vom KI-Zugriff. Nicht freigegebene Entitäten sehen für den Lese-Token aus wie unbekannte.") }}</p>
         <div class="settings-compact-list">
           <div class="settings-compact-row">
             <div class="settings-compact-row-text"><div class="settings-compact-label">{{ _("Umfang") }}</div></div>
@@ -133,12 +133,12 @@
     <div class="settings-subsection">
       <details class="ki-fold">
         <summary class="settings-subsection-title">{{ _("Beispiel") }} <span class="ki-tag">curl</span></summary>
-        <p class="hint hint-status">{{ _("Tageswerte eines Zählers. Statt homeassistant.local geht im selben Netz auch die IP-Adresse; der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.") }}</p>
+        <p class="hint hint-status">{{ _("Verbindungstest mit dem Lese-Token. Statt homeassistant.local geht im selben Netz auch die IP-Adresse; der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.") }}</p>
         <div class="ki-copy-row">
-          <code class="ki-copy-text" id="rt-example">curl -G http://homeassistant.local:8127/api/energy -H "Authorization: Bearer &lt;{{ _('Lese-Token') }}&gt;" --data-urlencode "entity_id={{ rt_example_entity }}" --data-urlencode "resolution=day" --data-urlencode "from={{ rt_example_from }}" --data-urlencode "to={{ rt_example_to }}"</code>
+          <code class="ki-copy-text" id="rt-example">curl http://homeassistant.local:8127/api/health -H "Authorization: Bearer &lt;{{ _('Lese-Token') }}&gt;"</code>
           <button type="button" class="btn" onclick="copyKiInstruction(this, 'rt-example')" data-done="{{ _('In Zwischenablage kopiert.') }}">{{ _("Kopieren") }}</button>
         </div>
-        <p class="hint hint-status">{{ _("Erlaubt: /api/health, /api/energy, /api/energy/months. Andere Pfade antworten mit 403 und dem Code read_only_token.") }}</p>
+        <p class="hint hint-status">{{ _("Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.") }}</p>
       </details>
     </div>
   </div>

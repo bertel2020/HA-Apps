@@ -18188,18 +18188,6 @@
       "status": "machine",
       "source": "74764ffe402f"
     },
-    "Eigene Auswahl, unabhängig vom KI-Zugriff. Nicht freigegebene Entitäten sehen für den Lese-Token aus wie unbekannte. Die Monatsbilanz des Energiedashboards zählt nicht dazu: sie ist frei, sobald der Lesezugriff an ist.": {
-      "status": "machine",
-      "source": "d6c1f4921296"
-    },
-    "Ein zweiter Token, der nur lesen darf: für eigene Skripte, Grafana oder andere Werkzeuge. Er gilt für den Verbindungstest und die Energiewerte, nie zum Schreiben und nicht für die Karte oder den KI-Zugriff.": {
-      "status": "machine",
-      "source": "81e9218886fd"
-    },
-    "Erlaubt: /api/health, /api/energy, /api/energy/months. Andere Pfade antworten mit 403 und dem Code read_only_token.": {
-      "status": "machine",
-      "source": "ae96256b0699"
-    },
     "Erledigt, ausblenden": {
       "status": "machine",
       "source": "b6e502d21d1b"
@@ -18259,10 +18247,6 @@
     "Seit dem Start noch nicht": {
       "status": "machine",
       "source": "bf120d3d598d"
-    },
-    "Tageswerte eines Zählers. Statt homeassistant.local geht im selben Netz auch die IP-Adresse; der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.": {
-      "status": "machine",
-      "source": "3af22ce60377"
     },
     "Zeitarchiv speichert den Lese-Token nicht im Klartext; nach dem Verlassen der Seite lässt er sich nicht mehr anzeigen, nur neu erzeugen.": {
       "status": "machine",
@@ -18355,6 +18339,22 @@
     "{count} Abnehmer": {
       "status": "machine",
       "source": "63f62439e34b"
+    },
+    "Ein zweiter Token, der nur lesen darf: für eigene Skripte, Grafana oder andere Werkzeuge. Er gilt für den Verbindungstest und den Export, nie zum Schreiben und nicht für die Karte, den KI-Zugriff oder die Energiewerte der Integration.": {
+      "status": "machine",
+      "source": "b5401d4690ac"
+    },
+    "Eigene Auswahl, unabhängig vom KI-Zugriff. Nicht freigegebene Entitäten sehen für den Lese-Token aus wie unbekannte.": {
+      "status": "machine",
+      "source": "df1fc48d27ce"
+    },
+    "Verbindungstest mit dem Lese-Token. Statt homeassistant.local geht im selben Netz auch die IP-Adresse; der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.": {
+      "status": "machine",
+      "source": "16fea5fae7eb"
+    },
+    "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": {
+      "status": "machine",
+      "source": "2faeb9e0dde0"
     }
   },
   "js": {

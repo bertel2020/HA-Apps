@@ -4808,9 +4808,6 @@
     "Beispiel": "Esempio",
     "Darf lesen und schreiben. Nur in die Integration eintragen; für Skripte gibt es unten den Lese-Token.": "Può leggere e scrivere. Inseriscilo solo nell’integrazione; per gli script usa il token di lettura qui sotto.",
     "Der Lese-Token darf hier nicht zugreifen.": "Il token di lettura non ha accesso qui.",
-    "Eigene Auswahl, unabhängig vom KI-Zugriff. Nicht freigegebene Entitäten sehen für den Lese-Token aus wie unbekannte. Die Monatsbilanz des Energiedashboards zählt nicht dazu: sie ist frei, sobald der Lesezugriff an ist.": "Una selezione propria, indipendente dall’accesso IA. Per il token di lettura, le entità non condivise sembrano sconosciute. Il bilancio mensile della dashboard energia non ne fa parte: è disponibile non appena l’accesso in lettura è attivo.",
-    "Ein zweiter Token, der nur lesen darf: für eigene Skripte, Grafana oder andere Werkzeuge. Er gilt für den Verbindungstest und die Energiewerte, nie zum Schreiben und nicht für die Karte oder den KI-Zugriff.": "Un secondo token che può solo leggere: per i tuoi script, Grafana o altri strumenti. Vale per il test di connessione e i valori di energia, mai per scrivere e non per la scheda o l’accesso IA.",
-    "Erlaubt: /api/health, /api/energy, /api/energy/months. Andere Pfade antworten mit 403 und dem Code read_only_token.": "Consentiti: /api/health, /api/energy, /api/energy/months. Gli altri percorsi rispondono con 403 e il codice read_only_token.",
     "Erledigt, ausblenden": "Fatto, nascondi",
     "Erzeugt am {date}.": "Creato il {date}.",
     "Lese-Token": "Token di lettura",
@@ -4826,7 +4823,6 @@
     "Nur jetzt sichtbar.": "Visibile solo ora.",
     "Personen und Geräte-Tracker bleiben für den Lese-Token unsichtbar.": "Persone e tracker dei dispositivi restano invisibili al token di lettura.",
     "Seit dem Start noch nicht": "Non ancora dall’avvio",
-    "Tageswerte eines Zählers. Statt homeassistant.local geht im selben Netz auch die IP-Adresse; der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.": "Valori giornalieri di un contatore. Invece di homeassistant.local nella stessa rete funziona anche l’indirizzo IP; la porta è sempre 8127. HTTP non cifrato, quindi usalo solo nella tua rete o tramite VPN.",
     "Zeitarchiv speichert den Lese-Token nicht im Klartext; nach dem Verlassen der Seite lässt er sich nicht mehr anzeigen, nur neu erzeugen.": "Zeitarchiv non salva il token di lettura in chiaro; dopo aver lasciato la pagina non può più essere mostrato, solo ricreato.",
     "Zuletzt benutzt": "Ultimo utilizzo",
     "nur lesen": "sola lettura",
@@ -4853,7 +4849,11 @@
       "source_other": "{count} Abnehmer",
       "one": "{count} utilizzatore",
       "other": "{count} utilizzatori"
-    }
+    },
+    "Ein zweiter Token, der nur lesen darf: für eigene Skripte, Grafana oder andere Werkzeuge. Er gilt für den Verbindungstest und den Export, nie zum Schreiben und nicht für die Karte, den KI-Zugriff oder die Energiewerte der Integration.": "Un secondo token che può solo leggere: per i tuoi script, Grafana o altri strumenti. Vale per il test di connessione e l’esportazione, mai per scrivere, né per la scheda, l’accesso IA o i valori di energia dell’integrazione.",
+    "Eigene Auswahl, unabhängig vom KI-Zugriff. Nicht freigegebene Entitäten sehen für den Lese-Token aus wie unbekannte.": "Una selezione propria, indipendente dall’accesso IA. Le entità non condivise appaiono sconosciute al token di lettura.",
+    "Verbindungstest mit dem Lese-Token. Statt homeassistant.local geht im selben Netz auch die IP-Adresse; der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.": "Test di connessione con il token di lettura. Al posto di homeassistant.local, nella stessa rete funziona anche l’indirizzo IP; la porta è sempre 8127. HTTP non cifrato: usalo solo nella tua rete o tramite VPN.",
+    "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": "Consentiti: /api/health e /api/v1/export/…. Gli altri percorsi, anche /api/energy, rispondono con 403 e il codice read_only_token."
   },
   "js": {
     "Anzahl": "Numero",

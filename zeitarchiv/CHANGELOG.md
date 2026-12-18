@@ -23,7 +23,7 @@
 - **API**: other integrations can also read the energy of single counters per hour, day, month or year, e.g. a wallbox, up to 16 counters per query (see the API reference)
 - **API**: the energy of single counters now names each counter's rule and whether it came from the hourly summary, the gap list can be left out, and a second query waits up to 5 seconds instead of being refused at once (see the API reference)
 - **Read access for scripts**: a second token that can only read, under Settings → Connection
-  - Reads the connection test and energy values, never writes, not the card or AI access
+  - Works for the connection test and the export, never writes, not the card, AI access or the integration’s energy values
   - Its own selection of shared entities; people and device trackers excluded by default
   - Off by default; shown only once and can be recreated or removed
 - **Connection**: Settings → Connection lists who reads through the integration since the app started

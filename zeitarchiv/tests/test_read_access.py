@@ -1,7 +1,8 @@
 """Lese-Token für Skripte (read_access.py, ROADMAP 1.65 Schritt 0).
 
-Der Lese-Token gilt nur auf /api/health und den Energie-Routen, nur bei eingeschaltetem Lesezugriff und nur für
-freigegebene Entitäten. Überall sonst: 403 mit Code read_only_token. Der Token der Integration bleibt unverändert.
+Der Lese-Token gilt nur auf /api/health (später /api/v1/export/*) und nur bei eingeschaltetem Lesezugriff. Überall
+sonst, auch auf den Energie-Routen der Integration: 403 mit Code read_only_token. Der Token der Integration bleibt
+unverändert.
 """
 
 from __future__ import annotations
@@ -72,25 +73,12 @@ def test_only_the_hash_is_stored_and_a_new_token_replaces_the_old(setup) -> None
     assert not read_access.matches(read_access.load(index), second)
 
 
-def test_read_token_works_on_health_and_energy(setup) -> None:
+def test_read_token_works_on_health(setup) -> None:
     client, index, state = setup
     headers = _read_token(index)
     assert client.get("/api/health", headers=headers).status_code == 200
-    response = client.get("/api/energy", params=ENERGY, headers=headers)
-    assert response.status_code == 200
-    assert state.connection_stats["read_requests_ok"] == 2
+    assert state.connection_stats["read_requests_ok"] == 1
     assert state.connection_stats["auth_failures"] == 0
-
-
-def test_a_hidden_entity_looks_like_an_unknown_one_without_unit(setup) -> None:
-    client, index, _state = setup
-    entities = client.get("/api/energy", params=ENERGY, headers=_read_token(index)).json()["entities"]
-    assert list(entities) == ["sensor.netz", "sensor.wallbox"]
-    # Beide ohne Werte (keine Daten), aber nur die freigegebene verrät ihre Einheit.
-    assert entities["sensor.netz"]["status"] == "unknown"
-    assert entities["sensor.netz"]["source_unit"] == "kWh"
-    assert entities["sensor.wallbox"]["status"] == "unknown"
-    assert entities["sensor.wallbox"]["source_unit"] is None
 
 
 def test_the_integration_token_still_sees_every_entity(setup) -> None:
@@ -104,6 +92,9 @@ def test_the_integration_token_still_sees_every_entity(setup) -> None:
     ("method", "path", "body"),
     [
         ("post", "/api/write", {"events": [EVENT]}),
+        # Die Energie-Routen gehören der Integration (Entscheidung 18.12.2026); für Skripte ist der Export gedacht.
+        ("get", "/api/energy?entity_id=sensor.netz&resolution=day&from=2026-12-01&to=2026-12-03", None),
+        ("get", "/api/energy/months?year=2026", None),
         ("get", "/api/notices", None),
         ("get", "/api/card/items", None),
         ("get", "/api/ai/config", None),
@@ -126,7 +117,7 @@ def test_read_token_is_refused_with_403_everywhere_else(setup, method: str, path
 def test_switched_off_read_access_rejects_the_token_with_401(setup) -> None:
     client, index, state = setup
     headers = _read_token(index, enabled=False)
-    assert client.get("/api/energy", params=ENERGY, headers=headers).status_code == 401
+    assert client.get("/api/health", headers=headers).status_code == 401
     assert state.connection_stats["read_denied"] == 1
     assert state.connection_stats["last_read_denied_reason"] == "disabled"
     assert state.connection_stats["auth_failures"] == 0

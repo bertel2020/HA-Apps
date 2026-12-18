@@ -41,11 +41,11 @@ die nginx-Allowlist blockiert — ABER ein Refactoring, das `/api/health` oder
   (`app/read_access.py`): Präfix `zr_`, 256 Bit, gespeichert nur als
   SHA-256-Hash (`settings.read_token_hash`), Vergleich per
   `hmac.compare_digest`. Er wird nur geprüft, wenn der Token der Integration
-  nicht passt, und gilt nur für `/api/health`, `/api/energy` und
-  `/api/energy/months` bei eingeschaltetem Lesezugriff. Andere Routen
-  antworten `403` mit Code `read_only_token`, bei ausgeschaltetem Lesezugriff
-  `401`. `/api/energy` filtert auf die freigegebenen Entitäten; nicht
-  freigegebene sehen aus wie unbekannte (ohne Einheit). Personen und
+  nicht passt, und gilt nur für `/api/health` und `/api/v1/export/*` bei
+  eingeschaltetem Lesezugriff. Andere Routen, auch die Energie-Routen der
+  Integration (`/api/energy`, `/api/energy/months`), antworten `403` mit Code
+  `read_only_token`, bei ausgeschaltetem Lesezugriff `401`. Der Export
+  liefert nur freigegebene Entitäten. Personen und
   Geräte-Tracker sind standardmäßig ausgeschlossen. Ablehnungen zählen
   getrennt (`read_denied`), nicht als Auth-Fehler.
 

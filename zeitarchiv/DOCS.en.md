@@ -45,8 +45,8 @@ values there and, for the Lovelace card, AI access and other integrations,
 also reads data from the archive. Every call needs a token. The API token
 allows both reading and writing, so it belongs only in the integration. For
 your own scripts there is a read token under **Settings → Connection → Read
-access for scripts**: it only reads energy values of the shared entities and
-is off by default.
+access for scripts**: it works for the connection test and the export of the
+shared entities, never for writing, and is off by default.
 
 ## Configuration
 
