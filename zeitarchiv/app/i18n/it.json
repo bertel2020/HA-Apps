@@ -4830,7 +4830,30 @@
     "Zeitarchiv speichert den Lese-Token nicht im Klartext; nach dem Verlassen der Seite lässt er sich nicht mehr anzeigen, nur neu erzeugen.": "Zeitarchiv non salva il token di lettura in chiaro; dopo aver lasciato la pagina non può più essere mostrato, solo ricreato.",
     "Zuletzt benutzt": "Ultimo utilizzo",
     "nur lesen": "sola lettura",
-    "{count} von {total}": "{count} di {total}"
+    "{count} von {total}": "{count} di {total}",
+    "Abfragen über die Integration": "Richieste tramite l’integrazione",
+    "Abnehmer": "Utilizzatore",
+    "Aktualisieren": "Aggiorna",
+    "Andere Integration": "Altra integrazione",
+    "Auffällig": "Da notare",
+    "Energiewerte": "Valori di energia",
+    "Energiewerte, ohne Namen": "Valori di energia, senza nome",
+    "Integration": "Integrazione",
+    "Karte „zeitarchiv-card“": "Scheda «zeitarchiv-card»",
+    "Lovelace-Karte": "Scheda Lovelace",
+    "Meldungen, Katalog, Verbindungstest": "Avvisi, catalogo, test di connessione",
+    "Noch keine Abfragen seit dem Start der App.": "Nessuna richiesta dall’avvio dell’app.",
+    "Wer über die Integration Daten liest, seit dem letzten Start der App. Andere Integrationen nennen dabei ihren Namen; ohne Namen zählt die Abfrage nach ihrer Art. Schreibzugriffe stehen oben unter „Verbindungsstatus“.": "Chi legge dati tramite l’integrazione, dall’ultimo avvio dell’app. Le altre integrazioni indicano il proprio nome; senza nome, la richiesta conta in base al tipo. Le scritture sono indicate sopra in «Stato della connessione».",
+    "Zuletzt:": "Ultima:",
+    "keine": "nessuna",
+    "{count}× Fehler, zuletzt Status {status}": "{count}× errore, ultimo stato {status}",
+    "{count}× belegt (429), zuletzt {time}": "{count}× occupato (429), l’ultima alle {time}",
+    "Über den MCP-Server von Home Assistant": "Tramite il server MCP di Home Assistant",
+    "{count} Abnehmer": {
+      "source_other": "{count} Abnehmer",
+      "one": "{count} utilizzatore",
+      "other": "{count} utilizzatori"
+    }
   },
   "js": {
     "Anzahl": "Numero",

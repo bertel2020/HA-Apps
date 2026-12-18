@@ -4960,7 +4960,32 @@
     "Zeitarchiv speichert den Lese-Token nicht im Klartext; nach dem Verlassen der Seite lässt er sich nicht mehr anzeigen, nur neu erzeugen.": "Zeitarchiv nie zapisuje tokenu odczytu jawnym tekstem; po opuszczeniu strony nie da się go już wyświetlić, można go tylko utworzyć ponownie.",
     "Zuletzt benutzt": "Ostatnio użyty",
     "nur lesen": "tylko odczyt",
-    "{count} von {total}": "{count} z {total}"
+    "{count} von {total}": "{count} z {total}",
+    "Abfragen über die Integration": "Zapytania przez integrację",
+    "Abnehmer": "Odbiorca",
+    "Aktualisieren": "Odśwież",
+    "Andere Integration": "Inna integracja",
+    "Auffällig": "Uwagi",
+    "Energiewerte": "Wartości energii",
+    "Energiewerte, ohne Namen": "Wartości energii, bez nazwy",
+    "Integration": "Integracja",
+    "Karte „zeitarchiv-card“": "Karta „zeitarchiv-card”",
+    "Lovelace-Karte": "Karta Lovelace",
+    "Meldungen, Katalog, Verbindungstest": "Komunikaty, katalog, test połączenia",
+    "Noch keine Abfragen seit dem Start der App.": "Brak zapytań od uruchomienia aplikacji.",
+    "Wer über die Integration Daten liest, seit dem letzten Start der App. Andere Integrationen nennen dabei ihren Namen; ohne Namen zählt die Abfrage nach ihrer Art. Schreibzugriffe stehen oben unter „Verbindungsstatus“.": "Kto odczytuje dane przez integrację, od ostatniego uruchomienia aplikacji. Inne integracje podają swoją nazwę; bez nazwy zapytanie liczy się według rodzaju. Zapisy widać wyżej w „Stan połączenia”.",
+    "Zuletzt:": "Ostatnio:",
+    "keine": "brak",
+    "{count}× Fehler, zuletzt Status {status}": "{count}× błąd, ostatnio status {status}",
+    "{count}× belegt (429), zuletzt {time}": "{count}× zajęte (429), ostatnio o {time}",
+    "Über den MCP-Server von Home Assistant": "Przez serwer MCP Home Assistant",
+    "{count} Abnehmer": {
+      "source_other": "{count} Abnehmer",
+      "one": "{count} odbiorca",
+      "few": "{count} odbiorcy",
+      "many": "{count} odbiorców",
+      "other": "{count} odbiorcy"
+    }
   },
   "js": {
     "Anzahl": "Liczba",

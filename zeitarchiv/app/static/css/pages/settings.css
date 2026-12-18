@@ -116,6 +116,15 @@
   #ki-form:has(#ki-enabled-input[value="0"]) .ki-dependent{display:none;}
   /* Lesezugriff für Skripte (read_access.py): eigener Abschnitt unter dem Token der Integration, gleiche
      Bausteine wie der KI-Zugriff. Bei "Aus" bleibt nur der Schalter stehen. */
+  /* Abfragen über die Integration (consumers.py): eine Zeile je Abnehmer, auf dem Handy zwei Spalten. */
+  #abfragen-form{margin-top:24px;padding-top:20px;border-top:1px solid var(--border);}
+  .ab-list{display:flex;flex-direction:column;gap:8px;margin:10px 0 12px;}
+  .ab-row{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr) minmax(0,.6fr) minmax(0,1.4fr);gap:12px;align-items:start;padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface);}
+  .ab-row.ab-head{background:none;border:0;padding:0 14px;font-size:12px;color:var(--ink-muted);}
+  .ab-name{display:flex;flex-direction:column;gap:2px;min-width:0;}
+  .ab-sub{font-size:calc(12.5px * var(--font-scale, 1));line-height:1.55;color:var(--ink-faint);overflow-wrap:anywhere;}
+  .ab-warn{color:var(--warning);}
+  @media (max-width:640px){.ab-row{grid-template-columns:minmax(0,1fr) auto;}.ab-row.ab-head{display:none;}.ab-name{grid-column:1 / -1;}}
   #lesezugriff-form{margin-top:24px;padding-top:20px;border-top:1px solid var(--border);}
   #lesezugriff-form:has(#rt-enabled-input[value="0"]) .rt-dependent{display:none;}
   #lesezugriff-form .rt-dependent > .field{margin-top:14px;}

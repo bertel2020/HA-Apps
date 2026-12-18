@@ -4830,7 +4830,30 @@
     "Zeitarchiv speichert den Lese-Token nicht im Klartext; nach dem Verlassen der Seite lässt er sich nicht mehr anzeigen, nur neu erzeugen.": "Zeitarchiv no guarda el token de lectura en texto plano; al salir de la página ya no se puede mostrar, solo volver a crear.",
     "Zuletzt benutzt": "Último uso",
     "nur lesen": "solo lectura",
-    "{count} von {total}": "{count} de {total}"
+    "{count} von {total}": "{count} de {total}",
+    "Abfragen über die Integration": "Consultas a través de la integración",
+    "Abnehmer": "Consumidor",
+    "Aktualisieren": "Actualizar",
+    "Andere Integration": "Otra integración",
+    "Auffällig": "Destacado",
+    "Energiewerte": "Valores de energía",
+    "Energiewerte, ohne Namen": "Valores de energía, sin nombre",
+    "Integration": "Integración",
+    "Karte „zeitarchiv-card“": "Tarjeta «zeitarchiv-card»",
+    "Lovelace-Karte": "Tarjeta de Lovelace",
+    "Meldungen, Katalog, Verbindungstest": "Avisos, catálogo, prueba de conexión",
+    "Noch keine Abfragen seit dem Start der App.": "Ninguna consulta desde que se inició la app.",
+    "Wer über die Integration Daten liest, seit dem letzten Start der App. Andere Integrationen nennen dabei ihren Namen; ohne Namen zählt die Abfrage nach ihrer Art. Schreibzugriffe stehen oben unter „Verbindungsstatus“.": "Quién lee datos a través de la integración, desde el último inicio de la app. Las otras integraciones indican su nombre; sin nombre, la consulta cuenta según su tipo. Las escrituras aparecen arriba en «Estado de la conexión».",
+    "Zuletzt:": "Última:",
+    "keine": "ninguna",
+    "{count}× Fehler, zuletzt Status {status}": "{count}× error, último estado {status}",
+    "{count}× belegt (429), zuletzt {time}": "{count}× ocupado (429), última vez a las {time}",
+    "Über den MCP-Server von Home Assistant": "A través del servidor MCP de Home Assistant",
+    "{count} Abnehmer": {
+      "source_other": "{count} Abnehmer",
+      "one": "{count} consumidor",
+      "other": "{count} consumidores"
+    }
   },
   "js": {
     "Anzahl": "Cantidad",

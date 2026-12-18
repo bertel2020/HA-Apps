@@ -4830,7 +4830,30 @@
     "Zeitarchiv speichert den Lese-Token nicht im Klartext; nach dem Verlassen der Seite lässt er sich nicht mehr anzeigen, nur neu erzeugen.": "Zeitarchiv does not store the read token in plain text; once you leave the page it cannot be shown again, only recreated.",
     "Zuletzt benutzt": "Last used",
     "nur lesen": "read only",
-    "{count} von {total}": "{count} of {total}"
+    "{count} von {total}": "{count} of {total}",
+    "Abfragen über die Integration": "Requests through the integration",
+    "Abnehmer": "Consumer",
+    "Aktualisieren": "Refresh",
+    "Andere Integration": "Other integration",
+    "Auffällig": "Notable",
+    "Energiewerte": "Energy values",
+    "Energiewerte, ohne Namen": "Energy values, without a name",
+    "Integration": "Integration",
+    "Karte „zeitarchiv-card“": "Card “zeitarchiv-card”",
+    "Lovelace-Karte": "Lovelace card",
+    "Meldungen, Katalog, Verbindungstest": "Notices, catalog, connection test",
+    "Noch keine Abfragen seit dem Start der App.": "No requests since the app started.",
+    "Wer über die Integration Daten liest, seit dem letzten Start der App. Andere Integrationen nennen dabei ihren Namen; ohne Namen zählt die Abfrage nach ihrer Art. Schreibzugriffe stehen oben unter „Verbindungsstatus“.": "Who reads data through the integration, since the app last started. Other integrations give their name; without a name, a request counts by its kind. Writes are shown above under “Connection status”.",
+    "Zuletzt:": "Last:",
+    "keine": "none",
+    "{count}× Fehler, zuletzt Status {status}": "{count}× error, last status {status}",
+    "{count}× belegt (429), zuletzt {time}": "{count}× busy (429), last at {time}",
+    "Über den MCP-Server von Home Assistant": "Through Home Assistant’s MCP server",
+    "{count} Abnehmer": {
+      "source_other": "{count} Abnehmer",
+      "one": "{count} consumer",
+      "other": "{count} consumers"
+    }
   },
   "js": {
     "Anzahl": "Count",

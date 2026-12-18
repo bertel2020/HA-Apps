@@ -26,6 +26,9 @@
   - Liest Verbindungstest und Energiewerte, nie schreiben, nicht Karte oder KI-Zugriff
   - Eigene Auswahl der freigegebenen Entitäten; Personen und Geräte-Tracker standardmäßig ausgeschlossen
   - Standardmäßig aus; wird nur einmal angezeigt und lässt sich neu erzeugen oder entfernen
+- **Verbindung**: Einstellungen → Verbindung zeigt, wer seit dem Start der App über die Integration liest
+  - Lovelace-Karte, KI-Zugriff, andere Integrationen mit Namen (z. B. Home Energy Center) und die Integration selbst
+  - Mit der letzten Abfrage und wie oft die App belegt war oder eine Abfrage scheiterte
 
 ### Geändert
 

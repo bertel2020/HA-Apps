@@ -26,6 +26,9 @@
   - Reads the connection test and energy values, never writes, not the card or AI access
   - Its own selection of shared entities; people and device trackers excluded by default
   - Off by default; shown only once and can be recreated or removed
+- **Connection**: Settings → Connection lists who reads through the integration since the app started
+  - Lovelace card, AI access, other integrations by name (e.g. Home Energy Center) and the integration itself
+  - With the last request and how often the app was busy or a request failed
 
 ### Changed
 

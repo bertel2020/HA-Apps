@@ -145,7 +145,7 @@ from .storage.paths import ENTITY_ID_MAX_LENGTH, ENTITY_ID_PATTERN, InvalidEntit
 from .timezone_config import load_timezone
 from .version import APP_VERSION
 from . import ai_settings_routes, api_routes, dashboard_grid, entity_areas, entity_category_routes, ha_integration, selection_routes
-from . import read_access_routes
+from . import consumers, read_access_routes
 from .import_routes import ImportDependencies, ImportService
 from .index_optimization import (
     build_index_detail_context,
@@ -563,6 +563,7 @@ app.add_middleware(
 app.add_middleware(CrossSiteGuardMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(RequestLoggingMiddleware)
+app.add_middleware(consumers.ConsumerStatsMiddleware, token=lambda: _current_api_token())
 app.add_middleware(GZipMiddleware, minimum_size=500)  # bislang kein Content-Encoding irgendwo
 app.mount("/static", _CachedStaticFiles(directory=str(APP_DIR / "static")), name="static")
 
@@ -800,6 +801,7 @@ app.include_router(
     )
 )
 app.include_router(read_access_routes.make_router(lambda: index, templates, TZ, lambda: _CONNECTION_STATS))
+app.include_router(consumers.make_router(templates, TZ))
 
 _report_service = ReportService(ReportDependencies(
     data_dir=DATA_DIR,

@@ -1,0 +1,31 @@
+{# Abschnitt "Abfragen über die Integration" unter Einstellungen → Verbindung (consumers.py). Wird per htmx in
+   #abfragen-form geladen; „Aktualisieren“ lädt ihn neu und lässt ihn dabei aufgeklappt. Nur Lesen, nichts zu speichern. #}
+<details class="ki-fold"{% if ab_open %} open{% endif %}>
+  <summary class="settings-subsection-title">{{ _("Abfragen über die Integration") }} <span class="ki-tag">{% if ab_rows %}{{ _n("{count} Abnehmer", "{count} Abnehmer", ab_rows|length, count=ab_rows|length) }}{% else %}{{ _("keine") }}{% endif %}</span></summary>
+  <p class="hint hint-status">{{ _("Wer über die Integration Daten liest, seit dem letzten Start der App. Andere Integrationen nennen dabei ihren Namen; ohne Namen zählt die Abfrage nach ihrer Art. Schreibzugriffe stehen oben unter „Verbindungsstatus“.") }}</p>
+  {% if ab_rows %}
+  <div class="ab-list" role="table" aria-label="{{ _('Abfragen über die Integration') }}">
+    <div class="ab-row ab-head" role="row">
+      <span role="columnheader">{{ _("Abnehmer") }}</span>
+      <span role="columnheader">{{ _("Zuletzt") }}</span>
+      <span role="columnheader">{{ _("Abfragen") }}</span>
+      <span role="columnheader">{{ _("Auffällig") }}</span>
+    </div>
+    {% for row in ab_rows %}
+    <div class="ab-row" role="row">
+      <div class="ab-name" role="cell">
+        <strong>{{ row.name }}</strong>
+        <span class="ab-sub">{{ row.detail }}</span>
+        <span class="ab-sub ab-last">{{ _("Zuletzt:") }} {{ row.last }}</span>
+      </div>
+      <span class="status-card-mono" role="cell">{{ row.last_at }}</span>
+      <strong role="cell">{{ row.count }}</strong>
+      <span role="cell" class="{% if row.notes %}ab-warn{% else %}ab-sub{% endif %}">{% if row.notes %}{{ row.notes|join(" · ") }}{% else %}–{% endif %}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="hint hint-status">{{ _("Noch keine Abfragen seit dem Start der App.") }}</p>
+  {% endif %}
+  <button type="button" class="btn btn-sm ab-refresh" hx-get="settings/consumers?open=1" hx-target="#abfragen-form" hx-swap="innerHTML">{{ _("Aktualisieren") }}</button>
+</details>

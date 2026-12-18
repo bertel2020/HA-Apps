@@ -4830,7 +4830,30 @@
     "Zeitarchiv speichert den Lese-Token nicht im Klartext; nach dem Verlassen der Seite lässt er sich nicht mehr anzeigen, nur neu erzeugen.": "Zeitarchiv n’enregistre pas le jeton de lecture en clair ; une fois la page quittée, il ne peut plus être affiché, seulement recréé.",
     "Zuletzt benutzt": "Dernière utilisation",
     "nur lesen": "lecture seule",
-    "{count} von {total}": "{count} sur {total}"
+    "{count} von {total}": "{count} sur {total}",
+    "Abfragen über die Integration": "Requêtes via l’intégration",
+    "Abnehmer": "Consommateur",
+    "Aktualisieren": "Actualiser",
+    "Andere Integration": "Autre intégration",
+    "Auffällig": "À noter",
+    "Energiewerte": "Valeurs d’énergie",
+    "Energiewerte, ohne Namen": "Valeurs d’énergie, sans nom",
+    "Integration": "Intégration",
+    "Karte „zeitarchiv-card“": "Carte « zeitarchiv-card »",
+    "Lovelace-Karte": "Carte Lovelace",
+    "Meldungen, Katalog, Verbindungstest": "Notifications, catalogue, test de connexion",
+    "Noch keine Abfragen seit dem Start der App.": "Aucune requête depuis le démarrage de l’app.",
+    "Wer über die Integration Daten liest, seit dem letzten Start der App. Andere Integrationen nennen dabei ihren Namen; ohne Namen zählt die Abfrage nach ihrer Art. Schreibzugriffe stehen oben unter „Verbindungsstatus“.": "Qui lit des données via l’intégration, depuis le dernier démarrage de l’app. Les autres intégrations indiquent leur nom ; sans nom, une requête compte selon son type. Les écritures figurent plus haut sous « État de la connexion ».",
+    "Zuletzt:": "Dernière :",
+    "keine": "aucune",
+    "{count}× Fehler, zuletzt Status {status}": "{count}× erreur, dernier statut {status}",
+    "{count}× belegt (429), zuletzt {time}": "{count}× occupé (429), dernière fois à {time}",
+    "Über den MCP-Server von Home Assistant": "Via le serveur MCP de Home Assistant",
+    "{count} Abnehmer": {
+      "source_other": "{count} Abnehmer",
+      "one": "{count} consommateur",
+      "other": "{count} consommateurs"
+    }
   },
   "js": {
     "Anzahl": "Nombre",

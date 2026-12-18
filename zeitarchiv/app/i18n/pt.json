@@ -4830,7 +4830,30 @@
     "Zeitarchiv speichert den Lese-Token nicht im Klartext; nach dem Verlassen der Seite lässt er sich nicht mehr anzeigen, nur neu erzeugen.": "O Zeitarchiv não guarda o token de leitura em texto simples; depois de sair da página já não pode ser mostrado, apenas criado de novo.",
     "Zuletzt benutzt": "Última utilização",
     "nur lesen": "só leitura",
-    "{count} von {total}": "{count} de {total}"
+    "{count} von {total}": "{count} de {total}",
+    "Abfragen über die Integration": "Pedidos através da integração",
+    "Abnehmer": "Consumidor",
+    "Aktualisieren": "Atualizar",
+    "Andere Integration": "Outra integração",
+    "Auffällig": "A assinalar",
+    "Energiewerte": "Valores de energia",
+    "Energiewerte, ohne Namen": "Valores de energia, sem nome",
+    "Integration": "Integração",
+    "Karte „zeitarchiv-card“": "Cartão «zeitarchiv-card»",
+    "Lovelace-Karte": "Cartão Lovelace",
+    "Meldungen, Katalog, Verbindungstest": "Avisos, catálogo, teste de ligação",
+    "Noch keine Abfragen seit dem Start der App.": "Nenhum pedido desde o arranque da app.",
+    "Wer über die Integration Daten liest, seit dem letzten Start der App. Andere Integrationen nennen dabei ihren Namen; ohne Namen zählt die Abfrage nach ihrer Art. Schreibzugriffe stehen oben unter „Verbindungsstatus“.": "Quem lê dados através da integração, desde o último arranque da app. As outras integrações indicam o seu nome; sem nome, o pedido conta pelo seu tipo. As escritas aparecem acima em «Estado da ligação».",
+    "Zuletzt:": "Último:",
+    "keine": "nenhum",
+    "{count}× Fehler, zuletzt Status {status}": "{count}× erro, último estado {status}",
+    "{count}× belegt (429), zuletzt {time}": "{count}× ocupado (429), última vez às {time}",
+    "Über den MCP-Server von Home Assistant": "Através do servidor MCP do Home Assistant",
+    "{count} Abnehmer": {
+      "source_other": "{count} Abnehmer",
+      "one": "{count} consumidor",
+      "other": "{count} consumidores"
+    }
   },
   "js": {
     "Anzahl": "Quantidade",

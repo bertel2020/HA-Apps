@@ -18280,6 +18280,82 @@
     "{count} von {total}": {
       "status": "machine",
       "source": "7ce62acddc9f"
+    },
+    "Abfragen über die Integration": {
+      "status": "machine",
+      "source": "e49c70b35f71"
+    },
+    "Abnehmer": {
+      "status": "machine",
+      "source": "3d2cd519d439"
+    },
+    "Aktualisieren": {
+      "status": "machine",
+      "source": "c251d0c40509"
+    },
+    "Andere Integration": {
+      "status": "machine",
+      "source": "feca36218dd7"
+    },
+    "Auffällig": {
+      "status": "machine",
+      "source": "247d2f07aebb"
+    },
+    "Energiewerte": {
+      "status": "machine",
+      "source": "6c77fbcab125"
+    },
+    "Energiewerte, ohne Namen": {
+      "status": "machine",
+      "source": "1fc2f386de8f"
+    },
+    "Integration": {
+      "status": "machine",
+      "source": "df4db5b52d71"
+    },
+    "Karte „zeitarchiv-card“": {
+      "status": "machine",
+      "source": "7e14a0f25943"
+    },
+    "Lovelace-Karte": {
+      "status": "machine",
+      "source": "51a1962b8237"
+    },
+    "Meldungen, Katalog, Verbindungstest": {
+      "status": "machine",
+      "source": "6f836c30eda8"
+    },
+    "Noch keine Abfragen seit dem Start der App.": {
+      "status": "machine",
+      "source": "6738cb36623b"
+    },
+    "Wer über die Integration Daten liest, seit dem letzten Start der App. Andere Integrationen nennen dabei ihren Namen; ohne Namen zählt die Abfrage nach ihrer Art. Schreibzugriffe stehen oben unter „Verbindungsstatus“.": {
+      "status": "machine",
+      "source": "018e9189fd3c"
+    },
+    "Zuletzt:": {
+      "status": "machine",
+      "source": "7bc68e65ad24"
+    },
+    "keine": {
+      "status": "machine",
+      "source": "2e28e5d485ae"
+    },
+    "{count}× Fehler, zuletzt Status {status}": {
+      "status": "machine",
+      "source": "79fbf43b66f0"
+    },
+    "{count}× belegt (429), zuletzt {time}": {
+      "status": "machine",
+      "source": "29d167e94d36"
+    },
+    "Über den MCP-Server von Home Assistant": {
+      "status": "machine",
+      "source": "4ffed0de7966"
+    },
+    "{count} Abnehmer": {
+      "status": "machine",
+      "source": "63f62439e34b"
     }
   },
   "js": {

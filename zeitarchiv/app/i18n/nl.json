@@ -4830,7 +4830,30 @@
     "Zeitarchiv speichert den Lese-Token nicht im Klartext; nach dem Verlassen der Seite lässt er sich nicht mehr anzeigen, nur neu erzeugen.": "Zeitarchiv slaat de leestoken niet als platte tekst op; na het verlaten van de pagina kan hij niet meer worden getoond, alleen opnieuw worden aangemaakt.",
     "Zuletzt benutzt": "Laatst gebruikt",
     "nur lesen": "alleen lezen",
-    "{count} von {total}": "{count} van {total}"
+    "{count} von {total}": "{count} van {total}",
+    "Abfragen über die Integration": "Opvragingen via de integratie",
+    "Abnehmer": "Afnemer",
+    "Aktualisieren": "Vernieuwen",
+    "Andere Integration": "Andere integratie",
+    "Auffällig": "Opvallend",
+    "Energiewerte": "Energiewaarden",
+    "Energiewerte, ohne Namen": "Energiewaarden, zonder naam",
+    "Integration": "Integratie",
+    "Karte „zeitarchiv-card“": "Kaart ‘zeitarchiv-card’",
+    "Lovelace-Karte": "Lovelace-kaart",
+    "Meldungen, Katalog, Verbindungstest": "Meldingen, catalogus, verbindingstest",
+    "Noch keine Abfragen seit dem Start der App.": "Nog geen opvragingen sinds de start van de app.",
+    "Wer über die Integration Daten liest, seit dem letzten Start der App. Andere Integrationen nennen dabei ihren Namen; ohne Namen zählt die Abfrage nach ihrer Art. Schreibzugriffe stehen oben unter „Verbindungsstatus“.": "Wie gegevens leest via de integratie, sinds de laatste start van de app. Andere integraties geven hun naam mee; zonder naam telt een opvraging naar haar soort. Schrijfacties staan hierboven onder ‘Verbindingsstatus’.",
+    "Zuletzt:": "Laatst:",
+    "keine": "geen",
+    "{count}× Fehler, zuletzt Status {status}": "{count}× fout, laatst status {status}",
+    "{count}× belegt (429), zuletzt {time}": "{count}× bezet (429), laatst om {time}",
+    "Über den MCP-Server von Home Assistant": "Via de MCP-server van Home Assistant",
+    "{count} Abnehmer": {
+      "source_other": "{count} Abnehmer",
+      "one": "{count} afnemer",
+      "other": "{count} afnemers"
+    }
   },
   "js": {
     "Anzahl": "Aantal",

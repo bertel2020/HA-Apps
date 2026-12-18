@@ -443,6 +443,15 @@ bekannt:
 Warten noch nicht fertig ist. Eine unbekannte Entität ergibt `200`
 mit `status` `unknown`, nicht `404`.
 
+### Wer fragt: `X-Zeitarchiv-Caller`
+
+Andere Integrationen rufen beide Energie-Routen über den Client der Zeitarchiv-Integration auf
+(`entry.runtime_data.client.get_energy(...)` bzw. `get_energy_months(...)`). Mit `caller="Name 1.0"` nennen sie sich; die
+Integration schickt das als Kopf `X-Zeitarchiv-Caller` mit (Buchstaben, Ziffern, Leerzeichen, `._/-`, höchstens 64
+Zeichen). Die App zählt damit unter Einstellungen → Verbindung → „Abfragen über die Integration“ je Abnehmer
+(`app/consumers.py`); ohne Namen zählt die Abfrage nach ihrer Art. Auf Antwort und Berechtigung hat der Kopf keinen
+Einfluss.
+
 ## Fehlerformate
 
 FastAPI-Standard: `4xx`/`5xx` mit `{"detail": "..."}`. Auth-Fehler immer

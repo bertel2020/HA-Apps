@@ -66,6 +66,9 @@
           <div id="verbindung-form">
             {% include "_settings_verbindung_form.html" %}
           </div>
+          <div id="abfragen-form" hx-get="settings/consumers" hx-trigger="load" hx-swap="innerHTML">
+            <p class="hint">{{ _("wird geladen …") }}</p>
+          </div>
           <div id="lesezugriff-form" hx-get="settings/read-access" hx-trigger="load" hx-swap="innerHTML">
             <p class="hint">{{ _("wird geladen …") }}</p>
           </div>

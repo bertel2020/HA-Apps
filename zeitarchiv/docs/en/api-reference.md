@@ -416,6 +416,14 @@ token), `409` if the energy dashboard service is missing, `429` if such a query 
 after waiting 5 seconds. An unknown entity gives
 `200` with `status` `unknown`, not `404`.
 
+### Who asks: `X-Zeitarchiv-Caller`
+
+Other integrations call both energy routes through the client of the Zeitarchiv integration
+(`entry.runtime_data.client.get_energy(...)` or `get_energy_months(...)`). With `caller="Name 1.0"` they name themselves;
+the integration sends it as the header `X-Zeitarchiv-Caller` (letters, digits, spaces, `._/-`, at most 64 characters).
+The app uses it to count per consumer under Settings → Connection → "Requests through the integration"
+(`app/consumers.py`); without a name, a request counts by its kind. The header has no effect on the answer or on access.
+
 ## Error formats
 
 FastAPI standard: `4xx`/`5xx` with `{"detail": "..."}`. Auth errors always
