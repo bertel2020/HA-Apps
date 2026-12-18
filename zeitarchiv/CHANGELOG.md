@@ -12,6 +12,14 @@
 
 ## Unreleased
 
+### Important
+
+- **After the update**: averages and counter summaries are recalculated in the background
+  - Measurement averages are now taken by duration, so older averages can change (see Changed)
+  - About 40 minutes for 80 measurements; until then old and new months stand side by side
+  - Counter summaries are rebuilt and read from the raw values until then; the raw values stay unchanged
+- **Integration**: update the Zeitarchiv integration as well; outages only stay out of the averages with its new version
+
 ### New
 
 - **Charts**: zoom into a time span on the chart page, in the tile popup and on the entity page

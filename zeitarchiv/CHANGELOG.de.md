@@ -12,6 +12,14 @@
 
 ## Unreleased
 
+### Wichtig
+
+- **Nach dem Update**: Mittelwerte und Zähler-Zusammenfassungen werden im Hintergrund neu gerechnet
+  - Messwerte werden jetzt nach Dauer gemittelt, ältere Mittelwerte können sich also ändern (siehe Geändert)
+  - Rund 40 Minuten bei 80 Messwerten; bis dahin stehen alte und neue Monate nebeneinander
+  - Zähler-Zusammenfassungen werden neu gebaut und bis dahin aus den Rohwerten gelesen; die Rohwerte bleiben unverändert
+- **Integration**: Die Zeitarchiv-Integration ebenfalls aktualisieren; Ausfälle bleiben nur mit ihrer neuen Version aus den Mittelwerten heraus
+
 ### Neu
 
 - **Charts**: In einen Zeitabschnitt hineinzoomen, auf der Chart-Seite, im Kachel-Popup und auf der Entitätsseite
