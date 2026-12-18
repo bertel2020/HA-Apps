@@ -53,6 +53,16 @@
 - **Backup**: if the SQLite check fails, the error message and log now say what SQLite found
 - **Dashboards**: the buttons next to the date in the period navigation are labelled "±1 day", "±1 week", "±1 month" and "±1 year"
   - They set how far ‹ and › jump; the labels now say so
+- **Settings**: Diagnostics, chart options, AI access and API access (read-only) are collapsed by default
+  - The header shows the status, e.g. on/off, last use or number of entities
+- **Housekeeper**: the outlier and gap tables start with the filter "Enabled"
+  - "All" and "Disabled" are still there
+  - "Set for all" without a filter now only affects enabled entities
+- **Tables**: blank rows are easier to recognise
+  - The editor shows "Blank row" instead of "Separator line"
+  - In a swapped table it becomes an empty column
+- **Archiving**: the note on the compaction target
+  - Now says that it only takes effect later
 
 ### Fixed
 
@@ -65,6 +75,8 @@
   - If a number is wider than its bar, every second one sits one line higher; wide charts stay as they are
 - **Weather dashboard**: the rain tile no longer shows "0.0 mm · 0 min" next to "last rain on …" when nothing fell today
   - Minutes are written "Min." throughout the weather dashboard, so they are not mistaken for "mm"
+- **Switches**: a switch that has been on since before the start of a period counts from the start of the period
+  - Before, "rain minutes" of today showed 0 after midnight if the sensor had not changed since the evening
 - **Archiving**: with decimal places "Automatic", the value change filter never rounds energy counters coarser than 1 Wh, so a counter in MWh stores every change from 1 Wh instead of only from 1 kWh
 
 ## 1.64.0 - 2026-12-12

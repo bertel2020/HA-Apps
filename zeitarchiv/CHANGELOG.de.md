@@ -53,6 +53,16 @@
 - **Backup**: Schlägt die SQLite-Prüfung fehl, stehen in Fehlermeldung und Log jetzt die Befunde von SQLite
 - **Dashboards**: Die Knöpfe neben dem Datum in der Zeitraum-Navigation heißen jetzt „±1 Tag“, „±1 Woche“, „±1 Monat“ und „±1 Jahr“
   - Sie stellen ein, wie weit ‹ und › springen; die Beschriftung sagt das jetzt
+- **Einstellungen**: Diagnose, Chart-Optionen, KI-Zugriff und API-Zugriff (nur lesen) sind standardmäßig eingeklappt
+  - Die Kopfzeile zeigt den Status, z. B. An/Aus, zuletzt benutzt oder Anzahl der Entitäten
+- **Housekeeper**: Die Tabellen für Ausreißer und Lücken starten mit dem Filter „Eingeschaltet“
+  - „Alle“ und „Ausgeschaltet“ gibt es weiterhin
+  - „Auf alle setzen“ trifft ohne Filter nur noch eingeschaltete Entitäten
+- **Tabellen**: Leerzeilen sind besser zu erkennen
+  - Der Editor zeigt „Leerzeile“ statt „Trennlinie“
+  - In einer getauschten Tabelle wird daraus eine leere Spalte
+- **Archivierung**: Der Hinweis beim Verdichtungsziel
+  - Sagt jetzt, dass es erst später wirkt
 
 ### Behoben
 
@@ -65,6 +75,8 @@
   - Ist eine Zahl breiter als ihr Balken, steht jede zweite eine Zeile höher; breite Charts bleiben, wie sie sind
 - **Wetterdashboard**: Die Regenkachel zeigt neben „zuletzt Regen am …“ nicht mehr „0,0 mm · 0 min“, wenn heute nichts gefallen ist
   - Minuten stehen im ganzen Wetterdashboard als „Min.“, damit sie nicht mit „mm“ verwechselt werden
+- **Schalter**: Ein Schalter, der seit vor dem Anfang eines Zeitraums an ist, zählt ab dem Anfang des Zeitraums
+  - Vorher zeigten die Regenminuten von heute nach Mitternacht 0, wenn sich der Sensor seit dem Abend nicht geändert hatte
 - **Archivierung**: Der Wertänderungsfilter rundet Energiezähler bei Nachkommastellen „Automatisch“ nie gröber als 1 Wh, ein Zähler in MWh speichert also jede Änderung ab 1 Wh statt erst ab 1 kWh
 
 ## 1.64.0 - 2026-12-12
