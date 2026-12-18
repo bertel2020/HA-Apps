@@ -70,7 +70,7 @@
 - **Settings**: Diagnostics, chart options, AI access and API access (read-only) are collapsed by default
   - The header shows the status, e.g. on/off, last use or number of entities
 - **Housekeeper**: the outlier and gap tables start with the filter "Enabled"
-  - "All" and "Disabled" are still there
+  - "All" and "Switched off" are still there
   - "Set for all" without a filter now only affects enabled entities
 - **Tables**: blank rows are easier to recognise
   - The editor shows "Blank row" instead of "Separator line"
