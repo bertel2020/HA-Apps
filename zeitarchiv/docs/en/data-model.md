@@ -67,7 +67,11 @@ since 0.98.0, on the aggregation type:
   value is written to the hot buffer immediately (never buffered in RAM, hence
   restart-safe); when the next window boundary is crossed, a background
   mechanism condenses the raw rows of the completed window into one avg/min/max
-  row (timestamp = window **end**, not start). Safety net for silent entities:
+  row (timestamp = window **end**, not start). The average is weighted by duration.
+  If another value applies afterwards, a **carry row** follows: the last raw value,
+  1/1024 s after the end of the window (`rollup.CARRY_OFFSET`, recognised by
+  `rollup.is_carry()`). It counts for the average but not as a report, and is
+  dropped if the next window follows directly. Safety net for silent entities:
   `_flush_stale_resolution_windows()`, checked every 5 minutes in the
   maintenance scheduler.
 - **Switch:** `resolution` locked to `raw` (form field disabled, server
@@ -108,6 +112,21 @@ mean or extremes) or `on_seconds` (switch: on-time in the bucket) plus
 `min_value`/`max_value` are computed from the bucket's actual raw values —
 comparison tables with aggregation "Min"/"Max" therefore read the true
 extremum, not the extremum of the bucket averages.
+
+**Averages by duration.** `rollup.compute_duration_rollup()` weights each measurement by the time it applied. For
+this, rollup rows of `standard` also carry `covered_seconds` (time covered, the weight when merging) and `reports`
+(number of reports; 0 means the value is only held).
+
+- **Holding:** the last value still applies, also across the change of month. If an archived month changes, the
+  following one is therefore recalculated too (`rollup.following_month_current()`).
+- **Outages** are stored in the table `value_outages` and do not count. From `entities.outages_since` on, silence means
+  "unchanged"; before that, a value applies for at most 12 hours (the value 0: 24 hours).
+- **Min/max** only come from rows with a report (`rollup.rows_for_extremes()`). In series, held points carry
+  `held: true` (`query.points_for_extremes()`, in the browser `legend-render.js`).
+- **Catch-up per month:** after the update, `storage/duration_backfill.py` recalculates months without
+  `covered_seconds` in the maintenance scheduler (setting `duration_means_backfill_pending`, one entity per tick, lock
+  per month). The entity only leaves the queue when it is finished. Months without raw data stay untouched. A
+  selective restore queues its entities again.
 
 `on_count` (`int32`) only exists in segments written since the count was
 introduced; older segments lack the column, and `read_rollup_table()` unifies

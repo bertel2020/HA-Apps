@@ -68,7 +68,11 @@ eintreffender Wert überhaupt in den Hot Buffer wandert — abhängig von
   gepuffert, dadurch neustart-sicher); beim Überschreiten der nächsten
   Fenstergrenze fasst ein Hintergrund-Mechanismus die Rohzeilen des
   abgeschlossenen Fensters zu einer Ø/Min/Max-Zeile zusammen (Zeitstempel
-  = Fenster-**Ende**, nicht -Anfang). Sicherheitsnetz für verstummte
+  = Fenster-**Ende**, nicht -Anfang). Das Ø ist nach Dauer gewichtet. Gilt danach
+  ein anderer Wert weiter, folgt eine **Haltezeile**: der letzte Rohwert, 1/1024 s
+  hinter dem Fensterende (`rollup.CARRY_OFFSET`, erkannt mit `rollup.is_carry()`).
+  Sie zählt für das Mittel, aber nicht als Meldung, und entfällt, wenn das nächste
+  Fenster direkt anschließt. Sicherheitsnetz für verstummte
   Entitäten: `_flush_stale_resolution_windows()`, alle 5 Minuten im
   Wartungsplaner geprüft.
 - **Switch:** `resolution` fest auf `raw` gesperrt (Formularfeld
@@ -117,6 +121,21 @@ Einschaltdauer im Bucket) samt `on_count` (Schalter: Zahl der Einschaltungen, si
 tatsächlichen Rohwerten des Buckets berechnet — Vergleichstabellen mit
 Aggregation "Min"/"Max" lesen daher das echte Extremum, nicht das Extremum
 der Bucket-Durchschnitte.
+
+**Mittelwerte nach Dauer.** `rollup.compute_duration_rollup()` gewichtet jeden Messwert mit der Zeit, die er
+galt. Rollup-Zeilen von `standard` tragen dafür zusätzlich `covered_seconds` (abgedeckte Zeit, Gewicht beim
+Zusammenfassen) und `reports` (Zahl der Meldungen; 0 heißt, der Wert ist nur gehalten).
+
+- **Halten:** Der letzte Wert gilt weiter, auch über den Monatswechsel. Ändert sich ein archivierter Monat, wird
+  deshalb der folgende mitgerechnet (`rollup.following_month_current()`).
+- **Ausfälle** stehen in der Tabelle `value_outages` und zählen nicht mit. Ab `entities.outages_since` heißt Stille
+  „unverändert“, davor gilt ein Wert höchstens 12 Stunden (der Wert 0: 24 Stunden).
+- **Min/Max** kommen nur aus Zeilen mit Meldung (`rollup.rows_for_extremes()`). In Serien tragen gehaltene Punkte
+  `held: true` (`query.points_for_extremes()`, im Browser `legend-render.js`).
+- **Nachlauf je Monat:** Monate ohne `covered_seconds` rechnet `storage/duration_backfill.py` nach dem Update im
+  Wartungsplaner nach (Setting `duration_means_backfill_pending`, je Takt eine Entität, Sperre je Monat). Die Entität
+  verlässt die Warteschlange erst, wenn sie fertig ist. Monate ohne Rohdaten bleiben unangetastet. Ein selektiver
+  Restore stellt seine Entitäten erneut an.
 
 **Einschaltungen (`on_count`).** Bei Schaltern trägt jede Rollup-Zeile zusätzlich `on_count`
 (`int32`): wie oft der Schalter im Bucket auf „an“ gewechselt hat. Gezählt wird nur ein
@@ -204,8 +223,8 @@ Anders als Auflösung (wirkt nur auf neu eintreffende Werte) und Rollups
 (Lesepfad, ändert das Archiv nicht): `cleanup.compact_raw_values()`
 schreibt einen bereits archivierten Monat tatsächlich neu, mit gröberer
 Auflösung — typabhängig (Zähler: letzter Wert je Bucket plus jeder
-erkannte Zählerrücksprung als eigene Rohzeile; Standard: Ø/Min/Max je
-Bucket; Switch ausgeschlossen). Gesteuert über `entities.compact_target`
+erkannte Zählerrücksprung als eigene Rohzeile; Standard: Ø nach Dauer/Min/Max je
+Bucket, dazu Haltezeilen wie bei der Auflösung; Switch ausgeschlossen). Gesteuert über `entities.compact_target`
 (Default `off`), ausgelöst manuell (Bearbeitungsbereich der Entität) oder
 automatisch (`background._run_automatic_compaction_if_due()`, Housekeeping
 → Verdichten, höchstens einmal täglich). `compacted_months` verhindert

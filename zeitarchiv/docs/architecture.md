@@ -253,7 +253,7 @@ zum sechsten Mal von Hand entsteht:
   Der Kontextprozessor ruft es bei jeder Antwort auf, eine defekte Quelle
   darf nicht jede Seite mitreißen.
 
-Angemeldet sind alle siebzehn langen Aktionen:
+Angemeldet sind alle achtzehn langen Aktionen:
 
 | Auftrag | Läuft | Ausgelöst durch |
 | --- | --- | --- |
@@ -266,11 +266,12 @@ Angemeldet sind alle siebzehn langen Aktionen:
 | Speicherabgleich | Daemon-Thread beim Start | nichts |
 | Stunden-Rollup-Backfill | Wartungsplaner | Konfigurationsänderung, Minuten vorher |
 | Einschaltungen nachrechnen | Wartungsplaner (je Takt eine Entität) oder Request-Thread | nach dem Update von selbst, oder Klick „Aus dem Archiv nachrechnen“ |
+| Mittelwerte nachrechnen | Wartungsplaner (je Takt eine Entität) | nach dem Update von selbst |
 | Rollup-Neuaufbau | Schreibpfad (`/api/write`) | Home Assistant |
 | Demo-Daten-Erzeugung | Hintergrund-Thread (`demo_mode.demo_progress`, siehe oben) | Klick, Zeitplan oder Erststart im Demo-Modus |
 
-Die Zeilen ohne Klick (Speicherabgleich, Stunden-Rollup-Backfill, Einschaltungen
-nachrechnen, Rollup-Neuaufbau) sind der eigentliche Grund für die Registratur: Wer nichts
+Die Zeilen ohne Klick (Speicherabgleich, Stunden-Rollup-Backfill, Einschaltungen und
+Mittelwerte nachrechnen, Rollup-Neuaufbau) sind der eigentliche Grund für die Registratur: Wer nichts
 gedrückt hat, sucht für einen zähen Server auch keine Erklärung. Mehrere der
 Aufträge — Bereinigung, Zurücksetzen, Backup, Aufbewahrung, Rotation, Index-Optimierung und
 Teile der Importe — halten dabei `StorageCoordinator.exclusive()` und legen

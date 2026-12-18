@@ -47,6 +47,7 @@ internals for developers are in the other documents of this folder (see
   - [Categories](#categories)
   - [Period navigation](#period-navigation)
   - [Presentation](#presentation)
+  - [How averages are calculated](#how-averages-are-calculated)
   - [Zooming into a section](#zooming-into-a-section)
   - [Seeing marked values](#seeing-marked-values)
   - [Comparison](#comparison)
@@ -1334,6 +1335,36 @@ appears in the **notice center** (bell in the header); it disappears seven
 days after the last occurrence. With the matching integration it also appears
 as a repair in Home Assistant.
 
+### How averages are calculated
+
+For measurements (temperature, power, humidity …), each value counts for as long
+as it applied, not for how often it was reported. Home Assistant calculates the
+same way.
+
+**Example:** a heat pump reports 422 W at 15:00 and 0 W at 15:05. The hourly
+average is about 35 W, because it only ran for five minutes. Counting reports
+would give 211 W.
+
+- **Silence:** if the sensor reports nothing, the last value still applies. So an
+  hour without a report has a value too.
+- **Outage:** time in which the entity is unavailable in Home Assistant does not
+  count. For this, the integration has to report outages. Until it does, and for
+  all values from before, a value applies for at most 12 hours, the value 0 for at
+  most 24 hours.
+- **Min and max** only come from values reported in the period. Yesterday
+  evening's value is therefore not today's maximum. This also means that the
+  average can occasionally be above the maximum. Only if nothing was reported in
+  the whole period, the value that still applies is shown.
+
+Counters, switches and states are not affected.
+
+**After the update**, Zeitarchiv recalculates older months in the background, one
+sensor every 30 seconds. Meanwhile "Recalculating averages" is shown in the
+header, and older averages can change, above all for devices that switch on and
+off often. The stored raw values stay unchanged. Months whose raw values no longer
+exist keep their previous values. Values that were already condensed before the
+update, by resolution or compaction, keep their average within the time window.
+
 ### Zooming into a section
 
 When a period contains many measurements — raw values of a frequently
@@ -1917,9 +1948,12 @@ What becomes of values arriving too densely depends on the entity type:
   mark), not relative to the last stored value — so after a pause (restart,
   connection dropout) the grid does not shift.
 - **Standard entities** (temperature, humidity, power …): all raw values of a
-  time window are condensed into one row — average plus min/max, so that a
+  time window are condensed into one row — average (by duration, see [How
+  averages are calculated](#how-averages-are-calculated)) plus min/max, so that a
   short outlier (e.g. a temperature spike) is not lost without replacement. The
-  row's timestamp is the end of the time window.
+  row's timestamp is the end of the time window. If a value other than the average
+  applies afterwards, such as 0 W after switching off, it is stored as a row of its
+  own right behind it.
 - **Switch entities**: resolution is locked to "Raw data" so that a real state
   change can never be discarded by a time window. Duplicates (unchanged state)
   are still caught by the independent [value change
@@ -2967,8 +3001,10 @@ Under **System → Export**, a wizard leads to the file in four steps:
    year for an annual backup, a single month for an analysis.
 3. **Resolution:** raw values, minute, hour or day. A coarser resolution makes
    the files much smaller; the timestamp then shows the start of the interval.
-   Ordinary sensors are averaged, counters and switches use the last value of
-   the interval (in local time).
+   Ordinary sensors are averaged by duration (see [How averages are
+   calculated](#how-averages-are-calculated)), intervals without a report are
+   missing from the file. Counters and switches use the last value of the interval
+   (in local time).
 4. **Review and download:** shows the row count of the largest file in the
    chosen period and blocks the download if it exceeds the limit.
 

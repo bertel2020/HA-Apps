@@ -248,14 +248,15 @@ def _table_aggregates(result: dict, empty_is_none: bool = False) -> dict[str, fl
     has_values = any(point["value"] is not None for point in points)
     total = sum((point["value"] or 0.0) for point in points)
     average = total / len(points) if points else 0.0
+    measured = query_mod.points_for_extremes(points)
     minima = [
         point["min"] if point["min"] is not None else point["value"]
-        for point in points
+        for point in measured
         if point["min"] is not None or point["value"] is not None
     ]
     maxima = [
         point["max"] if point["max"] is not None else point["value"]
-        for point in points
+        for point in measured
         if point["max"] is not None or point["value"] is not None
     ]
     automatic = total if result["aggregation_type"] in ("counter", "switch") else average

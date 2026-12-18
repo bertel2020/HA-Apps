@@ -47,6 +47,7 @@ für Schritt, aufgabenorientiert, jede Seite im Detail. Für einen kurzen
   - [Kategorien](#kategorien)
   - [Zeitraum-Navigation](#zeitraum-navigation)
   - [Darstellung](#darstellung)
+  - [Wie Mittelwerte entstehen](#wie-mittelwerte-entstehen)
   - [In einen Ausschnitt hineinzoomen](#in-einen-ausschnitt-hineinzoomen)
   - [Markierte Werte sehen](#markierte-werte-sehen)
   - [Vergleich](#vergleich)
@@ -1444,6 +1445,36 @@ umgekehrt) oder eine Entität mehr als 50 Zustände liefert, erscheint im
 Vorkommen. Mit der passenden Integration erscheint sie zusätzlich als
 Reparatur in Home Assistant.
 
+### Wie Mittelwerte entstehen
+
+Bei Messwerten (Temperatur, Leistung, Feuchte …) zählt jeder Wert so lange, wie er
+galt, nicht wie oft er gemeldet wurde. So rechnet auch Home Assistant.
+
+**Beispiel:** Eine Wärmepumpe meldet um 15:00 Uhr 422 W und um 15:05 Uhr 0 W.
+Das Stundenmittel ist rund 35 W, denn sie lief nur fünf Minuten. Nach Anzahl der
+Meldungen wären es 211 W.
+
+- **Stille:** Meldet der Sensor nichts, gilt der letzte Wert weiter. Auch eine
+  Stunde ohne Meldung hat deshalb einen Wert.
+- **Ausfall:** Ist die Entität in Home Assistant nicht verfügbar, zählt diese
+  Zeit nicht mit. Dafür muss die Integration Ausfälle melden. Solange sie das
+  nicht tut, und für alle Werte von davor, gilt ein Wert höchstens 12 Stunden
+  weiter, der Wert 0 höchstens 24 Stunden.
+- **Min und Max** kommen nur aus Werten, die im Zeitraum gemeldet wurden. Der
+  Wert von gestern Abend ist also nicht der Höchstwert von heute. Das Mittel
+  kann deshalb auch einmal über dem Maximum liegen. Nur wenn im ganzen Zeitraum
+  nichts gemeldet wurde, steht dort der weiter geltende Wert.
+
+Zähler, Schalter und Zustände sind davon nicht betroffen.
+
+**Nach dem Update** rechnet Zeitarchiv ältere Monate im Hintergrund neu, einen
+Sensor alle 30 Sekunden. Solange steht „Mittelwerte nachrechnen“ in der
+Kopfleiste, und ältere Mittelwerte können sich ändern, vor allem bei Geräten,
+die oft ein- und ausschalten. Die gespeicherten Rohwerte bleiben unverändert.
+Monate, deren Rohwerte es nicht mehr gibt, behalten ihre bisherigen Werte.
+Werte, die vor dem Update schon durch Auflösung oder Verdichten zusammengefasst
+wurden, behalten ihr Mittel innerhalb des Zeitfensters.
+
 ### In einen Ausschnitt hineinzoomen
 
 Wenn ein Zeitraum viele Messwerte enthält — Rohwerte eines häufig meldenden
@@ -2084,9 +2115,11 @@ Was aus zu dicht eintreffenden Werten wird, hängt vom Entitätstyp ab:
   dadurch nicht.
 - **Standard-Entitäten** (Temperatur, Feuchte, Leistung …): alle Rohwerte
   eines Zeitfensters werden zu einer Zeile zusammengefasst — Durchschnitt
+  (nach Dauer, siehe [Wie Mittelwerte entstehen](#wie-mittelwerte-entstehen))
   plus Min/Max, damit ein kurzer Ausreißer (z. B. eine Temperaturspitze)
   nicht ersatzlos verloren geht. Zeitstempel der Zeile ist das Ende des
-  Zeitfensters.
+  Zeitfensters. Gilt danach ein anderer Wert als der Durchschnitt weiter, etwa
+  0 W nach dem Ausschalten, steht er als eigene Zeile direkt dahinter.
 - **Schalter-Entitäten**: Auflösung ist fest auf „Rohdaten" gesperrt, damit
   ein echter Zustandswechsel nie durch ein Zeitfenster verworfen werden
   kann. Duplikate (unveränderter Zustand) fängt stattdessen weiterhin der
@@ -3203,8 +3236,10 @@ Unter **System → Export** führt ein Assistent in vier Schritten zur Datei:
    Jahres-Backup ein Jahr wählen, für eine Auswertung einen einzelnen Monat.
 3. **Auflösung:** Rohwerte, Minute, Stunde oder Tag. Gröbere Auflösung macht
    die Dateien deutlich kleiner; im Zeitstempel steht dann der Beginn des
-   Intervalls. Gemittelt wird bei normalen Sensoren, bei Zählern und Schaltern
-   gilt der letzte Wert des Intervalls (in lokaler Zeit).
+   Intervalls. Normale Sensoren werden nach Dauer gemittelt (siehe
+   [Wie Mittelwerte entstehen](#wie-mittelwerte-entstehen)), Intervalle ohne
+   Meldung fehlen in der Datei. Bei Zählern und Schaltern gilt der letzte Wert
+   des Intervalls (in lokaler Zeit).
 4. **Prüfen und herunterladen:** zeigt die Zeilenzahl der größten Datei im
    gewählten Zeitraum und sperrt den Download, wenn sie über dem Limit liegt.
 

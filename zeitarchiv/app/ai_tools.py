@@ -419,14 +419,14 @@ def _measures(kind: str, window: _Window, decimals: int | None, tz: ZoneInfo) ->
         if all(count is not None for count in counts):
             measures["starts"] = sum(counts)
         return measures
-    lows = [(p["min"] if p["min"] is not None else p["value"], p["ts"]) for p in points]
-    highs = [(p["max"] if p["max"] is not None else p["value"], p["ts"]) for p in points]
+    measured = query_mod.points_for_extremes(points)
+    lows = [(p["min"] if p["min"] is not None else p["value"], p["ts"]) for p in measured]
+    highs = [(p["max"] if p["max"] is not None else p["value"], p["ts"]) for p in measured]
     low, low_ts = min(lows, key=lambda item: item[0])
     high, high_ts = max(highs, key=lambda item: item[0])
     return {
-        # Mittel der erfassten Werte, NICHT zeitgewichtet (ROADMAP 1.31 Punkt 6):
-        # Der Bucket-Wert ist der Mittelwert der Messpunkte, die Periode das Mittel
-        # der Buckets. Ein Sensor, der bei Änderung meldet, kann davon abweichen.
+        # Jeder Bucket ist nach Dauer gemittelt (ROADMAP 1.99), die Periode ist das einfache Mittel der Buckets.
+        # Ein nur teilweise abgedeckter Bucket (Ausfall, laufende Stunde) zählt dabei so viel wie ein voller.
         "avg": _round(sum(p["value"] for p in points) / len(points), decimals),
         "min": _round(low, decimals), "min_at": _iso(low_ts, tz),
         "max": _round(high, decimals), "max_at": _iso(high_ts, tz),
@@ -831,8 +831,9 @@ _DATE_RULE = (
 )
 _MEASURE_RULE = (
     "The measure depends on the type: counter gives total consumption, standard gives avg/min/max "
-    "(avg is the mean of the per-bucket averages at the stated resolution, e.g. hourly for a day, "
-    "not time-weighted, so another resolution gives a slightly different value; never add averages up), "
+    "(avg is the mean of the per-bucket averages at the stated resolution, e.g. hourly for a day; each bucket "
+    "average is time-weighted, a value counts for as long as it applied; never add averages up; min and max "
+    "come only from values reported in the period), "
     "switch gives on_hours and on_share, plus starts (how often it was switched on) when that is known."
 )
 

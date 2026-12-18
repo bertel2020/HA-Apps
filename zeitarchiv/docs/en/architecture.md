@@ -243,7 +243,7 @@ the sixth time:
   never raises: the context processor calls it on every response, a broken
   source must not drag down every page.
 
-All seventeen long actions are registered:
+All eighteen long actions are registered:
 
 | Job | Runs | Triggered by |
 | --- | --- | --- |
@@ -257,10 +257,11 @@ All seventeen long actions are registered:
 | Storage reconciliation | Daemon thread at startup | Nothing |
 | Hourly rollup backfill | Maintenance scheduler | Configuration change, minutes before |
 | Recalculating switch-ons | Maintenance scheduler (one entity per cycle) or request thread | By itself after the update, or click "Recalculate from the archive" |
+| Recalculating averages | Maintenance scheduler (one entity per cycle) | By itself after the update |
 | Rollup rebuild | Write path (`/api/write`) | Home Assistant |
 | Demo data generation | Background thread (`demo_mode.demo_progress`, see above) | Click, schedule or first start in demo mode |
 
-The jobs that can start without a click (storage reconciliation, hourly rollup backfill, switch-on recalculation, rollup rebuild) are the actual reason for the registry: anyone who
+The jobs that can start without a click (storage reconciliation, hourly rollup backfill, switch-on and average recalculation, rollup rebuild) are the actual reason for the registry: anyone who
 pressed nothing does not look for an explanation for a sluggish server either.
 Several of the jobs — cleanup, backup, retention, rotation, index optimization
 and parts of the imports — hold `StorageCoordinator.exclusive()` in the process

@@ -487,9 +487,10 @@ def test_response_is_capped_and_says_so(ctx) -> None:
 
 def test_tool_texts_name_the_basis_of_averages_and_percentages() -> None:
     texts = {name: text[2] for name, text in ai_tools.TOOL_TEXTS.items()}
-    # Der Mittelwert: Bucket-Mittel auf der genannten Auflösung, nicht zeitgewichtet.
+    # Der Mittelwert: Mittel der Bucket-Mittel auf der genannten Auflösung, jedes davon nach Dauer (ROADMAP 1.99).
     assert "per-bucket averages at the stated resolution" in texts["get_summary"]
-    assert "not time-weighted" in texts["get_summary"]
+    assert "each bucket average is time-weighted" in texts["get_summary"]
+    assert "min and max come only from values reported in the period" in texts["get_summary"]
     # delta_pct kann null sein, das Modell soll dann nur die Differenz nennen.
     assert "delta_pct is null" in texts["compare_periods"] and "delta_pct_note" in texts["compare_periods"]
     assert "each generator" in texts["get_energy_overview"]

@@ -81,6 +81,7 @@ def test_line_chart_carries_previous_value_to_first_point_of_day() -> None:
             "value": 0.0,
             "min": 0.0,
             "max": 0.0,
+            "held": True,
         }
         assert all(p["value"] == (0.0 if p["ts"] < _ts(2024, 8, 21, 7) else 10.0) for p in result["points"])
         assert len(result["points"]) == 8 * 12  # 0 bis 8 Uhr lückenlos: eine gehaltene 0 gilt bis zu 24 Stunden

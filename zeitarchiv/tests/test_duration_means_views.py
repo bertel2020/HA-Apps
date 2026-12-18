@@ -10,7 +10,8 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from app import energiedashboard_routes as ed
+from app import ai_tools, energiedashboard_routes as ed
+from app.api_routes import _table_aggregates
 from app.storage import cleanup, query, rollup, rotate
 from app.storage.index import Index
 from app.storage.ingestion import IngestEvent, IngestionService
@@ -193,3 +194,32 @@ def test_a_tariff_unchanged_for_weeks_still_prices_everything(monkeypatch, tmp_p
         assert kpi["kosten_luecke"] == []
     finally:
         plant.close()
+
+
+@pytest.mark.parametrize("chart_type", ["bar", "line"])
+def test_the_value_from_yesterday_is_not_the_maximum_of_today(plant: Plant, chart_type: str) -> None:
+    plant.send(_at(6, 9, 22), 500.0)
+    plant.send(_at(6, 10, 3, 20), 100.0)
+    plant.send(_at(6, 10, 8), 120.0)
+    result = query.query_series(plant.dir, plant.index, ENTITY, "day", TZ, _at(6, 10, 12), chart_type=chart_type)
+    totals = _table_aggregates(result)
+    assert (totals["min"], totals["max"]) == (100.0, 120.0)
+    assert totals["avg"] > 120.0  # für das Mittel zählt der gehaltene Wert
+
+
+def test_a_day_without_any_report_still_shows_the_held_value(plant: Plant) -> None:
+    plant.send(_at(6, 9, 22), 500.0)
+    totals = _table_aggregates(
+        query.query_series(plant.dir, plant.index, ENTITY, "day", TZ, _at(6, 10, 6), chart_type="bar")
+    )
+    assert (totals["min"], totals["max"]) == (500.0, 500.0)
+
+
+def test_the_assistant_gets_the_same_extremes(plant: Plant) -> None:
+    plant.send(_at(6, 9, 22), 500.0)
+    plant.send(_at(6, 10, 3, 20), 100.0)
+    plant.send(_at(6, 10, 8), 120.0)
+    points = query.query_series(plant.dir, plant.index, ENTITY, "day", TZ, _at(6, 10, 12), chart_type="bar")["points"]
+    window = ai_tools._Window(_at(6, 10), _at(6, 10, 12), _at(6, 11), points, True)
+    measures = ai_tools._measures("standard", window, 1, TZ)
+    assert (measures["min"], measures["max"]) == (100.0, 120.0)

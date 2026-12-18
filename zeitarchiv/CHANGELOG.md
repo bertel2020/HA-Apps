@@ -25,6 +25,12 @@
 
 ### Changed
 
+- **Averages**: measurements are averaged by duration, like in Home Assistant; older averages can change because of this
+  - Example: 422 W for five minutes, then off, gives an hourly average of about 35 W instead of 211 W
+  - An hour without a report shows the last value; outages do not count once the integration reports them
+  - Min and max only come from values reported in the period
+  - Older months are recalculated in the background after the update, the raw values stay unchanged
+  - Also applies to resolution, compaction, CSV export and the AI assistant; counters, switches and states stay as they were
 - **Counters**: counters with the state class "total_increasing" now count resets and small drops like Home Assistant; single hours can be negative, existing summaries are rebuilt in the background
 - **Energy dashboard**: "Take from Home Assistant" shows a proposal first
   - Before → new for each entry, choose with checkboxes; nothing changes until you confirm

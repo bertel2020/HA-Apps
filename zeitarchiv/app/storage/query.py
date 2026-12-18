@@ -1034,6 +1034,12 @@ def silent_hours(
     }
 
 
+def points_for_extremes(points: list[dict]) -> list[dict]:
+    """Die Punkte einer Serie, aus denen Tiefst- und Höchstwert kommen; dieselbe Regel wie rollup.rows_for_extremes().
+    Für die Legende im Browser steht sie noch einmal in static/js/legend-render.js."""
+    return [point for point in points if not point.get("held")] or points
+
+
 def query_hourly_counter_series(
     data_dir: Path,
     index: Index,
@@ -1579,6 +1585,11 @@ def query_series(
         }
         for row in fine
     ]
+    if aggregation_type == "standard":
+        # Nur gehalten, nichts gemeldet: zählt für das Mittel, aber nicht für Min/Max (points_for_extremes).
+        for point, row in zip(points, fine, strict=True):
+            if row.reports == 0:
+                point["held"] = True
     if aggregation_type == "switch":
         # Einschaltvorgänge je Bucket; None heißt "nicht erfasst" (Rollup aus der Zeit vor der Zählung), nicht 0.
         for point, row in zip(points, fine, strict=True):
@@ -1601,6 +1612,7 @@ def query_series(
                     "value": boundary_value,
                     "min": boundary_value,
                     "max": boundary_value,
+                    "held": True,
                 },
             )
 
@@ -2232,7 +2244,7 @@ def query_raw_series(
     ):
         points.insert(
             0,
-            {"ts": window_start.timestamp(), "value": boundary_value, "min": None, "max": None},
+            {"ts": window_start.timestamp(), "value": boundary_value, "min": None, "max": None, "held": True},
         )
 
     result = {

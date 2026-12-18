@@ -25,6 +25,12 @@
 
 ### Geändert
 
+- **Mittelwerte**: Messwerte werden nach Dauer gemittelt, wie in Home Assistant; ältere Mittelwerte können sich dadurch ändern
+  - Beispiel: fünf Minuten 422 W, dann aus, ergibt im Stundenmittel rund 35 W statt 211 W
+  - Eine Stunde ohne Meldung zeigt den letzten Wert; Ausfälle zählen nicht mit, sobald die Integration sie meldet
+  - Min und Max kommen nur aus Werten, die im Zeitraum gemeldet wurden
+  - Ältere Monate werden nach dem Update im Hintergrund neu gerechnet, die Rohwerte bleiben unverändert
+  - Gilt auch für Auflösung, Verdichten, CSV-Export und KI-Assistent; Zähler, Schalter und Zustände bleiben wie bisher
 - **Zähler**: Zähler mit der Zustandsklasse „total_increasing“ rechnen Rücksetzer und kleine Rückgänge jetzt wie Home Assistant; einzelne Stunden können negativ sein, bestehende Zusammenfassungen werden im Hintergrund neu gebaut
 - **Energiedashboard**: „Aus Home Assistant übernehmen“ zeigt zuerst einen Vorschlag
   - Je Eintrag bisher → neu mit Häkchen; geändert wird erst nach dem Bestätigen
