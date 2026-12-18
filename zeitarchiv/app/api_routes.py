@@ -5,6 +5,7 @@ from __future__ import annotations
 from .i18n import N_, tr, trn
 
 import logging
+import math
 import secrets
 import threading
 import time
@@ -32,6 +33,7 @@ from .limits import (
     MAX_EVENT_TEXT_LENGTH,
     MAX_MARKED_RANGES,
     MAX_MULTI_QUERY_ENTITIES,
+    MAX_RAW_WINDOW_SECONDS,
     MAX_TABLE_COLUMNS,
     MAX_WRITE_EVENTS,
 )
@@ -540,6 +542,29 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
             out[entity_id] = kind
         return out
 
+    def validate_raw_window_or_400(
+        from_ts: float | None, to_ts: float | None, raw: bool, compare: bool, heatmap: bool, columns: bool,
+    ) -> bool:
+        """True, wenn ein freies Fenster [from_ts, to_ts) angefragt ist. Es gibt nur für Rohwerte: ein gruppiertes
+        freies Fenster bräuchte eine Bucket-Größe je Fensterlänge (Roadmap 1.25), und Vergleich, Heatmap und Spalten
+        haben eigene Fenster."""
+        if from_ts is None and to_ts is None:
+            return False
+        if from_ts is None or to_ts is None:
+            raise HTTPException(status_code=400, detail=tr("Beginn und Ende des Fensters gehören zusammen"))
+        if not (math.isfinite(from_ts) and math.isfinite(to_ts)):
+            raise HTTPException(status_code=400, detail=tr("Ungültiges Zeitfenster"))
+        if not raw or compare or heatmap or columns:
+            raise HTTPException(status_code=400, detail=tr("Ein freies Zeitfenster gibt es nur für Rohwerte"))
+        if to_ts - from_ts < 1:
+            raise HTTPException(status_code=400, detail=tr("Das Zeitfenster ist zu kurz"))
+        if to_ts - from_ts > MAX_RAW_WINDOW_SECONDS:
+            raise HTTPException(
+                status_code=400,
+                detail=tr("Das Zeitfenster ist zu lang (höchstens {days} Tage)", days=MAX_RAW_WINDOW_SECONDS // 86400),
+            )
+        return True
+
     def series_kind(entity, kind: str | None) -> str | None:
         """Linie oder Balken für eine Serie: nur Zähler und Messwerte lassen es zu, sonst gilt die Entitätsart."""
         return kind if entity is not None and entity["aggregation_type"] in SERIES_STYLE_TYPES else None
@@ -869,7 +894,10 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
         px: int = 0,
         kinds: str = "",
         metrics: str = "",
+        from_ts: float | None = None,
+        to_ts: float | None = None,
     ) -> dict:
+        # from_ts/to_ts: freies Fenster [from_ts, to_ts) in Unix-Sekunden, nur für Rohwerte (Zoom auf der Chart-Seite).
         # kinds: Darstellung je Serie („entity_id:bar,entity_id:line“); ohne Eintrag gilt die Entitätsart.
         # metrics: Schalter als Anzahl der Einschaltungen („entity_id:count“) oder Dauer und Anzahl („entity_id:both“).
         # at: Stichtag der Zeitraum-Navigation eines Dashboards — verschiebt
@@ -882,6 +910,7 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
             _validate_entity_id_or_400(entity_id)
         kind_of = parse_series_kinds_or_400(kinds)
         metric_of = parse_series_kinds_or_400(metrics, SERIES_METRICS)
+        free_window = validate_raw_window_or_400(from_ts, to_ts, raw, compare, heatmap, columns)
         if heatmap and range not in query_mod.STATE_HEATMAP_RANGES:
             raise HTTPException(status_code=400, detail=tr("Die Heatmap gibt es erst ab dem Zeitraum Monat"))
         if columns and range not in query_mod.STATE_COLUMNS_RANGES:
@@ -925,6 +954,10 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
                     deps.data_dir, deps.index, entity_id, range, deps.tz, now,
                     offset=offset, continuous=continuous,
                 )
+            elif raw and free_window:
+                result = query_mod.query_raw_window(
+                    deps.data_dir, deps.index, entity_id, from_ts, to_ts, deps.tz, datetime.now(deps.tz),
+                )
             elif raw:
                 result = query_mod.query_raw_series(
                     deps.data_dir, deps.index, entity_id, range, deps.tz, now,
@@ -952,6 +985,11 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
             }
             # Zustands-Entitäten: Zuordnung Index → Text für Legende, Tooltip
             # und CSV (die Oberfläche zeigt nie den Index).
+            if free_window:
+                entry.update(
+                    raw_count=result["raw_count"], thinned=result["thinned"],
+                    window_start=result["window_start"], window_end=result["window_end"],
+                )
             if result.get("states") is not None:
                 entry["states"] = result["states"]
             if result.get("cells") is not None:

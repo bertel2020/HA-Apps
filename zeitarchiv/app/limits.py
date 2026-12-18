@@ -32,6 +32,9 @@ MAX_TABLE_COLUMNS = 100
 # ab, nicht eine echte Historie.
 MAX_COMPARE_YEARS = 50
 MAX_RAW_QUERY_POINTS = 100_000
+# Freies Zeitfenster der Rohwert-Abfrage (from_ts/to_ts, Zoom auf der Chart-Seite, Roadmap 1.100): höchstens so lang.
+# Passt zu den Zeiträumen mit Rohwerten (Stunde, Tag, Woche) und hält die Lesekosten je Zoomschritt begrenzt.
+MAX_RAW_WINDOW_SECONDS = 8 * 86400
 # Wie viele zusammenhängende Markierungs-Bänder ein Chart höchstens zeichnet.
 # Gekappt werden BÄNDER, nicht Markierungen: benachbarte Zeitstempel werden
 # vorher zu einem Block zusammengefasst (siehe marked_ranges_in_window() in

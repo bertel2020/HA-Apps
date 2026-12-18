@@ -4855,7 +4855,12 @@
     "Ein zweiter Token, der nur lesen darf: für eigene Skripte, Grafana oder andere Werkzeuge. Er gilt für den Verbindungstest und den Export, nie zum Schreiben und nicht für die Karte, den KI-Zugriff oder die Energiewerte der Integration.": "A second token that can only read: for your own scripts, Grafana or other tools. It works for the connection test and the export, never for writing, and not for the card, AI access or the integration’s energy values.",
     "Eigene Auswahl, unabhängig vom KI-Zugriff. Nicht freigegebene Entitäten sehen für den Lese-Token aus wie unbekannte.": "A selection of its own, independent of AI access. Entities that are not shared look unknown to the read token.",
     "Verbindungstest mit dem Lese-Token. Statt homeassistant.local geht im selben Netz auch die IP-Adresse; der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.": "Connection test with the read token. Instead of homeassistant.local, the IP address also works on the same network; the port is always 8127. Unencrypted HTTP, so only use it on your own network or over a VPN.",
-    "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": "Allowed: /api/health and /api/v1/export/…. Other paths, including /api/energy, answer with 403 and the code read_only_token."
+    "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": "Allowed: /api/health and /api/v1/export/…. Other paths, including /api/energy, answer with 403 and the code read_only_token.",
+    "Beginn und Ende des Fensters gehören zusammen": "The start and the end of the window belong together",
+    "Ungültiges Zeitfenster": "Invalid time window",
+    "Ein freies Zeitfenster gibt es nur für Rohwerte": "A free time window is only available for raw values",
+    "Das Zeitfenster ist zu kurz": "The time window is too short",
+    "Das Zeitfenster ist zu lang (höchstens {days} Tage)": "The time window is too long (at most {days} days)"
   },
   "js": {
     "Anzahl": "Count",

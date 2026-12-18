@@ -4855,7 +4855,12 @@
     "Ein zweiter Token, der nur lesen darf: für eigene Skripte, Grafana oder andere Werkzeuge. Er gilt für den Verbindungstest und den Export, nie zum Schreiben und nicht für die Karte, den KI-Zugriff oder die Energiewerte der Integration.": "Een tweede token dat alleen mag lezen: voor je eigen scripts, Grafana of andere tools. Het geldt voor de verbindingstest en de export, nooit om te schrijven, en niet voor de kaart, de AI-toegang of de energiewaarden van de integratie.",
     "Eigene Auswahl, unabhängig vom KI-Zugriff. Nicht freigegebene Entitäten sehen für den Lese-Token aus wie unbekannte.": "Een eigen selectie, los van de AI-toegang. Niet-gedeelde entiteiten zien er voor het leestoken uit als onbekend.",
     "Verbindungstest mit dem Lese-Token. Statt homeassistant.local geht im selben Netz auch die IP-Adresse; der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.": "Verbindingstest met het leestoken. In plaats van homeassistant.local werkt in hetzelfde netwerk ook het IP-adres; de poort is altijd 8127. Onversleuteld HTTP, dus alleen in je eigen netwerk of via VPN gebruiken.",
-    "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": "Toegestaan: /api/health en /api/v1/export/…. Andere paden, ook /api/energy, antwoorden met 403 en de code read_only_token."
+    "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": "Toegestaan: /api/health en /api/v1/export/…. Andere paden, ook /api/energy, antwoorden met 403 en de code read_only_token.",
+    "Beginn und Ende des Fensters gehören zusammen": "Begin en einde van het venster horen bij elkaar",
+    "Ungültiges Zeitfenster": "Ongeldig tijdvenster",
+    "Ein freies Zeitfenster gibt es nur für Rohwerte": "Een vrij tijdvenster bestaat alleen voor ruwe waarden",
+    "Das Zeitfenster ist zu kurz": "Het tijdvenster is te kort",
+    "Das Zeitfenster ist zu lang (höchstens {days} Tage)": "Het tijdvenster is te lang (maximaal {days} dagen)"
   },
   "js": {
     "Anzahl": "Aantal",

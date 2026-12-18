@@ -4855,7 +4855,12 @@
     "Ein zweiter Token, der nur lesen darf: für eigene Skripte, Grafana oder andere Werkzeuge. Er gilt für den Verbindungstest und den Export, nie zum Schreiben und nicht für die Karte, den KI-Zugriff oder die Energiewerte der Integration.": "Um segundo token que só pode ler: para os seus próprios scripts, Grafana ou outras ferramentas. Vale para o teste de ligação e a exportação, nunca para escrever, nem para o cartão, o acesso de IA ou os valores de energia da integração.",
     "Eigene Auswahl, unabhängig vom KI-Zugriff. Nicht freigegebene Entitäten sehen für den Lese-Token aus wie unbekannte.": "Uma seleção própria, independente do acesso de IA. As entidades não partilhadas parecem desconhecidas para o token de leitura.",
     "Verbindungstest mit dem Lese-Token. Statt homeassistant.local geht im selben Netz auch die IP-Adresse; der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.": "Teste de ligação com o token de leitura. Em vez de homeassistant.local, na mesma rede também funciona o endereço IP; a porta é sempre 8127. HTTP sem encriptação: use-o apenas na sua própria rede ou por VPN.",
-    "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": "Permitido: /api/health e /api/v1/export/…. Os outros caminhos, incluindo /api/energy, respondem com 403 e o código read_only_token."
+    "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": "Permitido: /api/health e /api/v1/export/…. Os outros caminhos, incluindo /api/energy, respondem com 403 e o código read_only_token.",
+    "Beginn und Ende des Fensters gehören zusammen": "O início e o fim da janela andam juntos",
+    "Ungültiges Zeitfenster": "Janela de tempo inválida",
+    "Ein freies Zeitfenster gibt es nur für Rohwerte": "Uma janela de tempo livre só existe para valores brutos",
+    "Das Zeitfenster ist zu kurz": "A janela de tempo é demasiado curta",
+    "Das Zeitfenster ist zu lang (höchstens {days} Tage)": "A janela de tempo é demasiado longa (no máximo {days} dias)"
   },
   "js": {
     "Anzahl": "Quantidade",

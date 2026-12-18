@@ -4855,7 +4855,12 @@
     "Ein zweiter Token, der nur lesen darf: für eigene Skripte, Grafana oder andere Werkzeuge. Er gilt für den Verbindungstest und den Export, nie zum Schreiben und nicht für die Karte, den KI-Zugriff oder die Energiewerte der Integration.": "Un segundo token que solo puede leer: para tus propios scripts, Grafana u otras herramientas. Sirve para la prueba de conexión y la exportación, nunca para escribir, ni para la tarjeta, el acceso de IA o los valores de energía de la integración.",
     "Eigene Auswahl, unabhängig vom KI-Zugriff. Nicht freigegebene Entitäten sehen für den Lese-Token aus wie unbekannte.": "Una selección propia, independiente del acceso de IA. Las entidades no compartidas parecen desconocidas para el token de lectura.",
     "Verbindungstest mit dem Lese-Token. Statt homeassistant.local geht im selben Netz auch die IP-Adresse; der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.": "Prueba de conexión con el token de lectura. En lugar de homeassistant.local, en la misma red también sirve la dirección IP; el puerto es siempre 8127. HTTP sin cifrar: úsalo solo en tu propia red o por VPN.",
-    "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": "Permitido: /api/health y /api/v1/export/…. Las demás rutas, también /api/energy, responden con 403 y el código read_only_token."
+    "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": "Permitido: /api/health y /api/v1/export/…. Las demás rutas, también /api/energy, responden con 403 y el código read_only_token.",
+    "Beginn und Ende des Fensters gehören zusammen": "El inicio y el final de la ventana van juntos",
+    "Ungültiges Zeitfenster": "Ventana de tiempo no válida",
+    "Ein freies Zeitfenster gibt es nur für Rohwerte": "Una ventana de tiempo libre solo existe para valores brutos",
+    "Das Zeitfenster ist zu kurz": "La ventana de tiempo es demasiado corta",
+    "Das Zeitfenster ist zu lang (höchstens {days} Tage)": "La ventana de tiempo es demasiado larga (como máximo {days} días)"
   },
   "js": {
     "Anzahl": "Cantidad",

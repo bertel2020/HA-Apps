@@ -18364,6 +18364,26 @@
     "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": {
       "status": "machine",
       "source": "2faeb9e0dde0"
+    },
+    "Beginn und Ende des Fensters gehören zusammen": {
+      "status": "machine",
+      "source": "101b8f4c4fef"
+    },
+    "Ungültiges Zeitfenster": {
+      "status": "machine",
+      "source": "bb793f4ee228"
+    },
+    "Ein freies Zeitfenster gibt es nur für Rohwerte": {
+      "status": "machine",
+      "source": "9db68a550152"
+    },
+    "Das Zeitfenster ist zu kurz": {
+      "status": "machine",
+      "source": "e429b1e36d31"
+    },
+    "Das Zeitfenster ist zu lang (höchstens {days} Tage)": {
+      "status": "machine",
+      "source": "6bde6e74642e"
     }
   },
   "js": {

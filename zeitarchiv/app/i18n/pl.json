@@ -4987,7 +4987,12 @@
     "Ein zweiter Token, der nur lesen darf: für eigene Skripte, Grafana oder andere Werkzeuge. Er gilt für den Verbindungstest und den Export, nie zum Schreiben und nicht für die Karte, den KI-Zugriff oder die Energiewerte der Integration.": "Drugi token, który może tylko odczytywać: dla własnych skryptów, Grafany lub innych narzędzi. Działa dla testu połączenia i eksportu, nigdy do zapisu ani dla karty, dostępu AI czy wartości energii integracji.",
     "Eigene Auswahl, unabhängig vom KI-Zugriff. Nicht freigegebene Entitäten sehen für den Lese-Token aus wie unbekannte.": "Własny wybór, niezależny od dostępu AI. Nieudostępnione encje wyglądają dla tokena odczytu jak nieznane.",
     "Verbindungstest mit dem Lese-Token. Statt homeassistant.local geht im selben Netz auch die IP-Adresse; der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.": "Test połączenia z tokenem odczytu. Zamiast homeassistant.local w tej samej sieci działa też adres IP; port to zawsze 8127. Nieszyfrowany HTTP, więc używaj go tylko we własnej sieci lub przez VPN.",
-    "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": "Dozwolone: /api/health i /api/v1/export/…. Inne ścieżki, także /api/energy, odpowiadają kodem 403 i read_only_token."
+    "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": "Dozwolone: /api/health i /api/v1/export/…. Inne ścieżki, także /api/energy, odpowiadają kodem 403 i read_only_token.",
+    "Beginn und Ende des Fensters gehören zusammen": "Początek i koniec okna należą do siebie",
+    "Ungültiges Zeitfenster": "Nieprawidłowe okno czasowe",
+    "Ein freies Zeitfenster gibt es nur für Rohwerte": "Dowolne okno czasowe jest dostępne tylko dla wartości surowych",
+    "Das Zeitfenster ist zu kurz": "Okno czasowe jest za krótkie",
+    "Das Zeitfenster ist zu lang (höchstens {days} Tage)": "Okno czasowe jest za długie (najwyżej {days} dni)"
   },
   "js": {
     "Anzahl": "Liczba",

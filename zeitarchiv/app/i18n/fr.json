@@ -4855,7 +4855,12 @@
     "Ein zweiter Token, der nur lesen darf: für eigene Skripte, Grafana oder andere Werkzeuge. Er gilt für den Verbindungstest und den Export, nie zum Schreiben und nicht für die Karte, den KI-Zugriff oder die Energiewerte der Integration.": "Un second jeton qui ne peut que lire : pour vos scripts, Grafana ou d’autres outils. Il vaut pour le test de connexion et l’export, jamais pour écrire, ni pour la carte, l’accès IA ou les valeurs d’énergie de l’intégration.",
     "Eigene Auswahl, unabhängig vom KI-Zugriff. Nicht freigegebene Entitäten sehen für den Lese-Token aus wie unbekannte.": "Une sélection propre, indépendante de l’accès IA. Les entités non partagées apparaissent inconnues pour le jeton de lecture.",
     "Verbindungstest mit dem Lese-Token. Statt homeassistant.local geht im selben Netz auch die IP-Adresse; der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.": "Test de connexion avec le jeton de lecture. Au lieu de homeassistant.local, l’adresse IP fonctionne aussi sur le même réseau ; le port est toujours 8127. HTTP non chiffré : à utiliser uniquement sur votre propre réseau ou via un VPN.",
-    "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": "Autorisés : /api/health et /api/v1/export/…. Les autres chemins, y compris /api/energy, répondent par 403 avec le code read_only_token."
+    "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": "Autorisés : /api/health et /api/v1/export/…. Les autres chemins, y compris /api/energy, répondent par 403 avec le code read_only_token.",
+    "Beginn und Ende des Fensters gehören zusammen": "Le début et la fin de la fenêtre vont ensemble",
+    "Ungültiges Zeitfenster": "Fenêtre de temps non valide",
+    "Ein freies Zeitfenster gibt es nur für Rohwerte": "Une fenêtre de temps libre n'existe que pour les valeurs brutes",
+    "Das Zeitfenster ist zu kurz": "La fenêtre de temps est trop courte",
+    "Das Zeitfenster ist zu lang (höchstens {days} Tage)": "La fenêtre de temps est trop longue (au maximum {days} jours)"
   },
   "js": {
     "Anzahl": "Nombre",
