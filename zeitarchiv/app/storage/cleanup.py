@@ -28,6 +28,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pyarrow as pa
+import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 from .. import formats
@@ -866,6 +867,56 @@ def _sorted_within_timestamp(rows: Iterable[tuple]) -> Iterator[tuple]:
     yield from sorted(group, key=_ts_and_value)
 
 
+def _overlapping_row_groups(metadata, start_ts: float, end_ts: float) -> list[int]:
+    """Zeilengruppen einer Archivdatei, die Zeitstempel in [start_ts, end_ts) enthalten können.
+
+    Parquet merkt sich je Zeilengruppe den kleinsten und größten `ts`; eine Gruppe ganz außerhalb des Fensters wird
+    nicht gelesen. Das gilt unabhängig davon, ob die Datei sortiert ist. Fehlen die Angaben (andere Schreiber, ältere
+    Dateien), wird die Gruppe gelesen — dann ist nur das Überspringen weg, nie ein Ergebnis falsch."""
+    ts_index = metadata.schema.names.index("ts")
+    groups = []
+    for i in range(metadata.num_row_groups):
+        stats = metadata.row_group(i).column(ts_index).statistics
+        if stats is not None and stats.has_min_max and (stats.max < start_ts or stats.min >= end_ts):
+            continue
+        groups.append(i)
+    return groups
+
+
+def _in_window(table, start_ts: float, end_ts: float):
+    """Nur die Zeilen mit start_ts <= ts < end_ts (Tabelle oder Stapel), noch in Arrow statt zeilenweise in Python."""
+    ts = table.column("ts")
+    return table.filter(pc.and_(pc.greater_equal(ts, start_ts), pc.less(ts, end_ts)))
+
+
+def _archive_batches(archive_path: Path, start_ts: float, end_ts: float, extremes: bool) -> list:
+    """Zeilen eines archivierten Monats im Fenster, nach (ts, Wert) geordnet.
+
+    Gelesen werden nur die Zeilengruppen, die das Fenster berühren (_overlapping_row_groups). Das Fenster ist oft
+    winzig gegenüber dem Monat (Zoom auf eine Stunde): vorher wurde jedes Mal der ganze Monat gelesen und erst danach
+    gefiltert (Messung 18. Dezember 2026: 862 ms für eine Stunde eines Sekundentakt-Monats, 4,3 s für 25 Entitäten)."""
+    archive = pq.ParquetFile(archive_path)
+    columns = _raw_columns(archive.schema_arrow.names, extremes)
+    groups = _overlapping_row_groups(archive.metadata, start_ts, end_ts)
+    if not groups:
+        return [iter(())]
+    # Ob die gelesenen Gruppen zeitlich aufsteigend stehen, entscheidet nur über ihre eigenen Zeilen — nur die
+    # kommen im Ergebnis vor. Das Archiv ist seit der sortierten Rotation immer sortiert.
+    if archive_is_sorted(archive.read_row_groups(groups, columns=["ts"]).column("ts")):
+        # Innerhalb eines Zeitstempels nach Wert sortieren (wie der Hot Buffer oben und wie
+        # filter_deleted_occurrences() es voraussetzt), sonst blendet die Dateireihenfolge ein anderes Duplikat aus als
+        # alle anderen Lesepfade. Gestreamt: gehalten wird immer nur ein Stapel.
+        return [_sorted_within_timestamp(
+            row
+            for batch in archive.iter_batches(batch_size=8192, row_groups=groups, columns=columns)
+            for row in _raw_rows(_in_window(batch, start_ts, end_ts), extremes)
+        )]
+    # Archiv aus der Zeit vor der sortierten Rotation (siehe rotate.sort_archive_table): die gelesenen Gruppen nach
+    # (ts, Wert) ordnen, sonst rechnen Tages-/Stundenansicht und Lückenerkennung auf falscher Nachbarschaft.
+    table = _in_window(archive.read_row_groups(groups, columns=columns), start_ts, end_ts)
+    return [_raw_rows(table.sort_by([("ts", "ascending"), ("value", "ascending")]), extremes)]
+
+
 def iter_raw_rows(
     data_dir: Path,
     index: Index,
@@ -909,26 +960,8 @@ def iter_raw_rows(
                 if not stale_hot.exists():
                     continue
                 batches = [sorted(hot_rows_loader(stale_hot), key=_ts_and_value)]
-            # Innerhalb eines Zeitstempels nach Wert sortieren (wie der Hot Buffer
-            # oben und wie filter_deleted_occurrences() es voraussetzt), sonst
-            # blendet die Dateireihenfolge ein anderes Duplikat aus als alle
-            # anderen Lesepfade.
-            elif archive_is_sorted(pq.read_table(archive_path, columns=["ts"]).column("ts")):
-                archive = pq.ParquetFile(archive_path)
-                columns = _raw_columns(archive.schema_arrow.names, extremes)
-                batches = [_sorted_within_timestamp(
-                    row
-                    for batch in archive.iter_batches(batch_size=8192, columns=columns)
-                    for row in _raw_rows(batch, extremes)
-                )]
             else:
-                # Archiv aus der Zeit vor der sortierten Rotation (siehe rotate.sort_archive_table): komplett nach
-                # (ts, Wert) ordnen, sonst rechnen Tages-/Stundenansicht und Lückenerkennung auf falscher Nachbarschaft.
-                names = pq.read_schema(archive_path).names
-                unsorted = pq.read_table(archive_path, columns=_raw_columns(names, extremes)).sort_by(
-                    [("ts", "ascending"), ("value", "ascending")]
-                )
-                batches = [_raw_rows(unsorted, extremes)]
+                batches = _archive_batches(archive_path, start_ts, end_ts, extremes)
         marked_values = deleted_values_of(deleted)
         for batch in batches:
             # Die Zeilen eines Zeitstempels liegen hintereinander (nach (ts, Wert) sortiert); welche davon markiert
