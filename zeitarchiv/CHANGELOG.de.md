@@ -20,24 +20,24 @@
   - Das automatische Aktualisieren pausiert, solange ein Ausschnitt gezeigt wird
   - Das Hineinzoomen lädt für den gezeigten Ausschnitt feinere Werte nach, bis zu den gespeicherten Rohwerten (Messwerte als Linie; Zähler und Schalter behalten ihre Zeiträume)
 - **Energiedashboard**: Ein Link in Home Assistant kann das Energiedashboard oder den Energiebericht mit einem bestimmten Jahr, Monat oder Tag öffnen (siehe Benutzerhandbuch)
-- **API**: Andere Integrationen in Home Assistant können Energiewerte abrufen (siehe API-Referenz)
+- **API für andere Integrationen**: Andere Integrationen in Home Assistant können Energiewerte abrufen (siehe API-Referenz)
   - Die Monatswerte des Energiedashboards, so können sie ältere Jahre zeigen
   - Die Energie einzelner Zähler je Stunde, Tag, Monat oder Jahr, z. B. einer Wallbox, bis zu 16 Zähler je Abfrage
   - Jeder Zähler nennt seine Zählerregel und ob sie aus der Stunden-Zusammenfassung kam; die Lückenliste lässt sich weglassen
   - Eine zweite Abfrage wartet bis zu 5 Sekunden, statt sofort abgewiesen zu werden
-- **API-Zugriff (nur lesen)**: Ein zweiter Token, der nur lesen darf, unter Einstellungen → Verbindung
-  - Gilt für Verbindungstest und Export, nie schreiben, nicht Karte, KI-Zugriff oder die Energiewerte der Integration
-  - Eigene Auswahl der freigegebenen Entitäten; Personen und Geräte-Tracker standardmäßig ausgeschlossen
-  - Standardmäßig aus; lässt sich wie der API-Token anzeigen und kopieren, neu generieren oder entfernen
-- **Export-API**: Skripte und Grafana (Infinity) lesen das Archiv mit dem Lese-Token (siehe API-Referenz)
+  - **Verbindung**: Einstellungen → Verbindung zeigt, wer seit dem Start der App über die Integration liest
+    - Lovelace-Karte, KI-Zugriff, andere Integrationen mit Namen (z. B. Home Energy Center) und die Integration selbst
+    - Mit der letzten Abfrage und wie oft die App belegt war oder eine Abfrage scheiterte
+- **Export-API**: Skripte und Grafana (Infinity) lesen das Archiv (siehe API-Referenz)
+  - **API-Zugriff (nur lesen)**: Ein zweiter Token, der nur lesen darf, unter Einstellungen → Verbindung
+    - Gilt für Verbindungstest und Export, nie schreiben, nicht Karte, KI-Zugriff oder die Energiewerte der Integration
+    - Eigene Auswahl der freigegebenen Entitäten; Personen und Geräte-Tracker standardmäßig ausgeschlossen
+    - Standardmäßig aus; lässt sich wie der API-Token anzeigen und kopieren, neu generieren oder entfernen
   - Entitätenliste mit Art, Einheit und Zeitraum; Werte roh, je Minute (1, 5, 15), Stunde, Tag oder Monat für Messwerte, Zähler, Schalter und Zustände
   - Zeiten mit Versatz, lange Abfragen in Teilen und eine Angabe, bis wann die Werte endgültig sind
   - Eine Zeile je Wert oder eine Spalte je Entität, für Tabellen und Tabellenkalkulationen
-  - OpenAPI-Beschreibung für Postman und andere Werkzeuge; „API ausprobieren“ in den Einstellungen zum Lesezugriff
+  - OpenAPI-Beschreibung für Postman und andere Werkzeuge; „API ausprobieren“ unter API-Zugriff (nur lesen)
   - Beispiele für curl, Python und Grafana mit den Adressen des eigenen Systems
-- **Verbindung**: Einstellungen → Verbindung zeigt, wer seit dem Start der App über die Integration liest
-  - Lovelace-Karte, KI-Zugriff, andere Integrationen mit Namen (z. B. Home Energy Center) und die Integration selbst
-  - Mit der letzten Abfrage und wie oft die App belegt war oder eine Abfrage scheiterte
 
 ### Geändert
 

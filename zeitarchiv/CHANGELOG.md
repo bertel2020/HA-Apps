@@ -20,24 +20,24 @@
   - Automatic refresh pauses while a selection is shown
   - Zooming in loads finer values for the shown span, down to the stored raw values (measurements drawn as a line; counters and switches keep their buckets)
 - **Energy dashboard**: a link in Home Assistant can open the energy dashboard or the energy report at a certain year, month or day (see the user guide)
-- **API**: other integrations in Home Assistant can read energy values (see the API reference)
+- **API for other integrations**: other integrations in Home Assistant can read energy values (see the API reference)
   - The monthly values of the energy dashboard, so they can show older years
   - The energy of single counters per hour, day, month or year, e.g. a wallbox, up to 16 counters per query
   - Each counter names its rule and whether it came from the hourly summary; the gap list can be left out
   - A second query waits up to 5 seconds instead of being refused at once
-- **API access (read-only)**: a second token that can only read, under Settings → Connection
-  - Works for the connection test and the export, never writes, not the card, AI access or the integration’s energy values
-  - Its own selection of shared entities; people and device trackers excluded by default
-  - Off by default; can be shown and copied like the API token, regenerated or removed
-- **Export API**: scripts and Grafana (Infinity) can read the archive with the read token (see the API reference)
+  - **Connection**: Settings → Connection lists who reads through the integration since the app started
+    - Lovelace card, AI access, other integrations by name (e.g. Home Energy Center) and the integration itself
+    - With the last request and how often the app was busy or a request failed
+- **Export API**: scripts and Grafana (Infinity) can read the archive (see the API reference)
+  - **API access (read-only)**: a second token that can only read, under Settings → Connection
+    - Works for the connection test and the export, never writes, not the card, AI access or the integration’s energy values
+    - Its own selection of shared entities; people and device trackers excluded by default
+    - Off by default; can be shown and copied like the API token, regenerated or removed
   - Entity list with kind, unit and time span; values raw, per minute (1, 5, 15), hour, day or month for measurements, counters, switches and states
   - Times with offset, long queries in parts, and a marker up to which values are final
   - One row per value, or one column per entity for tables and spreadsheets
-  - OpenAPI description for Postman and other tools; "Try the API" in the read access settings
+  - OpenAPI description for Postman and other tools; "Try the API" under API access (read-only)
   - Examples for curl, Python and Grafana with the addresses of your system
-- **Connection**: Settings → Connection lists who reads through the integration since the app started
-  - Lovelace card, AI access, other integrations by name (e.g. Home Energy Center) and the integration itself
-  - With the last request and how often the app was busy or a request failed
 
 ### Changed
 
