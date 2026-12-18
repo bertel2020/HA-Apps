@@ -481,3 +481,13 @@ def test_the_entity_page_drops_the_refine_state_on_redraw_and_reload() -> None:
     render = ENTITY_JS.split("this.zoomRange = null;\n          // Nachladen gehört zum alten Zeichnen")[1][:300]
     assert "this._refineCtx = null;" in render and "this._refine.cancel();" in render
     assert "// Neue Daten: nachgeladene Fenster gehören zu den alten.\n          if (this._refine) this._refine.reset();" in ENTITY_JS
+
+
+def test_raw_limit_errors_get_their_own_message_on_both_pages() -> None:
+    """Eine 413 der Rohwerte-Abfrage heißt „zu viele Werte“, nicht „Daten konnten nicht geladen werden“."""
+    for js in (CHART_EDITOR_JS, ENTITY_JS):
+        assert "this.loadErrorTooMany = res.status === 413 && this.raw;" in js
+        assert "get loadErrorText() {" in js
+        assert js.count("this.loadErrorTooMany = false;") >= 1
+    assert "loadError ? loadErrorText :" in template_text("chart_editor.html")
+    assert "loadError ? loadErrorText :" in template_text("entity_detail.html")

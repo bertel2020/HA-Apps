@@ -6246,6 +6246,7 @@
     "Feinere Werte gibt es ab einem Ausschnitt von höchstens {days} Tagen.": "Hay valores más finos para un tramo de como máximo {days} días.",
     "Feinere Werte konnten nicht geladen werden.": "No se pudieron cargar los valores más finos.",
     "Für einen Teil der Serien sind es zu viele Rohwerte, sie bleiben grob.": "Para una parte de las series hay demasiados valores brutos; siguen siendo gruesas.",
-    "{punkte} — {geste}; beim Hineinzoomen werden feinere Werte nachgeladen.": "{punkte} — {geste}; al acercar se cargan valores más finos."
+    "{punkte} — {geste}; beim Hineinzoomen werden feinere Werte nachgeladen.": "{punkte} — {geste}; al acercar se cargan valores más finos.",
+    "Zu viele Rohwerte für diesen Zeitraum. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": "Demasiados valores brutos para este periodo. Elige un periodo más corto o desactiva «Valores brutos»."
   }
 }

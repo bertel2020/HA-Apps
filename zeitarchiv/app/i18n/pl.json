@@ -6440,6 +6440,7 @@
     "Feinere Werte gibt es ab einem Ausschnitt von höchstens {days} Tagen.": "Dokładniejsze wartości są dostępne dla wycinka o długości najwyżej {days} dni.",
     "Feinere Werte konnten nicht geladen werden.": "Nie udało się załadować dokładniejszych wartości.",
     "Für einen Teil der Serien sind es zu viele Rohwerte, sie bleiben grob.": "Dla części serii jest zbyt wiele wartości surowych; pozostają zgrubne.",
-    "{punkte} — {geste}; beim Hineinzoomen werden feinere Werte nachgeladen.": "{punkte} — {geste}; po powiększeniu doładowywane są dokładniejsze wartości."
+    "{punkte} — {geste}; beim Hineinzoomen werden feinere Werte nachgeladen.": "{punkte} — {geste}; po powiększeniu doładowywane są dokładniejsze wartości.",
+    "Zu viele Rohwerte für diesen Zeitraum. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": "Zbyt wiele wartości surowych dla tego okresu. Wybierz krótszy okres lub wyłącz „Wartości surowe”."
   }
 }

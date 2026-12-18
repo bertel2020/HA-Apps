@@ -412,6 +412,8 @@
         isCurrent: true,
         loading: false,
         loadError: false,
+        // Die Rohwerte-Abfrage hat die Grenze überschritten (413), kein allgemeiner Fehler.
+        loadErrorTooMany: false,
         // Automatisches Nachladen (Chip neben dem Titel): Standard aus der Installation (Einstellungen,
         // Darstellung, data-page-refresh an <html>), der Schalter im Chip-Menü gilt nur für diese Seite.
         refreshOn: document.documentElement.dataset.pageRefresh !== 'off',
@@ -574,6 +576,10 @@
         // Der Zeitstrahl ist ausgenommen: dort geht es nicht um Komfort,
         // sondern um Sichtbarkeit (Begründung bei seiner dataZoom-Angabe in
         // renderTimeline()), und die Zahl der Segmente sagt darüber nichts.
+        // Meldung, wenn das Laden scheitert: bei Rohwerten ist die häufigste Ursache die Grenze von 100.000 Werten (413).
+        get loadErrorText() {
+          return this.loadErrorTooMany ? t('Zu viele Rohwerte für diesen Zeitraum. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.') : t('Die Daten konnten nicht geladen werden.');
+        },
         get zoomAvailable() {
           if (this.isState) return this.stateMode === 'timeline';
           return this.chartType === 'timeline' || this.points.length > ChartZoom.minPoints || this.refineCapable;
@@ -1105,6 +1111,7 @@
           if (!silent) {
             this.loading = true;
             this.loadError = false;
+            this.loadErrorTooMany = false;
           }
           const params = new URLSearchParams({
             entity_id: ENTITY_ID, range: this.range, offset: String(this.offset),
@@ -1159,6 +1166,7 @@
               if (requestId === this._requestId && (!silent || this.loading)) {
                 this.loading = false;
                 this.loadError = true;
+                this.loadErrorTooMany = res.status === 413 && this.raw;
               }
               return;
             }

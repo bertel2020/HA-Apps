@@ -789,6 +789,8 @@
         droppedStateIds: [],
         loading: false,
         loadError: false,
+        // Die Rohwerte-Abfrage hat die Grenze überschritten (413), kein allgemeiner Fehler.
+        loadErrorTooMany: false,
         // Automatisches Nachladen (Chip neben "CSV"): Standard aus der Installation (Einstellungen,
         // Darstellung, data-page-refresh an <html>), der Schalter im Chip-Menü gilt nur für diese Seite.
         refreshOn: document.documentElement.dataset.pageRefresh !== 'off',
@@ -2086,6 +2088,7 @@
             this._requestId += 1;
             this.loading = false;
             this.loadError = false;
+            this.loadErrorTooMany = false;
             this.series = [];
             this.autoResolutionLabel = '';
             this.$nextTick(() => this.render());
@@ -2107,6 +2110,7 @@
           if (!silent) {
             this.loading = true;
             this.loadError = false;
+            this.loadErrorTooMany = false;
           }
           const params = new URLSearchParams({
             entity_ids: this.visibleEntityIds.join(','),
@@ -2150,6 +2154,7 @@
               if (requestId === this._requestId && (!silent || this.loading)) {
                 this.loading = false;
                 this.loadError = true;
+                this.loadErrorTooMany = res.status === 413 && this.raw;
               }
               return;
             }
@@ -2271,6 +2276,10 @@
         updateTimeline() {
           if (!chartInstance || !this._timelineActive) return;
           chartInstance.setOption({series: [{id: 'main', data: this.timelineItems(StateEntities.unavailablePattern())}]});
+        },
+        // Meldung, wenn das Laden scheitert: bei Rohwerten ist die häufigste Ursache die Grenze von 100.000 Werten (413).
+        get loadErrorText() {
+          return this.loadErrorTooMany ? t('Zu viele Rohwerte für diesen Zeitraum. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.') : t('Die Daten konnten nicht geladen werden.');
         },
         resetZoom() {
           if (!chartInstance) return;

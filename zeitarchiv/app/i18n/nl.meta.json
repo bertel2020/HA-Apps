@@ -23428,6 +23428,10 @@
     "{punkte} — {geste}; beim Hineinzoomen werden feinere Werte nachgeladen.": {
       "status": "machine",
       "source": "c8b830483e24"
+    },
+    "Zu viele Rohwerte für diesen Zeitraum. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": {
+      "status": "machine",
+      "source": "1adc2eaf8ce8"
     }
   }
 }
