@@ -263,7 +263,9 @@ def test_a_failed_chart_load_shows_an_error_with_a_retry_button(page: str, templ
     assert "loadError: false" in script and "this.loadError = true;" in script and "this.loadError = false;" in script
     assert "heatmapRes && heatmapRes.ok" in script   # kein .json() auf einer Fehlerantwort
     html = _source(TEMPLATES / template)
-    assert "Die Daten konnten nicht geladen werden." in html and 'Erneut versuchen' in html and '@click="load()"' in html
+    # Der Text steht im Getter loadErrorText (allgemein oder „zu viele Rohwerte“), das Template zeigt ihn.
+    assert "loadError ? loadErrorText :" in html and 'Erneut versuchen' in html and '@click="load()"' in html
+    assert "t('Die Daten konnten nicht geladen werden.')" in script
 
 
 def test_the_zip_progress_polling_survives_a_hiccup_and_the_upload_is_locked() -> None:
