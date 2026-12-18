@@ -425,7 +425,7 @@ The app uses it to count per consumer under Settings → Connection → "Request
 
 Read access to the archive (`app/export_api.py`, routes in `app/export_api_routes.py`), only with the
 [read token](#read-token-for-scripts) and only for shared entities. Meant for scripts (`curl`, Python, Node-RED) and
-Grafana (Infinity plugin). Formats `long` and `wide`, resolutions `raw`, `1h`, `1d` and `1M`.
+Grafana (Infinity plugin). Formats `long` and `wide`, resolutions `raw`, `1min`, `5min`, `15min`, `1h`, `1d` and `1M`.
 
 - Every response carries the header `X-Zeitarchiv-Api-Version: 1`.
 - Times go in as Unix time (seconds; values from 10¹¹ on count as milliseconds, as Grafana sends them with
@@ -454,23 +454,25 @@ What the read token may see, sorted by `entity_id`:
 |---|---|---|---|
 | `entity_ids` | yes | comma-separated, at most 16 | – |
 | `start`, `end` | yes | Unix time in s or ms, half-open `[start, end)` | – |
-| `resolution` | no | `auto`, `raw`, `1h`, `1d`, `1M` (calendar month) | `auto` |
+| `resolution` | no | `auto`, `raw`, `1min`, `5min`, `15min`, `1h`, `1d`, `1M` (calendar month) | `auto` |
 | `agg` | no | `mean`, `min`, `max` (measurement), `delta` (counter), `on_time` (switch) | per kind `default_agg` |
 | `format` | no | `long` (one row per value), `wide` (one column per entity) | `long` |
 | `max_points` | no | 1 to 20,000, at least the number of entities | 5,000 |
 | `tz` | no | IANA name; only affects `1d` and `1M` | time zone of the app |
 
-- `auto` picks `1h` if the window in hours stays below `max_points` (divided by the number of entities), otherwise `1d`;
-  never `1M`, longer windows come in parts. State entities only: `raw`.
-- `1h` are absolute hours: a day with a clock change has 23 or 25 values, `time` stays unique thanks to the offset. `1d`
-  and `1M` start at midnight in `tz`.
+- `auto` picks the finest resolution from `1min` to `1h` for which buckets times the number of entities stay at most
+  `max_points`, otherwise `1d`; never `1M`, longer windows come in parts. A day gives `1min`, a week `5min`. State
+  entities only: `raw`.
+- `1min` to `1h` are in absolute time: a day with a clock change has 23 or 25 hours (92 or 100 quarter hours), `time`
+  stays unique thanks to the offset. `1d` and `1M` start at midnight in `tz`.
 - Every bucket that touches `[start, end)` comes in full; `start` and `end` of the response give the aligned window.
 - Values per kind:
-  - Measurement: `value` according to `agg`, plus always `min` and `max`. `1h` as in the charts, `1d` as in the weather
+  - Measurement: `value` according to `agg`, plus always `min` and `max`. `1min`/`5min`/`15min` time-weighted from the
+    raw values like the charts in the hour and day view, `1h` as in the charts, `1d` as in the weather
     dashboard (mean of the hourly means, real min/max), `1M` as the lines of the year view.
-  - Counter: `raw` are the meter readings; `1h`/`1d`/`1M` the consumption per bucket (`agg` `delta`), the same numbers
+  - Counter: `raw` are the meter readings; otherwise the consumption per bucket (`agg` `delta`), the same numbers
     as in the energy dashboard, in the unit of the entity.
-  - Switch: `raw` as `1`/`0`; `1h`/`1d`/`1M` the on time in seconds (`unit` `s`, `agg` `on_time`).
+  - Switch: `raw` as `1`/`0`; otherwise the on time in seconds (`unit` `s`, `agg` `on_time`).
   - State: only `raw`, `value` is the state as text (`"heat"`, `"unavailable"`).
 - Rows with `raw` have no `agg`, `min` and `max`.
 - Empty buckets are left out (before the first value, after an entity ended, in the future, entirely inside a known gap).
@@ -548,7 +550,7 @@ dashboard time zone only shifts the display: daily bars follow `tz`.
 | `400` | `bad_parameter` | missing or invalid value |
 | `400` | `too_many_entities` | more than 16 entities |
 | `400` | `agg_not_supported` | `agg` does not fit the kind, e.g. `delta` on a measurement |
-| `400` | `resolution_not_supported` | state without `raw`, `wide` with `raw`; `1min`, `5min`, `15min` follow later |
+| `400` | `resolution_not_supported` | state without `raw`, `wide` with `raw` |
 | `404` | `unknown_entity` | unknown **or** not shared (deliberately the same) |
 | `429` | `busy` | two queries already running and none frees up within 5 s; with `Retry-After` |
 | `503` | `demo_mode` | Zeitarchiv runs in demo mode (before the token check) |

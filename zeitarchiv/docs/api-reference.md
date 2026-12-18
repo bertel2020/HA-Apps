@@ -453,7 +453,7 @@ Einfluss.
 
 Lesender Zugriff auf das Archiv (`app/export_api.py`, Routen in `app/export_api_routes.py`), nur mit dem
 [Lese-Token](#lese-token-für-skripte) und nur für freigegebene Entitäten. Gedacht für Skripte (`curl`, Python, Node-RED)
-und Grafana (Infinity-Plugin). Formate `long` und `wide`, Auflösungen `raw`, `1h`, `1d` und `1M`.
+und Grafana (Infinity-Plugin). Formate `long` und `wide`, Auflösungen `raw`, `1min`, `5min`, `15min`, `1h`, `1d` und `1M`.
 
 - Jede Antwort trägt den Kopf `X-Zeitarchiv-Api-Version: 1`.
 - Zeiten gehen als Unix-Zeit hinein (Sekunden; Werte ab 10¹¹ gelten als Millisekunden, wie Grafana sie mit
@@ -482,23 +482,25 @@ Einheit der Entität; der Export rechnet nicht um (anders als `/api/energy`).
 |---|---|---|---|
 | `entity_ids` | ja | durch Komma getrennt, höchstens 16 | – |
 | `start`, `end` | ja | Unix-Zeit in s oder ms, halboffen `[start, end)` | – |
-| `resolution` | nein | `auto`, `raw`, `1h`, `1d`, `1M` (Kalendermonat) | `auto` |
+| `resolution` | nein | `auto`, `raw`, `1min`, `5min`, `15min`, `1h`, `1d`, `1M` (Kalendermonat) | `auto` |
 | `agg` | nein | `mean`, `min`, `max` (Messwert), `delta` (Zähler), `on_time` (Schalter) | je Art `default_agg` |
 | `format` | nein | `long` (eine Zeile je Wert), `wide` (eine Spalte je Entität) | `long` |
 | `max_points` | nein | 1 bis 20 000, mindestens die Zahl der Entitäten | 5 000 |
 | `tz` | nein | IANA-Name; wirkt nur auf `1d` und `1M` | Zeitzone der App |
 
-- `auto` nimmt `1h`, wenn das Fenster in Stunden unter `max_points` bleibt (geteilt durch die Zahl der Entitäten), sonst
-  `1d`; nie `1M`, längere Fenster kommen in Teilen. Nur Zustände: `raw`.
-- `1h` sind absolute Stunden: ein Umstellungstag hat 23 oder 25 Werte, `time` bleibt durch den Versatz eindeutig. `1d`
-  und `1M` beginnen um Mitternacht in `tz`.
+- `auto` nimmt die feinste Stufe von `1min` bis `1h`, bei der die Abschnitte mal Zahl der Entitäten höchstens
+  `max_points` sind, sonst `1d`; nie `1M`, längere Fenster kommen in Teilen. Ein Tag ergibt `1min`, eine Woche `5min`.
+  Nur Zustände: `raw`.
+- `1min` bis `1h` liegen in absoluter Zeit: ein Umstellungstag hat 23 oder 25 Stunden (92 oder 100 Viertelstunden),
+  `time` bleibt durch den Versatz eindeutig. `1d` und `1M` beginnen um Mitternacht in `tz`.
 - Jeder Abschnitt, der `[start, end)` berührt, kommt ganz; `start` und `end` der Antwort nennen das ausgerichtete Fenster.
 - Werte je Art:
-  - Messwert: `value` nach `agg`, dazu immer `min` und `max`. `1h` wie in den Charts, `1d` wie im Wetterdashboard (Ø der
+  - Messwert: `value` nach `agg`, dazu immer `min` und `max`. `1min`/`5min`/`15min` nach Dauer aus den Rohwerten wie
+    die Charts in der Ansicht Stunde und Tag, `1h` wie in den Charts, `1d` wie im Wetterdashboard (Ø der
     Stunden-Ø, echte Min/Max), `1M` wie die Linien der Jahresansicht.
-  - Zähler: `raw` sind die Zählerstände; `1h`/`1d`/`1M` der Verbrauch je Abschnitt (`agg` `delta`), dieselben Zahlen wie
+  - Zähler: `raw` sind die Zählerstände; sonst der Verbrauch je Abschnitt (`agg` `delta`), dieselben Zahlen wie
     im Energiedashboard, in der Einheit der Entität.
-  - Schalter: `raw` als `1`/`0`; `1h`/`1d`/`1M` die Einschaltdauer in Sekunden (`unit` `s`, `agg` `on_time`).
+  - Schalter: `raw` als `1`/`0`; sonst die Einschaltdauer in Sekunden (`unit` `s`, `agg` `on_time`).
   - Zustand: nur `raw`, `value` ist der Zustand als Text (`"heat"`, `"unavailable"`).
 - Zeilen mit `raw` haben kein `agg`, `min` und `max`.
 - Leere Abschnitte fehlen (vor dem ersten Wert, nach dem Ende einer Entität, in der Zukunft, ganz in einer bekannten Lücke).
@@ -577,7 +579,7 @@ eintragen. Die Zeitzone des Dashboards verschiebt nur die Anzeige: Tagesbalken r
 | `400` | `bad_parameter` | fehlender oder ungültiger Wert |
 | `400` | `too_many_entities` | mehr als 16 Entitäten |
 | `400` | `agg_not_supported` | `agg` passt nicht zur Art, z. B. `delta` auf einem Messwert |
-| `400` | `resolution_not_supported` | Zustand ohne `raw`, `wide` mit `raw`; `1min`, `5min`, `15min` folgen später |
+| `400` | `resolution_not_supported` | Zustand ohne `raw`, `wide` mit `raw` |
 | `404` | `unknown_entity` | unbekannt **oder** nicht freigegeben (absichtlich gleich) |
 | `429` | `busy` | schon zwei Abfragen laufen und keine wird binnen 5 s frei; mit `Retry-After` |
 | `503` | `demo_mode` | Zeitarchiv läuft im Demo-Modus (vor der Token-Prüfung) |

@@ -546,18 +546,22 @@ def _query_live_fine(
     now_local: datetime,
     read_cache: QueryReadCache | None = None,
     only_reported: bool = False,
+    bucket_seconds: int | None = None,
 ) -> list[rollup.FineRow]:
-    """only_reported: Messwert-Buckets nur aus den Meldungen darin, nach Anzahl gemittelt und ohne gehaltenen Wert.
+    """bucket_seconds: feste Abschnittslänge statt der aus range_key (Export-API, ``minute_rows``).
+
+    only_reported: Messwert-Buckets nur aus den Meldungen darin, nach Anzahl gemittelt und ohne gehaltenen Wert.
     Das Wetterdashboard braucht das, wo es Stille selbst deutet (Nacht beim Tageslicht, Mittel der letzten Minuten).
 
     Stunde/Tag lesen IMMER Rohdaten, nie Rollups (Konzept Abschnitt 02) — über
     cleanup.iter_raw_rows, damit auch das Navigieren in einen bereits archivierten
     Vormonat funktioniert (liest dann aus dem Archiv statt aus dem Hot Buffer)."""
-    bucket_seconds = (
-        3600
-        if chart_type == "bar" and BAR_RESOLUTION.get(range_key) == "stunde"
-        else LIVE_BUCKET_SECONDS[aggregation_type][range_key]
-    )
+    if bucket_seconds is None:
+        bucket_seconds = (
+            3600
+            if chart_type == "bar" and BAR_RESOLUTION.get(range_key) == "stunde"
+            else LIVE_BUCKET_SECONDS[aggregation_type][range_key]
+        )
     key_fn = rollup.seconds_bucket_key(tz, bucket_seconds)
     next_fn = rollup.seconds_bucket_next(bucket_seconds)
     if aggregation_type == "standard" and not only_reported:
@@ -1027,6 +1031,21 @@ def hourly_rows(
         raise ValueError(aggregation_type)
     return _query_completed_plus_live_fine(
         data_dir, index, entity_id, aggregation_type, "line", window_start, window_end, tz, now_local, read_cache,
+    )
+
+
+def minute_rows(
+    data_dir: Path, index: Index, entity_id: str, aggregation_type: str, window_start: datetime, window_end: datetime,
+    tz: ZoneInfo, now_local: datetime, bucket_seconds: int, read_cache: QueryReadCache | None = None,
+) -> list[rollup.FineRow]:
+    """Abschnitte von ``bucket_seconds`` (1, 5 oder 15 Minuten) eines Messwerts (nach Dauer, Ø, Min, Max) oder Schalters
+    (Einschaltdauer) über ein freies Fenster, für die Export-API (export_api.py). Derselbe Weg wie die Charts in der
+    Ansicht Stunde und Tag (immer aus den Rohwerten, auch in archivierten Monaten)."""
+    if aggregation_type not in ("standard", "switch"):
+        raise ValueError(aggregation_type)
+    return _query_live_fine(
+        data_dir, index, entity_id, aggregation_type, "hour", "line", window_start, window_end, tz, now_local,
+        read_cache, bucket_seconds=bucket_seconds,
     )
 
 

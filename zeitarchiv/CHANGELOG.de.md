@@ -27,7 +27,7 @@
   - Eigene Auswahl der freigegebenen Entitäten; Personen und Geräte-Tracker standardmäßig ausgeschlossen
   - Standardmäßig aus; wird nur einmal angezeigt und lässt sich neu erzeugen oder entfernen
 - **Export-API**: Skripte und Grafana (Infinity) lesen das Archiv mit dem Lese-Token (siehe API-Referenz)
-  - Entitätenliste mit Art, Einheit und Zeitraum; Werte roh, je Stunde, je Tag oder je Monat für Messwerte, Zähler, Schalter und Zustände
+  - Entitätenliste mit Art, Einheit und Zeitraum; Werte roh, je Minute (1, 5, 15), Stunde, Tag oder Monat für Messwerte, Zähler, Schalter und Zustände
   - Zeiten mit Versatz, lange Abfragen in Teilen und eine Angabe, bis wann die Werte endgültig sind
   - Eine Zeile je Wert oder eine Spalte je Entität, für Tabellen und Tabellenkalkulationen
 - **Verbindung**: Einstellungen → Verbindung zeigt, wer seit dem Start der App über die Integration liest

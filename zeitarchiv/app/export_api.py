@@ -4,20 +4,21 @@
 (Routen in ``export_api_routes.py``). Gelesen wird über dieselben Wege wie in der Oberfläche, damit die Zahlen
 übereinstimmen:
 
-* Messwerte: ``raw`` aus den Rohwerten, ``1h`` aus den Stundenzeilen (Ø, Min, Max wie in den Charts), ``1d`` wie im
+* Messwerte: ``raw`` aus den Rohwerten, ``1min``/``5min``/``15min`` nach Dauer aus den Rohwerten wie die Charts in
+  der Ansicht Stunde und Tag, ``1h`` aus den Stundenzeilen (Ø, Min, Max wie in den Charts), ``1d`` wie im
   Wetterdashboard (``query_daily_series``: Ø der Stunden-Ø, echte Min/Max), ``1M`` wie die Linien der Jahresansicht.
-* Zähler: ``raw`` sind die Zählerstände; ``1h``, ``1d`` und ``1M`` der Zuwachs je Abschnitt über
+* Zähler: ``raw`` sind die Zählerstände; sonst der Zuwachs je Abschnitt über
   ``energy_series.slot_increments`` (dieselben Zahlen wie im Energiedashboard und in ``/api/energy``, aber in der
   Einheit der Entität, ohne Umrechnung auf kWh).
 * Schalter: ``raw`` als ``1``/``0``, sonst die Einschaltdauer in Sekunden.
 * Zustände: nur ``raw``, der Zustand als Text.
 
-Abschnitte bis ``1h`` liegen in absoluter Zeit (ein Umstellungstag hat 23 oder 25 Stunden), ``1d`` und ``1M``
+Abschnitte bis ``1h`` liegen in absoluter Zeit (auf ganzen Vielfachen ihrer Länge) (ein Umstellungstag hat 23 oder 25 Stunden), ``1d`` und ``1M``
 beginnen um Mitternacht in ``tz``. Jeder Abschnitt, der ``[start, end)`` berührt, kommt ganz. Leere Abschnitte fehlen
 (im Format ``long``); ``wide`` hat eine Zeile je Zeitpunkt mit einem Wert und ``null`` in den übrigen Spalten.
 
 Lange Abfragen kommen in Teilen: Je Entität werden höchstens ``max_points + 1`` Zeilen gelesen, monatsweise (``1d`` und
-``1M``: jahresweise) und mit Abbruch, sobald es reicht. Zusammengeführt wird nach Zeit, dann Entität; geschnitten nur vor einem
+``1M``: jahresweise, Minuten: tageweise) und mit Abbruch, sobald es reicht. Zusammengeführt wird nach Zeit, dann Entität; geschnitten nur vor einem
 neuen Zeitpunkt, sodass bis ``next_start`` alle Entitäten vollständig sind. Hat eine Entität ``max_points + 1`` Zeilen
 geliefert, liegt der Schnitt spätestens bei ihrer letzten gelesenen Zeile: alles davor ist vollständig gelesen.
 """
@@ -50,9 +51,9 @@ MS_THRESHOLD = 10**11
 #: Nachkommastellen verdichteter Werte (Mittelwerte hätten sonst Rundungsrauschen).
 DIGITS = 6
 
-#: ``1min``, ``5min`` und ``15min`` folgen mit Schritt B2.
-RESOLUTIONS = ("auto", "raw", "1h", "1d", "1M")
-LATER_RESOLUTIONS = ("1min", "5min", "15min")
+RESOLUTIONS = ("auto", "raw", "1min", "5min", "15min", "1h", "1d", "1M")
+#: Stufen in absoluter Zeit und ihre Länge in Sekunden, fein nach grob (``auto`` probiert sie in dieser Reihenfolge).
+STEPS = {"1min": 60, "5min": 300, "15min": 900, "1h": 3600}
 FORMATS = ("long", "wide")
 LATER_FORMATS = ("csv",)
 #: Stufen, deren Abschnitte in ``tz`` liegen und jahresweise gelesen werden.
@@ -198,8 +199,6 @@ def parse_request(
     if start_ts >= end_ts:
         raise _bad("'start' must be before 'end'")
     resolution = resolution or "auto"
-    if resolution in LATER_RESOLUTIONS:
-        raise ExportError(400, "resolution_not_supported", f"resolution '{resolution}' is not available yet")
     if resolution not in RESOLUTIONS:
         raise _bad(f"'resolution' must be one of {', '.join(RESOLUTIONS)}")
     format_ = format_ or "long"
@@ -249,8 +248,10 @@ def parse_request(
 def _auto(start: float, end: float, max_points: int, count: int) -> str:
     """Die feinste Stufe, bei der das Fenster unter ``max_points`` bleibt; reicht auch ``1d`` nicht, in Teilen. Nie
     ``1M``: Kalendermonate sind ungleich lang, das käme für ein Grafana-Panel überraschend (Entscheidung 18.12.2026)."""
-    hours = math.ceil((end - start // 3600 * 3600) / 3600)
-    return "1h" if hours * count <= max_points else "1d"
+    for name, step in STEPS.items():
+        if math.ceil((end - start // step * step) / step) * count <= max_points:
+            return name
+    return "1d"
 
 
 # --- Abschnitte ---------------------------------------------------------------------------------------------------
@@ -280,8 +281,9 @@ def _next_month(ts: int, tz: ZoneInfo) -> int:
 def bucket_range(resolution: str, start: float, end: float, tz: ZoneInfo) -> tuple[float, float]:
     """Auf Abschnitte ausgerichtetes Fenster: vom Abschnitt, der ``start`` enthält, bis hinter den, der vor ``end``
     endet. ``raw`` bleibt genau."""
-    if resolution == "1h":
-        return float(int(start) // 3600 * 3600), float(math.ceil(end / 3600) * 3600)
+    if resolution in STEPS:
+        step = STEPS[resolution]
+        return float(int(start) // step * step), float(math.ceil(end / step) * step)
     if resolution == "1d":
         last = _day_start(end, tz)
         return float(_day_start(start, tz)), float(last if last == end else _next_day(last, tz))
@@ -289,6 +291,12 @@ def bucket_range(resolution: str, start: float, end: float, tz: ZoneInfo) -> tup
         last = _month_start(end, tz)
         return float(_month_start(start, tz)), float(last if last == end else _next_month(last, tz))
     return start, end
+
+
+def _day_chunks(lo: float, hi: float) -> list[tuple[float, float]]:
+    """[lo, hi) in UTC-Tagen: Minuten werden tageweise gelesen (ein Monat ``1min`` wären 43 200 Abschnitte)."""
+    first = int(lo) // 86400 * 86400
+    return [(max(lo, float(day)), min(hi, float(day + 86400))) for day in range(first, int(math.ceil(hi)), 86400)]
 
 
 def _chunks(lo: float, hi: float, tz: Any, yearly: bool) -> list[tuple[float, float]]:
@@ -366,8 +374,8 @@ def _switch_with_zeros(ctx: _Ctx, entity: Entity, rows: list[tuple[float, dict]]
     return sorted(rows, key=lambda item: item[0])
 
 
-def _hour_starts(lo: float, hi: float) -> list[int]:
-    return list(range(int(lo), int(hi), 3600)) if int(lo) % 3600 == 0 else []
+def _step_starts(lo: float, hi: float, step: int = 3600) -> list[int]:
+    return list(range(int(lo), int(hi), step)) if int(lo) % step == 0 else []
 
 
 def _day_starts(lo: float, hi: float, tz: ZoneInfo, step=_next_day) -> list[int]:
@@ -407,7 +415,27 @@ def _hours(ctx: _Ctx, entity: Entity, lo: float, hi: float, agg: str) -> list[tu
                 out.append((row.bucket_start, {"value": _round(row.on_seconds)}))
         elif (item := _measure(agg, row.value, row.min_value, row.max_value)) is not None:
             out.append((row.bucket_start, item))
-    return _switch_with_zeros(ctx, entity, out, _hour_starts(lo, hi)) if entity.kind == "switch" else out
+    return _switch_with_zeros(ctx, entity, out, _step_starts(lo, hi)) if entity.kind == "switch" else out
+
+
+def _minutes(ctx: _Ctx, entity: Entity, lo: float, hi: float, agg: str, step: int) -> list[tuple[float, dict]]:
+    """Abschnitte von 1, 5 oder 15 Minuten wie die Charts in der Ansicht Stunde und Tag (``query.minute_rows``)."""
+    if (end := _read_end(ctx, hi)) <= lo:
+        return []
+    rows = query_mod.minute_rows(
+        ctx.data_dir, ctx.index, entity.entity_id, entity.row["aggregation_type"], _dt(lo, ctx.app_tz),
+        _dt(end, ctx.app_tz), ctx.app_tz, ctx.now.astimezone(ctx.app_tz), step, ctx.cache,
+    )
+    out = []
+    for row in sorted(rows, key=lambda item: item.bucket_start):
+        if not lo <= row.bucket_start < hi:
+            continue
+        if entity.kind == "switch":
+            if row.on_seconds is not None:
+                out.append((float(row.bucket_start), {"value": _round(row.on_seconds)}))
+        elif (item := _measure(agg, row.value, row.min_value, row.max_value)) is not None:
+            out.append((float(row.bucket_start), item))
+    return _switch_with_zeros(ctx, entity, out, _step_starts(lo, hi, step)) if entity.kind == "switch" else out
 
 
 def _days_from_hours(
@@ -524,8 +552,9 @@ def _counter_buckets(
     return out
 
 
-def _counter_hours(ctx: _Ctx, entity: Entity, lo: float, hi: float) -> list[tuple[float, dict]]:
-    return _counter_buckets(ctx, entity, list(range(int(lo), int(hi) + 1, 3600)), 3600)
+def _counter_hours(ctx: _Ctx, entity: Entity, lo: float, hi: float, step: int = 3600) -> list[tuple[float, dict]]:
+    """Zuwachs je Stunde (bzw. je ``step`` Sekunden: 1, 5, 15 Minuten, dann immer aus den Rohwerten)."""
+    return _counter_buckets(ctx, entity, list(range(int(lo), int(hi) + 1, step)), step)
 
 
 def _counter_days(ctx: _Ctx, entity: Entity, lo: float, hi: float, step=_next_day) -> list[tuple[float, dict]]:
@@ -560,19 +589,26 @@ def entity_rows(ctx: _Ctx, entity: Entity, request: Request, lo: float, hi: floa
     elif resolution == "1d":
         begin, stop = float(_day_start(first, ctx.tz)), float(_next_day(_day_start(now_ts, ctx.tz), ctx.tz))
     else:
-        begin, stop = float(int(first) // 3600 * 3600), float(math.ceil(now_ts / 3600) * 3600)
+        step = STEPS[resolution]
+        begin, stop = float(int(first) // step * step), float(math.ceil(now_ts / step) * step)
     begin, stop = max(lo, begin), min(hi, stop)
     out: list[tuple[float, dict]] = []
-    # 1h in UTC-Monaten (Grenzen auf vollen Stunden, auch bei Zonen mit halber Stunde Versatz), 1d und 1M in Jahren
-    # von tz.
-    for chunk_lo, chunk_hi in _chunks(begin, stop, ctx.tz if yearly else timezone.utc, yearly):
+    # Minuten in UTC-Tagen, 1h in UTC-Monaten (Grenzen auf vollen Stunden, auch bei Zonen mit halber Stunde Versatz),
+    # 1d und 1M in Jahren von tz.
+    if resolution in STEPS and resolution != "1h":
+        chunks = _day_chunks(begin, stop)
+    else:
+        chunks = _chunks(begin, stop, ctx.tz if yearly else timezone.utc, yearly)
+    for chunk_lo, chunk_hi in chunks:
         if entity.kind == "counter":
             if resolution == "1M":
                 part = _counter_days(ctx, entity, chunk_lo, chunk_hi, _next_month)
             elif yearly:
                 part = _counter_days(ctx, entity, chunk_lo, chunk_hi)
             else:
-                part = _counter_hours(ctx, entity, chunk_lo, chunk_hi)
+                part = _counter_hours(ctx, entity, chunk_lo, chunk_hi, STEPS[resolution])
+        elif resolution in STEPS and resolution != "1h":
+            part = _minutes(ctx, entity, chunk_lo, chunk_hi, agg, STEPS[resolution])
         elif resolution == "1M":
             part = _months(ctx, entity, chunk_lo, chunk_hi, agg)
         elif yearly:

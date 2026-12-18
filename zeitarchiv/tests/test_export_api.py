@@ -255,14 +255,70 @@ def test_a_switch_that_is_on_now_counts_only_up_to_now(store) -> None:
     index, data_dir = store
     _store(index, data_dir, "switch.an", [(_ts(2026, 11, 9, 10), 1.0)], domain="switch", state_class=None, unit=None)
     lo, hi = _ts(2026, 11, 1), _ts(2026, 12, 1)
-    expected = {"1h": 30 * 60, "1d": 12.5 * 3600, "1M": 26.5 * 3600}
+    expected = {"1min": 60, "15min": 15 * 60, "1h": 30 * 60, "1d": 12.5 * 3600, "1M": 26.5 * 3600}
     for tz in (TZ, UTC):
         for resolution, seconds in expected.items():
-            body = _query(store, "switch.an", lo, hi, resolution=resolution, tz=tz.key, max_points=20000)
+            window = (_ts(2026, 11, 10), hi) if resolution in ("1min", "15min") else (lo, hi)
+            body = _query(store, "switch.an", *window, resolution=resolution, tz=tz.key, max_points=20000)
             last = body["data"][-1]
             if resolution == "1d" and tz is UTC:
                 seconds = 11.5 * 3600  # Der UTC-Tag beginnt um 01:00 Ortszeit.
             assert last["value"] == pytest.approx(seconds), (tz.key, resolution)
+
+
+@pytest.mark.parametrize(("resolution", "range_key"), [("1min", "hour"), ("5min", "day")])
+def test_minutes_equal_the_charts_in_the_hour_and_day_view(store, resolution: str, range_key: str) -> None:
+    """Messwerte und Schalter in Minuten kommen über den Weg der Charts (Ansicht Stunde: 1 min, Tag: 5 min), im
+    archivierten Oktober wie im laufenden November."""
+    index, data_dir = store
+    for lo, hi in ((_ts(2026, 10, 20, 9), _ts(2026, 10, 20, 15)), (_ts(2026, 11, 9, 22), _ts(2026, 11, 10, 3))):
+        body = _query(store, "sensor.temp,switch.pumpe", lo, hi, resolution=resolution, max_points=20000)
+        assert body["next_start"] is None
+        for entity_id, aggregation_type in (("sensor.temp", "standard"), ("switch.pumpe", "switch")):
+            rows = query_mod._query_live_fine(  # noqa: SLF001
+                data_dir, index, entity_id, aggregation_type, range_key, "line", datetime.fromtimestamp(lo, TZ),
+                datetime.fromtimestamp(hi, TZ), TZ, NOW,
+            )
+            expected = {
+                int(row.bucket_start): pytest.approx(row.on_seconds if aggregation_type == "switch" else row.value, abs=1e-6)
+                for row in rows if (row.on_seconds if aggregation_type == "switch" else row.value) is not None
+            }
+            if aggregation_type == "switch":
+                # Ganz ausgeschaltete Abschnitte fehlen in den Charts, im Export sind sie 0 (wie bei 1h und 1d).
+                step = {"1min": 60, "5min": 300}[resolution]
+                expected = {**dict.fromkeys(range(int(lo), int(hi), step), 0.0), **expected}
+            assert _by_ts(body, entity_id) == expected, (entity_id, lo)
+
+
+def test_minutes_add_up_to_hours_also_on_the_autumn_change(store) -> None:
+    """Zähler und Schalter: die Minutenwerte summieren sich zur Stunde; Messwerte: Min/Max der Viertelstunden liegen in
+    denen der Stunde. Am 25. Oktober hat der Tag 100 Viertelstunden."""
+    lo, hi = _ts(2026, 10, 25), _ts(2026, 10, 26)
+    hours = _query(store, "sensor.netz,switch.pumpe,sensor.temp", lo, hi, resolution="1h", max_points=20000)
+    for resolution in ("1min", "5min", "15min"):
+        body = _query(store, "sensor.netz,switch.pumpe,sensor.temp", lo, hi, resolution=resolution, max_points=20000)
+        assert body["next_start"] is None
+        for entity_id in ("sensor.netz", "switch.pumpe"):
+            summed: dict[int, float] = {}
+            for ts, value in _by_ts(body, entity_id).items():
+                summed[ts // 3600 * 3600] = summed.get(ts // 3600 * 3600, 0.0) + value
+            assert summed == pytest.approx(_by_ts(hours, entity_id), abs=1e-3), (entity_id, resolution)
+        for ts, high in _by_ts(body, "sensor.temp", "max").items():
+            assert high <= _by_ts(hours, "sensor.temp", "max")[ts // 3600 * 3600] + 1e-9
+    quarters = _query(store, "sensor.netz", lo, hi, resolution="15min")
+    assert len(quarters["data"]) == 100
+    assert len({row["time"] for row in quarters["data"]}) == 100
+
+
+def test_minutes_come_in_parts_across_days(store) -> None:
+    ids, lo, hi = "sensor.netz,sensor.temp,switch.pumpe", _ts(2026, 10, 30, 20), _ts(2026, 11, 2, 4)
+    whole = _query(store, ids, lo, hi, resolution="5min", max_points=20000)
+    assert whole["next_start"] is None
+    rows, pages = _all_pages(store, ids, lo, hi, resolution="5min", max_points=997)
+    assert pages > 2
+    assert rows == whole["data"]
+    wide = _query(store, ids, lo, hi, resolution="5min", format="wide", max_points=20000)
+    assert len(wide["data"]) == len({row["ts"] for row in whole["data"]})
 
 
 def test_months_of_measurements_and_switches_equal_the_year_charts(store) -> None:
@@ -369,10 +425,14 @@ def test_rows_with_the_same_time_are_never_split(store) -> None:
     assert len(rows) == 20
 
 
-def test_auto_picks_hours_or_days_and_milliseconds_are_recognised(store) -> None:
+def test_auto_picks_the_finest_resolution_and_milliseconds_are_recognised(store) -> None:
+    day = _query(store, "sensor.temp", _ts(2026, 11, 1), _ts(2026, 11, 2))
+    assert day["resolution"] == "1min"  # 1440 Abschnitte
     week = _query(store, "sensor.temp", _ts(2026, 11, 1) * 1000, _ts(2026, 11, 8) * 1000)
-    assert week["resolution"] == "1h"
+    assert week["resolution"] == "5min"  # 2016; 1 min wären 10 080
     assert week["start"] == int(_ts(2026, 11, 1))
+    month = _query(store, "sensor.temp,sensor.netz", _ts(2026, 10, 1), _ts(2026, 11, 1))
+    assert month["resolution"] == "1h"  # 2 x 745; 15 min wären 2 x 2980
     year = _query(store, "sensor.temp", _ts(2026, 1, 1), _ts(2027, 1, 1), max_points=5000)
     assert year["resolution"] == "1d"
     assert export_api.parse_time("1796079600000", "start") == 1796079600
@@ -421,7 +481,6 @@ def test_parameter_errors_have_stable_codes(store) -> None:
         ({"entity_ids": ",".join(f"sensor.x{i}" for i in range(17))}, "too_many_entities"),
         ({"start": "abc"}, "bad_parameter"),
         ({"start": "200", "end": "100"}, "bad_parameter"),
-        ({"resolution": "15min"}, "resolution_not_supported"),
         ({"resolution": "2h"}, "bad_parameter"),
         ({"format": "wide", "resolution": "raw"}, "resolution_not_supported"),
         ({"format": "csv"}, "bad_parameter"),
