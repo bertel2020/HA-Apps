@@ -134,7 +134,7 @@
   #lesezugriff-form .rt-dependent > .field{margin-top:14px;}
   #lesezugriff-form .rt-dependent > .settings-subsection{margin-top:20px;padding-top:16px;border-top:1px solid var(--border);}
   .rt-token-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
-  .rt-token-row .rt-token-hint{flex:1;min-width:110px;max-width:none;}
+  .rt-token-row .rt-token-hint{flex:1;min-width:110px;max-width:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   @media (max-width:480px){.rt-token-row .rt-token-hint{flex-basis:100%;}}
   /* Einklappbare Blöcke (Einrichtung, Hinweise, Aufschlüsselung): der Titel ist der Schalter,
      der Chevron zeigt den Zustand. Native <details>, damit es ohne Skript und auch nach
