@@ -46,6 +46,8 @@
   - An hour without a report shows the last value; outages do not count once the integration reports them
   - Min and max only come from values reported in the period
   - Older months are recalculated in the background after the update, the raw values stay unchanged
+    - One entity every 30 seconds, e.g. about 40 minutes for 80 measurements
+    - Until it is done, old and new months stand side by side, so the same sensor can show slightly different averages
   - Also applies to resolution, compaction, CSV export and the AI assistant; counters, switches and states stay as they were
 - **Counters**: counters with the state class "total_increasing" now count resets and small drops like Home Assistant
   - Single hours can be negative; existing summaries are rebuilt in the background

@@ -46,6 +46,8 @@
   - Eine Stunde ohne Meldung zeigt den letzten Wert; Ausfälle zählen nicht mit, sobald die Integration sie meldet
   - Min und Max kommen nur aus Werten, die im Zeitraum gemeldet wurden
   - Ältere Monate werden nach dem Update im Hintergrund neu gerechnet, die Rohwerte bleiben unverändert
+    - Eine Entität alle 30 Sekunden, z. B. rund 40 Minuten bei 80 Messwerten
+    - Bis es fertig ist, stehen alte und neue Monate nebeneinander, derselbe Sensor kann also leicht abweichende Mittelwerte zeigen
   - Gilt auch für Auflösung, Verdichten, CSV-Export und KI-Assistent; Zähler, Schalter und Zustände bleiben wie bisher
 - **Zähler**: Zähler mit der Zustandsklasse „total_increasing“ rechnen Rücksetzer und kleine Rückgänge jetzt wie Home Assistant
   - Einzelne Stunden können negativ sein; bestehende Zusammenfassungen werden im Hintergrund neu gebaut
