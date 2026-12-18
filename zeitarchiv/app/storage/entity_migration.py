@@ -42,7 +42,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from . import entity_removal, hotbuffer, rollup
-from .atomic import replace_durably
+from .atomic import replace_durably, write_archive_table
 from .cleanup import iter_raw_rows
 from .index import Index
 from .paths import entity_dir, storage_area_dir, validate_entity_id
@@ -349,7 +349,7 @@ def _overwrite_existing_values(
                 rollup.mark_rebuild_pending(data_dir, target_entity_id)
                 temporary = archive_path.with_name(f".{archive_path.name}.migrating")
                 try:
-                    pq.write_table(new_table, temporary, compression="zstd")
+                    write_archive_table(new_table, temporary)
                     replace_durably(temporary, archive_path)
                 finally:
                     temporary.unlink(missing_ok=True)

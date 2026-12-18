@@ -13,6 +13,17 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 
 
+def write_archive_table(table, path: Path) -> None:
+    """Archivtabelle (ts/value …) als Parquet schreiben, in Zeilengruppen von ARCHIVE_ROW_GROUP_ROWS.
+
+    Der Aufrufer sorgt für Atomarität (write_file_atomically oder eine eigene .tmp-Datei)."""
+    import pyarrow.parquet as pq
+
+    from ..limits import ARCHIVE_ROW_GROUP_ROWS
+
+    pq.write_table(table, path, compression="zstd", row_group_size=ARCHIVE_ROW_GROUP_ROWS)
+
+
 def temp_path(path: Path) -> Path:
     """Namensvetter neben dem Ziel, aus dem nie eine ``*.csv``/``*.parquet`` wird (Globs der Speicherschicht)."""
     return path.with_name(path.name + ".tmp")

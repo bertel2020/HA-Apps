@@ -38,7 +38,7 @@ from . import hotbuffer, rollup
 from . import resolution as resolution_mod
 from .hotbuffer import append as hot_append
 from .hotbuffer import hot_path, iter_records, month_key, read_rows
-from .atomic import write_file_atomically
+from .atomic import write_archive_table, write_file_atomically
 from .rotate import archive_is_sorted
 from .index import (
     MIN_RECEIVE_GAP_SECONDS,
@@ -1974,7 +1974,7 @@ def purge_archived_months(
                         "max_value": [r[3] for r in kept],
                     })
                     rollup.write_archive_pending(marker, lambda path=path, table=kept_table: write_file_atomically(
-                        path, lambda tmp: pq.write_table(table, tmp, compression="zstd")
+                        path, lambda tmp: write_archive_table(table, tmp)
                     ))
                     rollup.replace_month(
                         data_dir, entity_id, aggregation_type, kept_table, year, month, tz,
@@ -2128,7 +2128,7 @@ def _rewrite_archive_month(
         # Wie die Rotation: eindeutiger Temp-Name, fsync vor dem Umbenennen, Aufräumen bei Fehler
         # (z. B. Platte voll) — ein fester „.tmp“-Name blieb bei einem Abbruch als Rest liegen.
         rollup.write_archive_pending(
-            marker, lambda: write_file_atomically(archive_path, lambda tmp: pq.write_table(table, tmp, compression="zstd"))
+            marker, lambda: write_file_atomically(archive_path, lambda tmp: write_archive_table(table, tmp))
         )
         rollup.replace_month(
             data_dir, entity_id, aggregation_type, table, year, month, tz, hourly_rollup=hourly_rollup, index=index

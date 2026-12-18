@@ -37,6 +37,10 @@ MAX_RAW_QUERY_POINTS = 100_000
 MAX_RAW_WINDOW_SECONDS = 8 * 86400
 # Mit px (Ausdünnen auf die Chartbreite) darf eine Entität so viele Rohzeilen DURCHLAUFEN, statt bei MAX_RAW_QUERY_POINTS
 # abzubrechen; darüber bleibt sie leer (limit_exceeded). Begrenzt die Rechenzeit, nicht die Antwortgröße.
+# Zeilen je Parquet-Zeilengruppe in Archivdateien. Parquet merkt sich je Gruppe kleinsten und größten ts, der Zoom auf
+# einen Ausschnitt liest nur die Gruppen, die ihn berühren; mit dem Standard von pyarrow (1 Mio) liegt ein ganzer
+# Sekundentakt-Monat in 2-3 Gruppen und wird fast immer ganz gelesen. 50.000 Zeilen sind bei Sekundentakt etwa 14 Stunden.
+ARCHIVE_ROW_GROUP_ROWS = 50_000
 MAX_RAW_SCAN_ROWS = 1_000_000
 # Wie viele zusammenhängende Markierungs-Bänder ein Chart höchstens zeichnet.
 # Gekappt werden BÄNDER, nicht Markierungen: benachbarte Zeitstempel werden

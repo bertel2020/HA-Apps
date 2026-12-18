@@ -25,7 +25,7 @@ import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 from . import rollup
-from .atomic import write_file_atomically
+from .atomic import write_archive_table, write_file_atomically
 from .hotbuffer import find_stale_hot_files, iter_records
 from .index import STATE_TYPE, STATE_UNAVAILABLE_INDEX, Index
 from .paths import entity_dir
@@ -81,7 +81,7 @@ def repair_unsorted_archives(data_dir: Path, index: Index, entity_ids: list[str]
                     continue
                 table = sort_archive_table(pq.read_table(path))
                 previous_size = path.stat().st_size
-                write_file_atomically(path, lambda tmp, t=table: pq.write_table(t, tmp, compression="zstd"))
+                write_file_atomically(path, lambda tmp, t=table: write_archive_table(t, tmp))
                 index.add_size_bytes(entity_id, path.stat().st_size - previous_size)
                 repaired += 1
             except Exception:
@@ -224,7 +224,7 @@ def rotate_month_file(
         # Temp-Datei + fsync + Umbenennen, erst danach die Hot-CSV löschen: Bei einem Absturz
         # steht entweder noch der alte Archivstand (und die CSV) oder der vollständige neue da.
         rollup.write_archive_pending(
-            marker, lambda: write_file_atomically(archive_path, lambda tmp: pq.write_table(table, tmp, compression="zstd"))
+            marker, lambda: write_file_atomically(archive_path, lambda tmp: write_archive_table(table, tmp))
         )
         index.add_size_bytes(entity_id, archive_path.stat().st_size - previous_size)
         hot_csv_path.unlink()

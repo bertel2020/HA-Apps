@@ -38,7 +38,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 
 from . import hotbuffer, rollup, zip_guard
-from .atomic import replace_durably, write_file_atomically
+from .atomic import replace_durably, write_archive_table, write_file_atomically
 from ..limits import (
     MAX_IMPORT_ROWS_PER_ENTITY,
     MAX_ZIP_COMPRESSION_RATIO,
@@ -1028,7 +1028,7 @@ def import_rows(
         table = pa.table(columns)
         archive_path = archive_dir / f"{label}.parquet"
         with rollup.following_month_current(data_dir, entity_id, aggregation_type, year, month, tz, index):
-            write_file_atomically(archive_path, lambda tmp, table=table: pq.write_table(table, tmp, compression="zstd"))
+            write_file_atomically(archive_path, lambda tmp, table=table: write_archive_table(table, tmp))
             index.add_size_bytes(entity_id, archive_path.stat().st_size)
             rollup.append_completed_month(
                 data_dir, entity_id, aggregation_type, table, year, month, tz, hourly_rollup=hourly_rollup, index=index
@@ -1105,7 +1105,7 @@ def import_rows(
             combined = pa.concat_tables([old_table, new_table]).sort_by("ts")
             temporary = archive_path.with_name(f".{archive_path.name}.importing")
             try:
-                pq.write_table(combined, temporary, compression="zstd")
+                write_archive_table(combined, temporary)
                 replace_durably(temporary, archive_path)
             finally:
                 temporary.unlink(missing_ok=True)
