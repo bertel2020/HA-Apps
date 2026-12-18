@@ -131,13 +131,67 @@
     </div>
 
     <div class="settings-subsection">
+      {# Beispiele (ROADMAP 1.65 B4): Adressen aus host_address.py, Entität = erste freigegebene mit Daten, der Token
+         bleibt bewusst ein Platzhalter, auch direkt nach dem Erzeugen. #}
+      {% set token = "<" ~ _("Lese-Token") ~ ">" %}
+      {% set api_url = "http://" ~ rt_lan ~ ":8127" %}
       <details class="ki-fold">
-        <summary class="settings-subsection-title">{{ _("Beispiel") }} <span class="ki-tag">curl</span></summary>
-        <p class="hint hint-status">{{ _("Verbindungstest mit dem Lese-Token. Statt homeassistant.local geht im selben Netz auch die IP-Adresse; der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.") }}</p>
+        <summary class="settings-subsection-title">{{ _("Beispiele") }} <span class="ki-tag">curl</span> <span class="ki-tag">Python</span> <span class="ki-tag">Grafana</span></summary>
+        <p class="hint hint-status">{{ _("Der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.") }}{% if rt_ip and rt_ip != rt_lan %} {{ _("Löst {host} im Netz nicht auf, geht auch die IP-Adresse {ip}.", host=rt_lan, ip=rt_ip) }}{% endif %}</p>
+
+        <h4 class="rt-example-title">curl</h4>
+        <p class="hint hint-status">{{ _("Verbindungstest, dann die Werte der letzten 24 Stunden je Stunde, eine Spalte je Entität.") }}</p>
         <div class="ki-copy-row">
-          <code class="ki-copy-text" id="rt-example">curl http://homeassistant.local:8127/api/health -H "Authorization: Bearer &lt;{{ _('Lese-Token') }}&gt;"</code>
+          <code class="ki-copy-text" id="rt-example">curl {{ api_url }}/api/health -H "Authorization: Bearer {{ token }}"</code>
           <button type="button" class="btn" onclick="copyKiInstruction(this, 'rt-example')" data-done="{{ _('In Zwischenablage kopiert.') }}">{{ _("Kopieren") }}</button>
         </div>
+        <div class="ki-copy-row">
+          <code class="ki-copy-text" id="rt-example-query">curl "{{ api_url }}/api/v1/export/query?entity_ids={{ rt_example_entity }}&amp;start=$(( $(date +%s) - 86400 ))&amp;end=$(date +%s)&amp;resolution=1h&amp;format=wide" -H "Authorization: Bearer {{ token }}"</code>
+          <button type="button" class="btn" onclick="copyKiInstruction(this, 'rt-example-query')" data-done="{{ _('In Zwischenablage kopiert.') }}">{{ _("Kopieren") }}</button>
+        </div>
+
+        <h4 class="rt-example-title">Python</h4>
+        <p class="hint hint-status">{{ _("Holt eine Woche je Stunde; lange Abfragen kommen in Teilen, das Skript fragt mit next_start weiter, bis es null ist.") }}</p>
+        <div class="ki-copy-row">
+          <code class="ki-copy-text rt-code" id="rt-example-python">import time
+import requests
+
+URL = "{{ api_url }}/api/v1/export/query"
+HEADERS = {"Authorization": "Bearer {{ token }}"}
+now = int(time.time())
+params = {"entity_ids": "{{ rt_example_entity }}", "start": now - 7 * 86400, "end": now, "resolution": "1h"}
+
+rows = []
+while params["start"] is not None:
+    answer = requests.get(URL, params=params, headers=HEADERS, timeout=60)
+    answer.raise_for_status()
+    body = answer.json()
+    rows += body["data"]
+    params["start"] = body["next_start"]
+print(len(rows), rows[:3])</code>
+          <button type="button" class="btn" onclick="copyKiInstruction(this, 'rt-example-python')" data-done="{{ _('In Zwischenablage kopiert.') }}">{{ _("Kopieren") }}</button>
+        </div>
+
+        <h4 class="rt-example-title">Grafana (Infinity)</h4>
+        <ol class="hint hint-status rt-steps">
+          <li>{{ _("Das Plugin „Infinity“ installieren und eine Datenquelle anlegen.") }}</li>
+          <li>{{ _("Authentifizierung „Bearer Token“ mit dem Lese-Token; unter „Allowed hosts“ die Adresse unten eintragen.") }}</li>
+          <li>{{ _("Abfrage: Typ JSON, Parser „Backend“, Quelle URL, Root-Selektor data. Spalten leer lassen, dann übernimmt Infinity alle; eine einzelne Spalte mit Punkt im Namen als $['sensor.x'] angeben.") }}</li>
+        </ol>
+        {% if rt_internal %}
+        <p class="hint hint-status">{{ _("Grafana als App auf diesem Home Assistant:") }}</p>
+        <div class="ki-copy-row">
+          <code class="ki-copy-text" id="rt-example-grafana-app">http://{{ rt_internal }}:8127/api/v1/export/query?entity_ids={{ rt_example_entity }}&amp;start=${__from}&amp;end=${__to}&amp;format=wide&amp;tz={{ rt_tz }}</code>
+          <button type="button" class="btn" onclick="copyKiInstruction(this, 'rt-example-grafana-app')" data-done="{{ _('In Zwischenablage kopiert.') }}">{{ _("Kopieren") }}</button>
+        </div>
+        <p class="hint hint-status">{{ _("Grafana auf einem anderen Rechner:") }}</p>
+        {% endif %}
+        <div class="ki-copy-row">
+          <code class="ki-copy-text" id="rt-example-grafana">{{ api_url }}/api/v1/export/query?entity_ids={{ rt_example_entity }}&amp;start=${__from}&amp;end=${__to}&amp;format=wide&amp;tz={{ rt_tz }}</code>
+          <button type="button" class="btn" onclick="copyKiInstruction(this, 'rt-example-grafana')" data-done="{{ _('In Zwischenablage kopiert.') }}">{{ _("Kopieren") }}</button>
+        </div>
+        <p class="hint hint-status">{{ _("Grafana schickt ${__from} und ${__to} in Millisekunden; die API erkennt das. Ohne resolution wählt sie die feinste Stufe, die in eine Antwort passt.") }}</p>
+
         <p class="hint hint-status">{{ _("Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.") }}</p>
       </details>
       {% if rt_access.enabled %}

@@ -346,14 +346,15 @@ transfer is then handled by an automation of your own, e.g. using `rclone`.
 | Access | Reachable scope |
 | --- | --- |
 | Supervisor Ingress, internal port `8099` | Full interface and administration |
-| Published port `8127` | Only the endpoints for the integration: writing, status and notices, reading for the Lovelace card, energy and AI access, entity catalog |
+| Published port `8127` | Only the endpoints for the integration: writing, status and notices, reading for the Lovelace card, energy and AI access, entity catalog; plus the export API for your own scripts and Grafana |
 
-All endpoints on port `8127` require a bearer token. The API token allows
-both reading and writing; it belongs only in the integration. For your own
-scripts there is a read token for the connection test and the export of shared
-entities (Settings → Connection, off by default). The interface,
-free queries, exports, backups, imports and administration routes respond with
-HTTP 404 there. Import paths are normalized, archives are checked for zip-bomb
+All endpoints on port `8127` require a bearer token, except the description of
+the export API (`/api/v1/export/openapi.json`, which holds no data and answers
+only while read access is on). The API token allows both reading and writing;
+it belongs only in the integration. For your own scripts there is a read token
+for the connection test and the export API for shared entities (Settings →
+Connection, off by default). The interface, free queries, the interface's CSV
+export, backups, imports and administration routes respond with HTTP 404 there. Import paths are normalized, archives are checked for zip-bomb
 patterns, and dynamic content is served with restrictive security headers.
 
 ## Settings and configuration

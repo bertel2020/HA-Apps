@@ -46,6 +46,8 @@ WAIT_SECONDS = 5.0
 RETRY_AFTER_SECONDS = 5
 
 OPENAPI_PATH = "/api/v1/export/openapi.json"
+#: Gruppe in Swagger UI (sonst „default“).
+TAG = "Export"
 #: Was die Beschreibung zeigt, in dieser Reihenfolge.
 DOCUMENTED = ("/api/health", "/api/v1/export/entities", "/api/v1/export/query")
 
@@ -117,6 +119,13 @@ def export_openapi(routes: list) -> dict:
     for path, item in spec["paths"].items():
         for operation in item.values():
             params = [param for param in operation.get("parameters", []) if param.get("in") != "header"]
+            for param in params:
+                # Swagger UI belegt die Felder nur aus ``example`` am Parameter vor, FastAPI schreibt die Beispiele
+                # aber ins Schema (``schema.examples``).
+                examples = param.get("schema", {}).get("examples")
+                if examples:
+                    param["example"] = examples[0]
+            operation["tags"] = [TAG]
             if params:
                 operation["parameters"] = params
             else:
@@ -136,6 +145,7 @@ def export_openapi(routes: list) -> dict:
         "type": "http", "scheme": "bearer", "description": "The read token (starts with `zr_`).",
     }}
     spec["security"] = [{"readToken": []}]
+    spec["tags"] = [{"name": TAG, "description": "Connection test, shared entities and their values."}]
     return spec
 
 

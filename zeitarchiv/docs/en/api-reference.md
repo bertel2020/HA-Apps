@@ -582,6 +582,23 @@ in demo mode. The description is built from the routes themselves, so it cannot 
 curl -s http://homeassistant.local:8127/api/v1/export/openapi.json
 ```
 
+### Grafana (Infinity)
+
+Settings → Connection → Read access for scripts → **Examples** shows the ready-made addresses of this system (host name
+and IP from the Supervisor, for the Grafana app the internal name of this app) and the first shared entity.
+
+1. Install the **Infinity** plugin and add a data source.
+2. Authentication **Bearer Token** with the read token. Under **Allowed hosts** enter the address:
+   - Grafana as an app on the same Home Assistant: `http://<internal name of the app>:8127` (shown in the examples; only
+     valid inside Home Assistant's internal network).
+   - Grafana elsewhere: `http://<hostname>.local:8127` or the IP address.
+3. Query: type **JSON**, parser **Backend**, source **URL**:
+   `…/api/v1/export/query?entity_ids=sensor.x&start=${__from}&end=${__to}&format=wide&tz=Europe/Berlin`.
+   Grafana sends `${__from}`/`${__to}` in milliseconds; the API detects that. Without `resolution` it picks the finest
+   step that fits into one response.
+4. Root selector `data`. Leave the columns empty and Infinity takes all of them; give a single column whose name contains
+   dots (`sensor.x`, `sensor.x.min`) as `$['sensor.x']`.
+
 ### Try the API
 
 Settings → Connection → Read access for scripts → **Try the API** opens Swagger UI with the same description while

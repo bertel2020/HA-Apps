@@ -18357,10 +18357,6 @@
       "status": "machine",
       "source": "df1fc48d27ce"
     },
-    "Verbindungstest mit dem Lese-Token. Statt homeassistant.local geht im selben Netz auch die IP-Adresse; der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.": {
-      "status": "machine",
-      "source": "16fea5fae7eb"
-    },
     "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": {
       "status": "machine",
       "source": "2faeb9e0dde0"
@@ -18404,6 +18400,46 @@
     "Die Beschreibung der API ließ sich nicht laden.": {
       "status": "machine",
       "source": "b57f4fb11ef3"
+    },
+    "Der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.": {
+      "status": "machine",
+      "source": "e94508689109"
+    },
+    "Löst {host} im Netz nicht auf, geht auch die IP-Adresse {ip}.": {
+      "status": "machine",
+      "source": "855eec620a55"
+    },
+    "Verbindungstest, dann die Werte der letzten 24 Stunden je Stunde, eine Spalte je Entität.": {
+      "status": "machine",
+      "source": "ba6021418ef8"
+    },
+    "Holt eine Woche je Stunde; lange Abfragen kommen in Teilen, das Skript fragt mit next_start weiter, bis es null ist.": {
+      "status": "machine",
+      "source": "54b420248ded"
+    },
+    "Das Plugin „Infinity“ installieren und eine Datenquelle anlegen.": {
+      "status": "machine",
+      "source": "88dcac799218"
+    },
+    "Authentifizierung „Bearer Token“ mit dem Lese-Token; unter „Allowed hosts“ die Adresse unten eintragen.": {
+      "status": "machine",
+      "source": "66b16eacedd4"
+    },
+    "Abfrage: Typ JSON, Parser „Backend“, Quelle URL, Root-Selektor data. Spalten leer lassen, dann übernimmt Infinity alle; eine einzelne Spalte mit Punkt im Namen als $['sensor.x'] angeben.": {
+      "status": "machine",
+      "source": "372f1aee4202"
+    },
+    "Grafana als App auf diesem Home Assistant:": {
+      "status": "machine",
+      "source": "cc975d121e5e"
+    },
+    "Grafana auf einem anderen Rechner:": {
+      "status": "machine",
+      "source": "76ca79d7e23b"
+    },
+    "Grafana schickt ${__from} und ${__to} in Millisekunden; die API erkennt das. Ohne resolution wählt sie die feinste Stufe, die in eine Antwort passt.": {
+      "status": "machine",
+      "source": "c5890723b7df"
     }
   },
   "js": {

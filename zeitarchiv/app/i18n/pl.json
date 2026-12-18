@@ -4986,7 +4986,6 @@
     },
     "Ein zweiter Token, der nur lesen darf: für eigene Skripte, Grafana oder andere Werkzeuge. Er gilt für den Verbindungstest und den Export, nie zum Schreiben und nicht für die Karte, den KI-Zugriff oder die Energiewerte der Integration.": "Drugi token, który może tylko odczytywać: dla własnych skryptów, Grafany lub innych narzędzi. Działa dla testu połączenia i eksportu, nigdy do zapisu ani dla karty, dostępu AI czy wartości energii integracji.",
     "Eigene Auswahl, unabhängig vom KI-Zugriff. Nicht freigegebene Entitäten sehen für den Lese-Token aus wie unbekannte.": "Własny wybór, niezależny od dostępu AI. Nieudostępnione encje wyglądają dla tokena odczytu jak nieznane.",
-    "Verbindungstest mit dem Lese-Token. Statt homeassistant.local geht im selben Netz auch die IP-Adresse; der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.": "Test połączenia z tokenem odczytu. Zamiast homeassistant.local w tej samej sieci działa też adres IP; port to zawsze 8127. Nieszyfrowany HTTP, więc używaj go tylko we własnej sieci lub przez VPN.",
     "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": "Dozwolone: /api/health i /api/v1/export/…. Inne ścieżki, także /api/energy, odpowiadają kodem 403 i read_only_token.",
     "Beginn und Ende des Fensters gehören zusammen": "Początek i koniec okna należą do siebie",
     "Ungültiges Zeitfenster": "Nieprawidłowe okno czasowe",
@@ -4997,7 +4996,17 @@
     "Zeitarchiv — API ausprobieren": "Zeitarchiv — Wypróbuj API",
     "Die Export-API direkt hier ausprobieren: oben „Authorize“ wählen und den Lese-Token eintragen, dann bei einer Abfrage „Try it out“. Skripte und Grafana erreichen dieselbe API über Port 8127.": "Wypróbuj API eksportu bezpośrednio tutaj: wybierz u góry „Authorize” i wpisz token odczytu, a potem „Try it out” przy zapytaniu. Skrypty i Grafana korzystają z tego samego API przez port 8127.",
     "Der Lesezugriff ist ausgeschaltet. Unter Einstellungen → Verbindung → Lesezugriff für Skripte einschalten und die Seite neu laden.": "Dostęp do odczytu jest wyłączony. Włącz go w Ustawienia → Połączenie → Dostęp do odczytu dla skryptów i odśwież stronę.",
-    "Die Beschreibung der API ließ sich nicht laden.": "Nie udało się wczytać opisu API."
+    "Die Beschreibung der API ließ sich nicht laden.": "Nie udało się wczytać opisu API.",
+    "Der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.": "Port to zawsze 8127. Nieszyfrowany HTTP, więc używaj go tylko we własnej sieci lub przez VPN.",
+    "Löst {host} im Netz nicht auf, geht auch die IP-Adresse {ip}.": "Jeśli {host} nie jest rozpoznawany w sieci, działa też adres IP {ip}.",
+    "Verbindungstest, dann die Werte der letzten 24 Stunden je Stunde, eine Spalte je Entität.": "Test połączenia, potem wartości z ostatnich 24 godzin co godzinę, jedna kolumna na encję.",
+    "Holt eine Woche je Stunde; lange Abfragen kommen in Teilen, das Skript fragt mit next_start weiter, bis es null ist.": "Pobiera tydzień co godzinę; długie zapytania przychodzą w częściach, skrypt pyta dalej z next_start, aż będzie null.",
+    "Das Plugin „Infinity“ installieren und eine Datenquelle anlegen.": "Zainstaluj wtyczkę „Infinity” i utwórz źródło danych.",
+    "Authentifizierung „Bearer Token“ mit dem Lese-Token; unter „Allowed hosts“ die Adresse unten eintragen.": "Uwierzytelnianie „Bearer Token” z tokenem odczytu; w „Allowed hosts” wpisz adres poniżej.",
+    "Abfrage: Typ JSON, Parser „Backend“, Quelle URL, Root-Selektor data. Spalten leer lassen, dann übernimmt Infinity alle; eine einzelne Spalte mit Punkt im Namen als $['sensor.x'] angeben.": "Zapytanie: typ JSON, parser „Backend”, źródło URL, selektor główny data. Zostaw kolumny puste, a Infinity przejmie wszystkie; pojedynczą kolumnę z kropką w nazwie podaj jako $['sensor.x'].",
+    "Grafana als App auf diesem Home Assistant:": "Grafana jako aplikacja na tym Home Assistant:",
+    "Grafana auf einem anderen Rechner:": "Grafana na innym komputerze:",
+    "Grafana schickt ${__from} und ${__to} in Millisekunden; die API erkennt das. Ohne resolution wählt sie die feinste Stufe, die in eine Antwort passt.": "Grafana wysyła ${__from} i ${__to} w milisekundach; API to rozpoznaje. Bez resolution wybiera najdrobniejszy krok, który mieści się w jednej odpowiedzi."
   },
   "js": {
     "Anzahl": "Liczba",

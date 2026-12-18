@@ -4854,7 +4854,6 @@
     },
     "Ein zweiter Token, der nur lesen darf: für eigene Skripte, Grafana oder andere Werkzeuge. Er gilt für den Verbindungstest und den Export, nie zum Schreiben und nicht für die Karte, den KI-Zugriff oder die Energiewerte der Integration.": "A second token that can only read: for your own scripts, Grafana or other tools. It works for the connection test and the export, never for writing, and not for the card, AI access or the integration’s energy values.",
     "Eigene Auswahl, unabhängig vom KI-Zugriff. Nicht freigegebene Entitäten sehen für den Lese-Token aus wie unbekannte.": "A selection of its own, independent of AI access. Entities that are not shared look unknown to the read token.",
-    "Verbindungstest mit dem Lese-Token. Statt homeassistant.local geht im selben Netz auch die IP-Adresse; der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.": "Connection test with the read token. Instead of homeassistant.local, the IP address also works on the same network; the port is always 8127. Unencrypted HTTP, so only use it on your own network or over a VPN.",
     "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": "Allowed: /api/health and /api/v1/export/…. Other paths, including /api/energy, answer with 403 and the code read_only_token.",
     "Beginn und Ende des Fensters gehören zusammen": "The start and the end of the window belong together",
     "Ungültiges Zeitfenster": "Invalid time window",
@@ -4865,7 +4864,17 @@
     "Zeitarchiv — API ausprobieren": "Zeitarchiv — Try the API",
     "Die Export-API direkt hier ausprobieren: oben „Authorize“ wählen und den Lese-Token eintragen, dann bei einer Abfrage „Try it out“. Skripte und Grafana erreichen dieselbe API über Port 8127.": "Try the export API right here: choose “Authorize” at the top and enter the read token, then “Try it out” on a request. Scripts and Grafana reach the same API on port 8127.",
     "Der Lesezugriff ist ausgeschaltet. Unter Einstellungen → Verbindung → Lesezugriff für Skripte einschalten und die Seite neu laden.": "Read access is switched off. Switch it on under Settings → Connection → Read access for scripts and reload the page.",
-    "Die Beschreibung der API ließ sich nicht laden.": "The API description could not be loaded."
+    "Die Beschreibung der API ließ sich nicht laden.": "The API description could not be loaded.",
+    "Der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.": "The port is always 8127. Plain HTTP, so use it only on your own network or over VPN.",
+    "Löst {host} im Netz nicht auf, geht auch die IP-Adresse {ip}.": "If {host} does not resolve on your network, the IP address {ip} works too.",
+    "Verbindungstest, dann die Werte der letzten 24 Stunden je Stunde, eine Spalte je Entität.": "Connection test, then the values of the last 24 hours per hour, one column per entity.",
+    "Holt eine Woche je Stunde; lange Abfragen kommen in Teilen, das Skript fragt mit next_start weiter, bis es null ist.": "Fetches one week per hour; long queries come in parts, the script keeps asking with next_start until it is null.",
+    "Das Plugin „Infinity“ installieren und eine Datenquelle anlegen.": "Install the “Infinity” plugin and add a data source.",
+    "Authentifizierung „Bearer Token“ mit dem Lese-Token; unter „Allowed hosts“ die Adresse unten eintragen.": "Authentication “Bearer Token” with the read token; enter the address below under “Allowed hosts”.",
+    "Abfrage: Typ JSON, Parser „Backend“, Quelle URL, Root-Selektor data. Spalten leer lassen, dann übernimmt Infinity alle; eine einzelne Spalte mit Punkt im Namen als $['sensor.x'] angeben.": "Query: type JSON, parser “Backend”, source URL, root selector data. Leave the columns empty and Infinity takes all of them; give a single column with a dot in its name as $['sensor.x'].",
+    "Grafana als App auf diesem Home Assistant:": "Grafana as an app on this Home Assistant:",
+    "Grafana auf einem anderen Rechner:": "Grafana on another computer:",
+    "Grafana schickt ${__from} und ${__to} in Millisekunden; die API erkennt das. Ohne resolution wählt sie die feinste Stufe, die in eine Antwort passt.": "Grafana sends ${__from} and ${__to} in milliseconds; the API detects that. Without resolution it picks the finest step that fits into one response."
   },
   "js": {
     "Anzahl": "Count",

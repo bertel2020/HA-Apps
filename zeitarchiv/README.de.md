@@ -369,14 +369,16 @@ z. B. mit `rclone`.
 | Zugang | Erreichbarer Umfang |
 | --- | --- |
 | Supervisor-Ingress, intern Port `8099` | Vollständige Oberfläche und Verwaltung |
-| Veröffentlichter Port `8127` | Nur die Endpunkte für die Integration: Schreiben, Status und Meldungen, Lesen für Lovelace-Karte, Energie und KI-Zugriff, Entitäten-Katalog |
+| Veröffentlichter Port `8127` | Nur die Endpunkte für die Integration: Schreiben, Status und Meldungen, Lesen für Lovelace-Karte, Energie und KI-Zugriff, Entitäten-Katalog; dazu die Export-API für eigene Skripte und Grafana |
 
-Alle Endpunkte auf Port `8127` benötigen einen Bearer-Token. Der API-Token
-berechtigt zum Lesen und zum Schreiben; er gehört nur in die Integration. Für
-eigene Skripte gibt es einen Lese-Token für den Verbindungstest und den Export
+Alle Endpunkte auf Port `8127` benötigen einen Bearer-Token, bis auf die
+Beschreibung der Export-API (`/api/v1/export/openapi.json`, enthält keine Daten
+und antwortet nur bei eingeschaltetem Lesezugriff). Der API-Token berechtigt zum
+Lesen und zum Schreiben; er gehört nur in die Integration. Für eigene Skripte
+gibt es einen Lese-Token für den Verbindungstest und die Export-API
 freigegebener Entitäten (Einstellungen → Verbindung, standardmäßig aus).
-Oberfläche, freie Abfragen, Exporte, Backups, Importe und Verwaltungsrouten
-antworten dort mit HTTP 404. Importpfade werden normalisiert, Archive auf Zip-Bomb-Muster geprüft
+Oberfläche, freie Abfragen, CSV-Export der Oberfläche, Backups, Importe und
+Verwaltungsrouten antworten dort mit HTTP 404. Importpfade werden normalisiert, Archive auf Zip-Bomb-Muster geprüft
 und dynamische Inhalte mit restriktiven Sicherheitsheadern ausgeliefert.
 
 ## Einstellungen und Konfiguration

@@ -9,14 +9,13 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
-from . import read_access
+from . import export_api, host_address, read_access
 from .formatting import entity_display_name, format_time, format_timestamp
 from .i18n import tr
 from .storage.index import Index
@@ -30,6 +29,7 @@ def make_router(
     get_index: Callable[[], Index], templates: Jinja2Templates, tz: ZoneInfo, get_stats: Callable[[], dict],
 ) -> APIRouter:
     router = APIRouter()
+    host_address.start()
 
     def when(ts: float | None) -> str | None:
         return f"{format_timestamp(ts, tz)} {format_time(ts, tz)}" if ts else None
@@ -46,13 +46,14 @@ def make_router(
         ]
         reasons = {"read_only": tr("nur lesen"), "disabled": tr("Lesezugriff aus")}
         allowed = sum(1 for row in rows if access.allows(row["entity_id"]))
-        # Beispiel mit einem echten, freigegebenen Energiezähler, sonst mit einem Platzhalter.
+        # Beispiele mit der ersten freigegebenen Entität mit Daten (wie in der Entitätenliste des Exports), sonst mit
+        # einem Platzhalter. Zustände nicht: sie gibt es nur mit resolution=raw, die Beispiele fragen je Stunde.
         example = next(
             (row["entity_id"] for row in rows
-             if (row["unit"] or "") in ("kWh", "Wh", "MWh") and access.allows(row["entity_id"])),
-            "sensor.stromzaehler",
+             if row["first_ts"] and access.allows(row["entity_id"]) and export_api.kind_of(row) != "state"),
+            "sensor.example",
         )
-        today = datetime.now(tz).date()
+        addresses = host_address.current()
         return {
             "rt_access": access,
             "rt_scope_options": scope_options,
@@ -73,8 +74,10 @@ def make_router(
             "rt_fresh_token": fresh_token,
             "rt_saved": saved,
             "rt_example_entity": example,
-            "rt_example_from": today.replace(day=1).isoformat(),
-            "rt_example_to": (today + timedelta(days=1)).isoformat(),
+            "rt_lan": addresses.lan,
+            "rt_ip": addresses.ip,
+            "rt_internal": addresses.internal,
+            "rt_tz": tz.key,
             "rt_last_read_at": when(stats.get("last_read_ts")),
             "rt_read_count": stats.get("read_requests_ok", 0),
             "rt_denied": stats.get("read_denied", 0),

@@ -610,6 +610,23 @@ Bearer-Schema `readToken` steht für den Lese-Token.
 curl -s http://homeassistant.local:8127/api/v1/export/openapi.json
 ```
 
+### Grafana (Infinity)
+
+Einstellungen → Verbindung → Lesezugriff für Skripte → **Beispiele** zeigt die fertigen Adressen dieses Systems
+(Hostname und IP vom Supervisor, für die Grafana-App der interne Name dieser App) und die erste freigegebene Entität.
+
+1. Plugin **Infinity** installieren, Datenquelle anlegen.
+2. Authentifizierung **Bearer Token** mit dem Lese-Token. Unter **Allowed hosts** die Adresse eintragen:
+   - Grafana als App auf demselben Home Assistant: `http://<interner Name der App>:8127` (steht in den Beispielen; nur im
+     internen Netz von Home Assistant gültig).
+   - Grafana woanders: `http://<hostname>.local:8127` oder die IP-Adresse.
+3. Abfrage: Typ **JSON**, Parser **Backend**, Quelle **URL**:
+   `…/api/v1/export/query?entity_ids=sensor.x&start=${__from}&end=${__to}&format=wide&tz=Europe/Berlin`.
+   Grafana schickt `${__from}`/`${__to}` in Millisekunden, die API erkennt das. Ohne `resolution` wählt sie die feinste
+   Stufe, die in eine Antwort passt.
+4. Root-Selektor `data`. Spalten leer lassen, dann übernimmt Infinity alle; eine einzelne Spalte, deren Name Punkte
+   enthält (`sensor.x`, `sensor.x.min`), als `$['sensor.x']` angeben.
+
 ### API ausprobieren
 
 Einstellungen → Verbindung → Lesezugriff für Skripte → **API ausprobieren** öffnet bei eingeschaltetem Lesezugriff

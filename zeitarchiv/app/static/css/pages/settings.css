@@ -108,6 +108,10 @@
   .ki-scope .settings-compact-list + .ki-entity-list{margin-top:10px;}
   .ki-copy-row{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;}
   .ki-copy-row .ki-copy-text{flex:1;min-width:200px;}
+  /* Beispiele des Lesezugriffs (ROADMAP 1.65 B4): Python mehrzeilig, Zwischentitel, Schritte für Grafana. */
+  .ki-copy-text.rt-code{white-space:pre;overflow-x:auto;overflow-wrap:normal;}
+  .rt-example-title{margin:14px 0 2px;font-size:calc(13px * var(--font-scale,1));font-weight:600;}
+  .rt-steps{margin:4px 0;padding-left:20px;}
   .ki-scope .ki-entity-list{margin:8px 0 0;}
   .ki-scope:has(input[name="scope"][value="all"]) .ki-entity-list{display:none;}
   /* Bei "KI-Zugriff erlauben = Aus" bleibt nur der Schalter samt Datenschutzhinweis stehen;

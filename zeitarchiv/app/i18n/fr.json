@@ -4854,7 +4854,6 @@
     },
     "Ein zweiter Token, der nur lesen darf: für eigene Skripte, Grafana oder andere Werkzeuge. Er gilt für den Verbindungstest und den Export, nie zum Schreiben und nicht für die Karte, den KI-Zugriff oder die Energiewerte der Integration.": "Un second jeton qui ne peut que lire : pour vos scripts, Grafana ou d’autres outils. Il vaut pour le test de connexion et l’export, jamais pour écrire, ni pour la carte, l’accès IA ou les valeurs d’énergie de l’intégration.",
     "Eigene Auswahl, unabhängig vom KI-Zugriff. Nicht freigegebene Entitäten sehen für den Lese-Token aus wie unbekannte.": "Une sélection propre, indépendante de l’accès IA. Les entités non partagées apparaissent inconnues pour le jeton de lecture.",
-    "Verbindungstest mit dem Lese-Token. Statt homeassistant.local geht im selben Netz auch die IP-Adresse; der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.": "Test de connexion avec le jeton de lecture. Au lieu de homeassistant.local, l’adresse IP fonctionne aussi sur le même réseau ; le port est toujours 8127. HTTP non chiffré : à utiliser uniquement sur votre propre réseau ou via un VPN.",
     "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": "Autorisés : /api/health et /api/v1/export/…. Les autres chemins, y compris /api/energy, répondent par 403 avec le code read_only_token.",
     "Beginn und Ende des Fensters gehören zusammen": "Le début et la fin de la fenêtre vont ensemble",
     "Ungültiges Zeitfenster": "Fenêtre de temps non valide",
@@ -4865,7 +4864,17 @@
     "Zeitarchiv — API ausprobieren": "Zeitarchiv — Essayer l’API",
     "Die Export-API direkt hier ausprobieren: oben „Authorize“ wählen und den Lese-Token eintragen, dann bei einer Abfrage „Try it out“. Skripte und Grafana erreichen dieselbe API über Port 8127.": "Essayez l’API d’export directement ici : choisissez « Authorize » en haut et saisissez le jeton de lecture, puis « Try it out » sur une requête. Les scripts et Grafana atteignent la même API sur le port 8127.",
     "Der Lesezugriff ist ausgeschaltet. Unter Einstellungen → Verbindung → Lesezugriff für Skripte einschalten und die Seite neu laden.": "L’accès en lecture est désactivé. Activez-le sous Paramètres → Connexion → Accès en lecture pour les scripts, puis rechargez la page.",
-    "Die Beschreibung der API ließ sich nicht laden.": "Impossible de charger la description de l’API."
+    "Die Beschreibung der API ließ sich nicht laden.": "Impossible de charger la description de l’API.",
+    "Der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.": "Le port est toujours 8127. HTTP non chiffré : à utiliser uniquement sur votre réseau ou via VPN.",
+    "Löst {host} im Netz nicht auf, geht auch die IP-Adresse {ip}.": "Si {host} ne se résout pas sur le réseau, l’adresse IP {ip} fonctionne aussi.",
+    "Verbindungstest, dann die Werte der letzten 24 Stunden je Stunde, eine Spalte je Entität.": "Test de connexion, puis les valeurs des dernières 24 heures par heure, une colonne par entité.",
+    "Holt eine Woche je Stunde; lange Abfragen kommen in Teilen, das Skript fragt mit next_start weiter, bis es null ist.": "Récupère une semaine par heure ; les longues requêtes arrivent en plusieurs parties, le script redemande avec next_start jusqu’à ce qu’il soit null.",
+    "Das Plugin „Infinity“ installieren und eine Datenquelle anlegen.": "Installer le plugin « Infinity » et créer une source de données.",
+    "Authentifizierung „Bearer Token“ mit dem Lese-Token; unter „Allowed hosts“ die Adresse unten eintragen.": "Authentification « Bearer Token » avec le jeton de lecture ; saisir l’adresse ci-dessous sous « Allowed hosts ».",
+    "Abfrage: Typ JSON, Parser „Backend“, Quelle URL, Root-Selektor data. Spalten leer lassen, dann übernimmt Infinity alle; eine einzelne Spalte mit Punkt im Namen als $['sensor.x'] angeben.": "Requête : type JSON, parseur « Backend », source URL, sélecteur racine data. Laisser les colonnes vides, Infinity les reprend toutes ; indiquer une colonne seule dont le nom contient un point sous la forme $['sensor.x'].",
+    "Grafana als App auf diesem Home Assistant:": "Grafana en tant qu’app sur ce Home Assistant :",
+    "Grafana auf einem anderen Rechner:": "Grafana sur un autre ordinateur :",
+    "Grafana schickt ${__from} und ${__to} in Millisekunden; die API erkennt das. Ohne resolution wählt sie die feinste Stufe, die in eine Antwort passt.": "Grafana envoie ${__from} et ${__to} en millisecondes ; l’API le détecte. Sans resolution, elle choisit le pas le plus fin qui tient dans une réponse."
   },
   "js": {
     "Anzahl": "Nombre",

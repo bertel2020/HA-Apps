@@ -635,6 +635,10 @@ def test_openapi_describes_only_health_and_the_export_without_a_token(api) -> No
     params = {param["name"]: param for param in query["parameters"]}
     assert set(params) == {"entity_ids", "start", "end", "resolution", "agg", "format", "max_points", "tz"}
     assert params["resolution"]["schema"]["enum"] == list(export_api.RESOLUTIONS)
+    # Swagger UI: Gruppe „Export“ statt „default“, Felder mit Beispielwerten vorbelegt.
+    assert spec["tags"][0]["name"] == "Export"
+    assert all(item["get"]["tags"] == ["Export"] for item in spec["paths"].values())
+    assert params["entity_ids"]["example"] == "sensor.power" and params["tz"]["example"] == "Europe/Berlin"
     assert {"400", "401", "403", "404", "429", "503"} <= set(query["responses"])
     # Interne deutsche Docstrings bleiben draußen.
     assert "Demo-Modus" not in answer.text and "Integration" not in spec["paths"]["/api/health"]["get"]["description"]

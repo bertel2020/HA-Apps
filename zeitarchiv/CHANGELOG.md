@@ -32,6 +32,7 @@
   - Times with offset, long queries in parts, and a marker up to which values are final
   - One row per value, or one column per entity for tables and spreadsheets
   - OpenAPI description for Postman and other tools; "Try the API" in the read access settings
+  - Examples for curl, Python and Grafana with the addresses of your system
 - **Connection**: Settings → Connection lists who reads through the integration since the app started
   - Lovelace card, AI access, other integrations by name (e.g. Home Energy Center) and the integration itself
   - With the last request and how often the app was busy or a request failed

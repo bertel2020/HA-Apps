@@ -4854,7 +4854,6 @@
     },
     "Ein zweiter Token, der nur lesen darf: für eigene Skripte, Grafana oder andere Werkzeuge. Er gilt für den Verbindungstest und den Export, nie zum Schreiben und nicht für die Karte, den KI-Zugriff oder die Energiewerte der Integration.": "Een tweede token dat alleen mag lezen: voor je eigen scripts, Grafana of andere tools. Het geldt voor de verbindingstest en de export, nooit om te schrijven, en niet voor de kaart, de AI-toegang of de energiewaarden van de integratie.",
     "Eigene Auswahl, unabhängig vom KI-Zugriff. Nicht freigegebene Entitäten sehen für den Lese-Token aus wie unbekannte.": "Een eigen selectie, los van de AI-toegang. Niet-gedeelde entiteiten zien er voor het leestoken uit als onbekend.",
-    "Verbindungstest mit dem Lese-Token. Statt homeassistant.local geht im selben Netz auch die IP-Adresse; der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.": "Verbindingstest met het leestoken. In plaats van homeassistant.local werkt in hetzelfde netwerk ook het IP-adres; de poort is altijd 8127. Onversleuteld HTTP, dus alleen in je eigen netwerk of via VPN gebruiken.",
     "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": "Toegestaan: /api/health en /api/v1/export/…. Andere paden, ook /api/energy, antwoorden met 403 en de code read_only_token.",
     "Beginn und Ende des Fensters gehören zusammen": "Begin en einde van het venster horen bij elkaar",
     "Ungültiges Zeitfenster": "Ongeldig tijdvenster",
@@ -4865,7 +4864,17 @@
     "Zeitarchiv — API ausprobieren": "Zeitarchiv — API uitproberen",
     "Die Export-API direkt hier ausprobieren: oben „Authorize“ wählen und den Lese-Token eintragen, dann bei einer Abfrage „Try it out“. Skripte und Grafana erreichen dieselbe API über Port 8127.": "Probeer de export-API hier direct uit: kies bovenaan ‘Authorize’ en vul het leestoken in, daarna ‘Try it out’ bij een verzoek. Scripts en Grafana bereiken dezelfde API via poort 8127.",
     "Der Lesezugriff ist ausgeschaltet. Unter Einstellungen → Verbindung → Lesezugriff für Skripte einschalten und die Seite neu laden.": "Leestoegang staat uit. Zet het aan onder Instellingen → Verbinding → Leestoegang voor scripts en laad de pagina opnieuw.",
-    "Die Beschreibung der API ließ sich nicht laden.": "De beschrijving van de API kon niet worden geladen."
+    "Die Beschreibung der API ließ sich nicht laden.": "De beschrijving van de API kon niet worden geladen.",
+    "Der Port ist immer 8127. Unverschlüsseltes HTTP, also nur im eigenen Netz oder per VPN nutzen.": "De poort is altijd 8127. Onversleuteld HTTP, dus alleen in je eigen netwerk of via VPN gebruiken.",
+    "Löst {host} im Netz nicht auf, geht auch die IP-Adresse {ip}.": "Wordt {host} in het netwerk niet gevonden, dan werkt ook het IP-adres {ip}.",
+    "Verbindungstest, dann die Werte der letzten 24 Stunden je Stunde, eine Spalte je Entität.": "Verbindingstest, daarna de waarden van de laatste 24 uur per uur, één kolom per entiteit.",
+    "Holt eine Woche je Stunde; lange Abfragen kommen in Teilen, das Skript fragt mit next_start weiter, bis es null ist.": "Haalt een week per uur op; lange verzoeken komen in delen, het script vraagt met next_start verder tot het null is.",
+    "Das Plugin „Infinity“ installieren und eine Datenquelle anlegen.": "Installeer de plugin ‘Infinity’ en maak een gegevensbron aan.",
+    "Authentifizierung „Bearer Token“ mit dem Lese-Token; unter „Allowed hosts“ die Adresse unten eintragen.": "Authenticatie ‘Bearer Token’ met het leestoken; vul het adres hieronder in bij ‘Allowed hosts’.",
+    "Abfrage: Typ JSON, Parser „Backend“, Quelle URL, Root-Selektor data. Spalten leer lassen, dann übernimmt Infinity alle; eine einzelne Spalte mit Punkt im Namen als $['sensor.x'] angeben.": "Query: type JSON, parser ‘Backend’, bron URL, root-selector data. Laat de kolommen leeg, dan neemt Infinity ze allemaal over; geef een losse kolom met een punt in de naam op als $['sensor.x'].",
+    "Grafana als App auf diesem Home Assistant:": "Grafana als app op deze Home Assistant:",
+    "Grafana auf einem anderen Rechner:": "Grafana op een andere computer:",
+    "Grafana schickt ${__from} und ${__to} in Millisekunden; die API erkennt das. Ohne resolution wählt sie die feinste Stufe, die in eine Antwort passt.": "Grafana stuurt ${__from} en ${__to} in milliseconden; de API herkent dat. Zonder resolution kiest ze de fijnste stap die in één antwoord past."
   },
   "js": {
     "Anzahl": "Aantal",
