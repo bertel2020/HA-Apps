@@ -4,7 +4,15 @@
 
 Two audiences, two reachabilities (see [security.md](security.md)):
 
-- **Public, port `8127`** (only for the Zeitarchiv integration): `/api/write`, `/api/health`, `/api/notices` and `/api/ai/*`.
+- **Public, port `8127`** (only for the Zeitarchiv integration, all with token):
+  - Writing and status: `/api/write`, `/api/health`, `/api/notices`
+  - Selection assistant: `/api/catalog`, `/api/selection/jobs`, `/api/selection/ack`
+  - Lovelace card: `/api/card/*` (each route released individually)
+  - Energy for other integrations: `/api/energy/months`, `/api/energy`
+  - AI access: `/api/ai/*` (additionally behind the "AI access" switch)
+
+  There is only one token, and it allows both reading and writing. There is
+  no read-only token for third-party scripts or tools.
 - **Ingress only, port `8099`**: everything else, including `/api/query`,
   `/api/query-multi` and `/api/query-table` — these are NOT a public API but
   are called by the browser JS of the same Ingress session. No SemVer stability

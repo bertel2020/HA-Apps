@@ -369,11 +369,12 @@ z. B. mit `rclone`.
 | Zugang | Erreichbarer Umfang |
 | --- | --- |
 | Supervisor-Ingress, intern Port `8099` | Vollständige Oberfläche und Verwaltung |
-| Veröffentlichter Port `8127` | Nur `GET /api/health`, `POST /api/write` und `GET /api/notices` |
+| Veröffentlichter Port `8127` | Nur die Endpunkte für die Integration: Schreiben, Status und Meldungen, Lesen für Lovelace-Karte, Energie und KI-Zugriff, Entitäten-Katalog |
 
-Alle drei API-Endpunkte auf Port `8127` benötigen einen Bearer-Token. Oberfläche,
-Abfragen, Exporte, Backups, Importe und Verwaltungsrouten antworten dort mit
-HTTP 404. Importpfade werden normalisiert, Archive auf Zip-Bomb-Muster geprüft
+Alle Endpunkte auf Port `8127` benötigen einen Bearer-Token. Derselbe Token
+berechtigt zum Lesen und zum Schreiben; er gehört nur in die Integration.
+Oberfläche, freie Abfragen, Exporte, Backups, Importe und Verwaltungsrouten
+antworten dort mit HTTP 404. Importpfade werden normalisiert, Archive auf Zip-Bomb-Muster geprüft
 und dynamische Inhalte mit restriktiven Sicherheitsheadern ausgeliefert.
 
 ## Einstellungen und Konfiguration

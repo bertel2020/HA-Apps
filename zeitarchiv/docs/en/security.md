@@ -25,8 +25,8 @@ must change `nginx.conf` in sync.
   generated once at first start (`ensure_api_token()`), viewable and
   regenerable under **Settings → Connection**.
 - Comparison via `secrets.compare_digest` (timing-attack resistant), not `==`.
-- Applies to `/api/write`, `/api/health` and `/api/notices` (the only routes
-  that nginx lets through on `:8127` at all). The Ingress interface itself has
+- Applies to all routes that nginx lets through on `:8127`, reading and
+  writing alike. There is no read-only token. The Ingress interface itself has
   **no** login of its own — authentication there is handled entirely by Home
   Assistant's Supervisor Ingress.
 - Failed attempts are counted (`connection_stats.auth_failures`,

@@ -40,8 +40,11 @@ How can I tell that data is arriving? Under **Settings → Connection**,
 it stays empty or old, the cause is step 5 (filters) or step 3/4 (token/host).
 
 The full interface is only reachable through the authenticated Home Assistant
-Ingress. The published port `8127` serves the integration and accepts only
-token-protected health and write requests.
+Ingress. The published port `8127` serves the integration: it writes the
+values there and, for the Lovelace card, AI access and other integrations,
+also reads data from the archive. Every call needs the API token. This one
+token allows both reading and writing, so it belongs only in the integration
+and not in third-party scripts or tools.
 
 ## Configuration
 

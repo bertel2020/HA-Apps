@@ -9,8 +9,9 @@ Trennung zwischen voller Oberfläche (Ingress, `:8099`) und minimaler
 öffentlicher API (`:8127`) ist **ausschließlich** `nginx.conf` — kein Code in
 `app/main.py` prüft, über welchen Port eine Anfrage hereinkam. Auf `:8127`
 antwortet `location / { return 404; }` am Gateway, bevor die Anfrage die App
-überhaupt erreicht; nur `/api/health`, `/api/write`, `/api/notices` und die `/api/ai/…`-Pfade sind dort
-explizit durchgereicht. `:8099` erlaubt zusätzlich nur die Supervisor-Ingress-IP
+überhaupt erreicht; nur die Pfade für die Integration sind dort einzeln
+durchgereicht (Liste in [api-reference.md](api-reference.md) und
+`PUBLIC_ENDPOINTS` in `tests/test_nginx_boundary.py`). `:8099` erlaubt zusätzlich nur die Supervisor-Ingress-IP
 (`172.30.32.2`) und `127.0.0.1`.
 
 **Konsequenz für Änderungen:** ein neuer Endpunkt in `main.py`, der aus
@@ -27,8 +28,8 @@ die nginx-Allowlist blockiert — ABER ein Refactoring, das `/api/health` oder
   neu generierbar.
 - Vergleich über `secrets.compare_digest` (Timing-Angriff-resistent), nicht
   `==`.
-- Gilt für `/api/write`, `/api/health` und `/api/notices` (die einzigen
-  Routen, die nginx auf `:8127` überhaupt durchlässt). Die Ingress-Oberfläche
+- Gilt für alle Routen, die nginx auf `:8127` durchlässt, lesende wie
+  schreibende. Es gibt keinen Nur-Lese-Token. Die Ingress-Oberfläche
   selbst hat **kein**
   eigenes Login — Authentifizierung übernimmt dort vollständig Home
   Assistants Supervisor-Ingress.

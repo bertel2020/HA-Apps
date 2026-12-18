@@ -4,7 +4,15 @@
 
 Zwei Zielgruppen, zwei Erreichbarkeiten (siehe [security.md](security.md)):
 
-- **Öffentlich, Port `8127`** (nur für die Zeitarchiv-Integration): `/api/write`, `/api/health`, `/api/notices` und `/api/ai/*`.
+- **Öffentlich, Port `8127`** (nur für die Zeitarchiv-Integration, alle mit Token):
+  - Schreiben und Status: `/api/write`, `/api/health`, `/api/notices`
+  - Auswahl-Assistent: `/api/catalog`, `/api/selection/jobs`, `/api/selection/ack`
+  - Lovelace-Karte: `/api/card/*` (je Route einzeln freigegeben)
+  - Energie für andere Integrationen: `/api/energy/months`, `/api/energy`
+  - KI-Zugriff: `/api/ai/*` (zusätzlich hinter dem Schalter „KI-Zugriff“)
+
+  Es gibt nur einen Token, und er berechtigt zum Lesen und zum Schreiben.
+  Einen Nur-Lese-Token für fremde Skripte oder Werkzeuge gibt es nicht.
 - **Nur Ingress, Port `8099`**: alles andere, inklusive `/api/query`,
   `/api/query-multi` und `/api/query-table` — diese sind KEINE öffentliche
   API, sondern werden vom Browser-JS derselben Ingress-Session aufgerufen.

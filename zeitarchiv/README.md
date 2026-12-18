@@ -346,10 +346,11 @@ transfer is then handled by an automation of your own, e.g. using `rclone`.
 | Access | Reachable scope |
 | --- | --- |
 | Supervisor Ingress, internal port `8099` | Full interface and administration |
-| Published port `8127` | Only `GET /api/health`, `POST /api/write` and `GET /api/notices` |
+| Published port `8127` | Only the endpoints for the integration: writing, status and notices, reading for the Lovelace card, energy and AI access, entity catalog |
 
-All three API endpoints on port `8127` require a bearer token. The interface,
-queries, exports, backups, imports and administration routes respond with
+All endpoints on port `8127` require a bearer token. The same token allows
+both reading and writing; it belongs only in the integration. The interface,
+free queries, exports, backups, imports and administration routes respond with
 HTTP 404 there. Import paths are normalized, archives are checked for zip-bomb
 patterns, and dynamic content is served with restrictive security headers.
 
