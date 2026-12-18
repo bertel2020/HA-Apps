@@ -1,4 +1,4 @@
-{# Einstellungen → Verbindung → Lesezugriff für Skripte → „API ausprobieren“ (ROADMAP 1.65 Schritt B3).
+{# Einstellungen → Verbindung → API-Zugriff (nur lesen) → „API ausprobieren“ (ROADMAP 1.65 Schritt B3).
 
    Swagger UI aus static/vendor/swagger-ui/ (lokal, kein CDN), gefüttert mit derselben Beschreibung, die Port 8127
    unter /api/v1/export/openapi.json ausliefert. Die Seite gibt es nur in der App (Ingress), nicht auf Port 8127:
@@ -14,7 +14,7 @@
     <h1>{{ _("API ausprobieren") }}</h1>
     <p class="sub">{{ _("Die Export-API direkt hier ausprobieren: oben „Authorize“ wählen und den Lese-Token eintragen, dann bei einer Abfrage „Try it out“. Skripte und Grafana erreichen dieselbe API über Port 8127.") }}</p>
     <p class="hint hint-status" id="api-docs-status" hidden
-       data-off="{{ _('Der Lesezugriff ist ausgeschaltet. Unter Einstellungen → Verbindung → Lesezugriff für Skripte einschalten und die Seite neu laden.') }}"
+       data-off="{{ _('Der Lesezugriff ist ausgeschaltet. Unter Einstellungen → Verbindung → API-Zugriff (nur lesen) einschalten und die Seite neu laden.') }}"
        data-demo="{{ _('Im Demo-Modus nicht verfügbar.') }}"
        data-failed="{{ _('Die Beschreibung der API ließ sich nicht laden.') }}"></p>
     <div id="swagger-ui" class="api-docs-swagger" data-spec="{{ app_root }}/api/v1/export/openapi.json" data-root="{{ app_root }}"></div>

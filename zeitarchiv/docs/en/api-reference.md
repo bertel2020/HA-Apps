@@ -23,7 +23,7 @@ All endpoints are in `app/api_routes.py`; see there for the implementation.
 
 ## Read token for scripts
 
-Under **Settings → Connection → Read access for scripts** you can create a second token (`app/read_access.py`). It starts
+Under **Settings → Connection → API access (read-only)** you can create a second token (`app/read_access.py`). It starts
 with `zr_`, is shown in plain text only once and is stored only as a SHA-256 hash.
 
 - It works only for `/api/health` and `/api/v1/export/*`, and only while "Allow read access" is on.
@@ -584,7 +584,7 @@ curl -s http://homeassistant.local:8127/api/v1/export/openapi.json
 
 ### Grafana (Infinity)
 
-Settings → Connection → Read access for scripts → **Examples** shows the ready-made addresses of this system (host name
+Settings → Connection → API access (read-only) → **Examples** shows the ready-made addresses of this system (host name
 and IP from the Supervisor, for the Grafana app the internal name of this app) and the first shared entity.
 
 1. Install the **Infinity** plugin and add a data source.
@@ -601,7 +601,7 @@ and IP from the Supervisor, for the Grafana app the internal name of this app) a
 
 ### Try the API
 
-Settings → Connection → Read access for scripts → **Try the API** opens Swagger UI with the same description while
+Settings → Connection → API access (read-only) → **Try the API** opens Swagger UI with the same description while
 read access is on: choose “Authorize” at the top, enter the read token, then “Try it out” on a request. The page exists
 only in the app; requests go through Ingress to the same routes (Home Assistant passes the `Authorization` header on).
 The token stays in the browser only until you leave the page. Swagger UI ships with the app; nothing is loaded from

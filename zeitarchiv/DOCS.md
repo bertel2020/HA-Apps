@@ -47,7 +47,7 @@ Integration: Sie schreibt darüber die Werte und liest für die Lovelace-Karte,
 den KI-Zugriff und andere Integrationen auch Daten aus dem Archiv. Jeder
 Aufruf braucht einen Token. Der API-Token berechtigt zum Lesen und zum
 Schreiben, deshalb gehört er nur in die Integration. Für eigene Skripte gibt
-es unter **Einstellungen → Verbindung → Lesezugriff für Skripte** einen
+es unter **Einstellungen → Verbindung → API-Zugriff (nur lesen)** einen
 Lese-Token: Er gilt für den Verbindungstest und den Export der freigegebenen
 Entitäten, nie zum Schreiben, und ist standardmäßig aus.
 

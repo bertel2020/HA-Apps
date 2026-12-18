@@ -24,7 +24,7 @@ Alle Endpunkte in `app/api_routes.py`; Implementierung siehe dort.
 
 ## Lese-Token für Skripte
 
-Unter **Einstellungen → Verbindung → Lesezugriff für Skripte** lässt sich ein zweiter Token erzeugen (`app/read_access.py`).
+Unter **Einstellungen → Verbindung → API-Zugriff (nur lesen)** lässt sich ein zweiter Token erzeugen (`app/read_access.py`).
 Er beginnt mit `zr_`, wird nur einmal im Klartext angezeigt und nur als SHA-256-Hash gespeichert.
 
 - Gilt nur für `/api/health` und `/api/v1/export/*`, und nur, solange „Lesezugriff erlauben“ an ist.
@@ -612,7 +612,7 @@ curl -s http://homeassistant.local:8127/api/v1/export/openapi.json
 
 ### Grafana (Infinity)
 
-Einstellungen → Verbindung → Lesezugriff für Skripte → **Beispiele** zeigt die fertigen Adressen dieses Systems
+Einstellungen → Verbindung → API-Zugriff (nur lesen) → **Beispiele** zeigt die fertigen Adressen dieses Systems
 (Hostname und IP vom Supervisor, für die Grafana-App der interne Name dieser App) und die erste freigegebene Entität.
 
 1. Plugin **Infinity** installieren, Datenquelle anlegen.
@@ -629,7 +629,7 @@ Einstellungen → Verbindung → Lesezugriff für Skripte → **Beispiele** zeig
 
 ### API ausprobieren
 
-Einstellungen → Verbindung → Lesezugriff für Skripte → **API ausprobieren** öffnet bei eingeschaltetem Lesezugriff
+Einstellungen → Verbindung → API-Zugriff (nur lesen) → **API ausprobieren** öffnet bei eingeschaltetem Lesezugriff
 Swagger UI mit derselben Beschreibung: oben „Authorize“, Lese-Token eintragen, dann bei einer Abfrage „Try it out“.
 Die Seite gibt es nur in der App; die Abfragen gehen über Ingress an dieselben Routen (Home Assistant reicht den Kopf
 `Authorization` durch). Der Token bleibt nur bis zum Verlassen der Seite im Browser. Swagger UI liegt in der App selbst,

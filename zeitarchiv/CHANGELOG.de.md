@@ -23,7 +23,7 @@
 - **API**: Andere Integrationen in Home Assistant können die Monatswerte des Energiedashboards abrufen und so ältere Jahre zeigen (siehe API-Referenz)
 - **API**: Andere Integrationen können auch die Energie einzelner Zähler je Stunde, Tag, Monat oder Jahr abrufen, z. B. einer Wallbox, bis zu 16 Zähler je Abfrage (siehe API-Referenz)
 - **API**: Die Energie einzelner Zähler nennt je Zähler die Zählerregel und ob sie aus der Stunden-Zusammenfassung kam, die Lückenliste lässt sich weglassen, und eine zweite Abfrage wartet bis zu 5 Sekunden, statt sofort abgewiesen zu werden (siehe API-Referenz)
-- **Lesezugriff für Skripte**: Ein zweiter Token, der nur lesen darf, unter Einstellungen → Verbindung
+- **API-Zugriff (nur lesen)**: Ein zweiter Token, der nur lesen darf, unter Einstellungen → Verbindung
   - Gilt für Verbindungstest und Export, nie schreiben, nicht Karte, KI-Zugriff oder die Energiewerte der Integration
   - Eigene Auswahl der freigegebenen Entitäten; Personen und Geräte-Tracker standardmäßig ausgeschlossen
   - Standardmäßig aus; wird nur einmal angezeigt und lässt sich neu erzeugen oder entfernen

@@ -18225,17 +18225,13 @@
       "status": "machine",
       "source": "fbdcc318d79b"
     },
-    "Lesezugriff für Skripte": {
+    "API-Zugriff (nur lesen)": {
       "status": "machine",
-      "source": "cb7b8d2dbb21"
+      "source": "86590f92e831"
     },
-    "Lesezugriffe": {
+    "Neu generieren macht den bisherigen sofort ungültig, Entfernen löscht ihn ganz.": {
       "status": "machine",
-      "source": "0e149e22ac5f"
-    },
-    "Neu erzeugen macht den bisherigen sofort ungültig, Entfernen löscht ihn ganz.": {
-      "status": "machine",
-      "source": "b857c3172e4d"
+      "source": "06c566dd2900"
     },
     "Neuen Lese-Token erzeugen? Der bisherige wird sofort ungültig.": {
       "status": "machine",
@@ -18393,9 +18389,9 @@
       "status": "machine",
       "source": "5513a11d8026"
     },
-    "Der Lesezugriff ist ausgeschaltet. Unter Einstellungen → Verbindung → Lesezugriff für Skripte einschalten und die Seite neu laden.": {
+    "Der Lesezugriff ist ausgeschaltet. Unter Einstellungen → Verbindung → API-Zugriff (nur lesen) einschalten und die Seite neu laden.": {
       "status": "machine",
-      "source": "cc4886d8b09f"
+      "source": "36f4dda79129"
     },
     "Die Beschreibung der API ließ sich nicht laden.": {
       "status": "machine",
