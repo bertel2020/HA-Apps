@@ -20,9 +20,11 @@
   - Das automatische Aktualisieren pausiert, solange ein Ausschnitt gezeigt wird
   - Das Hineinzoomen lädt für den gezeigten Ausschnitt feinere Werte nach, bis zu den gespeicherten Rohwerten (Messwerte als Linie; Zähler und Schalter behalten ihre Zeiträume)
 - **Energiedashboard**: Ein Link in Home Assistant kann das Energiedashboard oder den Energiebericht mit einem bestimmten Jahr, Monat oder Tag öffnen (siehe Benutzerhandbuch)
-- **API**: Andere Integrationen in Home Assistant können die Monatswerte des Energiedashboards abrufen und so ältere Jahre zeigen (siehe API-Referenz)
-- **API**: Andere Integrationen können auch die Energie einzelner Zähler je Stunde, Tag, Monat oder Jahr abrufen, z. B. einer Wallbox, bis zu 16 Zähler je Abfrage (siehe API-Referenz)
-- **API**: Die Energie einzelner Zähler nennt je Zähler die Zählerregel und ob sie aus der Stunden-Zusammenfassung kam, die Lückenliste lässt sich weglassen, und eine zweite Abfrage wartet bis zu 5 Sekunden, statt sofort abgewiesen zu werden (siehe API-Referenz)
+- **API**: Andere Integrationen in Home Assistant können Energiewerte abrufen (siehe API-Referenz)
+  - Die Monatswerte des Energiedashboards, so können sie ältere Jahre zeigen
+  - Die Energie einzelner Zähler je Stunde, Tag, Monat oder Jahr, z. B. einer Wallbox, bis zu 16 Zähler je Abfrage
+  - Jeder Zähler nennt seine Zählerregel und ob sie aus der Stunden-Zusammenfassung kam; die Lückenliste lässt sich weglassen
+  - Eine zweite Abfrage wartet bis zu 5 Sekunden, statt sofort abgewiesen zu werden
 - **API-Zugriff (nur lesen)**: Ein zweiter Token, der nur lesen darf, unter Einstellungen → Verbindung
   - Gilt für Verbindungstest und Export, nie schreiben, nicht Karte, KI-Zugriff oder die Energiewerte der Integration
   - Eigene Auswahl der freigegebenen Entitäten; Personen und Geräte-Tracker standardmäßig ausgeschlossen
@@ -45,7 +47,9 @@
   - Min und Max kommen nur aus Werten, die im Zeitraum gemeldet wurden
   - Ältere Monate werden nach dem Update im Hintergrund neu gerechnet, die Rohwerte bleiben unverändert
   - Gilt auch für Auflösung, Verdichten, CSV-Export und KI-Assistent; Zähler, Schalter und Zustände bleiben wie bisher
-- **Zähler**: Zähler mit der Zustandsklasse „total_increasing“ rechnen Rücksetzer und kleine Rückgänge jetzt wie Home Assistant; einzelne Stunden können negativ sein, bestehende Zusammenfassungen werden im Hintergrund neu gebaut
+- **Zähler**: Zähler mit der Zustandsklasse „total_increasing“ rechnen Rücksetzer und kleine Rückgänge jetzt wie Home Assistant
+  - Einzelne Stunden können negativ sein; bestehende Zusammenfassungen werden im Hintergrund neu gebaut
+  - Bei Nachkommastellen „Automatisch“ rundet der Wertänderungsfilter Energiezähler nie gröber als 1 Wh, ein Zähler in MWh speichert also jede Änderung ab 1 Wh statt erst ab 1 kWh
 - **Energiedashboard**: „Aus Home Assistant übernehmen“ zeigt zuerst einen Vorschlag
   - Je Eintrag bisher → neu mit Häkchen; geändert wird erst nach dem Bestätigen
   - Nutzt Home Assistant für Netzbezug oder Einspeisung einen anderen Zähler, wird das Ersetzen angeboten; unsichere Einträge stehen mit dabei (beides nicht vorab angehakt)
@@ -61,23 +65,22 @@
 - **Tabellen**: Leerzeilen sind besser zu erkennen
   - Der Editor zeigt „Leerzeile“ statt „Trennlinie“
   - In einer getauschten Tabelle wird daraus eine leere Spalte
-- **Archivierung**: Der Hinweis beim Verdichtungsziel
-  - Sagt jetzt, dass es erst später wirkt
+- **Archivierung**: Der Hinweis beim Verdichtungsziel sagt jetzt, dass es erst später wirkt
 
 ### Behoben
 
-- **Tabellen**: „Aktueller Wert“ zeigt in jedem Zeitraum den zuletzt gemessenen Wert
-  - Vorher war es der Durchschnitt des letzten Abschnitts, derselbe Sensor zeigte bei Heute, Woche und Jahr unterschiedliche Zahlen
-  - Betrifft Messwert-Sensoren; Zähler und Schalter bleiben wie bisher
-- **Tabellen**: „Σ Einschaltungen“ zeigt eine schlichte ganze Zahl
-  - Ohne die Einheit „Einschaltungen“ und ohne „11,0“, wenn die Spalte feste Nachkommastellen hat
+- **Tabellen**
+  - „Aktueller Wert“ zeigt in jedem Zeitraum den zuletzt gemessenen Wert
+    - Vorher war es der Durchschnitt des letzten Abschnitts, derselbe Sensor zeigte bei Heute, Woche und Jahr unterschiedliche Zahlen
+    - Betrifft Messwert-Sensoren; Zähler und Schalter bleiben wie bisher
+  - „Σ Einschaltungen“ zeigt eine schlichte ganze Zahl
+    - Ohne die Einheit „Einschaltungen“ und ohne „11,0“, wenn die Spalte feste Nachkommastellen hat
 - **Charts**: Mit „Werte anzeigen“ laufen die Zahlen in schmalen Balkencharts nicht mehr ineinander
   - Ist eine Zahl breiter als ihr Balken, steht jede zweite eine Zeile höher; breite Charts bleiben, wie sie sind
 - **Wetterdashboard**: Die Regenkachel zeigt neben „zuletzt Regen am …“ nicht mehr „0,0 mm · 0 min“, wenn heute nichts gefallen ist
   - Minuten stehen im ganzen Wetterdashboard als „Min.“, damit sie nicht mit „mm“ verwechselt werden
 - **Schalter**: Ein Schalter, der seit vor dem Anfang eines Zeitraums an ist, zählt ab dem Anfang des Zeitraums
   - Vorher zeigten die Regenminuten von heute nach Mitternacht 0, wenn sich der Sensor seit dem Abend nicht geändert hatte
-- **Archivierung**: Der Wertänderungsfilter rundet Energiezähler bei Nachkommastellen „Automatisch“ nie gröber als 1 Wh, ein Zähler in MWh speichert also jede Änderung ab 1 Wh statt erst ab 1 kWh
 
 ## 1.64.0 - 2026-12-12
 

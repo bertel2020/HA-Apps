@@ -20,9 +20,11 @@
   - Automatic refresh pauses while a selection is shown
   - Zooming in loads finer values for the shown span, down to the stored raw values (measurements drawn as a line; counters and switches keep their buckets)
 - **Energy dashboard**: a link in Home Assistant can open the energy dashboard or the energy report at a certain year, month or day (see the user guide)
-- **API**: other integrations in Home Assistant can read the monthly values of the energy dashboard, so they can show older years (see the API reference)
-- **API**: other integrations can also read the energy of single counters per hour, day, month or year, e.g. a wallbox, up to 16 counters per query (see the API reference)
-- **API**: the energy of single counters now names each counter's rule and whether it came from the hourly summary, the gap list can be left out, and a second query waits up to 5 seconds instead of being refused at once (see the API reference)
+- **API**: other integrations in Home Assistant can read energy values (see the API reference)
+  - The monthly values of the energy dashboard, so they can show older years
+  - The energy of single counters per hour, day, month or year, e.g. a wallbox, up to 16 counters per query
+  - Each counter names its rule and whether it came from the hourly summary; the gap list can be left out
+  - A second query waits up to 5 seconds instead of being refused at once
 - **API access (read-only)**: a second token that can only read, under Settings → Connection
   - Works for the connection test and the export, never writes, not the card, AI access or the integration’s energy values
   - Its own selection of shared entities; people and device trackers excluded by default
@@ -45,7 +47,9 @@
   - Min and max only come from values reported in the period
   - Older months are recalculated in the background after the update, the raw values stay unchanged
   - Also applies to resolution, compaction, CSV export and the AI assistant; counters, switches and states stay as they were
-- **Counters**: counters with the state class "total_increasing" now count resets and small drops like Home Assistant; single hours can be negative, existing summaries are rebuilt in the background
+- **Counters**: counters with the state class "total_increasing" now count resets and small drops like Home Assistant
+  - Single hours can be negative; existing summaries are rebuilt in the background
+  - With decimal places "Automatic", the value change filter never rounds energy counters coarser than 1 Wh, so a counter in MWh stores every change from 1 Wh instead of only from 1 kWh
 - **Energy dashboard**: "Take from Home Assistant" shows a proposal first
   - Before → new for each entry, choose with checkboxes; nothing changes until you confirm
   - Also offers to replace grid import or feed-in if Home Assistant uses another counter, and lists uncertain entries (both not ticked)
@@ -61,23 +65,22 @@
 - **Tables**: blank rows are easier to recognise
   - The editor shows "Blank row" instead of "Separator line"
   - In a swapped table it becomes an empty column
-- **Archiving**: the note on the compaction target
-  - Now says that it only takes effect later
+- **Archiving**: the note on the compaction target now says that it only takes effect later
 
 ### Fixed
 
-- **Tables**: "Current value" now shows the last measured value in every period
-  - Before, it was an average of the last interval, so the same sensor could show different numbers in Today, Week and Year
-  - Affects measurement sensors; counters and switches stay as they were
-- **Tables**: "Σ Switch-ons" shows a plain whole number
-  - No unit "switch-ons" any more, and no "11,0" when the column has fixed decimals
+- **Tables**
+  - "Current value" now shows the last measured value in every period
+    - Before, it was an average of the last interval, so the same sensor could show different numbers in Today, Week and Year
+    - Affects measurement sensors; counters and switches stay as they were
+  - "Σ Switch-ons" shows a plain whole number
+    - No unit "switch-ons" any more, and no "11,0" when the column has fixed decimals
 - **Charts**: with "Show values", numbers on narrow bar charts no longer run into each other
   - If a number is wider than its bar, every second one sits one line higher; wide charts stay as they are
 - **Weather dashboard**: the rain tile no longer shows "0.0 mm · 0 min" next to "last rain on …" when nothing fell today
   - Minutes are written "Min." throughout the weather dashboard, so they are not mistaken for "mm"
 - **Switches**: a switch that has been on since before the start of a period counts from the start of the period
   - Before, "rain minutes" of today showed 0 after midnight if the sensor had not changed since the evening
-- **Archiving**: with decimal places "Automatic", the value change filter never rounds energy counters coarser than 1 Wh, so a counter in MWh stores every change from 1 Wh instead of only from 1 kWh
 
 ## 1.64.0 - 2026-12-12
 
