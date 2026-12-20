@@ -47,6 +47,7 @@ from . import demo_mode
 from . import notices as notices_mod
 from .backup_scheduler import parse_schedule_time
 from .formatting import (
+    format_datetime_ts,
     BACKUP_SCHEDULE_LABELS,
     COMPACT_AUTO_LABELS,
     COMPACT_MIN_AGE_MONTHS_LABELS,
@@ -895,7 +896,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
                 "display_name": entity_display_name(entity["entity_id"], entity["friendly_name"], entity["custom_name"]),
                 "has_name": bool(entity["custom_name"] or entity["friendly_name"]),
                 "last_value_label": (
-                    formats.format_datetime(datetime.fromtimestamp(last_ts, deps.tz), seconds=False, comma=True) if last_ts is not None else tr("Nie empfangen")
+                    format_datetime_ts(last_ts, deps.tz, comma=True) if last_ts is not None else tr("Nie empfangen")
                 ),
                 # 10**6 Tage statt float('inf') — sortiert serverseitig genauso
                 # zuverlässig an die Spitze, ist aber über data-sort auch für

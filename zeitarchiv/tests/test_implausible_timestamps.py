@@ -57,3 +57,11 @@ def test_timestamp_formatters_fall_back_instead_of_raising() -> None:
     assert formatting.format_day_month_timestamp(HUGE, TZ) == "—"
     assert formatting.format_time(HUGE, TZ) == ""
     assert formatting.format_timestamp(1_750_000_000.0, TZ) != "—"
+
+
+def test_day_and_datetime_helpers_return_a_fallback_for_an_implausible_timestamp() -> None:
+    assert formatting.iso_day(None, TZ) is None
+    assert formatting.iso_day(HUGE, TZ) is None
+    assert formatting.iso_day(1_750_000_000.0, TZ) == "2025-06-15"
+    assert formatting.format_datetime_ts(HUGE, TZ, comma=True) == "—"
+    assert formatting.format_datetime_ts(1_750_000_000.0, TZ, comma=True) != "—"

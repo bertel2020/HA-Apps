@@ -776,3 +776,16 @@ def test_contract_v1(tmp_path: Path) -> None:
         ],
     }
     index.close()
+
+
+@pytest.mark.parametrize("resolution", ["auto", "raw", "1min", "5min", "15min", "1h", "1d", "1M"])
+def test_an_implausible_last_ts_does_not_crash_the_export(api, resolution: str) -> None:
+    """Ein unsinniger Zeitstempel in einer Entität (Issue HA-Apps#72) ergibt keine 500, weder in der Liste noch im Abruf."""
+    client, index, _state, headers, now = api
+    _set(index, "sensor.netz", last_ts=1.796e16)
+    listed = client.get("/api/v1/export/entities", headers=headers)
+    assert listed.status_code == 200
+    entry = listed.json()["entities"][0]
+    assert entry["last_ts"] == 17960000000000000 and entry["last"] is None
+    response = client.get("/api/v1/export/query", params=_params(now, resolution=resolution), headers=headers)
+    assert response.status_code == 200

@@ -49,6 +49,7 @@ from starlette.types import Receive, Scope, Send
 
 from .staleness import stale_thresholds
 from .formatting import (
+    iso_day,
     TYPE_LABELS,
     BACKUP_KEEP_COUNT_LABELS,
     BACKUP_SCHEDULE_LABELS,
@@ -4967,8 +4968,8 @@ def entity_detail(
     # first_date/last_date grenzen den Kalender-Sprung (Periode-Label anklicken)
     # auf den Zeitraum ein, in dem die Entität überhaupt Daten hat — dieselbe
     # Konvention wie bei entity_cleanup() unten.
-    first_date = datetime.fromtimestamp(entity["first_ts"], TZ).strftime("%Y-%m-%d") if entity["first_ts"] else None
-    last_date = datetime.fromtimestamp(entity["last_ts"], TZ).strftime("%Y-%m-%d") if entity["last_ts"] else None
+    first_date = iso_day(entity["first_ts"] or None, TZ)
+    last_date = iso_day(entity["last_ts"] or None, TZ)
     chart_options = _resolve_entity_chart_options(entity)
     # "Nachkommastellen" im Optionen-Menü übersteuert, sofern nicht "Auto", die
     # globale Anzeige-Einstellung der Entität (entities.decimals, Konfiguration-
@@ -5043,8 +5044,8 @@ def entity_cleanup(
     # einzelnen Tage INNERHALB dieses Bereichs tatsächlich Daten haben, liefert
     # /entities/{id}/data-days on demand je sichtbarem Monat (Konzept "Offene
     # Punkte": ein natives <input type="date"> konnte das nicht).
-    first_date = datetime.fromtimestamp(entity["first_ts"], TZ).strftime("%Y-%m-%d") if entity["first_ts"] else None
-    last_date = datetime.fromtimestamp(entity["last_ts"], TZ).strftime("%Y-%m-%d") if entity["last_ts"] else None
+    first_date = iso_day(entity["first_ts"] or None, TZ)
+    last_date = iso_day(entity["last_ts"] or None, TZ)
     return templates.TemplateResponse(
         request,
         "cleanup.html",
@@ -5342,8 +5343,8 @@ def _rows_fragment(
                 row["state_raw"] = option["text"] if option["text"] != option["label"] else None
 
     period_label = _rows_period_label(range_key, offset, window_start, window_end, now)
-    first_date = datetime.fromtimestamp(entity["first_ts"], TZ).strftime("%Y-%m-%d") if entity["first_ts"] else None
-    last_date = datetime.fromtimestamp(entity["last_ts"], TZ).strftime("%Y-%m-%d") if entity["last_ts"] else None
+    first_date = iso_day(entity["first_ts"] or None, TZ)
+    last_date = iso_day(entity["last_ts"] or None, TZ)
 
     if range_key == "all":
         # Zeitraum "Gesamt" deckt exakt dasselbe Fenster ab wie die Gesamt-

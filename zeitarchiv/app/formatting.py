@@ -43,6 +43,24 @@ def format_day_month_timestamp(ts: float | None, tz: ZoneInfo) -> str:
         return "—"
 
 
+def iso_day(ts: float | None, tz: ZoneInfo) -> str | None:
+    """Kalendertag ``JJJJ-MM-TT`` zu einem Zeitstempel; ``None`` ohne Zeitstempel oder wenn er nicht darstellbar ist."""
+    if ts is None:
+        return None
+    try:
+        return datetime.fromtimestamp(ts, tz).strftime("%Y-%m-%d")
+    except (ValueError, OverflowError, OSError):
+        return None
+
+
+def format_datetime_ts(ts: float, tz: ZoneInfo, *, seconds: bool = False, comma: bool = False) -> str:
+    """Datum und Uhrzeit zu einem Zeitstempel; „—“, wenn er nicht darstellbar ist."""
+    try:
+        return formats.format_datetime(datetime.fromtimestamp(ts, tz), seconds=seconds, comma=comma)
+    except (ValueError, OverflowError, OSError):
+        return "—"
+
+
 def format_timestamp(ts: float | None, tz: ZoneInfo) -> str:
     """tz explizit statt UTC (time.gmtime) — sonst kann das angezeigte Datum bei
     Zeitstempeln nahe Mitternacht vom tatsächlichen lokalen Kalendertag abweichen

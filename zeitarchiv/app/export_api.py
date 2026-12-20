@@ -115,10 +115,16 @@ def _ts_out(ts: float) -> int | float:
     return int(ts) if float(ts).is_integer() else round(float(ts), 3)
 
 
-def iso(ts: float, tz: ZoneInfo) -> str:
-    """ISO mit Versatz, auf dieselben Millisekunden gerundet wie ``ts`` (isoformat schneidet sonst ab)."""
+def iso(ts: float, tz: ZoneInfo) -> str | None:
+    """ISO mit Versatz, auf dieselben Millisekunden gerundet wie ``ts`` (isoformat schneidet sonst ab).
+
+    ``None`` für einen nicht darstellbaren Zeitstempel (Jahr außerhalb von 1 bis 9999): ``first_ts``/``last_ts``
+    erscheinen in der Entitätenliste trotzdem als Zahl, so lässt sich eine solche Entität finden."""
     shown = _ts_out(ts)
-    return datetime.fromtimestamp(shown, tz).isoformat(timespec="seconds" if isinstance(shown, int) else "milliseconds")
+    try:
+        return datetime.fromtimestamp(shown, tz).isoformat(timespec="seconds" if isinstance(shown, int) else "milliseconds")
+    except (ValueError, OverflowError, OSError):
+        return None
 
 
 def _round(value: float | None) -> float | None:

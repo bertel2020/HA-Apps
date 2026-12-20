@@ -24,7 +24,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
 from . import export_data
-from .formatting import entity_display_name, format_timestamp, format_type
+from .formatting import entity_display_name, format_timestamp, format_type, iso_day
 from .i18n import tr
 from .limits import MAX_EXPORT_ROWS
 from .storage.coordinator import StorageCoordinator
@@ -228,8 +228,8 @@ def create_export_router(deps: ExportDependencies) -> APIRouter:
                 "entity_id": entity["entity_id"],
                 "name": entity_display_name(entity["entity_id"], entity["friendly_name"], entity["custom_name"]),
                 "type": entity["aggregation_type"],
-                "first": datetime.fromtimestamp(first_ts, deps.tz).strftime("%Y-%m-%d") if first_ts is not None else None,
-                "last": datetime.fromtimestamp(last_ts, deps.tz).strftime("%Y-%m-%d") if last_ts is not None else None,
+                "first": iso_day(first_ts, deps.tz),
+                "last": iso_day(last_ts, deps.tz),
                 "rows": export_data.estimate_rows(deps.data_dir, entity, start_ts, end_ts, deps.tz),
             })
         return JSONResponse({"limit": MAX_EXPORT_ROWS, "wide_limit": export_data.MAX_WIDE_ENTITIES, "files": files})

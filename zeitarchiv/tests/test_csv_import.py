@@ -401,3 +401,12 @@ def test_filter_to_range_keeps_only_rows_inside_the_bounds_in_place() -> None:
     untouched = [(1.0, 1.0), (2.0, 2.0)]
     csv_import.filter_to_range(untouched, None, None)
     assert len(untouched) == 2
+
+
+def test_parse_rows_skips_timestamps_outside_2000_to_2100(tmp_path: Path) -> None:
+    """Ein falsch gewähltes Unix-Format (Millisekunden als Sekunden) darf keine Werte in ferner Zukunft anlegen."""
+    path = tmp_path / "unix.csv"
+    _write(path, "1700000000,1\n1700000060000,2\n946684799,3\n4102444801,4\n")
+    result = csv_import.parse_rows(path, ",", False, 0, 1, "unix_s", "", TZ)
+    assert result.rows == [(1700000000.0, 1.0)]
+    assert result.skipped == 3

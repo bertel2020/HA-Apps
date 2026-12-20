@@ -17,6 +17,10 @@
 - **Overview and dashboards**: A nonsensical timestamp in a single entity no longer makes the pages fail with "Internal Server Error"
   - Timestamps outside the years 2000 to 2100 are ignored; where a date would appear, a dash is shown
   - If a single part of the overview fails (a tile, the notice strip), only that part is missing; the reason is in the log
+- **Export API**: The entity list no longer fails on a nonsensical timestamp
+  - `first` and `last` are then empty, `first_ts` and `last_ts` still show the number, so the entity can be found
+- **CSV import**: Rows with a timestamp outside the years 2000 to 2100 are skipped
+  - E.g. when milliseconds are read as seconds; before, this created values in the far future
 
 ## 1.70.0 - 2026-12-18
 

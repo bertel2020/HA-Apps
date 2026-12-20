@@ -24,7 +24,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from ..limits import MAX_IMPORT_ROWS_PER_ENTITY
+from ..limits import MAX_EVENT_TS, MAX_IMPORT_ROWS_PER_ENTITY, MIN_EVENT_TS
 from .atomic import write_file_atomically
 
 TIMESTAMP_FORMATS = {
@@ -210,6 +210,14 @@ def _parse_value(raw: str) -> float | None:
 
 
 def _parse_timestamp(raw: str, ts_format: str, custom_pattern: str, tz: ZoneInfo, fold: int = 0) -> float | None:
+    """Der Zeitstempel einer Zelle, oder None, wenn er nicht lesbar ist oder außerhalb der Jahre 2000 bis 2100 liegt
+    (wie bei Aufnahme und Symcon-Import): ein falsch gewähltes Unix-Format (Sekunden statt Millisekunden) ergäbe sonst
+    Jahre in ferner Zukunft, und ein solcher Wert in ``last_ts`` ließ später Seiten mit einem 500 scheitern."""
+    ts = _parse_timestamp_any(raw, ts_format, custom_pattern, tz, fold)
+    return ts if ts is not None and MIN_EVENT_TS <= ts <= MAX_EVENT_TS else None
+
+
+def _parse_timestamp_any(raw: str, ts_format: str, custom_pattern: str, tz: ZoneInfo, fold: int = 0) -> float | None:
     raw = raw.strip()
     if not raw:
         return None

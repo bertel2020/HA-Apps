@@ -17,6 +17,10 @@
 - **Übersicht und Dashboards**: Ein unsinniger Zeitstempel in einer einzelnen Entität lässt die Seiten nicht mehr mit „Internal Server Error“ ausfallen
   - Zeitstempel außerhalb der Jahre 2000 bis 2100 werden ignoriert; wo ein Datum erscheinen würde, steht ein Strich
   - Fällt ein einzelner Teil der Übersicht aus (eine Kachel, der Hinweisstreifen), fehlt nur dieser Teil; der Grund steht im Protokoll
+- **Export-API**: Die Entitätenliste stürzt bei einem unsinnigen Zeitstempel nicht mehr ab
+  - `first` und `last` sind dann leer, `first_ts` und `last_ts` zeigen weiter die Zahl; so lässt sich die Entität finden
+- **CSV-Import**: Zeilen mit einem Zeitstempel außerhalb der Jahre 2000 bis 2100 werden übersprungen
+  - Z. B. wenn Millisekunden als Sekunden gelesen werden; bisher entstanden dadurch Werte in ferner Zukunft
 
 ## 1.70.0 - 2026-12-18
 
