@@ -27,7 +27,7 @@ def _plausible(ts: float) -> bool:
     return math.isfinite(ts) and ts <= MAX_EVENT_TS
 
 
-def _parquet_bounds(parquet_file: pq.ParquetFile) -> tuple[float | None, float | None]:
+def _parquet_bounds(parquet_file: pq.ParquetFile, label: str = "") -> tuple[float | None, float | None]:
     """Liest Zeitgrenzen bevorzugt aus Metadaten, mit sicherem Spalten-Fallback.
 
     Ein Zeitstempel nach 2100 (oder nicht endlich) zählt nicht als Grenze: Eine einzelne Unsinnszeile in der Datei
@@ -46,11 +46,12 @@ def _parquet_bounds(parquet_file: pq.ParquetFile) -> tuple[float | None, float |
             continue
         column = parquet_file.read_row_group(group_index, columns=["ts"]).column("ts")
         values = column.to_pylist()
-        good = [float(value) for value in values if value is not None and _plausible(float(value))]
-        if len(good) != len(values):
+        present = [float(value) for value in values if value is not None]
+        good = [value for value in present if _plausible(value)]
+        if len(good) != len(present):
             logger.warning(
                 "Zeitstempel nach 2100 in einer Archivdatei übersprungen · event=archive_implausible_ts "
-                "rows=%d", len(values) - len(good),
+                "file=%s rows=%d", label, len(present) - len(good),
             )
         if good:
             minima.append(min(good))
@@ -70,7 +71,7 @@ def _entity_storage_stats(data_dir: Path, entity_id: str) -> dict:
         parquet_file = pq.ParquetFile(path)
         row_count += parquet_file.metadata.num_rows
         size_bytes += path.stat().st_size
-        first_ts, last_ts = _parquet_bounds(parquet_file)
+        first_ts, last_ts = _parquet_bounds(parquet_file, f"{entity_id}/{path.name}")
         if first_ts is not None:
             first_values.append(first_ts)
             last_values.append(last_ts)

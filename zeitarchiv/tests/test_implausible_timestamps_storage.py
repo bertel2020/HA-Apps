@@ -3,6 +3,7 @@ Archivdateien und heilt einen bereits gespeicherten Wert; die Index-Schreiber ü
 
 from __future__ import annotations
 
+import signal
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -91,7 +92,14 @@ def test_the_rollup_ignores_an_implausible_row_in_a_month_file(tmp_path, aggrega
     from app.storage import rollup
 
     table = pa.table({"ts": [GOOD_FIRST + 3600, GOOD_FIRST + 7200, HUGE], "value": [1.0, 2.0, 3.0]})
-    rollup.append_completed_month(tmp_path, "sensor.t", aggregation_type, table, 2024, 1, TZ)
+    # Ohne Schutz läuft die Bucket-Schleife bei Schalter und Zustand praktisch endlos: lieber ein Fehlschlag als ein
+    # hängender Testlauf.
+    signal.signal(signal.SIGALRM, lambda *_: (_ for _ in ()).throw(TimeoutError("Rollup hängt")))
+    signal.alarm(30)
+    try:
+        rollup.append_completed_month(tmp_path, "sensor.t", aggregation_type, table, 2024, 1, TZ)
+    finally:
+        signal.alarm(0)
     month = rollup.read_rollup_table(rollup.rollup_path(tmp_path, "sensor.t", "monat"))
     assert month.num_rows >= 1
     assert max(month.column("bucket_start").to_pylist()) < 4_102_444_800.0
@@ -101,10 +109,13 @@ def test_a_manually_added_row_before_2000_is_refused(client) -> None:
     from app.main import index
 
     index.get_or_create_entity("sensor.pytest_ts_floor", "sensor", "measurement", "W", "Test")
-    response = client.post(
-        "/entities/sensor.pytest_ts_floor/rows/add", json={"ts": 1000.0, "value": 1.0},
-    )
-    assert response.status_code == 400
+    try:
+        response = client.post(
+            "/entities/sensor.pytest_ts_floor/rows/add", json={"ts": 1000.0, "value": 1.0},
+        )
+        assert response.status_code == 400
+    finally:
+        index.delete_entity("sensor.pytest_ts_floor")
 
 
 def test_the_remaining_displays_survive_an_implausible_first_ts(index) -> None:
@@ -120,3 +131,18 @@ def test_the_remaining_displays_survive_an_implausible_first_ts(index) -> None:
     with index._conn:  # noqa: SLF001
         index._conn.execute("UPDATE entities SET first_ts = ? WHERE entity_id = 'sensor.t'", (HUGE,))  # noqa: SLF001
     assert query.query_previous_years(Path("."), index, "sensor.t", TZ, now, offset=0, years=0) == []
+
+
+def test_the_boundary_point_before_a_month_skips_an_implausible_row(tmp_path) -> None:
+    from app.storage import rollup
+
+    _archive(tmp_path, [GOOD_FIRST, GOOD_LAST, HUGE])
+    point = rollup.last_point_before_month(tmp_path, "sensor.t", 2024, 2)
+    assert point is not None and point[0] == GOOD_LAST
+
+
+def test_the_archive_warning_names_the_file(tmp_path, index, caplog) -> None:
+    _archive(tmp_path, [GOOD_FIRST, HUGE], statistics=False)
+    with caplog.at_level("WARNING"):
+        reconcile.audit_storage_metadata(tmp_path, index, TZ, repair=True)
+    assert "event=archive_implausible_ts file=sensor.t/2024-01.parquet rows=1" in caplog.text

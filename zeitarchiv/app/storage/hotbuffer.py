@@ -14,7 +14,7 @@ from pathlib import Path
 from collections.abc import Callable, Iterable, Iterator
 from zoneinfo import ZoneInfo
 
-from ..limits import MAX_EVENT_TS
+from ..limits import MAX_EVENT_TS, MIN_EVENT_TS
 from .atomic import write_text_atomically
 from .paths import hot_file_path, storage_area_dir, validate_entity_id
 
@@ -147,11 +147,16 @@ def _parse_line(line: str) -> HotRecord | None:
     """Eine bereinigte, nicht leere Zeile als Datensatz; None bei zu wenigen Spalten, ValueError bei kaputten Zahlen."""
     # Nullbytes am Anfang oder Ende (Dateisystem-Rest nach hartem Kill, siehe iter_records) sind kein Teil des Werts;
     # steht dahinter eine vollständige Zeile, wird sie gerettet statt jedes Mal als kaputt gemeldet.
-    line = line.strip("\x00")
+    stripped = line.strip("\x00")
+    had_nul = stripped != line
+    line = stripped
     if "\x00" in line:
         # Mitten in der Zeile gehören sie nicht dazu: Wer sie dort entfernt, klebt den Rest einer angeschnittenen
         # Zeile an die nächste und erhält einen parsbaren Fantasiewert (z. B. 1796123 + 1796123456.5 → 1,8e16).
-        raise ValueError("Nullbyte mitten in der Zeile")
+        # Gerettet wird nur, was HINTER dem letzten Nullbyte steht (die nach dem Neustart angehängte, vollständige
+        # Zeile) und einen Zeitstempel in 2000–2100 trägt; das Bruchstück davor ist kein Messwert.
+        line = line.rsplit("\x00", 1)[-1]
+        had_nul = True
     parts = line.split(",", 4)
     if len(parts) < 2:
         return None
@@ -163,6 +168,9 @@ def _parse_line(line: str) -> HotRecord | None:
     # früher ist lesbar und kommt in Testdaten und Altbeständen vor (die Aufnahme lehnt ihn ohnehin ab).
     if not math.isfinite(ts) or ts > MAX_EVENT_TS:
         raise ValueError(f"Zeitstempel nicht darstellbar oder nach 2100: {ts!r}")
+    if had_nul and ts < MIN_EVENT_TS:
+        # Ein Bruchstück hinter den Nullbytes (z. B. „456.5,1.0“) ist keine Zeile von 1970.
+        raise ValueError(f"Zeitstempel nach Nullbytes vor 2000: {ts!r}")
     return (ts, float(parts[1]), event_id, min_value, max_value)
 
 

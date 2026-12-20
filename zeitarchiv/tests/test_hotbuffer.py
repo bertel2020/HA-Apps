@@ -77,13 +77,23 @@ def test_a_file_of_only_corrupt_lines_yields_no_rows_and_no_crash() -> None:
 
 def test_a_nul_byte_in_the_middle_of_a_line_does_not_glue_the_pieces_together(tmp_path: Path) -> None:
     """Der Rest einer angeschnittenen Zeile mit Nullbyte, direkt vor der nächsten: aus ``1796123\\x001796123456.5,1``
-    darf nicht der Zeitstempel 17961231796123456.5 werden (Jahr ~569 Mio., ließ Seiten mit 500 scheitern)."""
+    darf nicht der Zeitstempel 17961231796123456.5 werden (Jahr ~569 Mio., ließ Seiten mit 500 scheitern). Die
+    vollständige Zeile hinter dem Nullbyte bleibt erhalten, nur das Bruchstück davor fällt weg."""
     path = tmp_path / "sensor.test-2026-12.csv"
     path.write_text("1758470000.0,21.5\n1796123\x001796123456.5,1.0\n1758470060.0,21.7\n", encoding="utf-8")
     corrupt: list[str] = []
     rows = [(ts, value) for ts, value, *_rest in hotbuffer.iter_records(path, corrupt_lines=corrupt)]
-    assert rows == [(1758470000.0, 21.5), (1758470060.0, 21.7)]
-    assert len(corrupt) == 1
+    assert rows == [(1758470000.0, 21.5), (1796123456.5, 1.0), (1758470060.0, 21.7)]
+    assert corrupt == []
+
+
+def test_a_fragment_behind_nul_bytes_without_a_plausible_timestamp_is_corrupt(tmp_path: Path) -> None:
+    path = tmp_path / "sensor.test-2026-12.csv"
+    path.write_text("1758470000.0,21.5\n1796123\x00456.5,1.0\n\x00\x00456.5,1.0\n", encoding="utf-8")
+    corrupt: list[str] = []
+    rows = [(ts, value) for ts, value, *_rest in hotbuffer.iter_records(path, corrupt_lines=corrupt)]
+    assert rows == [(1758470000.0, 21.5)]
+    assert len(corrupt) == 2
 
 
 def test_trailing_nul_bytes_are_ignored_like_leading_ones(tmp_path: Path) -> None:

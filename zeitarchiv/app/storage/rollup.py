@@ -142,7 +142,9 @@ def last_point_before_month(data_dir: Path, entity_id: str, year: int, month: in
     for path in parquet_files(archive_dir, "????-??.parquet", reverse=True):
         if path.stem >= target:
             continue
-        table = pq.read_table(path, columns=["ts", "value"]).sort_by("ts")
+        table = pq.read_table(path, columns=["ts", "value"])
+        # Eine Unsinnszeile (nach 2100, nan) wäre sonst die „letzte“ und ließe dem Folgemonat die Haltedauer fehlen.
+        table = table.filter(pc.less_equal(table.column("ts"), MAX_EVENT_TS)).sort_by("ts")
         if table.num_rows:
             return table.column("ts")[-1].as_py(), table.column("value")[-1].as_py()
     return None
