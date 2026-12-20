@@ -17,6 +17,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from . import gap_recommendation, outlier_recommendation
+from .limits import MAX_EVENT_TS, MIN_EVENT_TS
 from .formatting import OUTLIER_THRESHOLD_LABELS, format_int, format_value
 from .storage import cleanup
 from .storage import query as query_mod
@@ -92,7 +93,7 @@ def rows_window(
     if range_key not in CLEANUP_RANGE_KEYS:
         range_key = "day"
     if range_key == "all":
-        start = datetime.fromtimestamp(first_ts, tz) if first_ts else now
+        start = datetime.fromtimestamp(first_ts, tz) if first_ts and MIN_EVENT_TS <= first_ts <= MAX_EVENT_TS else now
         return start, now
     start, end, _period_end = query_mod._window(range_key, now, min(offset, 0), continuous=False)
     return start, end

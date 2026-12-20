@@ -16,6 +16,7 @@ Monate/Jahre automatisch korrekt, ohne dass die Split-Logik etwas davon wissen m
 from __future__ import annotations
 
 from ..i18n import tr
+from ..limits import MAX_EVENT_TS, MIN_EVENT_TS
 
 import threading
 from collections import OrderedDict
@@ -1769,7 +1770,7 @@ def query_previous_years(
     Messwerte sähe dadurch aus, als hätte es einen Januar, und fiele nicht
     als Lücke heraus."""
     entity = index.get_entity(entity_id)
-    if entity is None or entity["first_ts"] is None:
+    if entity is None or entity["first_ts"] is None or not MIN_EVENT_TS <= entity["first_ts"] <= MAX_EVENT_TS:
         return []
     now_local = now.astimezone(tz)
     shown_start, _shown_end, _shown_natural = _window("year", now_local, offset, False)

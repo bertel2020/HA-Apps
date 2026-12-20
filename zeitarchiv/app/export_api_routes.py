@@ -199,7 +199,8 @@ def create_export_router(
         "/api/v1/export/entities",
         summary="Entities the read token may see",
         description="Kind (`measurement`, `counter`, `switch`, `state`), stored unit, possible `agg` values and the "
-        "time span of each shared entity with data, sorted by `entity_id`.",
+        "time span of each shared entity with data, sorted by `entity_id`. `first` and `last` are `null` if a stored "
+        "time cannot be shown as a date (`first_ts` and `last_ts` then still hold the number).",
         responses={
             200: {"content": {"application/json": {"example": _ENTITIES_EXAMPLE}}}, **_errors(*_AUTH_ERRORS),
         },

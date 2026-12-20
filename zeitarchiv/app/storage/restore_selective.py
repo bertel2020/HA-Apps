@@ -379,7 +379,12 @@ def _prettify(column: str, value: object) -> str:
 
 
 def _fmt_month(ts: float | None, tz: ZoneInfo) -> str:
-    return datetime.fromtimestamp(ts, tz).strftime("%m/%Y") if ts else "—"
+    if not ts:
+        return "—"
+    try:
+        return datetime.fromtimestamp(ts, tz).strftime("%m/%Y")
+    except (ValueError, OverflowError, OSError):
+        return "—"
 
 
 # --------------------------------------------------------------------------- Entitäten

@@ -82,6 +82,7 @@ from .formatting import (
 )
 from .limits import (
     MAX_CSV_UPLOAD_BYTES,
+    MIN_EVENT_TS,
     MAX_MULTI_QUERY_ENTITIES,
     MAX_TABLE_COLUMNS,
     MAX_SETTINGS_UPLOAD_BYTES,
@@ -5517,7 +5518,7 @@ def add_row(entity_id: str, body: _AddValueBody) -> dict:
         raise HTTPException(status_code=400, detail=tr("Hinzufügen ist für Zustände nicht verfügbar"))
     _require_finite(body.ts, body.value)
     now = datetime.now(TZ)
-    if body.ts <= 0 or body.ts > now.timestamp() + 3600:
+    if body.ts < MIN_EVENT_TS or body.ts > now.timestamp() + 3600:
         raise HTTPException(status_code=400, detail=tr("Ungültiger Zeitstempel"))
     started_at = time.time()
     cleanup.add_raw_value(DATA_DIR, index, entity_id, body.ts, body.value, TZ, now=now)

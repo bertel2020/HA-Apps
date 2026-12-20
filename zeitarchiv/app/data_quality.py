@@ -28,6 +28,7 @@ from zoneinfo import ZoneInfo
 
 from . import cleanup_stats, formats
 from .i18n import tr
+from .limits import MAX_EVENT_TS, MIN_EVENT_TS
 from .formatting import decimals_to_int, format_int, format_uptime, format_value
 from .storage import cleanup
 from .storage.query import QueryReadCache
@@ -535,7 +536,8 @@ def findings_for_entity(data_dir: Path, index: Index, tz: ZoneInfo, entity, now:
     counter_enabled = cleanup_stats.counter_decreases_flagged(entity)
     entry = index.get_cleanup_alltime_stats(entity_id)
     cached = (entry or {}).get("counts") or {}
-    start = datetime.fromtimestamp(entity["first_ts"], tz) if entity["first_ts"] else now
+    first_ts = entity["first_ts"]
+    start = datetime.fromtimestamp(first_ts, tz) if first_ts and MIN_EVENT_TS <= first_ts <= MAX_EVENT_TS else now
     # Der laufende Monat wird über alle Kategorien nur einmal eingelesen.
     read_cache = QueryReadCache()
     # Welche Kategorien überhaupt gesucht werden müssen: die ausgeschalteten und die, die der Cache schon mit 0
