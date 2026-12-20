@@ -83,3 +83,15 @@ def test_reconcile_logs_an_implausible_index_bound_and_heals_it(tmp_path, index,
     with caplog.at_level("WARNING"):
         reconcile.audit_storage_metadata(tmp_path, index, TZ, repair=True)
     assert "index_implausible_ts" not in caplog.text
+
+
+@pytest.mark.parametrize("aggregation_type", ["standard", "counter", "switch", "state"])
+def test_the_rollup_ignores_an_implausible_row_in_a_month_file(tmp_path, aggregation_type) -> None:
+    """Ohne Schutz scheiterte der Zähler an ``fromtimestamp``, Schalter und Zustand liefen bis ins Jahr 569 Millionen."""
+    from app.storage import rollup
+
+    table = pa.table({"ts": [GOOD_FIRST + 3600, GOOD_FIRST + 7200, HUGE], "value": [1.0, 2.0, 3.0]})
+    rollup.append_completed_month(tmp_path, "sensor.t", aggregation_type, table, 2024, 1, TZ)
+    month = rollup.read_rollup_table(rollup.rollup_path(tmp_path, "sensor.t", "monat"))
+    assert month.num_rows >= 1
+    assert max(month.column("bucket_start").to_pylist()) < 4_102_444_800.0

@@ -19,6 +19,7 @@ Daraus folgen die persistierten Rollup-Stufen:
 from __future__ import annotations
 
 from ..i18n import tr
+from ..limits import MAX_EVENT_TS
 
 import calendar
 import math
@@ -227,6 +228,15 @@ def seconds_bucket_next(bucket_seconds: int):
     return lambda start: start + timedelta(seconds=bucket_seconds)
 
 
+def _sane_rows(rows: list[tuple]) -> list[tuple]:
+    """Rohzeilen ohne Zeitstempel nach 2100 (oder nan). Eine einzelne Unsinnszeile im Archiv ließe sonst die
+    Bucket-Schleifen bis ins Jahr 569 Millionen laufen (Schalter/Zustand: Stillstand) oder in ``fromtimestamp``
+    scheitern (Zähler). Die Zeilen sind nach Zeit sortiert, der Normalfall kostet deshalb nur einen Blick aufs Ende."""
+    if rows and not rows[-1][0] <= MAX_EVENT_TS:
+        return [row for row in rows if row[0] <= MAX_EVENT_TS]
+    return rows
+
+
 def compute_fine_rollup(
     rows: list[tuple[float, float]],
     aggregation_type: str,
@@ -287,6 +297,7 @@ def compute_fine_rollup_with_key(
     counter_rule gilt nur für Zähler: die Regel der Entität (``counter_rule.rule_for_entity``), der Zuwachs je Wert
     kommt aus ``counter_rule.counter_deltas``. Ohne Angabe ``max(0, Δ)``.
     """
+    rows = _sane_rows(rows)
     if aggregation_type == STATE_TYPE:
         return _compute_state_rollup(
             rows, bucket_key_fn, boundary_value, window_start_ts, window_end_ts, bucket_next_fn
@@ -458,6 +469,7 @@ def compute_duration_rollup(
       erschiene ein Tageshöchstwert, der kurz nach Mitternacht auf 0 springt, als Höchstwert des neuen Tages.
 
     Ein Bucket ohne abgedeckte Zeit fehlt in der Antwort."""
+    rows = _sane_rows(rows)
     gaps = _merge_outages(outages or [])
     resolved_window = min((w for w in (_resolved_window_seconds(rows), resolved_window) if w), default=0.0)
 

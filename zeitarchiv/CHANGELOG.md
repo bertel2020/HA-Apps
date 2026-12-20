@@ -24,6 +24,7 @@
 - **Storage**: A damaged or nonsensical timestamp in the data no longer spreads
   - Damaged lines in the hot buffer are skipped instead of being merged with the next line
   - The storage check and the index ignore timestamps after 2100; an entity's range is repaired by the next storage check
+  - Monthly summaries (counters, switches, states) skip such rows; before, archiving a month could fail or hang
 
 ## 1.70.0 - 2026-12-18
 

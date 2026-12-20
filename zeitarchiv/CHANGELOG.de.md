@@ -24,6 +24,7 @@
 - **Speicher**: Ein beschädigter oder unsinniger Zeitstempel in den Daten breitet sich nicht mehr aus
   - Beschädigte Zeilen im Hot-Buffer werden übersprungen, statt mit der nächsten Zeile zu verschmelzen
   - Die Speicherprüfung und der Index ignorieren Zeitstempel nach 2100; der Bereich einer Entität wird bei der nächsten Speicherprüfung repariert
+  - Monatszusammenfassungen (Zähler, Schalter, Zustände) überspringen solche Zeilen; bisher konnte das Archivieren eines Monats scheitern oder hängen
 
 ## 1.70.0 - 2026-12-18
 
