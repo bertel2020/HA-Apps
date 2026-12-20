@@ -8,11 +8,13 @@ CSV nicht unlesbar, eine Parquet-Datei ohne Footer dagegen schon.
 from __future__ import annotations
 
 import logging
+import math
 from datetime import datetime
 from pathlib import Path
 from collections.abc import Callable, Iterable, Iterator
 from zoneinfo import ZoneInfo
 
+from ..limits import MAX_EVENT_TS
 from .atomic import write_text_atomically
 from .paths import hot_file_path, storage_area_dir, validate_entity_id
 
@@ -143,16 +145,25 @@ def read_full_rows(path: Path) -> list[HotRecord]:
 
 def _parse_line(line: str) -> HotRecord | None:
     """Eine bereinigte, nicht leere Zeile als Datensatz; None bei zu wenigen Spalten, ValueError bei kaputten Zahlen."""
-    # Führende Nullbytes (Dateisystem-Rest nach hartem Kill, siehe iter_records) sind kein Teil des Werts;
+    # Nullbytes am Anfang oder Ende (Dateisystem-Rest nach hartem Kill, siehe iter_records) sind kein Teil des Werts;
     # steht dahinter eine vollständige Zeile, wird sie gerettet statt jedes Mal als kaputt gemeldet.
-    line = line.replace("\x00", "")
+    line = line.strip("\x00")
+    if "\x00" in line:
+        # Mitten in der Zeile gehören sie nicht dazu: Wer sie dort entfernt, klebt den Rest einer angeschnittenen
+        # Zeile an die nächste und erhält einen parsbaren Fantasiewert (z. B. 1796123 + 1796123456.5 → 1,8e16).
+        raise ValueError("Nullbyte mitten in der Zeile")
     parts = line.split(",", 4)
     if len(parts) < 2:
         return None
     event_id = (parts[2] or None) if len(parts) >= 3 else None
     min_value = float(parts[3]) if len(parts) >= 5 and parts[3] != "" else None
     max_value = float(parts[4]) if len(parts) >= 5 and parts[4] != "" else None
-    return (float(parts[0]), float(parts[1]), event_id, min_value, max_value)
+    ts = float(parts[0])
+    # Nur die Obergrenze: Ein zu später (oder nicht endlicher) Zeitstempel lässt Seiten und Rotation scheitern; ein zu
+    # früher ist lesbar und kommt in Testdaten und Altbeständen vor (die Aufnahme lehnt ihn ohnehin ab).
+    if not math.isfinite(ts) or ts > MAX_EVENT_TS:
+        raise ValueError(f"Zeitstempel nicht darstellbar oder nach 2100: {ts!r}")
+    return (ts, float(parts[1]), event_id, min_value, max_value)
 
 
 def iter_records(path: Path, corrupt_lines: list[str] | None = None) -> Iterator[HotRecord]:

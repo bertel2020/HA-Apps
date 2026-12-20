@@ -7,6 +7,7 @@ Prüfung rekonstruiert den Cache ohne Rohwerte oder Rollups zu verändern.
 
 from __future__ import annotations
 
+import logging
 import math
 import time
 from pathlib import Path
@@ -14,28 +15,46 @@ from zoneinfo import ZoneInfo
 
 import pyarrow.parquet as pq
 
+from ..limits import MAX_EVENT_TS
 from . import hotbuffer
 from .index import Index, resolution_seconds
 from .paths import entity_dir, parquet_files, storage_area_dir
 
+logger = logging.getLogger(__name__)
+
+
+def _plausible(ts: float) -> bool:
+    return math.isfinite(ts) and ts <= MAX_EVENT_TS
+
 
 def _parquet_bounds(parquet_file: pq.ParquetFile) -> tuple[float | None, float | None]:
-    """Liest Zeitgrenzen bevorzugt aus Metadaten, mit sicherem Spalten-Fallback."""
+    """Liest Zeitgrenzen bevorzugt aus Metadaten, mit sicherem Spalten-Fallback.
+
+    Ein Zeitstempel nach 2100 (oder nicht endlich) zählt nicht als Grenze: Eine einzelne Unsinnszeile in der Datei
+    würde sonst über den Abgleich in ``entities.first_ts``/``last_ts`` landen und Seiten mit einem 500 scheitern
+    lassen. Liegt eine Grenze der Statistik außerhalb, wird die Spalte gelesen und nur der plausible Teil gewertet;
+    die Zeile selbst bleibt in der Datei (Abfragen filtern nach Zeitfenster und treffen sie nicht)."""
     metadata = parquet_file.metadata
     ts_index = parquet_file.schema_arrow.names.index("ts")
     minima: list[float] = []
     maxima: list[float] = []
     for group_index in range(metadata.num_row_groups):
         stats = metadata.row_group(group_index).column(ts_index).statistics
-        if stats is None or not stats.has_min_max:
-            column = parquet_file.read_row_group(group_index, columns=["ts"]).column("ts")
-            values = column.to_pylist()
-            if values:
-                minima.append(float(min(values)))
-                maxima.append(float(max(values)))
-        else:
+        if stats is not None and stats.has_min_max and _plausible(float(stats.min)) and _plausible(float(stats.max)):
             minima.append(float(stats.min))
             maxima.append(float(stats.max))
+            continue
+        column = parquet_file.read_row_group(group_index, columns=["ts"]).column("ts")
+        values = column.to_pylist()
+        good = [float(value) for value in values if value is not None and _plausible(float(value))]
+        if len(good) != len(values):
+            logger.warning(
+                "Zeitstempel nach 2100 in einer Archivdatei übersprungen · event=archive_implausible_ts "
+                "rows=%d", len(values) - len(good),
+            )
+        if good:
+            minima.append(min(good))
+            maxima.append(max(good))
     return (min(minima), max(maxima)) if minima else (None, None)
 
 

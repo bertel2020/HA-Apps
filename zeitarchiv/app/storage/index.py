@@ -19,6 +19,7 @@ from collections import deque
 from collections.abc import Callable
 from pathlib import Path
 
+from ..limits import MAX_EVENT_TS
 from ..staleness import STALE_MODES
 from .paths import validate_entity_id
 from .units import conversion_factor
@@ -981,6 +982,12 @@ def derive_type(domain: str, state_class: str | None) -> str:
     if state_class in COUNTER_STATE_CLASSES:
         return "counter"
     return "standard"
+
+
+def _ts_ok(ts: float | None) -> bool:
+    """Ein Zeitstempel, den der Index als Grenze übernehmen darf: keiner (NULL), oder endlich und nicht nach 2100.
+    Ein Unsinnswert in ``first_ts``/``last_ts`` ließ Seiten mit einem 500 scheitern und bliebe durch MAX() stehen."""
+    return ts is None or (math.isfinite(ts) and ts <= MAX_EVENT_TS)
 
 
 class IndexBusy(RuntimeError):
@@ -2237,7 +2244,11 @@ class Index:
         auf einen älteren Wert (statt nur COALESCE wie record_write, das den
         vorhandenen first_ts nie überschreibt) und zählt die importierten
         Datensätze dazu — last_ts bleibt unangetastet, der Import bringt nie
-        neuere Werte als der laufende Live-Betrieb."""
+        neuere Werte als der laufende Live-Betrieb. Ein unsinniger first_ts wird nicht übernommen (nur die Zeilen
+        zählen)."""
+        if not _ts_ok(first_ts):
+            self.add_row_count(entity_id, additional_rows)
+            return
         with self._lock, self._conn:
             self._conn.execute(
                 """
@@ -2346,18 +2357,24 @@ class Index:
         values = []
         for row in rows:
             entity_id = validate_entity_id(row["entity_id"])
+            first, last = row["actual_first_ts"], row["actual_last_ts"]
+            # Ein unsinniger Wert ersetzt die bisherige Grenze nicht (der Abgleich filtert ihn schon, das hier ist die
+            # letzte Linie): lieber die alte stehen lassen als Seiten mit einem 500 scheitern zu lassen.
             values.append((
                 int(row["actual_row_count"]),
                 int(row["actual_size_bytes"]),
-                row["actual_first_ts"],
-                row["actual_last_ts"],
+                int(_ts_ok(first)), first,
+                int(_ts_ok(last)), last,
                 now,
                 entity_id,
             ))
         with self._lock, self._conn:
             self._conn.executemany(
                 """UPDATE entities
-                   SET row_count = ?, size_bytes = ?, first_ts = ?, last_ts = ?, updated_at = ?
+                   SET row_count = ?, size_bytes = ?,
+                       first_ts = CASE WHEN ? THEN ? ELSE first_ts END,
+                       last_ts = CASE WHEN ? THEN ? ELSE last_ts END,
+                       updated_at = ?
                    WHERE entity_id = ?""",
                 values,
             )
@@ -2367,6 +2384,8 @@ class Index:
         vorhandenen Wert nie überschreibt) — für storage/retention.py: nach dem
         Löschen der ältesten Archiv-Monate zeigt first_ts sonst weiter auf
         längst entfernte Daten."""
+        if not _ts_ok(first_ts):
+            return
         with self._lock, self._conn:
             self._conn.execute(
                 "UPDATE entities SET first_ts = ?, updated_at = ? WHERE entity_id = ?",
@@ -2380,7 +2399,10 @@ class Index:
         record_write() (der ausschließlich ans Ende anfügt) kann ein manuell
         eingefügter Wert vor first_ts oder zwischen first_ts und last_ts liegen.
         MIN/MAX hier sind SQLites 2-argumentige Skalarfunktionen (kleinerer/
-        größerer der beiden Werte), nicht die 1-spaltigen Aggregatfunktionen."""
+        größerer der beiden Werte), nicht die 1-spaltigen Aggregatfunktionen. Ein unsinniger Zeitstempel (nach 2100)
+        bleibt außen vor: MAX() hielte ihn sonst für immer fest."""
+        if not _ts_ok(ts):
+            return
         with self._lock, self._conn:
             self._conn.execute(
                 """UPDATE entities

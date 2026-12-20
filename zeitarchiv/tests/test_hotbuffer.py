@@ -73,3 +73,38 @@ def test_a_file_of_only_corrupt_lines_yields_no_rows_and_no_crash() -> None:
     finally:
         import shutil
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_a_nul_byte_in_the_middle_of_a_line_does_not_glue_the_pieces_together(tmp_path: Path) -> None:
+    """Der Rest einer angeschnittenen Zeile mit Nullbyte, direkt vor der nächsten: aus ``1796123\\x001796123456.5,1``
+    darf nicht der Zeitstempel 17961231796123456.5 werden (Jahr ~569 Mio., ließ Seiten mit 500 scheitern)."""
+    path = tmp_path / "sensor.test-2026-12.csv"
+    path.write_text("1758470000.0,21.5\n1796123\x001796123456.5,1.0\n1758470060.0,21.7\n", encoding="utf-8")
+    corrupt: list[str] = []
+    rows = [(ts, value) for ts, value, *_rest in hotbuffer.iter_records(path, corrupt_lines=corrupt)]
+    assert rows == [(1758470000.0, 21.5), (1758470060.0, 21.7)]
+    assert len(corrupt) == 1
+
+
+def test_trailing_nul_bytes_are_ignored_like_leading_ones(tmp_path: Path) -> None:
+    path = tmp_path / "sensor.test-2026-12.csv"
+    path.write_text("1758470000.0,21.5\x00\x00\x00\n", encoding="utf-8")
+    assert hotbuffer.read_rows(path) == [(1758470000.0, 21.5)]
+
+
+def test_a_timestamp_after_2100_or_not_finite_is_a_corrupt_line(tmp_path: Path) -> None:
+    path = tmp_path / "sensor.test-2026-12.csv"
+    path.write_text(
+        "1758470000.0,21.5\n1.796e16,1.0\n4102444801,2.0\nnan,3.0\ninf,4.0\n1758470060.0,21.7\n", encoding="utf-8",
+    )
+    corrupt: list[str] = []
+    rows = [(ts, value) for ts, value, *_rest in hotbuffer.iter_records(path, corrupt_lines=corrupt)]
+    assert rows == [(1758470000.0, 21.5), (1758470060.0, 21.7)]
+    assert len(corrupt) == 4
+
+
+def test_the_tail_reader_skips_an_implausible_line_too(tmp_path: Path) -> None:
+    path = tmp_path / "sensor.test-2026-12.csv"
+    path.write_text("1758470000.0,21.5\n1.796e16,1.0\n1758470060.0,21.7\n", encoding="utf-8")
+    _offset, records = hotbuffer.read_tail_after(path, lambda record: False)
+    assert [record[0] for record in records] == [1758470000.0, 1758470060.0]
