@@ -10,6 +10,14 @@
 >
 > 🇩🇪 [Änderungen auf Deutsch](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.de.md)
 
+## Unreleased
+
+### Fixed
+
+- **Overview and dashboards**: A nonsensical timestamp in a single entity no longer makes the pages fail with "Internal Server Error"
+  - Timestamps outside the years 2000 to 2100 are ignored; where a date would appear, a dash is shown
+  - If a single part of the overview fails (a tile, the notice strip), only that part is missing; the reason is in the log
+
 ## 1.70.0 - 2026-12-18
 
 ### Important

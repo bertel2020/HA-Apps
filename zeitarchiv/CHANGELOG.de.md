@@ -10,6 +10,14 @@
 >
 > 🇬🇧 [English version](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.md)
 
+## Unreleased
+
+### Behoben
+
+- **Übersicht und Dashboards**: Ein unsinniger Zeitstempel in einer einzelnen Entität lässt die Seiten nicht mehr mit „Internal Server Error“ ausfallen
+  - Zeitstempel außerhalb der Jahre 2000 bis 2100 werden ignoriert; wo ein Datum erscheinen würde, steht ein Strich
+  - Fällt ein einzelner Teil der Übersicht aus (eine Kachel, der Hinweisstreifen), fehlt nur dieser Teil; der Grund steht im Protokoll
+
 ## 1.70.0 - 2026-12-18
 
 ### Wichtig
