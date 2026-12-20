@@ -22,9 +22,10 @@
 - **CSV import**: Rows with a timestamp outside the years 2000 to 2100 are skipped
   - E.g. when milliseconds are read as seconds; before, this created values in the far future
 - **Storage**: A damaged or nonsensical timestamp in the data no longer spreads
-  - Damaged lines in the hot buffer are skipped instead of being merged with the next line
-  - The storage check and the index ignore timestamps after 2100; an entity's range is repaired by the next storage check
+  - A damaged line in the hot buffer is skipped instead of being merged with the next one; a complete line behind it is kept
+  - The storage check and the index ignore timestamps after 2100; an entity's range is repaired at the next start, with a note in the log
   - Monthly summaries (counters, switches, states) skip such rows; before, archiving a month could fail or hang
+  - Adding a value by hand is refused for a time before the year 2000
 
 ## 1.70.0 - 2026-12-18
 

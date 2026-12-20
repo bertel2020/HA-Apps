@@ -22,9 +22,10 @@
 - **CSV-Import**: Zeilen mit einem Zeitstempel außerhalb der Jahre 2000 bis 2100 werden übersprungen
   - Z. B. wenn Millisekunden als Sekunden gelesen werden; bisher entstanden dadurch Werte in ferner Zukunft
 - **Speicher**: Ein beschädigter oder unsinniger Zeitstempel in den Daten breitet sich nicht mehr aus
-  - Beschädigte Zeilen im Hot-Buffer werden übersprungen, statt mit der nächsten Zeile zu verschmelzen
-  - Die Speicherprüfung und der Index ignorieren Zeitstempel nach 2100; der Bereich einer Entität wird bei der nächsten Speicherprüfung repariert
+  - Eine beschädigte Zeile im Hot-Buffer wird übersprungen, statt mit der nächsten zu verschmelzen; eine vollständige Zeile dahinter bleibt erhalten
+  - Die Speicherprüfung und der Index ignorieren Zeitstempel nach 2100; der Bereich einer Entität wird beim nächsten Start repariert, mit Hinweis im Protokoll
   - Monatszusammenfassungen (Zähler, Schalter, Zustände) überspringen solche Zeilen; bisher konnte das Archivieren eines Monats scheitern oder hängen
+  - Von Hand hinzufügen wird für einen Zeitpunkt vor dem Jahr 2000 abgelehnt
 
 ## 1.70.0 - 2026-12-18
 
