@@ -69,3 +69,17 @@ def test_replace_entity_storage_stats_keeps_the_old_bounds_for_an_implausible_va
         "actual_first_ts": None, "actual_last_ts": None,
     }])
     assert index.get_entity("sensor.t")["first_ts"] is None  # NULL (keine Daten) bleibt erlaubt
+
+
+def test_reconcile_logs_an_implausible_index_bound_and_heals_it(tmp_path, index, caplog) -> None:
+    _archive(tmp_path, [GOOD_FIRST, GOOD_LAST])
+    with index._conn:  # noqa: SLF001
+        index._conn.execute("UPDATE entities SET last_ts = ? WHERE entity_id = 'sensor.t'", (HUGE,))  # noqa: SLF001
+    with caplog.at_level("WARNING"):
+        reconcile.audit_storage_metadata(tmp_path, index, TZ, repair=True)
+    assert "event=index_implausible_ts entity=sensor.t fields=last_ts" in caplog.text
+    assert index.get_entity("sensor.t")["last_ts"] == GOOD_LAST
+    caplog.clear()
+    with caplog.at_level("WARNING"):
+        reconcile.audit_storage_metadata(tmp_path, index, TZ, repair=True)
+    assert "index_implausible_ts" not in caplog.text

@@ -201,6 +201,15 @@ def audit_storage_metadata(
         if not changed_fields:
             continue
 
+        # Der Index trägt einen Unsinnswert (z. B. nach einem älteren Fehler): Abgleich beim Start heilt ihn,
+        # ein Hinweis im Protokoll macht das nachvollziehbar.
+        bad = [name for name in ("first_ts", "last_ts") if entity[name] is not None and not _plausible(entity[name])]
+        if bad:
+            logger.warning(
+                "Unsinnige Zeitstempelgrenze im Index %s · event=index_implausible_ts entity=%s fields=%s",
+                "wird repariert" if repair else "gefunden", entity_id, ",".join(bad),
+            )
+
         mismatches.append({
             "entity_id": entity_id,
             "friendly_name": entity["friendly_name"],
