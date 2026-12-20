@@ -984,11 +984,7 @@ def app_root(request: Request) -> RedirectResponse:
 @app.get("/uebersicht", response_class=HTMLResponse)
 def entities_view(request: Request) -> HTMLResponse:
     overview = index.get_overview()
-    snapshots = index.get_stats_snapshots(time.time() - 24 * 3600)
-    type_counts = {row["aggregation_type"]: row["entity_count"] for row in index.get_stats_by_type()}
-    type_breakdown = " · ".join(
-        f"{type_counts[key]} {tr(TYPE_LABELS[key])}" for key in ("standard", "counter", "switch", "state") if type_counts.get(key)
-    )
+    snapshots, type_breakdown = overview_tiles.stats_extras(index, lambda key: tr(TYPE_LABELS[key]))
     context = {
         "entity_count": overview["entity_count"],
         "type_breakdown": type_breakdown,

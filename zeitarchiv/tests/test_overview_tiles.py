@@ -200,3 +200,15 @@ def test_overview_options_live_in_the_default_dashboard_editor_only(client) -> N
         assert 'id="overview-options"' not in client.get(f"/dashboards/{other['id']}/edit").text
     settings = client.get("/settings/darstellung").text if False else client.get("/settings").text
     assert 'id="overview-tiles-list"' not in settings
+
+
+def test_page_context_survives_a_failing_alert_and_a_failing_tile_row(index, monkeypatch) -> None:
+    """Ein Fehler im Hinweisstreifen oder in der Kachelreihe darf die Übersicht nicht mit einem 500 ersetzen."""
+    def boom(*args, **kwargs):
+        raise RuntimeError("kaputt")
+
+    monkeypatch.setattr(overview_tiles, "alert", boom)
+    monkeypatch.setattr(overview_tiles, "page_tiles", boom)
+    context = overview_tiles.page_context(index, TZ, "0", "0 B")
+    assert context["overview_alert"] is None
+    assert context["overview_tiles"] == []

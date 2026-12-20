@@ -11,6 +11,8 @@ Die vier Statistik-Kacheln (Entitäten, Datensätze, Größe, Status) sind optio
 from __future__ import annotations
 
 import json
+import logging
+import time
 from collections.abc import Mapping
 from zoneinfo import ZoneInfo
 
@@ -18,8 +20,11 @@ from . import cleanup_tile
 from .energiedashboard_routes import energiedashboard_role_count, is_energiedashboard_configured
 from .formatting import format_int
 from .i18n import N_, tr, trn
+from .logging_setup import log_exception_rate_limited
 from .storage.index import Index
 from .wetter_routes import is_wetter_configured, wetter_role_count
+
+logger = logging.getLogger(__name__)
 
 #: Obergrenze der aktiven Kacheln: Es soll eine Auswahl bleiben, keine zweite Navigationsleiste.
 MAX_TILES = 10
@@ -270,9 +275,30 @@ def alert(index: Index, tz: ZoneInfo) -> dict | None:
 
 
 def page_context(index: Index, tz: ZoneInfo, total_rows: str, total_size: str) -> dict:
+    """Kontext der Übersicht. Hinweisstreifen und Kachelreihe sind Beiwerk: scheitert eines davon, fehlt es,
+    statt dass die ganze Übersicht mit einem 500 ausfällt; der Grund steht im Protokoll."""
     mode = stats_mode(index)
-    return {
-        "overview_stats": mode,
-        "overview_alert": alert(index, tz) if mode == "alert" else None,
-        "overview_tiles": page_tiles(index, total_rows, total_size),
-    }
+    try:
+        overview_alert = alert(index, tz) if mode == "alert" else None
+    except Exception:
+        log_exception_rate_limited(logger, "overview_alert_failed", "Hinweisstreifen der Übersicht übersprungen · event=overview_alert_failed")
+        overview_alert = None
+    try:
+        tiles = page_tiles(index, total_rows, total_size)
+    except Exception:
+        log_exception_rate_limited(logger, "overview_tiles_failed", "Kachelreihe der Übersicht übersprungen · event=overview_tiles_failed")
+        tiles = []
+    return {"overview_stats": mode, "overview_alert": overview_alert, "overview_tiles": tiles}
+
+
+def stats_extras(index: Index, type_label) -> tuple[list, str]:
+    """Verlaufsdaten der Statistik-Kacheln und die Aufschlüsselung nach Art. Beiwerk: scheitert die Abfrage,
+    bleibt die Übersicht erreichbar (leer), der Grund steht im Protokoll."""
+    try:
+        snapshots = index.get_stats_snapshots(time.time() - 24 * 3600)
+        counts = {row["aggregation_type"]: row["entity_count"] for row in index.get_stats_by_type()}
+        breakdown = " · ".join(f"{counts[key]} {type_label(key)}" for key in ("standard", "counter", "switch", "state") if counts.get(key))
+        return snapshots, breakdown
+    except Exception:
+        log_exception_rate_limited(logger, "overview_stats_failed", "Statistik der Übersicht übersprungen · event=overview_stats_failed")
+        return [], ""

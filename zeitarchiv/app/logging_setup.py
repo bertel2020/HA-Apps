@@ -291,6 +291,13 @@ def log_rate_limited(
     return True
 
 
+def log_exception_rate_limited(log: logging.Logger, key: str, message: str, *args: object) -> None:
+    """Wie ``log_rate_limited``, hängt aber beim sichtbaren Eintrag den Traceback der gerade behandelten Ausnahme an
+    (für abgefangene Fehler, die bei jedem Seitenaufruf erneut auftreten würden)."""
+    if log_rate_limited(log, logging.ERROR, key, message, *args):
+        log.error("Traceback zu: %s", key, exc_info=True)
+
+
 def log_http_request(
     method: str,
     path: str,

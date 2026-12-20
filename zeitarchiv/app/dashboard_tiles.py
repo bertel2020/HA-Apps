@@ -6,6 +6,7 @@ Argumente, damit das Modul keinen Prozesszustand der App importiert."""
 
 from __future__ import annotations
 
+import logging
 import time
 from zoneinfo import ZoneInfo
 
@@ -14,8 +15,11 @@ from .chart_period import calendar_bounds
 from .chart_types import effective_chart_type
 from .formatting import decimals_to_int, entity_display_name, format_uptime, format_value
 from .i18n import N_, tr
+from .logging_setup import log_exception_rate_limited
 from .staleness import staleness as staleness_for, stale_thresholds
 from .storage import query as query_mod
+
+logger = logging.getLogger(__name__)
 
 
 # Der Zeitraum-Text einer Werte-Kachel — je Zeitraum eine kalendarische und
@@ -174,134 +178,143 @@ def tiles_context(
     # Sektion begrenzt.
     groups: list[dict] = [{"title": None, "section_id": None, "tiles": []}]
     for p in pins:
-        if p["item_type"] == "section":
-            groups.append({"title": p["title"] or "", "section_id": p["id"], "tiles": []})
-            continue
-        if p["item_type"] == "chart":
-            c = index.get_saved_chart(p["item_id"])
-            if c is None:
+        try:
+            if p["item_type"] == "section":
+                groups.append({"title": p["title"] or "", "section_id": p["id"], "tiles": []})
                 continue
-            tiles.append({
-                "kind": "chart", "id": c["id"], "name": c["name"],
-                "missing_ids": entity_usage.missing_entity_ids(c["entity_ids"], existing_ids),
-                "entity_ids": c["entity_ids"], "range_key": c["range_key"],
-                "continuous": c["continuous"], "entity_names": c["entity_names"],
-                # Ausgeblendete Serien reichen bis in die Kachel: sie sollen
-                # dort weder gezeichnet noch in der Legende gezählt werden.
-                # Die Liste (statt einer schon gefilterten entity_ids) geht
-                # mit, weil die Farbe an der Position in der VOLLEN Auswahl
-                # hängt — sonst wären dieselben Serien auf Chart-Seite und
-                # Kachel unterschiedlich eingefärbt.
-                "hidden_entity_ids": c["hidden_entity_ids"],
-                "resolution_preset": c["resolution_preset"],
-                "dynamic_y_axis": c["dynamic_y_axis"],
-                "grid_cols": p["grid_cols"], "grid_rows": p["grid_rows"],
-                "show_legend": bool(p["show_legend"]),
-                # Kachel-Legende übernimmt Aussehen UND Inhalte 1:1 von der
-                # zugrundeliegenden Chart-Seite (chart_editor.html) — welche
-                # Kennzahlen (Min/Max/Ø/Summe/Aktuell), ob überhaupt welche
-                # gezeigt werden, und Chips vs. Tabelle sind dort konfiguriert,
-                # nicht hier erneut.
-                "chart_stats": c["chart_stats"], "legend_metrics": c["legend_metrics"],
-                "legend_style": c["legend_style"], "legend_size": c["legend_size"], "chart_type": effective_chart_type(c, aggregation_types),
-                "show_values": c["show_values"], "decimals": c["decimals"],
-                "average_line": c["average_line"], "area_fill": c["area_fill"], "show_points": c["show_points"],
-                "stacked": c["stacked"], "normalize": c["normalize"], "average_style": c["average_style"],
-                "horizontal": c["horizontal"], "donut_aggregation": c["donut_aggregation"], "period_anchor": c["period_anchor"],
-                "compare_settings": c["compare_settings"],  # Vergleich wie auf der Chart-Seite
-                "heatmap_states": c["heatmap_states"],  # gezeichneter Zustand je Entität der Heatmap
-                "series_colors": c["series_colors"],  # eigene Serienfarbe wie auf der Chart-Seite
-                "stack_groups": c["stack_groups"],  # Stapel wie auf der Chart-Seite
-                "series_style": c["series_style"],  # Linie/Balken und Achse je Serie wie auf der Chart-Seite
-                "thresholds": c["thresholds"],  # Schwellen je Serie wie auf der Chart-Seite (ROADMAP 1.80)
-            })
-            groups[-1]["tiles"].append(tiles[-1])
-        elif p["item_type"] == "table":
-            t = index.get_saved_table(p["item_id"])
-            if t is None:
-                continue
-            tiles.append({
-                "kind": "table", "id": t["id"], "name": t["name"],
-                "missing_ids": entity_usage.missing_entity_ids(entity_usage.table_entity_ids(t), existing_ids),
-                "columns": t["columns"], "rows": t["rows"], "style": t["style"],
-                "grid_cols": p["grid_cols"], "grid_rows": p["grid_rows"],
-            })
-            groups[-1]["tiles"].append(tiles[-1])
-        elif p["item_type"] == "cleanup":
-            tiles.append(cleanup_tile.build(index, tz, p))
-            groups[-1]["tiles"].append(tiles[-1])
-        elif p["item_type"] == "entity":
-            e = index.get_entity(p["item_entity_id"])
-            if e is None:
-                continue
-            is_switch = e["aggregation_type"] == "switch"
-            is_state = e["aggregation_type"] == "state"
-            # Kachel-Override hat Vorrang vor der entity-eigenen Einstellung,
-            # "auto" (Feld-Default) bedeutet ausdrücklich "entity-eigenen Wert
-            # übernehmen" statt selbst "auto" an format_value() zu reichen.
-            effective_decimals = p["decimals"] if p["decimals"] != "auto" else (e["decimals"] or "auto")
-            metric_context = tile_metric_context(p, e["aggregation_type"])
-            if metric_context["primary_metric"] != "last":
-                # Der Hauptwert ist eine Aggregation über den Zeitraum, die
-                # der Server hier ohne eigene Abfrage nicht kennt. Platzhalter
-                # statt des aktuellen Werts: sonst stünde für den Bruchteil
-                # einer Sekunde ein sichtbar falscher Wert auf der Kachel
-                # (Momentanwert statt Monatsdurchschnitt), bis der erste
-                # Fetch ihn ersetzt.
-                value_text = "–"
-            elif e["last_value"] is None:
-                value_text = "–"
-            elif is_state:
-                # Zustands-Entität: der Text des aktuellen Zustands, wie überall
-                # die HA-Übersetzung vor dem Rohwert (ROADMAP 1.29).
-                value_text = query_mod.state_text(index, e["entity_id"], e["last_value"])
-            elif is_switch:
-                # Momentaner Zustand — anders als der chart-eigene
-                # display_mode='time' (Summe der Einschaltdauer über einen
-                # Zeitraum, siehe dashboard-tiles.js isDuration) geht es hier
-                # um "gerade an oder aus", das display_mode nicht berührt.
-                value_text = tr("An") if e["last_value"] else tr("Aus")
-            else:
-                value_text = format_value(e["last_value"], decimals_to_int(effective_decimals))
-            seconds_ago = (time.time() - e["last_ts"]) if e["last_ts"] is not None else None
-            # Zwei Schwellen je Kachel (Stufe stale_mode, siehe staleness.py);
-            # Standard ist 15 Minuten (gelb) / eine Stunde (rot), unabhängig
-            # vom Auflösungsintervall der Entität. Bewusst feste, für den
-            # Nutzer nachvollziehbare Stufen statt einer datenabhängigen
-            # Heuristik. Nur der Kartenrahmen zeigt das an (siehe
-            # .dtile-entity.is-warn/is-stale), der Wert selbst bleibt immer
-            # schwarz.
-            # Zustände werden nur beim Wechsel gespeichert — ein seit Tagen
-            # unveränderter Zustand ist kein veralteter Wert.
-            stale_mode = "off" if is_state else p["stale_mode"]
-            staleness = staleness_for(seconds_ago, stale_mode)
-            stale_limits = stale_thresholds(stale_mode)
-            tiles.append({
-                "kind": "entity", "entity_id": e["entity_id"],
-                # Eigene Zeilen-ID der Kachel (nicht der Entität!) — macht
-                # mehrere Kacheln derselben Entität einzeln identifizierbar
-                # (Einstellungen, Umsortieren, Entfernen), siehe
-                # pin_entity_to_dashboard() in index.py.
-                "pin_id": p["item_id"],
-                "name": p["title"] or entity_display_name(e["entity_id"], e["friendly_name"], e["custom_name"]),
-                # Roher Override fürs Titel-Eingabefeld im Kachelmenü — anders
-                # als "name" oben (mit friendly_name-Fallback) soll das Feld
-                # leer bleiben, solange kein eigener Titel gesetzt ist.
-                "custom_title": p["title"] or "",
-                "value_text": value_text, "unit": "" if is_switch or is_state else (e["unit"] or ""),
-                "is_switch": is_switch, "is_state": is_state, "decimals": effective_decimals,
-                "state_view": p["state_view"] if is_state else "strip",
-                "age_text": tr("vor {format_uptime}", format_uptime=format_uptime(seconds_ago)) if seconds_ago is not None else tr("nie"),
-                "staleness": staleness,
-                "grid_cols": p["grid_cols"], "grid_rows": p["grid_rows"],
-                "show_sparkline": bool(p["show_sparkline"]), "show_age": bool(p["show_age"]),
-                "stale_mode": stale_mode,
-                "stale_warn_after": stale_limits[0] if stale_limits else "",
-                "stale_stale_after": stale_limits[1] if stale_limits else "",
-                "sparkline_resolution": p["sparkline_resolution"],
-                **metric_context,
-            })
-            groups[-1]["tiles"].append(tiles[-1])
+            if p["item_type"] == "chart":
+                c = index.get_saved_chart(p["item_id"])
+                if c is None:
+                    continue
+                tiles.append({
+                    "kind": "chart", "id": c["id"], "name": c["name"],
+                    "missing_ids": entity_usage.missing_entity_ids(c["entity_ids"], existing_ids),
+                    "entity_ids": c["entity_ids"], "range_key": c["range_key"],
+                    "continuous": c["continuous"], "entity_names": c["entity_names"],
+                    # Ausgeblendete Serien reichen bis in die Kachel: sie sollen
+                    # dort weder gezeichnet noch in der Legende gezählt werden.
+                    # Die Liste (statt einer schon gefilterten entity_ids) geht
+                    # mit, weil die Farbe an der Position in der VOLLEN Auswahl
+                    # hängt — sonst wären dieselben Serien auf Chart-Seite und
+                    # Kachel unterschiedlich eingefärbt.
+                    "hidden_entity_ids": c["hidden_entity_ids"],
+                    "resolution_preset": c["resolution_preset"],
+                    "dynamic_y_axis": c["dynamic_y_axis"],
+                    "grid_cols": p["grid_cols"], "grid_rows": p["grid_rows"],
+                    "show_legend": bool(p["show_legend"]),
+                    # Kachel-Legende übernimmt Aussehen UND Inhalte 1:1 von der
+                    # zugrundeliegenden Chart-Seite (chart_editor.html) — welche
+                    # Kennzahlen (Min/Max/Ø/Summe/Aktuell), ob überhaupt welche
+                    # gezeigt werden, und Chips vs. Tabelle sind dort konfiguriert,
+                    # nicht hier erneut.
+                    "chart_stats": c["chart_stats"], "legend_metrics": c["legend_metrics"],
+                    "legend_style": c["legend_style"], "legend_size": c["legend_size"], "chart_type": effective_chart_type(c, aggregation_types),
+                    "show_values": c["show_values"], "decimals": c["decimals"],
+                    "average_line": c["average_line"], "area_fill": c["area_fill"], "show_points": c["show_points"],
+                    "stacked": c["stacked"], "normalize": c["normalize"], "average_style": c["average_style"],
+                    "horizontal": c["horizontal"], "donut_aggregation": c["donut_aggregation"], "period_anchor": c["period_anchor"],
+                    "compare_settings": c["compare_settings"],  # Vergleich wie auf der Chart-Seite
+                    "heatmap_states": c["heatmap_states"],  # gezeichneter Zustand je Entität der Heatmap
+                    "series_colors": c["series_colors"],  # eigene Serienfarbe wie auf der Chart-Seite
+                    "stack_groups": c["stack_groups"],  # Stapel wie auf der Chart-Seite
+                    "series_style": c["series_style"],  # Linie/Balken und Achse je Serie wie auf der Chart-Seite
+                    "thresholds": c["thresholds"],  # Schwellen je Serie wie auf der Chart-Seite (ROADMAP 1.80)
+                })
+                groups[-1]["tiles"].append(tiles[-1])
+            elif p["item_type"] == "table":
+                t = index.get_saved_table(p["item_id"])
+                if t is None:
+                    continue
+                tiles.append({
+                    "kind": "table", "id": t["id"], "name": t["name"],
+                    "missing_ids": entity_usage.missing_entity_ids(entity_usage.table_entity_ids(t), existing_ids),
+                    "columns": t["columns"], "rows": t["rows"], "style": t["style"],
+                    "grid_cols": p["grid_cols"], "grid_rows": p["grid_rows"],
+                })
+                groups[-1]["tiles"].append(tiles[-1])
+            elif p["item_type"] == "cleanup":
+                tiles.append(cleanup_tile.build(index, tz, p))
+                groups[-1]["tiles"].append(tiles[-1])
+            elif p["item_type"] == "entity":
+                e = index.get_entity(p["item_entity_id"])
+                if e is None:
+                    continue
+                is_switch = e["aggregation_type"] == "switch"
+                is_state = e["aggregation_type"] == "state"
+                # Kachel-Override hat Vorrang vor der entity-eigenen Einstellung,
+                # "auto" (Feld-Default) bedeutet ausdrücklich "entity-eigenen Wert
+                # übernehmen" statt selbst "auto" an format_value() zu reichen.
+                effective_decimals = p["decimals"] if p["decimals"] != "auto" else (e["decimals"] or "auto")
+                metric_context = tile_metric_context(p, e["aggregation_type"])
+                if metric_context["primary_metric"] != "last":
+                    # Der Hauptwert ist eine Aggregation über den Zeitraum, die
+                    # der Server hier ohne eigene Abfrage nicht kennt. Platzhalter
+                    # statt des aktuellen Werts: sonst stünde für den Bruchteil
+                    # einer Sekunde ein sichtbar falscher Wert auf der Kachel
+                    # (Momentanwert statt Monatsdurchschnitt), bis der erste
+                    # Fetch ihn ersetzt.
+                    value_text = "–"
+                elif e["last_value"] is None:
+                    value_text = "–"
+                elif is_state:
+                    # Zustands-Entität: der Text des aktuellen Zustands, wie überall
+                    # die HA-Übersetzung vor dem Rohwert (ROADMAP 1.29).
+                    value_text = query_mod.state_text(index, e["entity_id"], e["last_value"])
+                elif is_switch:
+                    # Momentaner Zustand — anders als der chart-eigene
+                    # display_mode='time' (Summe der Einschaltdauer über einen
+                    # Zeitraum, siehe dashboard-tiles.js isDuration) geht es hier
+                    # um "gerade an oder aus", das display_mode nicht berührt.
+                    value_text = tr("An") if e["last_value"] else tr("Aus")
+                else:
+                    value_text = format_value(e["last_value"], decimals_to_int(effective_decimals))
+                seconds_ago = (time.time() - e["last_ts"]) if e["last_ts"] is not None else None
+                # Zwei Schwellen je Kachel (Stufe stale_mode, siehe staleness.py);
+                # Standard ist 15 Minuten (gelb) / eine Stunde (rot), unabhängig
+                # vom Auflösungsintervall der Entität. Bewusst feste, für den
+                # Nutzer nachvollziehbare Stufen statt einer datenabhängigen
+                # Heuristik. Nur der Kartenrahmen zeigt das an (siehe
+                # .dtile-entity.is-warn/is-stale), der Wert selbst bleibt immer
+                # schwarz.
+                # Zustände werden nur beim Wechsel gespeichert — ein seit Tagen
+                # unveränderter Zustand ist kein veralteter Wert.
+                stale_mode = "off" if is_state else p["stale_mode"]
+                staleness = staleness_for(seconds_ago, stale_mode)
+                stale_limits = stale_thresholds(stale_mode)
+                tiles.append({
+                    "kind": "entity", "entity_id": e["entity_id"],
+                    # Eigene Zeilen-ID der Kachel (nicht der Entität!) — macht
+                    # mehrere Kacheln derselben Entität einzeln identifizierbar
+                    # (Einstellungen, Umsortieren, Entfernen), siehe
+                    # pin_entity_to_dashboard() in index.py.
+                    "pin_id": p["item_id"],
+                    "name": p["title"] or entity_display_name(e["entity_id"], e["friendly_name"], e["custom_name"]),
+                    # Roher Override fürs Titel-Eingabefeld im Kachelmenü — anders
+                    # als "name" oben (mit friendly_name-Fallback) soll das Feld
+                    # leer bleiben, solange kein eigener Titel gesetzt ist.
+                    "custom_title": p["title"] or "",
+                    "value_text": value_text, "unit": "" if is_switch or is_state else (e["unit"] or ""),
+                    "is_switch": is_switch, "is_state": is_state, "decimals": effective_decimals,
+                    "state_view": p["state_view"] if is_state else "strip",
+                    "age_text": tr("vor {format_uptime}", format_uptime=format_uptime(seconds_ago)) if seconds_ago is not None else tr("nie"),
+                    "staleness": staleness,
+                    "grid_cols": p["grid_cols"], "grid_rows": p["grid_rows"],
+                    "show_sparkline": bool(p["show_sparkline"]), "show_age": bool(p["show_age"]),
+                    "stale_mode": stale_mode,
+                    "stale_warn_after": stale_limits[0] if stale_limits else "",
+                    "stale_stale_after": stale_limits[1] if stale_limits else "",
+                    "sparkline_resolution": p["sparkline_resolution"],
+                    **metric_context,
+                })
+                groups[-1]["tiles"].append(tiles[-1])
+        except Exception:
+            # Eine einzelne Kachel mit unerwarteten Daten darf nicht die ganze Seite mit einem 500 ersetzen:
+            # die Kachel fehlt, der Grund steht (je Kachel höchstens alle 5 Minuten) im Protokoll.
+            log_exception_rate_limited(
+                logger, f"dashboard_tile_failed:{dashboard_id}:{p.get('id')}",
+                "Kachel übersprungen · event=dashboard_tile_failed dashboard=%s pin=%s type=%s",
+                dashboard_id, p.get("id"), p.get("item_type"),
+            )
     # Eine leere kopflose Erstgruppe (alle Kacheln liegen bereits hinter einem
     # Trenner) wird nicht mitgerendert — sonst stünde ein leeres, unbenanntes
     # Mini-Raster über der ersten echten Sektion. Bleibt sie die einzige

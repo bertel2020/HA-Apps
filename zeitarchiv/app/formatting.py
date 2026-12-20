@@ -37,7 +37,10 @@ def format_day_month_timestamp(ts: float | None, tz: ZoneInfo) -> str:
     ``format_timestamp(...)[:6]``: das schnitt im englischen Format den Schrägstrich ab (``07/10/``)."""
     if ts is None:
         return "—"
-    return formats.format_day_month(datetime.fromtimestamp(ts, tz))
+    try:
+        return formats.format_day_month(datetime.fromtimestamp(ts, tz))
+    except (ValueError, OverflowError, OSError):  # unsinniger Zeitstempel: Strich statt Fehlerseite
+        return "—"
 
 
 def format_timestamp(ts: float | None, tz: ZoneInfo) -> str:
@@ -48,7 +51,10 @@ def format_timestamp(ts: float | None, tz: ZoneInfo) -> str:
     konfigurierte Zeitzone verwenden."""
     if ts is None:
         return "—"
-    return formats.format_date(datetime.fromtimestamp(ts, tz))
+    try:
+        return formats.format_date(datetime.fromtimestamp(ts, tz))
+    except (ValueError, OverflowError, OSError):  # unsinniger Zeitstempel: Strich statt Fehlerseite
+        return "—"
 
 
 def format_time(ts: float | None, tz: ZoneInfo) -> str:
@@ -57,7 +63,10 @@ def format_time(ts: float | None, tz: ZoneInfo) -> str:
     kleiner, unter dem Datum) statt beides in einer Zeile."""
     if ts is None:
         return ""
-    return formats.format_clock(datetime.fromtimestamp(ts, tz), seconds=True)
+    try:
+        return formats.format_clock(datetime.fromtimestamp(ts, tz), seconds=True)
+    except (ValueError, OverflowError, OSError):  # unsinniger Zeitstempel: leer statt Fehlerseite
+        return ""
 
 
 def format_time_short(ts: float | None, tz: ZoneInfo) -> str:

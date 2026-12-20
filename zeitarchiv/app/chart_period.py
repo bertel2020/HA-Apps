@@ -15,6 +15,7 @@ from zoneinfo import ZoneInfo
 from fastapi import HTTPException
 
 from .i18n import tr
+from .limits import MAX_EVENT_TS, MIN_EVENT_TS
 from .storage.paths import validate_entity_id
 
 # Vergleich eines gespeicherten Charts (saved_charts.compare_settings, JSON):
@@ -40,8 +41,10 @@ def calendar_bounds(entity_rows, tz: ZoneInfo) -> dict:
     """Grenzen des Kalender-Sprungs im Chart-Editor: das ganze Archiv statt der
     gerade gewählten Entitäten — die Auswahl ändert sich im Editor laufend, der
     Kalender wird aber nur einmal aufgebaut."""
-    firsts = [row["first_ts"] for row in entity_rows if row["first_ts"]]
-    lasts = [row["last_ts"] for row in entity_rows if row["last_ts"]]
+    # Nur plausible Zeitstempel (2000 bis 2100): ein unsinniger Wert in einer einzigen Entität (z. B. aus einem
+    # Import) ließ sonst fromtimestamp() werfen und mit ihm jede Seite, die diese Grenzen braucht.
+    firsts = [row["first_ts"] for row in entity_rows if row["first_ts"] and MIN_EVENT_TS <= row["first_ts"] <= MAX_EVENT_TS]
+    lasts = [row["last_ts"] for row in entity_rows if row["last_ts"] and MIN_EVENT_TS <= row["last_ts"] <= MAX_EVENT_TS]
     day = lambda ts: datetime.fromtimestamp(ts, tz).strftime("%Y-%m-%d")  # noqa: E731
     return {
         "calendar_first_date": day(min(firsts)) if firsts else None,
