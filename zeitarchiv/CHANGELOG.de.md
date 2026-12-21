@@ -10,6 +10,12 @@
 >
 > 🇬🇧 [English version](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.md)
 
+## Unreleased
+
+### Behoben
+
+- **CSV-Import**: Beim Ziehen und Ablegen wird die Datei nur noch einmal hochgeladen; zuvor scheiterte der zweite Upload mit einem Serverfehler
+
 ## 1.70.1 - 2026-12-20
 
 ### Behoben

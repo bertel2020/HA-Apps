@@ -181,32 +181,6 @@
       input.click();
     });
 
-    // CSV-Dropzone: delegierte Events auf document statt direkter Bindung ans
-    // Element — #csv-section wird nach jedem Upload/Löschen/Vorschau-Wechsel
-    // per htmx neu ins DOM geswapped, eine direkte addEventListener-Bindung
-    // wäre nach dem ersten Swap tot. Der eigentliche Upload läuft komplett über
-    // htmx (hx-post mit hx-encoding="multipart/form-data" auf dem File-Input,
-    // siehe _csv_import_section.html) — hier wird nur die gedroppte Datei ins
-    // Input geschrieben und ein change-Event ausgelöst, damit htmx die Datei
-    // aufnimmt; die reine Klick-Auswahl deckt das umschließende <label> nativ ab.
-    ['dragover', 'dragleave', 'drop'].forEach(evt => {
-      document.addEventListener(evt, (e) => {
-        const zone = e.target.closest && e.target.closest('#csv-dropzone');
-        if (!zone) return;
-        e.preventDefault();
-        if (evt === 'dragover') zone.classList.add('dragging');
-        if (evt === 'dragleave') zone.classList.remove('dragging');
-        if (evt === 'drop') {
-          zone.classList.remove('dragging');
-          const input = document.getElementById('csv-file-input');
-          if (input && e.dataTransfer.files.length) {
-            input.files = e.dataTransfer.files;
-            input.dispatchEvent(new Event('change', { bubbles: true }));
-          }
-        }
-      });
-    });
-
     // Drag & Drop + Klick-Auswahl fürs Upload-Feld — reines <input type="file">
     // in einem <label> deckt "klicken zum Auswählen" schon ab, die Events hier
     // sind nur für den Drop-Fall und die visuelle Rückmeldung nötig. Der

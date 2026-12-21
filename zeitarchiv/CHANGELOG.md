@@ -10,6 +10,12 @@
 >
 > 🇩🇪 [Änderungen auf Deutsch](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.de.md)
 
+## Unreleased
+
+### Fixed
+
+- **CSV import**: Dragging and dropping a file uploads it only once; before, the second upload failed with a server error
+
 ## 1.70.1 - 2026-12-20
 
 ### Fixed
