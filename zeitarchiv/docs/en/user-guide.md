@@ -2787,8 +2787,8 @@ Assistant entities. If source and target units differ (e.g. `klx` in Symcon vs.
 entered (here `1000`). Before the actual import, the mapping can be checked
 once more.
 
-For already completed months with an existing archive file, month granularity
-applies: the whole month is skipped, even if it actually contains gaps — see
+Without **Fill archive gaps**, already completed months with an existing
+archive file are skipped as a whole, even if they actually contain gaps — see
 "Duplicate protection" further below.
 
 ### CSV
@@ -2978,13 +2978,10 @@ New duplicates hardly occur in normal operation: ingest rejects a second value f
 The current calendar month always lands in the hot buffer and is deduplicated
 row by row in the process: only timestamps not yet present there are added.
 
-For already completed archive months, the behavior depends on the source. With
-**Symcon and CSV import**, month granularity applies: if an archive file
-already exists for a month, the entire month is skipped — even if it actually
-contains gaps. A subsequent supplement is not possible here; for that, the
-month has to be deleted manually if necessary and imported again. With the
-**Home Assistant import**, this can be lifted deliberately with the option
-"Fill archive gaps": then even completed months are supplemented with missing
+For already completed archive months, the same applies to all sources: if an
+archive file already exists for a month, the entire month is skipped — even if
+it actually contains gaps. The option **Fill archive gaps** lifts this
+deliberately: then even completed months are supplemented with missing
 timestamps.
 
 In all cases: existing measurement points of the same entity and the same

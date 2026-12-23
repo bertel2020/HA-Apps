@@ -2992,9 +2992,9 @@ voneinander ab (z. B. `klx` in Symcon vs. `lx` in Home Assistant), erscheint
 ein Hinweis und ein Umrechnungsfaktor kann angegeben werden (hier `1000`).
 Vor dem eigentlichen Import lässt sich die Zuordnung noch einmal prüfen.
 
-Für bereits abgeschlossene Monate mit vorhandener Archivdatei gilt
-Monatsgranularität: der ganze Monat wird übersprungen, auch wenn er
-tatsächlich Lücken enthält — siehe „Duplikatschutz" weiter unten.
+Bereits abgeschlossene Monate mit vorhandener Archivdatei werden ohne
+**Archivlücken füllen** komplett übersprungen, auch wenn sie tatsächlich
+Lücken enthalten — siehe „Duplikatschutz" weiter unten.
 
 ### CSV
 
@@ -3212,13 +3212,10 @@ Der laufende Kalendermonat landet immer im Hot Buffer und wird dabei
 zeilenweise dedupliziert: nur Zeitstempel, die dort noch nicht vorhanden
 sind, werden ergänzt.
 
-Für bereits abgeschlossene Archivmonate hängt das Verhalten von der Quelle
-ab. Bei **Symcon- und CSV-Import** gilt Monatsgranularität: existiert für
-einen Monat bereits eine Archivdatei, wird der gesamte Monat übersprungen —
-auch wenn er tatsächlich Lücken enthält. Eine nachträgliche Ergänzung ist
-hier nicht möglich, dafür muss der Monat notfalls manuell gelöscht und neu
-importiert werden. Beim **Home-Assistant-Import** lässt sich das mit der
-Option "Archivlücken füllen" gezielt aufheben: dann werden auch
+Für bereits abgeschlossene Archivmonate gilt bei allen Quellen dasselbe:
+Existiert für einen Monat bereits eine Archivdatei, wird der gesamte Monat
+übersprungen — auch wenn er tatsächlich Lücken enthält. Mit der Option
+**Archivlücken füllen** lässt sich das gezielt aufheben: dann werden auch
 abgeschlossene Monate um fehlende Zeitstempel ergänzt.
 
 In allen Fällen gilt: vorhandene Messpunkte derselben Entität und desselben
