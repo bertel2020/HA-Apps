@@ -15,6 +15,7 @@
 ### Behoben
 
 - **CSV-Import**: Beim Ziehen und Ablegen wird die Datei nur noch einmal hochgeladen; zuvor scheiterte der zweite Upload mit einem Serverfehler
+- **Entitätsseite**: Beim Vergleich mit Balken zeigt der Tooltip für die Vorperiode denselben helleren Farbton wie Balken und Legende
 
 ## 1.70.1 - 2026-12-20
 

@@ -1513,10 +1513,21 @@
               const last = compareData[compareData.length - 1];
               compareData.push([this.windowEnd * 1000, last[1], last[2], last[3], last[4]]);
             }
+            // Balken: Deckkraft in der Farbe statt über itemStyle.opacity, die der
+            // Tooltip-Marker ignoriert (Begründung bei withOpacity() in chart_editor.js)
+            // — beide Zeilen hätten sonst denselben Punkt. Linien unterscheiden sich
+            // schon im Farbton und werden voll deckend gezeichnet.
+            const compareColor = getComputedStyle(document.body).getPropertyValue('--chart-bar').trim();
+            const withOpacity = (hex, opacity) => {
+              const n = parseInt(hex.replace('#', ''), 16);
+              return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${opacity})`;
+            };
             const compareSeries = {
               name: compareLabel ? `${seriesLabel} (${compareLabel})` : seriesLabel, type: this.chartType,
               data: compareData,
-              itemStyle: {opacity: 0.45, color: getComputedStyle(document.body).getPropertyValue('--chart-bar')},
+              itemStyle: this.chartType === 'bar'
+                ? {color: withOpacity(compareColor, 0.45)}
+                : {opacity: 0.45, color: compareColor},
               lineStyle: {width: 1.5},
               barMaxWidth: 48,
               clip: this.chartType !== 'bar',

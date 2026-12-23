@@ -15,6 +15,7 @@
 ### Fixed
 
 - **CSV import**: Dragging and dropping a file uploads it only once; before, the second upload failed with a server error
+- **Entity page**: When comparing with bars, the tooltip shows the previous period in the same lighter color as its bars and the legend
 
 ## 1.70.1 - 2026-12-20
 
