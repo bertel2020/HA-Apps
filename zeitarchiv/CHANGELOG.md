@@ -12,6 +12,12 @@
 
 ## Unreleased
 
+### New
+
+- **Charts**: Show a single line via the legend
+  - A double-click (or Ctrl/⌘-click) on a legend entry shows only that series; doing it again shows all of them
+  - On a phone, press and hold; works on the chart page and in dashboard tiles
+
 ### Fixed
 
 - **CSV import**: Dragging and dropping a file uploads it only once; before, the second upload failed with a server error

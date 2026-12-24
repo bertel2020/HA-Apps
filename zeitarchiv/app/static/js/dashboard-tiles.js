@@ -141,6 +141,7 @@
     if (!visible || !legend) { legendEl.innerHTML = ''; return; }
     const chartId = el.closest('.dtile')?.dataset.itemId;
     legendEl.innerHTML = renderLegendHtml(legend, legendHidden.get(chartId) || new Set());
+    legendEl.querySelectorAll('[data-series]').forEach(item => { item.title = window.LegendSolo.HINT; });
     scheduleAlignLegends();
   }
 
@@ -193,13 +194,14 @@
   // der Kachel-<a> liegt. Eine Delegation pro Kachel statt pro Chip/Zeile:
   // .dtile-legend wird bei jedem Neurendern nur per innerHTML ersetzt, das
   // Element selbst (und damit sein Listener) bleibt erhalten — einmaliges
-  // Verdrahten in setupLegendToggles() reicht.
+  // Verdrahten in setupLegendToggles() reicht. Mit Strg/⌘ statt Umschalten: nur diese Serie (soloTileLegendItem()).
   function toggleTileLegendItem(legendEl) {
     return (e) => {
       e.preventDefault();
       e.stopPropagation();
       const item = e.target.closest('.chart-legend-item, .chart-legend-table-row');
       if (!item || !legendEl.contains(item)) return;
+      if (window.LegendSolo.wantsSolo(e)) { soloTileLegendItem(legendEl, item); return; }
       const tile = legendEl.closest('.dtile');
       const chartId = tile?.dataset.itemId;
       const seriesName = item.dataset.series;
@@ -216,6 +218,28 @@
         .filter(x => x.legendOwner === seriesName).map(x => x.name);
       [seriesName, ...companions].forEach(name => chart.dispatchAction({type, name}));
     };
+  }
+
+  // Nur diese Serie zeigen, noch einmal: wieder alle (legend-solo.js). Begleitserien folgen auch hier der Hauptserie.
+  function soloTileLegendItem(legendEl, item) {
+    const chartId = legendEl.closest('.dtile')?.dataset.itemId;
+    const seriesName = item.dataset.series;
+    const chart = instances.get(chartId);
+    if (!chartId || !seriesName || !chart) return;
+    const items = [...legendEl.querySelectorAll('[data-series]')];
+    const listed = items.map(x => x.dataset.series);
+    const hiddenSet = new Set(window.LegendSolo.nextHidden(legendHidden.get(chartId) || [], listed, seriesName));
+    legendHidden.set(chartId, hiddenSet);
+    items.forEach(x => {
+      const hidden = hiddenSet.has(x.dataset.series);
+      x.classList.toggle('inactive', hidden);
+      x.setAttribute('aria-pressed', String(!hidden));
+    });
+    const companions = (chart.getOption().series || []).filter(x => listed.includes(x.legendOwner));
+    window.LegendSolo.applyVisibility(chart, [
+      ...listed.map(name => ({name, visible: !hiddenSet.has(name)})),
+      ...companions.map(x => ({name: x.name, visible: !hiddenSet.has(x.legendOwner)})),
+    ]);
   }
 
   // Hover auf eine Legendenzeile hebt bei einer Donut-Kachel den zugehörigen
@@ -255,6 +279,14 @@
       legendEl.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' || e.key === ' ') handler(e);
       });
+      // Die zwei Klicks davor heben sich gegenseitig auf. Mit Strg/⌘ hat schon der Klick selbst gehandelt.
+      legendEl.addEventListener('dblclick', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const item = e.target.closest('[data-series]');
+        if (item && !window.LegendSolo.wantsSolo(e)) soloTileLegendItem(legendEl, item);
+      });
+      window.LegendSolo.bindGestures(legendEl, '[data-series]', item => soloTileLegendItem(legendEl, item));
       legendEl.addEventListener('mouseover', hoverTileLegendItem(legendEl, true));
       legendEl.addEventListener('mouseout', hoverTileLegendItem(legendEl, false));
     });

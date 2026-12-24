@@ -379,7 +379,8 @@ something to scroll.
   the tile menu (⋮) ("Show legend") — appearance and content match exactly the
   legend of the underlying chart, including its "Show values" and decimal
   places setting; clicking the legend shows/hides the respective series
-  without navigating to the chart.
+  without navigating to the chart, a double-click shows only that series (see
+  [Key figures and legend](#key-figures-and-legend)).
 - **Precise mode** (dashboard editor): doubles the tile grid from 3 to 6
   columns at half the row height — existing tiles keep their visual size
   because their size value is doubled automatically. **Fill gaps** lets later,
@@ -1439,6 +1440,11 @@ Current/Min/Max/Ø/Σ (average/sum) of the displayed period can optionally be
 shown directly — as compact chips or as a small table (adjustable via the
 legend style). Both presentations are clickable to show or hide individual
 series without leaving the period.
+
+With many series in one chart, a **double-click** (or Ctrl/⌘-click) on a legend
+entry shows only that series; on a phone, press and hold. Doing the same again
+shows all of them. Series that are not listed in the legend ("In legend" off)
+stay visible.
 
 ### Saving the view
 

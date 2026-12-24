@@ -1631,7 +1631,8 @@
         // legendHiddenIds hält den Zustand für genau diesen nächsten render()
         // fest (setOption(..., true) baut die Optionen sonst komplett neu auf
         // und würde die Auswahl sofort wieder verwerfen).
-        toggleLegendItem(entityId, seriesName) {
+        toggleLegendItem(entityId, seriesName, event) {
+          if (event && window.LegendSolo.wantsSolo(event)) { this.soloLegendItem(entityId); return; }
           // Die Dauer-Zeile einer Schalter-Serie ("Anzahl, Dauer in der Legende") ist keine Serie im Chart.
           if (entityId.endsWith('#duration')) return;
           const idx = this.legendHiddenIds.indexOf(entityId);
@@ -1644,6 +1645,24 @@
           [seriesName, ...(legendCompanions[seriesName] || [])].forEach(name => {
             chartInstance.dispatchAction({type, name});
           });
+        },
+        // Doppelklick: Die zwei Klicks davor heben sich gegenseitig auf. Mit Strg/⌘ hat schon der Klick gehandelt, und
+        // in der Heatmap wählt ein Klick auf einen Zustand diesen aus, statt die Serie umzuschalten.
+        onLegendDblclick(entityId, event) {
+          if (window.LegendSolo.wantsSolo(event) || event.target.closest('.state-legend-values')) return;
+          this.soloLegendItem(entityId);
+        },
+        // Nur diese Serie zeigen, noch einmal: wieder alle (legend-solo.js).
+        soloLegendItem(entityId) {
+          const stats = this.legendEntries.flatMap(entry => entry.members).filter(stat => !stat.entityId.endsWith('#duration'));
+          const listed = stats.map(stat => stat.entityId);
+          if (!listed.includes(entityId)) return;
+          this.legendHiddenIds = window.LegendSolo.nextHidden([...this.legendHiddenIds], listed, entityId);
+          if (!chartInstance) return;
+          window.LegendSolo.applyVisibility(chartInstance, stats.flatMap(stat => {
+            const visible = !this.legendHiddenIds.includes(stat.entityId);
+            return [stat.name, ...(legendCompanions[stat.name] || [])].map(name => ({name, visible}));
+          }));
         },
         // Hover auf eine Legendenzeile hebt bei aktivem Donut den zugehörigen
         // Slice hervor — dasselbe highlight/showTip- bzw. downplay/hideTip-
@@ -3954,6 +3973,7 @@
               trigger: 'item',
               formatter: p => {
                 const s = this.series[p.dataIndex];
+                if (!s) return '';  // verschwindende Scheibe (Legende): ohne Datenindex
                 const unitHtml = s.unit ? ` ${escapeHtml(s.unit)}` : '';
                 return `${p.marker} ${escapeHtml(p.name)}: <strong>${fmtNum(p.value, this.effectiveDecimals(s))}${unitHtml}</strong> (${fmtNum(p.percent, 1)} %)`;
               },
@@ -4175,6 +4195,7 @@
           }
           window.addEventListener('resize', () => chartInstance && chartInstance.resize());
           new ResizeObserver(() => chartInstance && chartInstance.resize()).observe(document.getElementById('chart'));
+          window.LegendSolo.bindGestures(this.$root, '[data-legend-entity]', item => this.soloLegendItem(item.dataset.legendEntity));
           this.$nextTick(() => setupEntityDrag(this));
         },
       };

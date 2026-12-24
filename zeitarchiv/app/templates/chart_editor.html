@@ -881,7 +881,9 @@
             <span class="chart-legend-group-name" x-show="entry.group" x-text="entry.name"></span>
             <template x-for="stat in entry.members" :key="stat.entityId">
             <button type="button" class="chart-legend-item" :class="{inactive: legendHiddenIds.includes(stat.entityId)}"
-                    @click="toggleLegendItem(stat.entityId, stat.name)"
+                    @keydown.enter="LegendSolo.wantsSolo($event) && ($event.preventDefault(), soloLegendItem(stat.entityId))"
+                    @click="toggleLegendItem(stat.entityId, stat.name, $event)" @dblclick="onLegendDblclick(stat.entityId, $event)"
+                    :data-legend-entity="stat.entityId" :title="stat.entityId.endsWith('#duration') ? null : LegendSolo.HINT"
                     @mouseenter="highlightDonutSlice(stat.name)" @mouseleave="unhighlightDonutSlice(stat.name)">
               <span class="dot" :style="{background: stat.color}" x-show="!stat.isState"></span>
               <span class="name" x-text="stat.name"></span>
@@ -1004,7 +1006,8 @@
               </tr>
               <template x-for="stat in entry.members" :key="stat.entityId">
                 <tr class="chart-legend-table-row" :class="{inactive: legendHiddenIds.includes(stat.entityId), 'chart-legend-group-member': entry.group}"
-                    @click="toggleLegendItem(stat.entityId, stat.name)"
+                    @click="toggleLegendItem(stat.entityId, stat.name, $event)" @dblclick="onLegendDblclick(stat.entityId, $event)"
+                    :data-legend-entity="stat.entityId" :title="stat.entityId.endsWith('#duration') ? null : LegendSolo.HINT"
                     @mouseenter="highlightDonutSlice(stat.name)" @mouseleave="unhighlightDonutSlice(stat.name)">
                   <td class="legend-name-col">
                     <span class="legend-name-cell">
@@ -1218,6 +1221,7 @@
   <script src="{{ asset('js/zoom-refine.js') }}"></script>
   {# Schwellen (ROADMAP 1.80): thresholdDecor()/applyThresholds() teilt sich der Editor mit Kachel und Karte. #}
   <script src="{{ asset('js/chart-tile-render.js') }}"></script>
+  <script src="{{ asset('js/legend-solo.js') }}"></script>
   <script>
     const BASE = {{ app_root | tojson }};
     const CHART_ID = {{ chart_id | tojson }};

@@ -6247,6 +6247,7 @@
     "Feinere Werte konnten nicht geladen werden.": "Finer values could not be loaded.",
     "Für einen Teil der Serien sind es zu viele Rohwerte, sie bleiben grob.": "For some series there are too many raw values; they stay coarse.",
     "{punkte} — {geste}; beim Hineinzoomen werden feinere Werte nachgeladen.": "{punkte} — {geste}; finer values are loaded when you zoom in.",
-    "Zu viele Rohwerte für diesen Zeitraum. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": "Too many raw values for this period. Choose a shorter period or switch off \"Raw values\"."
+    "Zu viele Rohwerte für diesen Zeitraum. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": "Too many raw values for this period. Choose a shorter period or switch off \"Raw values\".",
+    "Klick: ein- oder ausblenden. Doppelklick: nur diese Serie zeigen, noch einmal: wieder alle.": "Click: show or hide. Double-click: show only this series, again: show all."
   }
 }

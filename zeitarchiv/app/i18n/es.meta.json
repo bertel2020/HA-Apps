@@ -23429,6 +23429,10 @@
     "Zu viele Rohwerte für diesen Zeitraum. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": {
       "status": "machine",
       "source": "1adc2eaf8ce8"
+    },
+    "Klick: ein- oder ausblenden. Doppelklick: nur diese Serie zeigen, noch einmal: wieder alle.": {
+      "status": "machine",
+      "source": "6c158eeb8002"
     }
   }
 }

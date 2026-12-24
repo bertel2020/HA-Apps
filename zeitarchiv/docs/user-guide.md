@@ -416,7 +416,8 @@ etwas kommt; er erscheint nur, wenn es tatsächlich etwas zu scrollen gibt.
   und Inhalt entsprechen dabei exakt der Legende des zugrundeliegenden
   Charts, inklusive dessen "Werte anzeigen"- und Nachkommastellen-
   Einstellung; ein Klick auf die Legende blendet die jeweilige Reihe
-  ein/aus, ohne zum Chart zu navigieren.
+  ein/aus, ohne zum Chart zu navigieren, ein Doppelklick zeigt nur diese
+  Reihe (siehe [Kennzahlen und Legende](#kennzahlen-und-legende)).
 - **Präziser Modus** (Dashboard-Editor): verdoppelt das Kachelraster von 3
   auf 6 Spalten bei halber Zeilenhöhe — bestehende Kacheln behalten dabei
   ihre optische Größe, weil ihre Größenangabe automatisch mitverdoppelt
@@ -1556,6 +1557,11 @@ Aktuell/Min/Max/Ø/Σ (Durchschnitt/Summe) des angezeigten Zeitraums lassen
 sich wahlweise direkt einblenden — als kompakte Chips oder als kleine Tabelle
 (einstellbar über den Legenden-Stil). Beide Darstellungen sind anklickbar,
 um einzelne Reihen ein- oder auszublenden, ohne den Zeitraum zu verlassen.
+
+Bei vielen Reihen in einem Chart zeigt ein **Doppelklick** (oder Strg/⌘-Klick)
+auf einen Legendeneintrag nur diese Reihe, auf dem Handy ein langes Drücken.
+Dasselbe noch einmal zeigt wieder alle. Reihen, die nicht in der Legende
+stehen („In Legende“ aus), bleiben dabei sichtbar.
 
 ### Ansicht sichern
 

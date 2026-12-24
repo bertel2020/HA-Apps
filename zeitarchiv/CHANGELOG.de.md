@@ -12,6 +12,12 @@
 
 ## Unreleased
 
+### Neu
+
+- **Charts**: Eine einzelne Linie über die Legende anzeigen
+  - Doppelklick (oder Strg/⌘-Klick) auf einen Legendeneintrag zeigt nur diese Serie, noch einmal zeigt wieder alle
+  - Am Handy per langem Drücken; geht auf der Chart-Seite und in Dashboard-Kacheln
+
 ### Behoben
 
 - **CSV-Import**: Beim Ziehen und Ablegen wird die Datei nur noch einmal hochgeladen; zuvor scheiterte der zweite Upload mit einem Serverfehler

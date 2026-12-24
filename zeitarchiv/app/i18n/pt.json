@@ -6247,6 +6247,7 @@
     "Feinere Werte konnten nicht geladen werden.": "Não foi possível carregar os valores mais finos.",
     "Für einen Teil der Serien sind es zu viele Rohwerte, sie bleiben grob.": "Para parte das séries há demasiados valores brutos; continuam grosseiras.",
     "{punkte} — {geste}; beim Hineinzoomen werden feinere Werte nachgeladen.": "{punkte} — {geste}; ao ampliar são carregados valores mais finos.",
-    "Zu viele Rohwerte für diesen Zeitraum. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": "Demasiados valores brutos para este período. Escolha um período mais curto ou desative «Valores brutos»."
+    "Zu viele Rohwerte für diesen Zeitraum. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": "Demasiados valores brutos para este período. Escolha um período mais curto ou desative «Valores brutos».",
+    "Klick: ein- oder ausblenden. Doppelklick: nur diese Serie zeigen, noch einmal: wieder alle.": "Clique: mostrar ou ocultar. Duplo clique: mostrar apenas esta série; outra vez: mostrar todas."
   }
 }

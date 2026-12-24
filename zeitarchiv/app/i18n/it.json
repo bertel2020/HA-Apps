@@ -6247,6 +6247,7 @@
     "Feinere Werte konnten nicht geladen werden.": "Impossibile caricare i valori più fini.",
     "Für einen Teil der Serien sind es zu viele Rohwerte, sie bleiben grob.": "Per una parte delle serie i valori grezzi sono troppi; restano grossolane.",
     "{punkte} — {geste}; beim Hineinzoomen werden feinere Werte nachgeladen.": "{punkte} — {geste}; con lo zoom avanti vengono caricati valori più fini.",
-    "Zu viele Rohwerte für diesen Zeitraum. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": "Troppi valori grezzi per questo periodo. Scegli un periodo più breve o disattiva «Valori grezzi»."
+    "Zu viele Rohwerte für diesen Zeitraum. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": "Troppi valori grezzi per questo periodo. Scegli un periodo più breve o disattiva «Valori grezzi».",
+    "Klick: ein- oder ausblenden. Doppelklick: nur diese Serie zeigen, noch einmal: wieder alle.": "Clic: mostra o nascondi. Doppio clic: mostra solo questa serie; di nuovo: mostra tutte."
   }
 }

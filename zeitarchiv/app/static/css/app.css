@@ -1280,6 +1280,11 @@ table.dt.compact.chart-legend-table td{padding:calc(2px * var(--legend-scale, 1)
 .chart-legend-table-row{cursor:pointer;}
 .chart-legend-table-row.static{cursor:default;}
 .chart-legend-table-row.inactive{opacity:.4;}
+/* Langes Drücken zeigt nur diese Serie (legend-solo.js): ohne Textauswahl und ohne die Link-Vorschau von iOS, denn
+   die Legende einer Kachel liegt in einem Link. */
+@media (pointer:coarse){
+  [data-legend-entity],.dtile [data-series]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+}
 .chart-legend-table-row[tabindex]:focus-visible{outline:2px solid var(--accent-line);outline-offset:-2px;}
 /* Vergleichsperiode (Vorjahr/Vorperiode) als gedämpfte Unterzeile je Zelle —
    dieselbe Idee wie .compare-row bei den Chips, hier als zweite <span> je
