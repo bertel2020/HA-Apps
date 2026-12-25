@@ -41,6 +41,7 @@ from websockets.sync.client import connect
 
 from ..limits import MAX_IMPORT_ROWS_PER_ENTITY
 from .ha_import import EntityAvailability, HaApiError, HistoryFetchResult
+from .units import import_decimals
 
 # Dieselbe Zurückhaltung wie ha_import.py: nur DEBUG, nie WARNING/höher —
 # das bleibt Aufgabe der aufrufenden Route (import_routes.py).
@@ -210,12 +211,18 @@ def fetch_statistic_meta(entity_ids: list[str]) -> dict[str, StatisticMeta]:
             statistic_id=sid,
             has_mean=bool(entry.get("has_mean")),
             has_sum=bool(entry.get("has_sum")),
-            unit=entry.get("statistics_unit_of_measurement") or entry.get("unit_of_measurement"),
+            # Die Werte kommen ohne Angabe von `units` in der Einheit, die der Sensor gerade anzeigt, nicht in der,
+            # in der HA die Statistik führt (z. B. MWh statt kWh nach einer Umstellung am Sensor).
+            unit=(
+                entry.get("display_unit_of_measurement")
+                or entry.get("statistics_unit_of_measurement")
+                or entry.get("unit_of_measurement")
+            ),
         )
     return result
 
 
-def _statistic_value(entry: dict) -> float | None:
+def _statistic_value(entry: dict, decimals: int = 3) -> float | None:
     """Ein Statistik-Fenster (Stunde/Tag) liefert je nach state_class
     entweder mean (measurement, z. B. Temperatur) oder state (total/
     total_increasing, z. B. Zählerstand am Fensterende) — nie beides
@@ -226,10 +233,10 @@ def _statistic_value(entry: dict) -> float | None:
     tatsächliche Rohzählerstand."""
     state = entry.get("state")
     if isinstance(state, (int, float)) and math.isfinite(state):
-        return round(float(state), 3)
+        return round(float(state), decimals)
     mean = entry.get("mean")
     if isinstance(mean, (int, float)) and math.isfinite(mean):
-        return round(float(mean), 3)
+        return round(float(mean), decimals)
     return None
 
 
@@ -307,13 +314,16 @@ def fetch_statistics_rows(
     end: datetime,
     period: str = DEFAULT_PERIOD,
     max_rows: int = MAX_IMPORT_ROWS_PER_ENTITY,
+    unit: str | None = None,
 ) -> HistoryFetchResult:
     """Liest Langzeitstatistik einer einzelnen Entität zeitfensterweise über
     recorder/statistics_during_period. Anders als fetch_history_rows() gibt
     es hier keine Fenstergrenzen-Duplikate zu bereinigen — jedes Fenster
     (Stunde/Tag) liefert je Bucket höchstens einen Punkt, Buckets über
-    mehrere Chunks hinweg überschneiden sich nie."""
+    mehrere Chunks hinweg überschneiden sich nie. ``unit``: Einheit der
+    Statistik, bestimmt die Rundung."""
     result = HistoryFetchResult()
+    decimals = import_decimals(unit)
     seen_timestamps: set[float] = set()
     for response in _window_responses([entity_id], _chunk_ranges(start, end, period), period):
         if not response.get("success"):
@@ -338,7 +348,7 @@ def fetch_statistics_rows(
                     "state": entry.get("state"),
                 })
                 continue
-            value = _statistic_value(entry)
+            value = _statistic_value(entry, decimals)
             if value is None:
                 # Ein Bucket ohne Wert (Gerät die ganze Stunde offline) ist eine
                 # Lücke in HA selbst, kein Importfehler — siehe ha_import.

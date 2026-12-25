@@ -105,6 +105,15 @@ def test_fetch_history_rows_rounds_values_like_the_ha_import(monkeypatch) -> Non
     assert result.rows[0][1] == 21.123
 
 
+@pytest.mark.parametrize(("tags", "unit"), [({"unit_of_measurement": "MWh"}, None), ({}, "MWh")])
+def test_fetch_history_rows_keeps_1_wh_for_mwh_counters(monkeypatch, tags, unit) -> None:
+    """Die Einheit kommt aus dem Tag der Serie oder von der Entität im Archiv."""
+    base = int(START.timestamp() * 1000)
+    _fake_open(monkeypatch, lambda path, params: _export_line([base], [10.2012345678], **tags))
+    result = vm_import.fetch_history_rows("sensor.netzbezug", START, START + timedelta(days=1), unit=unit)
+    assert result.rows[0][1] == 10.201235
+
+
 def test_fetch_history_rows_queries_in_chunks_and_covers_the_whole_range(monkeypatch) -> None:
     end = START + vm_import.HISTORY_CHUNK * 2 + timedelta(days=5)
     seen = _fake_open(monkeypatch, lambda path, params: b"")

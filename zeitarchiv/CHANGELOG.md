@@ -20,6 +20,10 @@
 
 ### Fixed
 
+- **Import**: Energy meters in MWh keep a precision of 1 Wh; before, they were rounded to 1 kWh, which made hourly values unusable
+  - Applies to Home Assistant, InfluxDB and VictoriaMetrics; for new live values, update the integration as well
+  - Statistics that Home Assistant keeps in kWh but shows in MWh are covered too; the import preview now names the unit in which the values arrive
+  - Values already stored stay rounded; the manual describes under "Duplicate protection" how to replace them
 - **CSV import**: Dragging and dropping a file uploads it only once; before, the second upload failed with a server error
 - **Entity page**: When comparing with bars, the tooltip shows the previous period in the same lighter color as its bars and the legend
 

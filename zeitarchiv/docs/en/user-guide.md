@@ -2995,6 +2995,25 @@ timestamp are skipped — even with a different event ID — and never replaced.
 repeated Symcon or CSV upload of the same source therefore duplicates nothing,
 nor does a repeated Home Assistant import over the same period.
 
+To **replace** values with a new import (for example meters in MWh that were
+imported rounded to 1 kWh in the past), the old ones have to go first:
+
+1. For meters in MWh, update the integration first; otherwise rounded values
+   keep coming in.
+2. Create a backup.
+3. Use **Delete all values** under [Data management](#data-management) of the
+   entity.
+4. Import again.
+
+Only
+what the source still has comes back. By default, Home Assistant keeps raw
+values for about 10 days; before that there are only hourly values from the
+long-term statistics.
+
+Without deleting, an import adds fine values between the rounded ones. If one of
+them is behind its neighbor only because of the rounding, it takes over that
+reading, so no additional consumption appears.
+
 ### CSV export
 
 Under **System → Export**, a wizard leads to the file in four steps:

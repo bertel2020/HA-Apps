@@ -3230,6 +3230,24 @@ niemals ersetzt. Ein erneuter Symcon- oder CSV-Upload derselben Quelle
 dupliziert also nichts, ebenso wenig ein wiederholter Home-Assistant-Import
 über denselben Zeitraum.
 
+Sollen Werte durch einen neuen Import **ersetzt** werden (zum Beispiel Zähler
+in MWh, die früher auf 1 kWh gerundet importiert wurden), müssen die alten erst
+weg:
+
+1. Bei Zählern in MWh zuerst die Integration aktualisieren, sonst kommen weiter
+   gerundete Werte dazu.
+2. Backup anlegen.
+3. Unter [Datenverwaltung](#datenverwaltung) der Entität **Alle Werte löschen**.
+4. Neu importieren.
+
+Zurück kommt nur, was die Quelle noch hat. Home Assistant behält
+Rohwerte in der Voreinstellung etwa 10 Tage, davor gibt es nur Stundenwerte aus
+der Langzeitstatistik.
+
+Ohne das Löschen ergänzt ein Import feine Werte zwischen den gerundeten. Liegt
+einer davon nur wegen der Rundung hinter seinem Nachbarn, übernimmt er dessen
+Stand, damit kein zusätzlicher Verbrauch entsteht.
+
 ### CSV-Export
 
 Unter **System → Export** führt ein Assistent in vier Schritten zur Datei:

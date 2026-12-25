@@ -36,6 +36,12 @@ def suggest_factor(source_unit: str, target_unit: str) -> float | None:
     return None
 
 
+def import_decimals(*units: str | None) -> int:
+    """Nachkommastellen, auf die die Importe Messwerte runden: drei wie in der Voreinstellung der Integration, bei
+    MWh sechs (drei wären 1 kWh). ``units``: die bekannten Einheiten, von der Quelle und der Entität im Archiv."""
+    return 6 if any(clean_unit(unit) == "MWh" for unit in units) else 3
+
+
 def clean_unit(unit: str | None) -> str:
     """Einheit ohne umgebende Leerzeichen; None wird zum leeren Text."""
     return (unit or "").strip()

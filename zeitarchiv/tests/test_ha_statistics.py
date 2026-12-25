@@ -153,6 +153,11 @@ def test_statistic_value_prefers_state_over_mean_and_ignores_sum() -> None:
     assert ha_statistics._statistic_value({"state": float("inf"), "mean": 21.567}) == 21.567
 
 
+def test_statistic_value_keeps_the_given_decimals() -> None:
+    assert ha_statistics._statistic_value({"state": 10.2012345678}, 6) == 10.201235
+    assert ha_statistics._statistic_value({"state": 10.2012345678}) == 10.201
+
+
 def test_fetch_statistic_meta_filters_to_requested_ids(monkeypatch) -> None:
     def fake_ws_call(commands):
         assert commands == [{"type": "recorder/list_statistic_ids"}]
@@ -173,6 +178,16 @@ def test_fetch_statistic_meta_filters_to_requested_ids(monkeypatch) -> None:
     assert meta["sensor.b"].has_sum is True
     assert meta["sensor.c"].supported is False  # nicht in der Antwort enthalten
     assert "sensor.unwanted" not in meta
+
+
+def test_fetch_statistic_meta_names_the_unit_the_values_arrive_in(monkeypatch) -> None:
+    """HA führt die Statistik in kWh, liefert die Werte ohne Angabe von ``units`` aber in der Einheit, die der Sensor
+    gerade anzeigt."""
+    monkeypatch.setattr(ha_statistics, "_ws_call", lambda commands: [{"id": 1, "success": True, "result": [{
+        "statistic_id": "sensor.a", "has_sum": True,
+        "statistics_unit_of_measurement": "kWh", "display_unit_of_measurement": "MWh",
+    }]}])
+    assert ha_statistics.fetch_statistic_meta(["sensor.a"])["sensor.a"].unit == "MWh"
 
 
 def test_fetch_statistic_meta_empty_input_skips_ws_call(monkeypatch) -> None:

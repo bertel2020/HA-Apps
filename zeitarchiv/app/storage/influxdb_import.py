@@ -67,6 +67,7 @@ from zoneinfo import ZoneInfo
 from ..i18n import tr
 from ..limits import MAX_IMPORT_ROWS_PER_ENTITY
 from .ha_import import EntityAvailability, HistoryFetchResult
+from .units import import_decimals
 
 # Wie vm_import.py: nur DEBUG, Fehler meldet die aufrufende Route.
 logger = logging.getLogger(__name__)
@@ -345,11 +346,11 @@ def check_connection(
     return version, sorted(domains)
 
 
-def _clean_value(value: object) -> float | None:
+def _clean_value(value: object, decimals: int = 3) -> float | None:
     if not isinstance(value, (int, float)) or isinstance(value, bool):
         return None
     value = float(value)
-    return round(value, 3) if math.isfinite(value) else None
+    return round(value, decimals) if math.isfinite(value) else None
 
 
 def _entity_filter(entity_id: str) -> str:
@@ -432,6 +433,7 @@ def fetch_history_rows(
     max_rows: int = MAX_IMPORT_ROWS_PER_ENTITY,
     should_cancel: Callable[[], bool] | None = None,
     retention_policy: str | None = None,
+    unit: str | None = None,
 ) -> HistoryFetchResult:
     """Liest die Rohpunkte einer Entität zeitfensterweise über GET /query.
     Mehrere Serien und Measurements derselben Entität (Umbenennung,
@@ -442,7 +444,9 @@ def fetch_history_rows(
     Mit ``state_mapper`` (Zustands-Entität) wird das Textfeld ``state``
     gelesen, sonst das Zahlenfeld ``value``. ``max_rows`` gilt für diesen
     Aufruf (bei geteilter Historie je Abschnitt); ``should_cancel`` wird je
-    Antwortzeile geprüft und beendet den Abruf mit ``ImportCancelled``."""
+    Antwortzeile geprüft und beendet den Abruf mit ``ImportCancelled``.
+    ``unit``: Einheit der Entität im Archiv; sie bestimmt zusammen mit den
+    Measurement-Namen (in der Voreinstellung die Einheit) die Rundung."""
     fields = _fields(state_mapper is not None)
     result = HistoryFetchResult()
     where = _entity_filter(entity_id)
@@ -504,13 +508,14 @@ def fetch_history_rows(
         for source in condensed_sources:
             collect(source, cutoff)
 
+    decimals = import_decimals(unit, *result.source_units)
     points: dict[float, float] = {}
     for stamp, raw in collected:
         ts = stamp / 1000.0
         if state_mapper is not None:
             value = state_mapper(raw, ts) if isinstance(raw, str) else None
         else:
-            value = _clean_value(raw)
+            value = _clean_value(raw, decimals)
         if value is None:
             result.skipped += 1
             result.discarded.append({"reason": tr("Wert ist nicht importierbar"), "timestamp_ms": stamp})

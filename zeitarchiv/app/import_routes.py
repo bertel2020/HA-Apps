@@ -1041,6 +1041,11 @@ class ImportService:
         if not progress.snapshot()["running"]:
             flag.clear()
 
+    def _stored_unit(self, entity_id: str) -> str | None:
+        """Einheit der Entität im Archiv; die Importe runden danach (units.import_decimals)."""
+        entity = self.deps.index.get_entity(entity_id) if self.deps.index is not None else None
+        return entity["unit"] if entity is not None else None
+
     def _fetch_vm_history(self,
         entity_ids: list[str], start: datetime, end: datetime, base_url: str,
         on_entity: Callable[[int, str], None] | None = None,
@@ -1056,7 +1061,9 @@ class ImportService:
             if on_entity is not None:
                 on_entity(nummer, entity_id)
             try:
-                fetched[entity_id] = vm_import.fetch_history_rows(entity_id, start, end, base_url)
+                fetched[entity_id] = vm_import.fetch_history_rows(
+                    entity_id, start, end, base_url, unit=self._stored_unit(entity_id)
+                )
             except (vm_import.VmApiError, ValueError) as exc:
                 logger.warning("VictoriaMetrics-Historie für %s nicht abrufbar · %s", entity_id, exc)
                 errors.append(f"{entity_id}: {exc}")
@@ -1953,12 +1960,16 @@ class ImportService:
                 on_entity(nummer, entity_id)
             try:
                 if history_source == "stats":
-                    history = ha_statistics.fetch_statistics_rows(entity_id, start, end, period)
+                    history = ha_statistics.fetch_statistics_rows(
+                        entity_id, start, end, period,
+                        unit=statistic_units.get(entity_id) or self._stored_unit(entity_id),
+                    )
                 else:
                     domain = entity_id.split(".", 1)[0]
                     history = ha_import.fetch_history_rows(
                         entity_id, domain, start, end,
                         state_mapper=ha_import.state_mapper_for(self.deps.index, entity_id),
+                        unit=self._stored_unit(entity_id),
                     )
             except (ha_import.HaApiError, ValueError) as exc:
                 # WARNING statt nur in errors sammeln: das ist bisher die
@@ -2164,6 +2175,7 @@ class ImportService:
                 raw_by_entity[entity_id] = ha_import.fetch_history_rows(
                     entity_id, entity_id.split(".", 1)[0], raw_start, end,
                     state_mapper=ha_import.state_mapper_for(self.deps.index, entity_id),
+                    unit=self._stored_unit(entity_id),
                 )
             except (ha_import.HaApiError, ValueError) as exc:
                 raw_by_entity[entity_id] = None
@@ -2198,7 +2210,8 @@ class ImportService:
                             ),
                         )
                     stats = ha_statistics.fetch_statistics_rows(
-                        entity_id, stats_start, stats_end, HA_FULL_IMPORT_PERIOD
+                        entity_id, stats_start, stats_end, HA_FULL_IMPORT_PERIOD,
+                        unit=meta.unit or self._stored_unit(entity_id),
                     )
                 except (ha_import.HaApiError, ValueError) as exc:
                     errors.append(f"{entity_id} · Langzeitstatistik: {exc}")

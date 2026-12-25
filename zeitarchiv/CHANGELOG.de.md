@@ -20,6 +20,10 @@
 
 ### Behoben
 
+- **Import**: Energiezähler in MWh bleiben auf 1 Wh genau; bisher wurden sie auf 1 kWh gerundet, Stundenwerte waren dadurch unbrauchbar
+  - Gilt für Home Assistant, InfluxDB und VictoriaMetrics; für neue Live-Werte die Integration ebenfalls aktualisieren
+  - Auch für Statistiken, die Home Assistant in kWh führt und in MWh anzeigt; die Import-Vorschau nennt jetzt die Einheit, in der die Werte ankommen
+  - Schon gespeicherte Werte bleiben gerundet; wie sie sich ersetzen lassen, steht im Handbuch unter „Duplikatschutz“
 - **CSV-Import**: Beim Ziehen und Ablegen wird die Datei nur noch einmal hochgeladen; zuvor scheiterte der zweite Upload mit einem Serverfehler
 - **Entitätsseite**: Beim Vergleich mit Balken zeigt der Tooltip für die Vorperiode denselben helleren Farbton wie Balken und Legende
 

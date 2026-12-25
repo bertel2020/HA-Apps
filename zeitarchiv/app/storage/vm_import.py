@@ -41,6 +41,7 @@ from datetime import datetime, timedelta
 
 from ..limits import MAX_IMPORT_ROWS_PER_ENTITY
 from .ha_import import EntityAvailability, HistoryFetchResult
+from .units import import_decimals
 
 # Wie ha_import.py: nur DEBUG, Fehler meldet die aufrufende Route.
 logger = logging.getLogger(__name__)
@@ -154,11 +155,11 @@ def _regex_escape(name: str) -> str:
     return name.replace(".", "[.]")
 
 
-def _clean_value(value: object) -> float | None:
+def _clean_value(value: object, decimals: int = 3) -> float | None:
     if not isinstance(value, (int, float)) or isinstance(value, bool):
         return None
     value = float(value)
-    return round(value, 3) if math.isfinite(value) else None
+    return round(value, decimals) if math.isfinite(value) else None
 
 
 def fetch_history_rows(
@@ -168,12 +169,15 @@ def fetch_history_rows(
     base_url: str | None = None,
     auth: tuple[str, str] | None = None,
     max_rows: int = MAX_IMPORT_ROWS_PER_ENTITY,
+    unit: str | None = None,
 ) -> HistoryFetchResult:
     """Liest die Rohpunkte einer Entität zeitfensterweise über
     GET /api/v1/export. Mehrere Serien mit demselben Metriknamen (Tag-Wechsel,
     siehe Moduldocstring) werden nach Zeitstempel zusammengeführt;
     gleichzeitige Punkte kollabieren auf den ersten, damit der generische
-    Importkern strikt aufsteigende Zeitstempel bekommt."""
+    Importkern strikt aufsteigende Zeitstempel bekommt. ``unit``: Einheit der
+    Entität im Archiv; sie bestimmt zusammen mit der Einheit der Serie die
+    Rundung."""
     result = HistoryFetchResult()
     points: dict[float, float] = {}
     window_start = start
@@ -202,11 +206,14 @@ def fetch_history_rows(
             # Einheit der Serie (ROADMAP 1.3): nur vorhanden, wenn die HA-Integration
             # `unit_of_measurement` als Tag schreibt (`tags_attributes`).
             metric = series.get("metric")
-            unit = metric.get("unit_of_measurement") if isinstance(metric, dict) else None
-            if isinstance(unit, str) and unit and unit not in result.source_units:
-                result.source_units.append(unit)
+            series_unit = metric.get("unit_of_measurement") if isinstance(metric, dict) else None
+            if not isinstance(series_unit, str):
+                series_unit = None
+            if series_unit and series_unit not in result.source_units:
+                result.source_units.append(series_unit)
+            decimals = import_decimals(unit, series_unit)
             for stamp, raw in zip(stamps, values):
-                value = _clean_value(raw)
+                value = _clean_value(raw, decimals)
                 if value is None:
                     result.skipped += 1
                     result.discarded.append({"reason": tr("Wert ist nicht importierbar"), "timestamp_ms": stamp})

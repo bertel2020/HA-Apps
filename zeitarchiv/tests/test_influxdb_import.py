@@ -132,6 +132,14 @@ def test_fetch_history_rows_rounds_values_like_the_other_imports(monkeypatch) ->
     assert result.rows[0][1] == 21.123
 
 
+@pytest.mark.parametrize(("measurement", "unit"), [("MWh", None), ("sensor.netzbezug", "MWh")])
+def test_fetch_history_rows_keeps_1_wh_for_mwh_counters(monkeypatch, measurement, unit) -> None:
+    """Die Einheit kommt aus dem Measurement-Namen oder von der Entität im Archiv."""
+    _fake(monkeypatch, lambda params: _reply(_values(measurement, [[BASE, 10.2012345678]])))
+    result = influxdb_import.fetch_history_rows("sensor.netzbezug", START, START + timedelta(days=1), unit=unit)
+    assert result.rows[0][1] == 10.201235
+
+
 def test_fetch_history_rows_uses_the_state_field_for_state_entities(monkeypatch) -> None:
     seen = _fake(monkeypatch, lambda params: _reply(_values("state", [[BASE, "sunny"], [BASE + 1000, "rainy"]], columns=("time", "state"))))
     mapping = {"sunny": 0.0, "rainy": 1.0}

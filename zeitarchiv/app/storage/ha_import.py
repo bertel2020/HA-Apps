@@ -39,6 +39,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from ..limits import MAX_IMPORT_ROWS_PER_ENTITY
+from .units import import_decimals
 
 # Abweichend von der sonstigen storage/*.py-Konvention (dort loggt nie das
 # Modul selbst, nur der aufrufende Routen-Handler, siehe import_routes.py):
@@ -176,7 +177,7 @@ def _http_error_detail(exc: "urllib.error.HTTPError") -> str:
     return ""
 
 
-def _parse_state(state: str, domain: str) -> float | None:
+def _parse_state(state: str, domain: str, decimals: int = 3) -> float | None:
     normalized = state.strip().lower()
     if normalized in IGNORED_STATES:
         return None
@@ -188,7 +189,7 @@ def _parse_state(state: str, domain: str) -> float | None:
         return 1.0 if normalized == "home" else 0.0
     try:
         value = float(state)
-        return round(value, 3) if math.isfinite(value) else None
+        return round(value, decimals) if math.isfinite(value) else None
     except (TypeError, ValueError):
         return None
 
@@ -314,13 +315,18 @@ def fetch_history_rows(
     end: datetime,
     max_rows: int = MAX_IMPORT_ROWS_PER_ENTITY,
     state_mapper: Callable[[str, float], float | None] | None = None,
+    unit: str | None = None,
 ) -> HistoryFetchResult:
     """Liest die Recorder-Rohhistorie einer Entität zeitfensterweise über
     GET /api/history/period. Der jeweils erste Punkt eines Fensters kann ein
     von HA synthetisch eingefügter "Zustand zu Fensterbeginn" sein — identisch
     zum letzten übernommenen Punkt (oder älter) wird er verworfen, damit an
-    Fenstergrenzen keine künstlichen Duplikate/Messpunkte entstehen."""
+    Fenstergrenzen keine künstlichen Duplikate/Messpunkte entstehen.
+
+    ``unit``: Einheit der Entität im Archiv, bestimmt die Rundung (die
+    Historie wird ohne Attribute abgerufen, nennt also selbst keine)."""
     result = HistoryFetchResult()
+    decimals = import_decimals(unit)
     last_ts: float | None = None
     window_start = start
     while window_start < end:
@@ -354,7 +360,7 @@ def fetch_history_rows(
             if state_mapper is not None:
                 value = state_mapper(str(entry.get("state")), ts)
             else:
-                value = _parse_state(str(entry.get("state")), domain)
+                value = _parse_state(str(entry.get("state")), domain, decimals)
             if value is None:
                 # "unavailable"/"unknown" stehen in jeder HA-Historie (Neustart,
                 # Gerät offline) und sind kein Datenverlust. Als übersprungen

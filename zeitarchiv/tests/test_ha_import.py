@@ -143,6 +143,15 @@ def test_fetch_history_rows_enforces_max_rows(monkeypatch) -> None:
         ha_import.fetch_history_rows("sensor.temp", "sensor", start, end, max_rows=2)
 
 
+@pytest.mark.parametrize(("unit", "expected"), [("MWh", 10.201235), ("kWh", 10.201), (None, 10.201)])
+def test_fetch_history_rows_keeps_1_wh_for_mwh_counters(monkeypatch, unit, expected) -> None:
+    start = datetime(2026, 8, 1, tzinfo=timezone.utc)
+    entry = {"entity_id": "sensor.netzbezug", "state": "10.2012345678", "last_changed": "2026-08-01T01:00:00+00:00"}
+    monkeypatch.setattr(ha_import, "_get", lambda path, params: [[entry]])
+    result = ha_import.fetch_history_rows("sensor.netzbezug", "sensor", start, start + timedelta(hours=2), unit=unit)
+    assert [value for _, value in result.rows] == [expected]
+
+
 def test_token_missing_raises_ha_api_error(monkeypatch) -> None:
     monkeypatch.delenv("SUPERVISOR_TOKEN", raising=False)
     with pytest.raises(ha_import.HaApiError):

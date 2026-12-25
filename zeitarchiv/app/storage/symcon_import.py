@@ -21,6 +21,7 @@ from __future__ import annotations
 
 from ..i18n import tr
 
+import bisect
 import json
 
 import csv
@@ -47,7 +48,7 @@ from ..limits import (
 )
 from .index import STATE_TYPE, Index
 from .paths import entity_dir
-from .units import unit_differences
+from .units import clean_unit, unit_differences
 
 
 def extract_zip(
@@ -694,6 +695,41 @@ def _new_rows_for_archive(
     return sorted(new_by_ts.values())
 
 
+#: Größte Abweichung durch die frühere Rundung auf drei Stellen, in MWh (0,5 kWh), mit Luft für Gleitkomma.
+_ROUNDING_ERROR = 0.0005 + 1e-9
+
+
+def _is_rounded(value: float) -> bool:
+    return abs(value - round(value, 3)) < 1e-9
+
+
+def fit_rounded_neighbours(new_rows: list[tuple], existing: list[tuple[float, float]], entity) -> list[tuple]:
+    """Gleicht feine Zählerstände an gerundete Nachbarn aus dem Bestand an (nur Zähler in MWh).
+
+    Früher kamen Zähler in MWh auf 1 kWh gerundet ins Archiv. Ein feiner Wert dahinter liegt oft knapp unter dem
+    aufgerundeten Nachbarn (10,202 → 10,2017 → 10,202). Bei ``total`` zählte jeder dieser scheinbaren Rücksprünge als
+    zusätzlicher Verbrauch, bei ``total_increasing`` stünde er als Zählerrückgang da. Der neue Wert übernimmt dann den
+    Stand des Nachbarn; nur Abweichungen, die von der Rundung kommen können, sonst bleibt er, wie er ist.
+
+    ``new_rows`` und ``existing`` (Zeitstempel, Wert) gehören zum selben Monat, ``new_rows`` ist sortiert."""
+    if entity["aggregation_type"] != "counter" or clean_unit(entity["unit"]) != "MWh" or not existing:
+        return new_rows
+    stock = sorted(existing)
+    stamps = [ts for ts, _ in stock]
+    fitted: list[tuple] = []
+    for row in new_rows:
+        position = bisect.bisect_left(stamps, row[0])
+        value = row[1]
+        before = stock[position - 1][1] if position > 0 else None
+        after = stock[position][1] if position < len(stock) else None
+        if before is not None and 0 < before - value <= _ROUNDING_ERROR and _is_rounded(before):
+            row = (row[0], before, *row[2:])
+        elif after is not None and 0 < value - after <= _ROUNDING_ERROR and _is_rounded(after):
+            row = (row[0], after, *row[2:])
+        fitted.append(row)
+    return fitted
+
+
 def _group_by_month(
     rows: list[tuple[float, float]], tz: ZoneInfo
 ) -> dict[tuple[int, int], list[tuple[float, float]]]:
@@ -1060,6 +1096,9 @@ def import_rows(
             result.repaired_current_months.append(label)
         new_rows = _new_rows_for_merge(data_dir, entity_id, month_rows, tz)
         result.duplicate_rows += len(month_rows) - len(new_rows)
+        if new_rows:
+            hot_path = hotbuffer.hot_path(data_dir, entity_id, month_rows[0][0], tz)
+            new_rows = fit_rounded_neighbours(new_rows, hotbuffer.read_rows(hot_path), entity)
         if any(len(r) > 2 for r in new_rows):
             hotbuffer.append_records(
                 data_dir, entity_id, [(r[0], r[1], None, _extreme(r, 2), _extreme(r, 3)) for r in new_rows], tz,
@@ -1080,6 +1119,8 @@ def import_rows(
         if new_rows:
             old_size = archive_path.stat().st_size
             old_table = pq.read_table(archive_path)
+            existing = list(zip(old_table.column("ts").to_pylist(), old_table.column("value").to_pylist()))
+            new_rows = fit_rounded_neighbours(new_rows, existing, entity)
             if any(len(r) > 2 for r in new_rows):
                 # Ein Archiv aus der Zeit vor der Verdichtung hat keine Min/Max-Spalten; sie kommen leer dazu, damit
                 # die Extremwerte der neuen Zeilen nicht verloren gehen. Vorhandene Zeilen bleiben ohne Extremwerte.
