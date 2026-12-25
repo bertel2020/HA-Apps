@@ -383,6 +383,8 @@ def test_bereinigung_zeigt_ruecklink_zur_datenqualitaet_ohne_referrer(client) ->
 
     _mit_duplikaten(index, "sensor.pytest_dq_rueck")
     mit = client.get("/entities/sensor.pytest_dq_rueck/cleanup?filter=duplicates&range=all&from=datenqualitaet").text
-    assert 'href="/housekeeping/datenqualitaet"' in mit
+    # Der ganze Link, nicht nur die Adresse: Der Tipp des Tages verlinkt an manchen Tagen auf dieselbe Seite.
+    ruecklink = '<a href="/housekeeping/datenqualitaet">← zurück zur Datenqualität</a>'
+    assert ruecklink in mit
     ohne = client.get("/entities/sensor.pytest_dq_rueck/cleanup?filter=duplicates&range=all").text
-    assert 'href="/housekeeping/datenqualitaet"' not in ohne
+    assert ruecklink not in ohne
