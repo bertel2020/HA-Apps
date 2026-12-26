@@ -24,6 +24,11 @@
 - **Ausreißer-Erkennung**: Für mehrere Entitäten zugleich einstellen, unter Housekeeping → Ausreißer
   - „Eigene Schwelle“ für eine Auswahl oder alle Zeilen des Filters, auch um ausgeschaltete wieder einzuschalten
   - Mit Vorschau und Rückgängig
+- **Von Hand abgelesene Zähler**: Neue „Art der Erfassung“ in der Konfiguration eines Zählers
+  - Mit „Manuell abgelesen“ zählt eine Ablesung am Monatsanfang zum Vormonat, in Tabellen, Charts und Energiedashboard
+  - Die Frist ist einstellbar (1. bis 15. des Monats)
+  - Als inaktiv gilt ein solcher Zähler erst nach 40 Tagen
+  - Der Stand wird wie bisher in Home Assistant eingetragen; ein Beispiel steht im Handbuch
 
 ### Geändert
 

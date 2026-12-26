@@ -24,6 +24,11 @@
 - **Outlier detection**: Set it for several entities at once, under Housekeeping → Outliers
   - "Own threshold" for a selection or all rows of the filter, also to switch entities back on
   - With preview and undo
+- **Manually read counters**: New "Recording type" in the configuration of a counter
+  - With "Read manually", a reading at the start of a month counts for the previous month, in tables, charts and the energy dashboard
+  - The deadline can be set (day 1 to 15 of the month)
+  - Such a counter only counts as inactive after 40 days
+  - The reading is entered in Home Assistant as before; the manual has an example
 
 ### Changed
 

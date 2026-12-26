@@ -12,6 +12,7 @@ import threading
 import time
 from collections import deque
 from dataclasses import dataclass, replace
+from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -38,6 +39,7 @@ from .index import (
     should_ignore_value,
     value_filter_decimals,
 )
+from .manual_reading import READING_DAYS, is_manual, previous_month_end, stored_ts
 from .units import conversion_factor, is_unit_mismatch
 from ..limits import MAX_EVENT_FUTURE_SECONDS, MAX_EVENT_TS, MIN_EVENT_TS
 from ..logging_setup import log_rate_limited
@@ -262,7 +264,9 @@ class IngestionService:
         cutoff = time.time() - window_seconds
         return sum(1 for ts in self._duplicate_ratio_events if ts >= cutoff)
 
-    def _complete(self, event: IngestEvent, *, recorded: bool, ignored: bool = False) -> None:
+    def _complete(
+        self, event: IngestEvent, *, recorded: bool, ignored: bool = False, stored_ts: float | None = None
+    ) -> None:
         self._index.complete_ingest_event(
             event.event_id,
             event.entity_id,
@@ -272,6 +276,7 @@ class IngestionService:
             received=not event.synthetic,
             ends_outage=not ignored,
             outages_reported=event.outages,
+            stored_ts=stored_ts,
         )
         should_prune = False
         with self._completion_lock:
@@ -314,16 +319,10 @@ class IngestionService:
         for claim in claims:
             with self._coordinator.entity(claim["entity_id"]):
                 try:
-                    exists = _event_exists(
-                        self._data_dir,
-                        claim["entity_id"],
-                        claim["ts"],
-                        claim["event_id"],
-                        self._tz,
-                    )
-                    if exists:
+                    stored = self._find_written(claim["entity_id"], claim["ts"], claim["event_id"])
+                    if stored is not None:
                         self._index.complete_ingest_event(
-                            claim["event_id"], claim["entity_id"], claim["ts"], recorded=True
+                            claim["event_id"], claim["entity_id"], claim["ts"], recorded=True, stored_ts=stored
                         )
                         recovered += 1
                 except Exception:
@@ -365,6 +364,39 @@ class IngestionService:
                 oldest_age,
             )
         return recovered
+
+    def _find_written(self, entity_id: str, ts: float, event_id: str) -> float | None:
+        """Zeitpunkt, unter dem ein Event schon in den Dateien liegt, sonst None.
+
+        Eine zurückdatierte Ablesung steht im Vormonat, der Claim trägt aber den Empfang. Gesucht wird dort
+        unabhängig von der Einstellung, weil sie seit dem Schreiben umgestellt worden sein kann."""
+        if _event_exists(self._data_dir, entity_id, ts, event_id, self._tz):
+            return ts
+        if datetime.fromtimestamp(ts, self._tz).day <= max(READING_DAYS):
+            month_end = previous_month_end(ts, self._tz)
+            if _event_exists(self._data_dir, entity_id, month_end, event_id, self._tz):
+                return month_end
+        return None
+
+    def _rotate(self, entity_id: str, ts: float) -> None:
+        """Übernimmt abgeschlossene Monate ins Archiv.
+
+        Eine nicht rotierbare Vormonatsdatei (z. B. beschädigtes Archiv) darf nicht den ganzen Batch
+        scheitern lassen: Die Integration würde 5xx endlos wiederholen und die Aufnahme aller
+        Entitäten stauen. Der neue Wert gehört in die Hot-Datei des aktuellen Monats; die alte
+        bleibt liegen und wird beim nächsten Schreiben erneut versucht."""
+        try:
+            rotate.rotate_if_needed(self._data_dir, entity_id, ts, self._index, self._tz)
+        except Exception as exc:
+            log_rate_limited(
+                logger,
+                logging.ERROR,
+                f"rotate_failed:{entity_id}",
+                "Rotation fehlgeschlagen · event=rotate_failed entity_id=%s error=%r",
+                entity_id,
+                exc,
+                interval_seconds=15 * 60,
+            )
 
     def _resolve_state(self, event: IngestEvent) -> float | None:
         """Vorprüfung eines Text-Zustands vor dem Anlegen der Entität.
@@ -591,11 +623,11 @@ class IngestionService:
         # stammen. Ein frisch eingefügter Claim hat garantiert noch keine von
         # diesem Service geschriebene Dateizeile und darf den stetig wachsenden
         # Hot Buffer deshalb nicht vollständig durchsuchen.
-        if not claim["is_new"] and _event_exists(
-            self._data_dir, event.entity_id, event.ts, event.event_id, self._tz
-        ):
-            self._complete(event, recorded=True)
-            return "recovered"
+        if not claim["is_new"]:
+            found = self._find_written(event.entity_id, event.ts, event.event_id)
+            if found is not None:
+                self._complete(event, recorded=True, stored_ts=found)
+                return "recovered"
 
         # Eine neue Event-ID darf keinen bereits vorhandenen Messpunkt erneut
         # anhaengen. Für den normalen monotonen Live-Pfad beendet
@@ -627,6 +659,14 @@ class IngestionService:
             self._complete(event, recorded=False)
             return "filtered"
 
+        # Von Hand abgelesener Zähler: Nur ein geänderter Stand ist eine Ablesung. Ein unveränderter kommt etwa nach
+        # einem Neustart von Home Assistant und würde sonst den Platz am Monatsende belegen.
+        manual = is_manual(entity)
+        if manual and event.value == entity["last_value"]:
+            self._complete(event, recorded=False)
+            return "filtered"
+        saved_ts = stored_ts(event.ts, entity["last_ts"], entity["reading_days"], self._tz) if manual else event.ts
+
         # Standard-Entitäten mit Auflösung != raw drosseln nicht über
         # should_accept_write (verwirft Werte ersatzlos), sondern lassen
         # jeden Wert durch und fassen ihn nachträglich fensterweise zu
@@ -637,7 +677,7 @@ class IngestionService:
         if entity["aggregation_type"] == "standard":
             live_resolution_interval = resolution_seconds(entity["resolution"])
 
-        if live_resolution_interval is None and not should_accept_write(
+        if not manual and live_resolution_interval is None and not should_accept_write(
             entity["resolution"],
             entity["last_ts"],
             event.ts,
@@ -645,7 +685,7 @@ class IngestionService:
             self._complete(event, recorded=False)
             return "skipped"
 
-        if not should_accept_value(
+        if not manual and not should_accept_value(
             entity["value_filter"],
             value_filter_decimals(entity),
             entity["last_value"],
@@ -662,31 +702,14 @@ class IngestionService:
             and entity["counter_decreases"] != "allow"
             and entity["last_value"] is not None
             and entity["last_ts"] is not None
-            and event.ts > entity["last_ts"]
+            and saved_ts > entity["last_ts"]
             and event.value < entity["last_value"]
         )
 
-        try:
-            # Mit min(event.ts, jetzt): ein Wert wenige Minuten in der Zukunft (erlaubte
-            # Uhrenabweichung) am Monatswechsel darf die Datei des laufenden Monats nicht
-            # vorzeitig rotieren.
-            rotate.rotate_if_needed(
-                self._data_dir, event.entity_id, min(event.ts, now), self._index, self._tz
-            )
-        except Exception as exc:
-            # Eine nicht rotierbare Vormonatsdatei (z. B. beschädigtes Archiv) darf nicht den ganzen Batch
-            # scheitern lassen: Die Integration würde 5xx endlos wiederholen und die Aufnahme aller
-            # Entitäten stauen. Der neue Wert gehört in die Hot-Datei des aktuellen Monats; die alte
-            # bleibt liegen und wird beim nächsten Schreiben erneut versucht.
-            log_rate_limited(
-                logger,
-                logging.ERROR,
-                f"rotate_failed:{event.entity_id}",
-                "Rotation fehlgeschlagen · event=rotate_failed entity_id=%s error=%r",
-                event.entity_id,
-                exc,
-                interval_seconds=15 * 60,
-            )
+        # Mit min(event.ts, jetzt): ein Wert wenige Minuten in der Zukunft (erlaubte
+        # Uhrenabweichung) am Monatswechsel darf die Datei des laufenden Monats nicht
+        # vorzeitig rotieren.
+        self._rotate(event.entity_id, min(event.ts, now))
         if live_resolution_interval is not None:
             path = hotbuffer.hot_path(self._data_dir, event.entity_id, event.ts, self._tz)
             pending_end = resolution.pending_bucket_end(path, live_resolution_interval)
@@ -700,7 +723,7 @@ class IngestionService:
         hotbuffer.append(
             self._data_dir,
             event.entity_id,
-            event.ts,
+            saved_ts,
             event.value,
             self._tz,
             event_id=event.event_id,
@@ -711,7 +734,10 @@ class IngestionService:
             and new_bucket_end < now
         ):
             resolution.note_late_value(self._index, event.entity_id, path, event.ts, event.value)
-        self._complete(event, recorded=True)
+        self._complete(event, recorded=True, stored_ts=saved_ts)
+        if saved_ts != event.ts:
+            # Der Vormonat ist schon abgeschlossen: gleich übernehmen, sonst fehlt der Verbrauch bis zur stündlichen Rotation.
+            self._rotate(event.entity_id, min(event.ts, now))
         if counter_decrease:
             log_rate_limited(
                 logger,

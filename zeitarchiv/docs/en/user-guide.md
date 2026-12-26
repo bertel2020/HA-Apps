@@ -1943,6 +1943,60 @@ can be removed at any time. All marked entities are listed in Housekeeping under
 list shows "still delivers values" with the number of new values; the mark stays
 in place anyway, so a running sensor marked by mistake gets noticed.
 
+### Recording type
+
+Counters only. **Recorded continuously** (the default) is meant for counters that
+Home Assistant reads itself. **Read manually** is for counters whose reading you
+enter by hand, for example water, electricity or the wallbox once a month.
+
+The reading on 1 December means the consumption in November. As a normal value it
+would appear in December. With "Read manually", Zeitarchiv therefore stores the
+reading with the time **23:59 on the last day of the previous month**; tables,
+charts and the energy dashboard then show the consumption in the right month.
+
+- **Unchanged readings** are not stored, and there is no sign of life. A month
+  without any consumption therefore shows "–" instead of 0.
+- **Resolution and value change filter** are fixed for as long. Your settings apply
+  again as soon as you switch back to "Recorded continuously".
+- **Mistyped?** Enter the correct reading again right away; it also counts for the
+  previous month. If the wrong reading was too high, delete it afterwards under
+  **Edit values**.
+- **Inactive:** the counter only counts as inactive after 40 days without a new
+  reading. A forgotten reading is noticed without a notice every month.
+- **Day view:** The whole monthly consumption appears on the last day of the month.
+- **When switching:** It applies to new values only. If the current month already
+  has a value, the next reading in that month keeps its time.
+
+**You enter the reading in Home Assistant**, and Zeitarchiv takes it from there. You
+need two things once:
+
+1. A helper of type "Number" for the reading (Settings → Devices & services →
+   Helpers), here `input_number.kaltwasser`.
+2. A template sensor that turns it into a counter. The helper alone is not enough,
+   it has no state class:
+
+```yaml
+template:
+  - sensor:
+      - name: "Cold water reading"
+        unique_id: kaltwasser_abgelesen
+        state: "{{ states('input_number.kaltwasser') }}"
+        availability: "{{ has_value('input_number.kaltwasser') }}"
+        unit_of_measurement: "m³"
+        device_class: water
+        state_class: total_increasing
+```
+
+Then archive the sensor in Zeitarchiv and set it to "Read manually". Every month you
+only enter the new reading in the helper.
+
+### Reading for the previous month
+
+Only with "Read manually": up to which day a reading counts for the previous month
+(1, 3, 5, 7, 10 or 15, default 5). Later readings keep their time and count for the
+current month. Below it you see by when the next reading has to be entered and with
+which time it is stored.
+
 ### Resolution
 
 **Minimum interval between two stored values.** Selectable: raw data, 30
@@ -2718,7 +2772,7 @@ settings:
 | --- | --- |
 | **Data quality** | Totals of all finding types over the entire history and the button **Open overview** to the [Data quality](#data-quality) page. The sections below count duplicates and counter decreases only for the last 30 days |
 | **Counter decreases** | Counters with decreases in the last 30 days, per entity with assessment (Probably a bad value, Spike before, Probably a reset, Still open) and reason. For “Probably a reset”, **Allow decreases** is below it. A bulk action marks all returning decreases (bad values) for deletion in one step; they end up in the “Marked” tab of the respective entity and can be undone together |
-| **Inactive entities** | Entities without a new value for a selectable threshold (1 to 30 days). Entities never received always appear regardless of the threshold. Usually harmless (standby, rare sensor), but an early hint of a dead integration or a renamed/removed HA entity. |
+| **Inactive entities** | Entities without a new value for a selectable threshold (1 to 30 days; manually read counters only after 40 days). Entities never received always appear regardless of the threshold. Usually harmless (standby, rare sensor), but an early hint of a dead integration or a renamed/removed HA entity. |
 | **Duplicates** | Duplicate timestamps of the last 30 days detected archive-wide, per entity — the same hourly background snapshot that also triggers the "Duplicates found" notice. Removable via "Remove duplicates automatically" on the respective cleanup page, or with the **Remove automatically** switch in the section header (see below). |
 | **Outliers** | All entities with outlier detection and the assessment of their threshold (too sensitive, not suitable, barely effective, could be finer/coarser, fits, off), with the **borderline cases per 30 days** per level, the **real errors** (hits that remain even at 100×) and the recommended level (see [Outlier detection](#outlier-detection)). Filters above the table show one assessment each; it starts with **Enabled** (threshold not "Off"), "Switched off" and "All" remain available. The recommendation can be applied wherever it differs ("too sensitive", "could be finer", "could be coarser"): individually, with checkboxes, or together with **Apply recommendations** (for the rows of the selected filter that have a differing recommendation). With the field **Own threshold** and **Set on selection** or **Set on all** (the rows of the selected filter) you set a threshold of your choice for several entities at once, e.g. to switch all entities under "Switched off" back on. Because old values are checked as well, a larger number of new findings may be reported once afterwards. A popup first shows the breakdown and the affected entities, afterwards a notice offers **Undo**, and the numbers are remeasured. For "not suitable" a button leads to cleanup. This only changes the setting, not data. |
 | **Gap detection** | All entities with method (stored or received values), configured threshold, number of gaps found (from data quality, sortable, “–” if not yet measured for the current threshold) and start of recording (see [Gap detection](#gap-detection)). The recommended threshold and the assessment of the current one are added (see [Gap detection](#gap-detection)). With checkboxes and **Apply recommendation** or **Apply recommendations** (all too sensitive and unsuitable ones) the recommendation is applied; with the **Own threshold** field and **Set on selection** or **Set on all** a freely chosen threshold is set for several entities at once (or detection is switched off); a pop-up first shows the split and the affected entities, afterwards a notice offers **Undo**, and the gaps are measured again. This only changes the setting, not data. |
@@ -2796,7 +2850,7 @@ backup/retention runs, Zeitarchiv checks, among other things:
 - Last import failed or only partially completed
 - Final cleanup possible, duplicates found, rotation pending
 - Inactive entities, three-tiered by age (1/3/7 days, with increasing
-  severity)
+  severity; manually read counters only after 40 days)
 - Entities marked as "Historic" that have delivered values again since being
   marked
 - The outlier detection threshold does not fit at least one entity (too

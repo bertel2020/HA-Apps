@@ -217,9 +217,14 @@ def test_no_rate_where_the_detection_does_not_apply(client) -> None:
     # Gegenprobe mit einem normalen Sensor, dessen Schwelle auf "Aus" steht:
     # auch dort gibt es nichts anzuzeigen.
     index.get_or_create_entity("sensor.rate_aus", "sensor", "measurement", "°C")
-    index.set_config("sensor.rate_aus", outlier_threshold="off")
-    index.set_cleanup_alltime_stats("sensor.rate_aus", {"all": 100, "outliers": 90}, "off")
-    assert _rate("sensor.rate_aus") is None
+    try:
+        index.set_config("sensor.rate_aus", outlier_threshold="off")
+        index.set_cleanup_alltime_stats("sensor.rate_aus", {"all": 100, "outliers": 90}, "off")
+        assert _rate("sensor.rate_aus") is None
+    finally:
+        # Der Index gilt für den ganzen Testlauf: Zurückgelassen zählte die Entität in test_outlier_overview.py
+        # als dritte ausgeschaltete mit.
+        index.delete_entity("sensor.rate_aus")
 
 
 def test_an_entity_without_values_offers_no_invented_zero(client) -> None:

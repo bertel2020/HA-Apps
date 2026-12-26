@@ -64,7 +64,7 @@ ENTITY_GROUPS: dict[str, tuple[str, ...]] = {
     "name": ("custom_name",),
     "ret": ("retention", "resolution", "compact_target", "hourly_rollup"),
     "filter": ("value_filter", "value_filter_heartbeat", "ignore_values_enabled", "ignore_values", "gap_threshold", "outlier_threshold", "duplicates_auto"),
-    "counter": ("counter_decreases", "counter_auto_mark"),
+    "counter": ("counter_decreases", "counter_auto_mark", "capture_mode", "reading_days"),
     "disp": ("decimals", "display_mode", "chart_options", "is_favorite"),
     # Keine Spalte von entities, sondern die Zuordnung in entity_category (Name
     # statt ID, die IDs der Kategorien unterscheiden sich zwischen Installationen);
@@ -94,6 +94,8 @@ _COLUMN_LABELS = {
     "duplicates_auto": N_("Duplikate automatisch entfernen"),
     "counter_decreases": N_("Zählerrückgänge"),
     "counter_auto_mark": N_("Automatisch markieren"),
+    "capture_mode": N_("Art der Erfassung"),
+    "reading_days": N_("Ablesung für den Vormonat"),
     "decimals": N_("Nachkommastellen"),
     "display_mode": N_("Anzeigeart"),
     "chart_options": N_("Chart-Optionen"),
@@ -366,9 +368,12 @@ def _prettify(column: str, value: object) -> str:
         "value_filter": formatting.VALUE_FILTER_LABELS,
         "value_filter_heartbeat": formatting.VALUE_FILTER_HEARTBEAT_LABELS,
         "decimals": formatting.DECIMALS_LABELS,
+        "capture_mode": formatting.CAPTURE_MODE_LABELS,
     }.get(column)
     if labels is not None and str(value) in labels:
         return tr(labels[str(value)])
+    if column == "reading_days":
+        return formatting.reading_days_label(int(value))
     if column == "duplicates_auto":
         return tr("Ausnahme") if str(value) == "off" else tr("Wie global")
     if column in ("hourly_rollup", "ignore_values_enabled", "counter_auto_mark", "is_favorite"):

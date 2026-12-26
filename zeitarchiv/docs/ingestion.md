@@ -32,6 +32,12 @@ siehe [architecture.md](architecture.md)):
    Auflösung und Wertänderungsfilter ihn sehen. `last_value`/`last_ts` bleiben
    unberührt. Gezählt wird als `filtered`. Importe laufen nicht durch diesen
    Pfad.
+   **Von Hand abgelesene Zähler** (`capture_mode = 'manual'`, `manual_reading.py`): Ein unveränderter Stand wird
+   als `filtered` verworfen, Schritte 5 und 6 entfallen. Eine Ablesung bis zum Tag `reading_days` bekommt den
+   Zeitpunkt Monatsletzter 23:59 Ortszeit (eine zweite im selben Zeitraum eine Sekunde später), außer es liegt schon
+   ein späterer Wert vor. Der Claim und `last_seen_ts` behalten den empfangenen Zeitpunkt; die Existenzprüfung aus
+   Schritt 2 sucht deshalb auch im Vormonat. Nach dem Anhängen wird der Vormonat sofort rotiert.
+   `heartbeat_auto.py` lässt diese Zähler aus.
 5. **Auflösungsfilter**, typabhängig (siehe [data-model.md](data-model.md#auflösung-schreib-drossel)):
    bei Zählern und Switches drosselt `should_accept_write` auf ein festes
    Zeitraster und verwirft dazwischenliegende Werte ersatzlos (Switch-

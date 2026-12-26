@@ -94,6 +94,7 @@ from .storage.index import (
     gap_method,
     outlier_detection_applies,
 )
+from .storage.manual_reading import inactive_after_days
 
 
 logger = logging.getLogger(__name__)
@@ -880,7 +881,6 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
         sich die Markierung dort wieder zurücknehmen lässt."""
         if days not in dict(_STALE_ENTITIES_DAY_OPTIONS):
             days = _STALE_ENTITIES_DEFAULT_DAYS
-        threshold_seconds = int(days) * 86400
         now_ts = time.time()
 
         def _row(entity, last_ts, days_ago) -> dict:
@@ -916,7 +916,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
             days_ago = None if last_ts is None else (now_ts - last_ts) / 86400
             if entity["historic"]:
                 historic_rows.append(_row(entity, last_ts, days_ago))
-            elif last_ts is None or now_ts - last_ts >= threshold_seconds:
+            elif last_ts is None or days_ago >= inactive_after_days(entity, int(days)):
                 rows.append(_row(entity, last_ts, days_ago))
         rows.sort(key=lambda r: r["days_ago_raw"], reverse=True)
         historic_rows.sort(key=lambda r: (not r["alive"], r["display_name"].lower()))

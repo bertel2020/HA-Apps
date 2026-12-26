@@ -65,6 +65,7 @@ from .formatting import (
     RESOLUTION_LABELS,
     RETENTION_LABELS,
     VALUE_FILTER_HEARTBEAT_LABELS,
+    CAPTURE_MODE_LABELS,
     VALUE_FILTER_LABELS,
     IGNORE_VALUES_LABELS,
     decimals_to_int,
@@ -143,11 +144,12 @@ from .storage.index import (
 )
 from .storage.ingestion import IngestionService
 from .storage.coordinator import CoordinatorBusy, StorageCoordinator
+from .storage.manual_reading import CAPTURE_LIVE, is_manual
 from .storage.paths import ENTITY_ID_MAX_LENGTH, ENTITY_ID_PATTERN, InvalidEntityIdError, validate_entity_id
 from .timezone_config import load_timezone
 from .version import APP_VERSION
 from . import ai_settings_routes, api_routes, dashboard_grid, entity_areas, entity_category_routes, ha_integration, selection_routes
-from . import consumers, read_access_routes
+from . import capture_config, consumers, read_access_routes
 from .import_routes import ImportDependencies, ImportService
 from .index_optimization import (
     build_index_detail_context,
@@ -2854,7 +2856,13 @@ def _entity_config_adjusted(entity) -> dict[str, dict[str, str]]:
         "resolution", "retention", "decimals", "value_filter", "value_filter_heartbeat", "gap_threshold", "outlier_threshold", "compact_target")}
     if kind == "state":
         expected.update(resolution="raw", compact_target="off", value_filter="off")
+    if kind == "counter":
+        expected["capture_mode"] = CAPTURE_LIVE
+    if is_manual(entity):  # Auflösung und Filter gelten dann nicht (feste Felder im Formular)
+        for name in ("resolution", "value_filter", "value_filter_heartbeat"):
+            del expected[name]
     labels = {
+        "capture_mode": CAPTURE_MODE_LABELS,
         "resolution": RESOLUTION_LABELS, "retention": RETENTION_LABELS, "decimals": DECIMALS_LABELS,
         "value_filter": VALUE_FILTER_LABELS, "value_filter_heartbeat": VALUE_FILTER_HEARTBEAT_LABELS, "gap_threshold": GAP_THRESHOLD_LABELS,
         "outlier_threshold": OUTLIER_THRESHOLD_LABELS, "compact_target": COMPACT_TARGET_LABELS,
@@ -2864,6 +2872,7 @@ def _entity_config_adjusted(entity) -> dict[str, dict[str, str]]:
         "outlier_threshold": OUTLIER_BLOCKED_REASONS,
     }
     titles = {
+        "capture_mode": N_("Art der Erfassung"),
         "resolution": N_("Auflösung"), "retention": N_("Aufbewahrung"), "decimals": N_("Nachkommastellen"),
         "value_filter": N_("Wertänderungsfilter"), "value_filter_heartbeat": N_("Lebenszeichen"), "gap_threshold": N_("Lücken-Erkennung"),
         "outlier_threshold": N_("Ausreißer-Erkennung"), "compact_target": N_("Verdichtungsziel"),
@@ -2937,6 +2946,7 @@ def _entity_config_context(entity) -> dict:
     ]
 
     return {
+        **capture_config.context(entity, now),
         "entity_id": entity_id,
         "friendly_name": entity["friendly_name"],
         "custom_name": entity["custom_name"] or "",
@@ -3071,6 +3081,7 @@ def update_entity_config(request: Request, entity_id: str, form: FormData = Depe
         raise HTTPException(status_code=400, detail=tr("Ungültiges Lebenszeichen des Wertänderungsfilters"))
     if ignore_values_mode is not None and ignore_values_mode not in IGNORE_VALUES_LABELS:
         raise HTTPException(status_code=400, detail=tr("Ungültige Angabe bei „Werte ignorieren“"))
+    capture_config.validate(form)
     if gap_threshold is not None and gap_threshold not in GAP_THRESHOLD_LABELS:
         raise HTTPException(status_code=400, detail=tr("Ungültiger Lücken-Schwellwert"))
     if outlier_threshold is not None and outlier_threshold not in OUTLIER_THRESHOLD_LABELS:
@@ -3141,10 +3152,10 @@ def update_entity_config(request: Request, entity_id: str, form: FormData = Depe
                 ignore_values_enabled=ignore_values_enabled,
                 ignore_values=ignore_values_normalized,
             )
+            capture_config.save(index, entity, form)
             if retention is not None:
                 _background.invalidate_retention_overview()
-            entity = _require_entity(entity_id)
-            context = _entity_config_context(entity)
+            context = _entity_config_context(_require_entity(entity_id))
             context["saved"] = True
             return templates.TemplateResponse(request, "_entity_config_form.html", context)
 

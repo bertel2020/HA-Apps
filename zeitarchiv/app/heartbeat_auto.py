@@ -19,6 +19,7 @@ from collections.abc import Callable
 
 from .storage.index import Index, heartbeat_seconds
 from .storage.ingestion import IngestEvent
+from .storage.manual_reading import is_manual
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +34,8 @@ def due_entities(index: Index, now: float) -> list:
         if entity["value_filter"] != "decimals" or entity["aggregation_type"] not in _TYPES:
             continue
         if entity["last_value"] is None or entity["last_ts"] is None:
+            continue
+        if is_manual(entity):  # der alte Stand am Monatsersten läge hinter der zurückdatierten Ablesung
             continue
         if now - entity["last_ts"] >= heartbeat_seconds(entity["value_filter_heartbeat"]):
             due.append(entity)

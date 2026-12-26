@@ -21,6 +21,7 @@ from pathlib import Path
 
 from ..limits import MAX_EVENT_TS
 from ..staleness import STALE_MODES
+from .manual_reading import CAPTURE_MODES, READING_DAYS
 from .paths import validate_entity_id
 from .units import conversion_factor
 
@@ -445,6 +446,8 @@ CREATE TABLE IF NOT EXISTS entities (
     counter_auto_mark INTEGER NOT NULL DEFAULT 0,
     counter_auto_since REAL,
     counter_auto_halted_at REAL,
+    capture_mode TEXT NOT NULL DEFAULT 'live',
+    reading_days INTEGER NOT NULL DEFAULT 5,
     duplicates_auto TEXT NOT NULL DEFAULT 'inherit',
     duplicates_auto_halted_at REAL,
     unit TEXT,
@@ -1184,6 +1187,9 @@ class Index:
             ("counter_auto_mark", "INTEGER NOT NULL DEFAULT 0"),
             ("counter_auto_since", "REAL"),
             ("counter_auto_halted_at", "REAL"),
+            # „manual“ = von Hand abgelesen, bis zum Tag reading_days zählt der Stand zum Vormonat (manual_reading.py)
+            ("capture_mode", "TEXT NOT NULL DEFAULT 'live'"),
+            ("reading_days", "INTEGER NOT NULL DEFAULT 5"),
             # „inherit“ = folgt dem globalen Schalter, „off“ = Ausnahme (duplicates_auto.py)
             ("duplicates_auto", "TEXT NOT NULL DEFAULT 'inherit'"),
             ("duplicates_auto_halted_at", "REAL"),
@@ -2172,6 +2178,7 @@ class Index:
     def complete_ingest_event(
         self, event_id: str, entity_id: str, ts: float, *, recorded: bool,
         value: float | None = None, received: bool = True, ends_outage: bool = True, outages_reported: bool = False,
+        stored_ts: float | None = None,
     ) -> None:
         """Committed Event-Abschluss und Metadaten atomar in SQLite.
 
@@ -2180,7 +2187,11 @@ class Index:
         die Lücken-Erkennung zeigen weiter den echten Empfang.
 
         ends_outage=False: ein ignorierter Wert (Ignorier-Liste) ist kein Messwert und beendet keinen Ausfall.
-        outages_reported: die Integration meldet Ausfälle; ab hier heißt Stille „unverändert“."""
+        outages_reported: die Integration meldet Ausfälle; ab hier heißt Stille „unverändert“.
+
+        stored_ts: abweichender Zeitpunkt des gespeicherten Werts (zurückdatierte Ablesung, manual_reading.py);
+        ``ts`` bleibt der Zeitpunkt des Empfangs."""
+        saved_ts = ts if stored_ts is None else stored_ts
         with self._lock, self._conn:
             state = self._conn.execute(
                 "SELECT status FROM ingested_events WHERE event_id = ?", (event_id,)
@@ -2225,7 +2236,7 @@ class Index:
                         updated_at = ?
                     WHERE entity_id = ?
                     """,
-                    (ts, ts, value, ts, value, ts, ts, int(received), ts, ts, time.time(), entity_id),
+                    (saved_ts, saved_ts, value, saved_ts, value, saved_ts, saved_ts, int(received), ts, ts, time.time(), entity_id),
                 )
             elif received:
                 # Verworfen (Filter, Auflösung, ignorierter Wert): empfangen wurde er trotzdem.
@@ -5067,6 +5078,15 @@ class Index:
             (entity_id,),
         ).fetchall()
         return [{"idx": int(r["idx"]), "text": r["text"], "label": r["label"]} for r in rows]
+
+    def set_capture_mode(self, entity_id: str, mode: str, days: int) -> None:
+        """Art der Erfassung eines Zählers: "live" oder "manual" (von Hand abgelesen, siehe manual_reading.py)."""
+        if mode not in CAPTURE_MODES or days not in READING_DAYS:
+            raise ValueError((mode, days))
+        with self._lock, self._conn:
+            self._conn.execute(
+                "UPDATE entities SET capture_mode = ?, reading_days = ? WHERE entity_id = ?", (mode, days, entity_id)
+            )
 
     def set_counter_decreases(self, entity_id: str, mode: str) -> None:
         """"report", "resets" (Resets gelten als normal, Fehlwerte werden weiter gemeldet) oder "allow"

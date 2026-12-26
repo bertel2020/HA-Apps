@@ -2069,12 +2069,12 @@ ist beim Einstellen wichtiger als die Reihenfolge im Formular:
 
 | Wirkt auf … | Felder | Rückgängig? |
 | --- | --- | --- |
-| **Was überhaupt gespeichert wird** | Auflösung, Wertänderungsfilter | Nein — was nicht gespeichert wurde, ist weg |
+| **Was überhaupt gespeichert wird** | Art der Erfassung, Auflösung, Wertänderungsfilter | Nein — was nicht gespeichert wurde, ist weg |
 | **Wie lange es bleibt** | Aufbewahrung | Bis zur nächsten Löschung ja |
 | **Was gezeigt wird** | Anzeigename, Nachkommastellen, Anzeigemodus | Jederzeit |
 | **Was die Bereinigung markiert** | Lücken-Erkennung, Ausreißer-Erkennung, Historisch | Jederzeit |
 
-Die beiden ersten Felder verwerfen Messwerte beim Eintreffen. Alles darunter
+Die Felder der ersten Zeile verwerfen Messwerte beim Eintreffen. Alles darunter
 lässt sich beliebig oft ändern, ohne etwas zu verlieren.
 
 Eine Ausnahme von dieser sauberen Trennung: **Nachkommastellen** ist nicht rein
@@ -2107,6 +2107,61 @@ die Markierung auch zurücknehmen lässt. Kommen nach der Markierung noch Werte
 an, steht dort „liefert noch Werte“ mit der Zahl der neuen Werte; die Markierung
 bleibt trotzdem bestehen, damit ein versehentlich markierter, laufender Sensor
 auffällt.
+
+### Art der Erfassung
+
+Nur bei Zählern. **Laufend erfasst** (Voreinstellung) ist für Zähler gedacht, die
+Home Assistant selbst ausliest. **Manuell abgelesen** ist für Zähler, deren Stand
+du von Hand einträgst, etwa Wasser, Strom oder die Ladestation einmal im Monat.
+
+Die Ablesung vom 1. Dezember meint den Verbrauch im November. Als normaler Wert
+stünde er im Dezember. Bei „Manuell abgelesen“ speichert das Zeitarchiv den Stand
+deshalb mit dem Zeitpunkt **Monatsletzter 23:59**; Tabellen, Charts und
+Energiedashboard zeigen den Verbrauch dann im richtigen Monat.
+
+- **Unveränderte Stände** werden nicht gespeichert, auch kein Lebenszeichen. Ein
+  Monat ganz ohne Verbrauch zeigt deshalb „–“ statt 0.
+- **Auflösung und Wertänderungsfilter** sind so lange fest. Deine Einstellungen
+  gelten wieder, sobald du auf „Laufend erfasst“ zurückstellst.
+- **Vertippt?** Trag den richtigen Stand gleich noch einmal ein, er zählt ebenfalls
+  zum Vormonat. War der falsche Stand zu hoch, lösche ihn danach unter **Werte
+  bearbeiten**.
+- **Inaktiv** gilt der Zähler erst nach 40 Tagen ohne neuen Stand. So fällt eine
+  vergessene Ablesung auf, ohne dass er jeden Monat gemeldet wird.
+- **Tagesansicht:** Der ganze Monatsverbrauch steht am letzten Tag des Monats.
+- **Beim Umstellen:** Es gilt nur für neue Werte. Liegt im laufenden Monat schon ein
+  Wert, behält die nächste Ablesung in diesem Monat ihren Zeitpunkt.
+
+**Eingetragen wird der Stand in Home Assistant**, das Zeitarchiv übernimmt ihn von
+dort. Dafür brauchst du einmalig zwei Dinge:
+
+1. Einen Helfer vom Typ „Nummer“ für den Zählerstand (Einstellungen → Geräte &
+   Dienste → Helfer), hier `input_number.kaltwasser`.
+2. Einen Template-Sensor, der daraus einen Zähler macht. Der Helfer allein genügt
+   nicht, ihm fehlt die Zustandsklasse:
+
+```yaml
+template:
+  - sensor:
+      - name: "Kaltwasser Zählerstand"
+        unique_id: kaltwasser_abgelesen
+        state: "{{ states('input_number.kaltwasser') }}"
+        availability: "{{ has_value('input_number.kaltwasser') }}"
+        unit_of_measurement: "m³"
+        device_class: water
+        state_class: total_increasing
+```
+
+Danach den Sensor im Zeitarchiv archivieren und auf „Manuell abgelesen“ stellen.
+Jeden Monat trägst du nur noch den neuen Stand im Helfer ein.
+
+### Ablesung für den Vormonat
+
+Nur bei „Manuell abgelesen“: bis zu welchem Tag eine Ablesung zum Vormonat zählt
+(1., 3., 5., 7., 10. oder 15., voreingestellt der 5.). Spätere Ablesungen behalten
+ihren Zeitpunkt und zählen zum laufenden Monat. Darunter steht, bis wann die
+nächste Ablesung eingetragen sein muss und mit welchem Zeitpunkt sie gespeichert
+wird.
 
 ### Auflösung
 
@@ -2918,7 +2973,7 @@ wie die Einstellungen:
 | --- | --- |
 | **Datenqualität** | Summen aller Befundtypen über die gesamte Historie und der Knopf **Übersicht öffnen** zur Seite [Datenqualität](#datenqualität). Die Abschnitte darunter zählen Duplikate und Zählerrückgänge nur für die letzten 30 Tage |
 | **Zählerrückgänge** | Zähler mit Rückgängen der letzten 30 Tage, je Entität mit Einordnung (Vermutlich Fehlwert, Spitze davor, Vermutlich Reset, Noch offen) und Begründung. Bei „Vermutlich Reset“ steht darunter **Rückgänge erlauben**. Eine Sammelaktion markiert alle zurückkehrenden Rückgänge (Fehlwerte) in einem Schritt zur Löschung; sie landen im Reiter „Markiert“ der jeweiligen Entität und lassen sich gemeinsam zurücknehmen |
-| **Inaktive Entitäten** | Entitäten ohne neuen Wert seit einem wählbaren Schwellwert (1 bis 30 Tage). Nie empfangene Entitäten erscheinen unabhängig vom Schwellwert immer. Meist harmlos (Standby, seltener Sensor), aber ein früher Hinweis auf eine tote Integration oder eine umbenannte/entfernte HA-Entität. |
+| **Inaktive Entitäten** | Entitäten ohne neuen Wert seit einem wählbaren Schwellwert (1 bis 30 Tage; manuell abgelesene Zähler erst nach 40 Tagen). Nie empfangene Entitäten erscheinen unabhängig vom Schwellwert immer. Meist harmlos (Standby, seltener Sensor), aber ein früher Hinweis auf eine tote Integration oder eine umbenannte/entfernte HA-Entität. |
 | **Duplikate** | Archivweit erkannte doppelte Zeitstempel der letzten 30 Tage, je Entität — derselbe stündliche Hintergrund-Schnappschuss, der auch die Meldung „Duplikate gefunden" auslöst. Entfernbar über „Duplikate automatisch entfernen" auf der jeweiligen Bereinigungs-Seite oder mit dem Schalter **Automatisch entfernen** im Kopf des Abschnitts (siehe unten). |
 | **Ausreißer** | Alle Entitäten mit Ausreißer-Erkennung und die Beurteilung ihrer Schwelle (zu empfindlich, nicht geeignet, greift kaum, könnte feiner/gröber sein, passt, ausgeschaltet), mit den **Grenzfällen je 30 Tage** je Stufe, den **echten Fehlern** (Treffer, die auch bei 100× bleiben) und der empfohlenen Stufe (siehe [Ausreißer-Erkennung](#ausreißer-erkennung)). Filter über der Tabelle zeigen jeweils eine Beurteilung; sie startet mit **Eingeschaltet** (Schwelle nicht „Aus“), „Ausgeschaltet“ und „Alle“ bleiben wählbar. Übernommen wird, wo es eine abweichende Empfehlung gibt („zu empfindlich“, „könnte feiner sein“, „könnte gröber sein“): einzeln, mit Kontrollkästchen oder gesammelt mit **Empfehlungen übernehmen** (für die Zeilen des gewählten Filters, die eine abweichende Empfehlung haben). Mit dem Feld **Eigene Schwelle** und **Auf Auswahl setzen** oder **Auf alle setzen** (die Zeilen des gewählten Filters) setzt man eine frei gewählte Schwelle für mehrere Entitäten zugleich, z. B. um unter „Ausgeschaltet“ alle wieder einzuschalten. Weil dabei auch die alten Werte geprüft werden, kann danach einmal eine größere Zahl neuer Befunde gemeldet werden. Ein Popup zeigt vorher die Aufteilung und die betroffenen Entitäten, danach bietet ein Hinweis **Rückgängig** an, und die Zahlen werden neu gemessen. Bei „nicht geeignet“ führt ein Knopf zur Bereinigung. Das ändert nur die Einstellung, keine Daten. |
 | **Lücken-Erkennung** | Alle Entitäten mit Methode (gespeicherte oder empfangene Werte), eingestellter Schwelle, Zahl der gefundenen Lücken (aus der Datenqualität, sortierbar, „–“ wenn noch nicht zur aktuellen Schwelle gemessen) und Beginn der Aufzeichnung (siehe [Lücken-Erkennung](#lücken-erkennung)). Dazu kommen die empfohlene Schwelle und die Beurteilung der aktuellen (siehe [Lücken-Erkennung](#lücken-erkennung)). Mit Kontrollkästchen und **Empfehlung übernehmen** oder **Empfehlungen übernehmen** (alle zu empfindlichen und nicht geeigneten) übernimmt man die Empfehlung; mit dem Feld **Eigene Schwelle** und **Auf Auswahl setzen** oder **Auf alle setzen** setzt man eine frei gewählte Schwelle für mehrere Entitäten zugleich (oder schaltet die Erkennung aus); ein Popup zeigt vorher die Aufteilung und die betroffenen Entitäten, danach bietet ein Hinweis **Rückgängig** an, und die Lücken werden neu gemessen. Das ändert nur die Einstellung, keine Daten. |
@@ -3000,7 +3055,7 @@ Zeitarchiv unter anderem:
 - Letzter Import fehlgeschlagen oder nur teilweise abgeschlossen
 - Endgültige Bereinigung möglich, Duplikate gefunden, Rotation ausstehend
 - Inaktive Entitäten, dreistufig nach Alter (1/3/7 Tage, mit steigendem
-  Schweregrad)
+  Schweregrad; manuell abgelesene Zähler erst nach 40 Tagen)
 - Als „Historisch“ markierte Entitäten, die seit der Markierung wieder Werte
   geliefert haben
 - Die Schwelle der Ausreißer-Erkennung passt bei mindestens einer Entität nicht

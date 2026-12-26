@@ -273,6 +273,18 @@ VALUE_FILTER_LABELS = {
     "off": N_("Aus"),
     "decimals": N_("Gleiche gerundete Werte filtern"),
 }
+# Art der Erfassung eines Zählers (storage/manual_reading.py).
+CAPTURE_MODE_LABELS = {
+    "live": N_("Laufend erfasst"),
+    "manual": N_("Manuell abgelesen"),
+}
+
+
+def reading_days_label(days: int) -> str:
+    """Frist, bis zu der eine Ablesung zum Vormonat zählt."""
+    return tr("Bis zum {day}.", day=days)
+
+
 # Lebenszeichen des Wertänderungsfilters: dieselben Schlüssel (Minuten) und
 # Texte wie die Lücken-Erkennung, damit die Empfehlung genau auf einer Stufe landet.
 VALUE_FILTER_HEARTBEAT_LABELS = {

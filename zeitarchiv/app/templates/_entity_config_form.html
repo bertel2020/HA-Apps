@@ -12,7 +12,7 @@
   hx-post="{{ app_root }}/entities/{{ entity_id }}/config" hx-vals='{{ {field: d.value} | tojson }}' hx-target="#config-form" hx-swap="innerHTML"
   hx-confirm="{{ _('„{name}“ auf den Standard „{value}“ setzen? Aktuell: „{current}“.', name=d.title, value=d.label, current=d.current) }}{% if field == 'retention' %} {{ _('Ist der Standard kürzer, löscht der nächste Retention-Lauf ältere Daten endgültig.') }}{% endif %}">{{ _("angepasst") }}</button>{% endif %}
 {%- endmacro %}
-{% set n_erfassung = ['resolution', 'value_filter'] | select('in', adjusted) | list | length %}
+{% set n_erfassung = ['capture_mode', 'resolution', 'value_filter'] | select('in', adjusted) | list | length %}
 {% set n_aufbewahrung = ['retention', 'compact_target'] | select('in', adjusted) | list | length %}
 {% set n_darstellung = ['decimals'] | select('in', adjusted) | list | length %}
 {% set n_pruefung = ['gap_threshold', 'outlier_threshold'] | select('in', adjusted) | list | length %}
@@ -66,13 +66,51 @@
 </section>
 <section class="cfg-sec" id="cfg-erfassung" aria-labelledby="cfg-erfassung-h">
   <div class="cfg-sec-head"><h3 id="cfg-erfassung-h">{{ _("Erfassung") }}</h3>{% if n_erfassung %}<small class="cfg-sec-adj">· {{ _("{n} angepasst", n=n_erfassung) }}</small>{% endif %}<small class="cfg-sec-note">{{ _("Wirkt beim Eintreffen, Verworfenes lässt sich nicht zurückholen") }}</small></div>
+{% if is_counter %}
+<div class="field cfg-row">
+  <label>{{ _("Art der Erfassung") }} {{ hint_button(_('Art der Erfassung')) }}{{ adj('capture_mode') }}</label>
+  <p class="cfg-short">{{ _("Wie der Zählerstand ins Archiv kommt") }}</p>
+  <span class="dd-picker-wrap">
+    <button type="button" class="btn" id="capture-mode-btn" onclick="toggleDDPicker('capture-mode')">{{ _('Manuell abgelesen') if manual_capture else _('Laufend erfasst') }} ▾</button>
+    <input type="hidden" name="capture_mode" id="capture-mode-input" value="{{ 'manual' if manual_capture else 'live' }}"
+           hx-post="{{ app_root }}/entities/{{ entity_id }}/config" hx-trigger="change" hx-target="#config-form" hx-swap="innerHTML">
+    <div class="dd-picker-popover" id="capture-mode-popover">
+      {% for key, label in capture_mode_options %}
+      <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('capture-mode', '{{ key }}', this.dataset.label)">{{ label }}</div>
+      {% endfor %}
+    </div>
+  </span>
+  {% call hint_body() %}{{ _("„Laufend erfasst“ für Zähler, die Home Assistant selbst ausliest. „Manuell abgelesen“ für Zähler, deren Stand du von Hand in Home Assistant einträgst, etwa einmal im Monat: Eine Ablesung am Monatsanfang wird mit dem Zeitpunkt Monatsletzter 23:59 gespeichert, damit der Verbrauch im richtigen Monat steht. Unveränderte Stände werden nicht gespeichert. Gilt nur für neue Werte.") }}{% endcall %}
+</div>
+{% if manual_capture %}
+<div class="field cfg-row cfg-sub">
+  <label>{{ _("Ablesung für den Vormonat") }} {{ hint_button(_('Ablesung für den Vormonat')) }}</label>
+  <p class="cfg-short">{{ _("Bis zu welchem Tag sie zum Vormonat zählt") }}</p>
+  <span class="dd-picker-wrap">
+    <button type="button" class="btn" id="reading-days-btn" onclick="toggleDDPicker('reading-days')">{{ reading_days_label }} ▾</button>
+    <input type="hidden" name="reading_days" id="reading-days-input" value="{{ reading_days }}"
+           hx-post="{{ app_root }}/entities/{{ entity_id }}/config" hx-trigger="change" hx-target="#config-form" hx-swap="innerHTML">
+    <div class="dd-picker-popover" id="reading-days-popover">
+      {% for key, label in reading_days_options %}
+      <div class="dd-picker-row" data-label="{{ label }}" onclick="selectDDOption('reading-days', '{{ key }}', this.dataset.label)">{{ label }}</div>
+      {% endfor %}
+    </div>
+  </span>
+  {% call hint_body() %}{{ _("Spätere Ablesungen behalten ihren Zeitpunkt und zählen zum laufenden Monat.") }}{% endcall %}
+  <p class="hint hint-status">{{ _("Nächste Ablesung: bis {deadline} eingetragen, wird sie als {stored} gespeichert.", deadline=reading_deadline, stored=reading_stored_as) }}</p>
+</div>
+{% endif %}
+{% endif %}
 <div class="field cfg-row">
   <label>{{ _("Auflösung") }} {{ hint_button(_('Auflösung')) }}{{ adj('resolution') }}</label>
-  {% if resolution_blocked_reason %}<p class="cfg-short">{{ _("Bei diesem Typ immer Rohdaten") }}</p>{% else %}<p class="cfg-short">{{ _("Höchstens ein Wert je Zeitfenster") }}</p>{% endif %}
+  {% if manual_capture %}<p class="cfg-short">{{ _("Bei manueller Ablesung immer Rohdaten") }}</p>{% elif resolution_blocked_reason %}<p class="cfg-short">{{ _("Bei diesem Typ immer Rohdaten") }}</p>{% else %}<p class="cfg-short">{{ _("Höchstens ein Wert je Zeitfenster") }}</p>{% endif %}
   {# Switch: fest gesperrt, siehe RESOLUTION_BLOCKED_REASONS-Kommentar
      (formatting.py) — dasselbe Muster wie outlier_blocked_reason oben im
      Formular. #}
-  {% if resolution_blocked_reason %}
+  {% if manual_capture %}
+  <span class="cfg-fixed">{{ _("Rohdaten") }} <span class="badge fixed">{{ _("fest") }}</span></span>
+  {% call hint_body() %}{{ _("Jede Ablesung wird gespeichert. Die vorher gewählte Einstellung gilt wieder, sobald die Erfassung auf „Laufend erfasst“ steht.") }}{% endcall %}
+  {% elif resolution_blocked_reason %}
   <span class="cfg-fixed">{{ _("Rohdaten") }} <span class="badge fixed">{{ _("fest") }}</span></span>
   {% call hint_body() %}{{ resolution_blocked_reason }}{% endcall %}
   {% else %}
@@ -95,6 +133,11 @@
 </div>
 <div class="field cfg-row">
   <label>{{ _("Wertänderungsfilter") }} {{ hint_button(_('Wertänderungsfilter')) }}{{ adj('value_filter') }}</label>
+  {% if manual_capture %}
+  <p class="cfg-short">{{ _("Unveränderte Stände werden nie gespeichert, ohne Lebenszeichen") }}</p>
+  <span class="cfg-fixed">{{ _("Nur geänderte Stände") }} <span class="badge fixed">{{ _("fest") }}</span></span>
+  {% call hint_body() %}{{ _("Nur ein neuer Zählerstand gilt als Ablesung. Die vorher gewählte Einstellung gilt wieder, sobald die Erfassung auf „Laufend erfasst“ steht.") }}{% endcall %}
+  {% else %}
   <p class="cfg-short">{{ _("Gleiche gerundete Werte überspringen") }}</p>
   <span class="dd-picker-wrap">
     <button type="button" class="btn" id="value-filter-btn" onclick="toggleDDPicker('value-filter')">{% for k, l in value_filter_options %}{% if k == value_filter %}{{ l }}{% endif %}{% endfor %} ▾</button>
@@ -107,8 +150,9 @@
     </div>
   </span>
   {% call hint_body() %}{{ _("Überspringt Werte, die nach der Nachkommastellen-Regel dem Vorwert gleichen. Spätestens nach dem eingestellten Lebenszeichen bleibt trotzdem ein Wert erhalten.") }}{% endcall %}
+  {% endif %}
 </div>
-{% if value_filter == 'decimals' %}
+{% if value_filter == 'decimals' and not manual_capture %}
 <div class="field cfg-row cfg-sub">
   <label>{{ _("Lebenszeichen") }} {{ hint_button(_('Lebenszeichen')) }}{{ adj('value_filter_heartbeat') }}</label>
   <p class="cfg-short">{{ _("Längster Abstand zwischen zwei gespeicherten Werten") }}</p>

@@ -18816,6 +18816,70 @@
     "Die alten Werte werden mitgeprüft. Danach kann einmal eine größere Zahl neuer Befunde gemeldet werden.": {
       "status": "machine",
       "source": "7c0232eb101e"
+    },
+    "Laufend erfasst": {
+      "status": "machine",
+      "source": "28c9951b0bdb"
+    },
+    "Art der Erfassung": {
+      "status": "machine",
+      "source": "96f25997b4bf"
+    },
+    "Wie der Zählerstand ins Archiv kommt": {
+      "status": "machine",
+      "source": "fdc5a448e4c7"
+    },
+    "„Laufend erfasst“ für Zähler, die Home Assistant selbst ausliest. „Manuell abgelesen“ für Zähler, deren Stand du von Hand in Home Assistant einträgst, etwa einmal im Monat: Eine Ablesung am Monatsanfang wird mit dem Zeitpunkt Monatsletzter 23:59 gespeichert, damit der Verbrauch im richtigen Monat steht. Unveränderte Stände werden nicht gespeichert. Gilt nur für neue Werte.": {
+      "status": "machine",
+      "source": "93001f7331b4"
+    },
+    "Ablesung für den Vormonat": {
+      "status": "machine",
+      "source": "9abde0bf24d4"
+    },
+    "Bis zu welchem Tag sie zum Vormonat zählt": {
+      "status": "machine",
+      "source": "7517b6b53016"
+    },
+    "Bis zum {day}.": {
+      "status": "machine",
+      "source": "08499cc6fcb9"
+    },
+    "Spätere Ablesungen behalten ihren Zeitpunkt und zählen zum laufenden Monat.": {
+      "status": "machine",
+      "source": "6431f31816e1"
+    },
+    "Nächste Ablesung: bis {deadline} eingetragen, wird sie als {stored} gespeichert.": {
+      "status": "machine",
+      "source": "487fc5d037fd"
+    },
+    "Bei manueller Ablesung immer Rohdaten": {
+      "status": "machine",
+      "source": "3d4e5baf6efa"
+    },
+    "Jede Ablesung wird gespeichert. Die vorher gewählte Einstellung gilt wieder, sobald die Erfassung auf „Laufend erfasst“ steht.": {
+      "status": "machine",
+      "source": "fc044b7b6553"
+    },
+    "Unveränderte Stände werden nie gespeichert, ohne Lebenszeichen": {
+      "status": "machine",
+      "source": "b36a1fe87347"
+    },
+    "Nur geänderte Stände": {
+      "status": "machine",
+      "source": "38d733cc51c9"
+    },
+    "Nur ein neuer Zählerstand gilt als Ablesung. Die vorher gewählte Einstellung gilt wieder, sobald die Erfassung auf „Laufend erfasst“ steht.": {
+      "status": "machine",
+      "source": "4451d07873cf"
+    },
+    "Ungültige Art der Erfassung": {
+      "status": "machine",
+      "source": "a04d1a600a80"
+    },
+    "Ungültige Frist für die Ablesung": {
+      "status": "machine",
+      "source": "c43271744b45"
     }
   },
   "js": {

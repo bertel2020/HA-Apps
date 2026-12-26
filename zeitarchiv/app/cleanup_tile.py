@@ -15,6 +15,7 @@ from . import duplicates_auto, purge_auto
 from .formatting import format_day_month_timestamp, format_int
 from .i18n import tr, trn
 from .storage.index import entity_last_seen
+from .storage.manual_reading import inactive_after_days
 
 
 def items(index, tz: ZoneInfo) -> list[dict]:
@@ -55,10 +56,9 @@ INACTIVE_AFTER_DAYS = 3
 
 def inactive_entities(index, now: float | None = None) -> int:
     now = time.time() if now is None else now
-    limit = INACTIVE_AFTER_DAYS * 86400
     return sum(
         1 for entity in index.list_entities()
-        if not entity["historic"] and (entity_last_seen(entity) is None or now - entity_last_seen(entity) >= limit)
+        if not entity["historic"] and (entity_last_seen(entity) is None or now - entity_last_seen(entity) >= inactive_after_days(entity, INACTIVE_AFTER_DAYS) * 86400)
     )
 
 

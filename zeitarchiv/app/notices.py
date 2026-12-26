@@ -55,6 +55,7 @@ from .storage.index import (
     entity_last_seen,
     outlier_detection_applies,
 )
+from .storage.manual_reading import inactive_after_days
 from .version import APP_VERSION
 
 MUTABLE_SEVERITIES = {"info", "warn"}
@@ -983,6 +984,8 @@ def _bucket_inactive_entities(index, tz: ZoneInfo) -> dict[str, int]:
             counts["error"] += 1
             continue
         days = (now_ts - last_ts) / 86400
+        if days < inactive_after_days(entity, 0):  # von Hand abgelesene Zähler melden sich nur einmal im Monat
+            continue
         if days >= INACTIVE_ENTITY_ERROR_DAYS:
             counts["error"] += 1
         elif days >= INACTIVE_ENTITY_WARN_DAYS:

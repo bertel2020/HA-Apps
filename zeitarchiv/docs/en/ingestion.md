@@ -31,6 +31,12 @@ Flow per event, under the **entity lock** (`StorageCoordinator.entity()`, see
    reports at HA startup) is discarded before resolution and value change
    filter see it. `last_value`/`last_ts` stay untouched. Counted as `filtered`.
    Imports do not go through this path.
+   **Manually read counters** (`capture_mode = 'manual'`, `manual_reading.py`): an unchanged reading is discarded
+   as `filtered`, steps 5 and 6 are skipped. A reading up to day `reading_days` gets the time 23:59 local time on
+   the last day of the previous month (a second one in the same period one second later), unless a later value
+   already exists. The claim and `last_seen_ts` keep the received time; the existence check of step 2 therefore
+   also searches the previous month. After appending, the previous month is rotated right away.
+   `heartbeat_auto.py` skips these counters.
 5. **Resolution filter**, type-dependent (see
    [data-model.md](data-model.md#resolution-write-throttle)): for
    counters and switches, `should_accept_write` throttles to a fixed time grid
