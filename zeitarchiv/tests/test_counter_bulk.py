@@ -70,6 +70,15 @@ def _seed_live(index, data_dir, now):
     return base
 
 
+def _clear_live(index, data_dir, entity_id, base, now):
+    """Räumt einen Zähler der laufenden App weg. Der Wartungstakt (30 s) misst ihn sonst mit, und er taucht in den
+    Tests zu „Zu prüfen“ (test_incident_routes.py) als weiteres Ereignis auf."""
+    index.clear_entity_data(entity_id)
+    for path in {hotbuffer.hot_path(data_dir, entity_id, ts, TZ) for ts in (base, now.timestamp())}:
+        path.unlink(missing_ok=True)
+    index.set_counter_decrease_snapshot([])
+
+
 def test_marking_a_counter_twice_marks_each_value_only_once(tmp_path) -> None:
     index, now, base = _seed(tmp_path)
     window = (base, now.timestamp())
@@ -100,7 +109,7 @@ def test_the_cleanup_page_shows_the_verdict_in_the_badge(client) -> None:
     from app.main import DATA_DIR, index
 
     now = datetime.now(TZ)
-    _seed_live(index, DATA_DIR, now)
+    base = _seed_live(index, DATA_DIR, now)
     try:
         html = client.get("/entities/sensor.pytest_bulk/rows?filter=counter_decreases&range=all").text
         assert "Zählerrückgang" in html
@@ -110,7 +119,7 @@ def test_the_cleanup_page_shows_the_verdict_in_the_badge(client) -> None:
         assert 'class="flag-badge verdict-returns"' in html
         assert '<tr class="flag-act">' in html
     finally:
-        index.set_counter_decrease_snapshot([])
+        _clear_live(index, DATA_DIR, "sensor.pytest_bulk", base, now)
 
 
 def test_the_entity_marking_covers_the_chosen_range_not_only_the_last_30_days(tmp_path) -> None:
@@ -187,8 +196,8 @@ def test_mark_spike_routes_answer_the_cleanup_table(client) -> None:
     from app.main import DATA_DIR, index
 
     now = datetime.now(TZ)
+    base = _seed_spike(index, DATA_DIR, "sensor.pytest_spike", now)
     try:
-        base = _seed_spike(index, DATA_DIR, "sensor.pytest_spike", now)
         table = client.get("/entities/sensor.pytest_spike/rows?filter=counter_decreases&range=all").text
         assert "Werte davor markieren (3)" in table
 
@@ -201,5 +210,4 @@ def test_mark_spike_routes_answer_the_cleanup_table(client) -> None:
         assert marked.status_code == 200
         assert "3 Zeile(n)" in marked.text and "Werte davor markieren" not in marked.text
     finally:
-        index.undo_all_deleted("sensor.pytest_spike")
-        index.set_counter_decrease_snapshot([])
+        _clear_live(index, DATA_DIR, "sensor.pytest_spike", base, now)
