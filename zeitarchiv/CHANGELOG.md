@@ -12,52 +12,52 @@
 
 ## Unreleased
 
-### New
+### Highlights
 
-- **Charts**: Show a single line via the legend
-  - A double-click (or Ctrl/⌘-click) on a legend entry shows only that series; doing it again shows all of them
-  - On a phone, press and hold; works on the chart page and in dashboard tiles
 - **Data quality**: New tab "To check", one line per event instead of many individual findings
   - The history shows which values are wrong and which are only a consequence
   - Mark wrong values with one click, restore them or confirm them as real
   - Mark all values that are certainly wrong at once, with confirmation and undo
   - Shows the last 30 days, optionally 90 days or 12 months
   - Also shows the effect on consumption or the mean
+- **Housekeeping**: Clearer structure
+  - "Data quality" shows in three numbers what needs checking; the previous overview is now the tab "All findings"
+  - The section "Counter decreases" is now part of "To check", including the bulk action and the counters with allowed decreases
+  - "Outliers" is now called "Outlier detection" and sits next to gap detection
 - **Edit values → Clean up**: A chart above the list shows where outliers and counter decreases are
   - For every period: bars per month with "All" and "Year", otherwise the individual values
   - With bars, go through the cases one by one with "Older" and "Newer", and select wrong values directly
   - Clicking a value shows it in the list, dragging across a range selects all conspicuous values in it
   - A note when very many outliers suggest that the detection doesn't suit the sensor
-- **Outlier detection**: Set it for several entities at once, under Housekeeping → Outlier detection
-  - "Own threshold" for a selection or all rows of the filter, also to switch entities back on
-  - With preview and undo
+- **Energy dashboard**: Several counters for grid import and feed-in, e.g. peak and off-peak
+  - All views use the sum; a click on the tile or node shows the share of each counter
+  - "Take from Home Assistant" takes over all grid counters entered there
 - **Manually read counters**: New "Recording type" in the configuration of a counter
   - With "Read manually", a reading at the start of a month counts for the previous month, in tables, charts and the energy dashboard
   - The deadline can be set (day 1 to 15 of the month)
   - Such a counter only counts as inactive after 40 days
   - The reading is entered in Home Assistant as before; the manual has an example
-- **Energy dashboard**: Several counters for grid import and feed-in, e.g. peak and off-peak
-  - All views use the sum; a click on the tile or node shows the share of each counter
-  - "Take from Home Assistant" takes over all grid counters entered there
+
+### New
+
+- **Charts**: Show a single line via the legend
+  - A double-click (or Ctrl/⌘-click) on a legend entry shows only that series; doing it again shows all of them
+  - On a phone, press and hold; works on the chart page and in dashboard tiles
+- **Outlier detection**: Set it for several entities at once, under Housekeeping → Outlier detection
+  - "Own threshold" for a selection or all rows of the filter, also to switch entities back on
+  - With preview and undo
 
 ### Changed
 
-- **Housekeeping**: Clearer structure
-  - "Data quality" shows in three numbers what needs checking; the previous overview is now the tab "All findings"
-  - The section "Counter decreases" is now part of "To check", including the bulk action and the counters with allowed decreases
-  - "Outliers" is now called "Outlier detection" and sits next to gap detection
 - **Charts**: With "Show values", bars with the value 0 no longer have a number; the tooltip still shows the 0
 - **Outlier detection**: When it is set to "Off", the page no longer says "Recommendation: Switched off", which read like advice
 
 ### Fixed
 
-- **Energy dashboard**: Several meters for one role
-  - A producer without values in the period no longer sets the savings to 0
-  - Under "Long-term", the days after a meter replacement now count too, once the old meter is marked as historic
-- **Gap detection**: Bulk action under Housekeeping
-  - Changes exactly the entities shown in the popup, even if new measurements finish in the background
-  - No longer waits for each entity during a backup or import
-  - "Undo" keeps the selected filter
+- **Import**: Energy meters in MWh keep a precision of 1 Wh; before, they were rounded to 1 kWh, which made hourly values unusable
+  - Applies to Home Assistant, InfluxDB and VictoriaMetrics; for new live values, update the integration as well (1.14.0 or later)
+  - Statistics that Home Assistant keeps in kWh but shows in MWh are covered too; the import preview now names the unit in which the values arrive
+  - Values already stored stay rounded; the manual describes under "Duplicate protection" how to replace them
 - **Counter decreases and outliers**: Bad values, resets and the correct values after them are told apart more reliably
   - An outage longer than 30 minutes counts as a bad value if the counter then jumps back to its old reading (up to 24 hours), also across midnight
   - Small outages are recognised as bad values too, if the counter keeps counting meanwhile or returns to exactly its old reading
@@ -67,10 +67,13 @@
   - If a sensor reports the same bad value several times in a row (e.g. −127 °C), all of them are marked at once
   - The notice gives the correct number of returning decreases; a long outage used to count several times ("36 of 12")
   - For hour to month, the cleanup page also takes the values before and after the period into account
-- **Import**: Energy meters in MWh keep a precision of 1 Wh; before, they were rounded to 1 kWh, which made hourly values unusable
-  - Applies to Home Assistant, InfluxDB and VictoriaMetrics; for new live values, update the integration as well
-  - Statistics that Home Assistant keeps in kWh but shows in MWh are covered too; the import preview now names the unit in which the values arrive
-  - Values already stored stay rounded; the manual describes under "Duplicate protection" how to replace them
+- **Energy dashboard**: Several meters for one role
+  - A producer without values in the period no longer sets the savings to 0
+  - Under "Long-term", the days after a meter replacement now count too, once the old meter is marked as historic
+- **Gap detection**: Bulk action under Housekeeping
+  - Changes exactly the entities shown in the popup, even if new measurements finish in the background
+  - No longer waits for each entity during a backup or import
+  - "Undo" keeps the selected filter
 - **CSV import**: Dragging and dropping a file uploads it only once; before, the second upload failed with a server error
 - **Compacting**: The preview now always responds
   - In browsers without a month picker, the month can also be typed as 2026-11, 11/2026 or 11.2026; before, nothing happened with some inputs

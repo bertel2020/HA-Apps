@@ -12,52 +12,52 @@
 
 ## Unreleased
 
-### Neu
+### Das Wichtigste
 
-- **Charts**: Eine einzelne Linie über die Legende anzeigen
-  - Doppelklick (oder Strg/⌘-Klick) auf einen Legendeneintrag zeigt nur diese Serie, noch einmal zeigt wieder alle
-  - Am Handy per langem Drücken; geht auf der Chart-Seite und in Dashboard-Kacheln
 - **Datenqualität**: Neuer Reiter „Zu prüfen“, eine Zeile je Ereignis statt vieler Einzelbefunde
   - Der Verlauf zeigt, welche Werte falsch sind und welche nur die Folge davon
   - Falsche Werte mit einem Klick markieren, wieder zurückholen oder als echt bestätigen
   - Alle sicher falschen Werte auf einmal markieren, mit Rückfrage und Rückgängig
   - Zeigt die letzten 30 Tage, auf Wunsch 90 Tage oder 12 Monate
   - Dazu die Auswirkung auf Verbrauch oder Mittelwert
+- **Housekeeping**: Übersichtlicher aufgeteilt
+  - „Datenqualität“ zeigt in drei Zahlen, was zu prüfen ist; die bisherige Übersicht ist der Reiter „Alle Befunde“
+  - Der Abschnitt „Zählerrückgänge“ ist in „Zu prüfen“ aufgegangen, samt Sammelaktion und Zählern mit erlaubten Rückgängen
+  - „Ausreißer“ heißt jetzt „Ausreißer-Erkennung“ und steht neben der Lücken-Erkennung
 - **Werte bearbeiten → Bereinigen**: Verlauf über der Liste zeigt, wo Ausreißer und Zählerrückgänge liegen
   - Für jeden Zeitraum: Balken je Monat bei „Gesamt“ und „Jahr“, sonst die einzelnen Werte
   - Bei Balken Fall für Fall durchgehen, mit „Älter“ und „Neuer“, und falsche Werte direkt auswählen
   - Klick auf einen Wert zeigt ihn in der Liste, ein aufgezogener Bereich wählt alle auffälligen Werte darin aus
   - Hinweis, wenn sehr viele Ausreißer auf eine unpassende Erkennung deuten
-- **Ausreißer-Erkennung**: Für mehrere Entitäten zugleich einstellen, unter Housekeeping → Ausreißer-Erkennung
-  - „Eigene Schwelle“ für eine Auswahl oder alle Zeilen des Filters, auch um ausgeschaltete wieder einzuschalten
-  - Mit Vorschau und Rückgängig
+- **Energiedashboard**: Mehrere Zähler für Netzbezug und Einspeisung, z. B. Hoch- und Niedertarif
+  - Alle Ansichten rechnen mit der Summe, ein Klick auf Kachel oder Knoten zeigt den Anteil je Zähler
+  - „Aus Home Assistant übernehmen“ übernimmt alle dort eingetragenen Netzzähler
 - **Von Hand abgelesene Zähler**: Neue „Art der Erfassung“ in der Konfiguration eines Zählers
   - Mit „Manuell abgelesen“ zählt eine Ablesung am Monatsanfang zum Vormonat, in Tabellen, Charts und Energiedashboard
   - Die Frist ist einstellbar (1. bis 15. des Monats)
   - Als inaktiv gilt ein solcher Zähler erst nach 40 Tagen
   - Der Stand wird wie bisher in Home Assistant eingetragen; ein Beispiel steht im Handbuch
-- **Energiedashboard**: Mehrere Zähler für Netzbezug und Einspeisung, z. B. Hoch- und Niedertarif
-  - Alle Ansichten rechnen mit der Summe, ein Klick auf Kachel oder Knoten zeigt den Anteil je Zähler
-  - „Aus Home Assistant übernehmen“ übernimmt alle dort eingetragenen Netzzähler
+
+### Neu
+
+- **Charts**: Eine einzelne Linie über die Legende anzeigen
+  - Doppelklick (oder Strg/⌘-Klick) auf einen Legendeneintrag zeigt nur diese Serie, noch einmal zeigt wieder alle
+  - Am Handy per langem Drücken; geht auf der Chart-Seite und in Dashboard-Kacheln
+- **Ausreißer-Erkennung**: Für mehrere Entitäten zugleich einstellen, unter Housekeeping → Ausreißer-Erkennung
+  - „Eigene Schwelle“ für eine Auswahl oder alle Zeilen des Filters, auch um ausgeschaltete wieder einzuschalten
+  - Mit Vorschau und Rückgängig
 
 ### Geändert
 
-- **Housekeeping**: Übersichtlicher aufgeteilt
-  - „Datenqualität“ zeigt in drei Zahlen, was zu prüfen ist; die bisherige Übersicht ist der Reiter „Alle Befunde“
-  - Der Abschnitt „Zählerrückgänge“ ist in „Zu prüfen“ aufgegangen, samt Sammelaktion und Zählern mit erlaubten Rückgängen
-  - „Ausreißer“ heißt jetzt „Ausreißer-Erkennung“ und steht neben der Lücken-Erkennung
 - **Charts**: Mit „Werte anzeigen“ steht bei Balken mit dem Wert 0 keine Zahl mehr; im Tooltip ist die 0 weiterhin zu sehen
 - **Ausreißer-Erkennung**: Steht sie auf „Aus“, heißt es nicht mehr „Empfehlung: Ausgeschaltet“, das klang wie ein Rat
 
 ### Behoben
 
-- **Energiedashboard**: Mehrere Zähler für dieselbe Rolle
-  - Ein Erzeuger ohne Werte im Zeitraum setzt die Einsparung nicht mehr auf 0
-  - In „Langzeit“ zählen auch die Tage nach einem Zählertausch, wenn der alte Zähler als historisch markiert ist
-- **Lücken-Erkennung**: Sammelaktion unter Housekeeping
-  - Geändert werden genau die Entitäten, die das Popup zeigt, auch wenn im Hintergrund neu gemessen wird
-  - Während eines Backups oder Imports wartet sie nicht mehr je Entität
-  - „Rückgängig“ behält den gewählten Filter
+- **Import**: Energiezähler in MWh bleiben auf 1 Wh genau; bisher wurden sie auf 1 kWh gerundet, Stundenwerte waren dadurch unbrauchbar
+  - Gilt für Home Assistant, InfluxDB und VictoriaMetrics; für neue Live-Werte die Integration ebenfalls aktualisieren (ab 1.14.0)
+  - Auch für Statistiken, die Home Assistant in kWh führt und in MWh anzeigt; die Import-Vorschau nennt jetzt die Einheit, in der die Werte ankommen
+  - Schon gespeicherte Werte bleiben gerundet; wie sie sich ersetzen lassen, steht im Handbuch unter „Duplikatschutz“
 - **Zählerrückgänge und Ausreißer**: Fehlwerte, Resets und die richtigen Werte danach werden besser unterschieden
   - Ein Aussetzer länger als 30 Minuten gilt als Fehlwert, wenn der Zähler danach auf den alten Stand zurückspringt (bis zu 24 Stunden), auch über Mitternacht
   - Auch kleine Aussetzer werden als Fehlwert erkannt, wenn der Zähler dabei weiterläuft oder danach genau auf dem alten Stand steht
@@ -67,10 +67,13 @@
   - Meldet ein Sensor denselben Fehlwert mehrmals hintereinander (z. B. −127 °C), werden alle auf einmal markiert
   - Die Meldung nennt die Zahl der zurückkehrenden Rückgänge richtig; ein langer Aussetzer zählte bisher mehrfach („36 von 12“)
   - Die Bereinigung berücksichtigt bei Stunde bis Monat auch die Werte vor und nach dem Zeitraum
-- **Import**: Energiezähler in MWh bleiben auf 1 Wh genau; bisher wurden sie auf 1 kWh gerundet, Stundenwerte waren dadurch unbrauchbar
-  - Gilt für Home Assistant, InfluxDB und VictoriaMetrics; für neue Live-Werte die Integration ebenfalls aktualisieren
-  - Auch für Statistiken, die Home Assistant in kWh führt und in MWh anzeigt; die Import-Vorschau nennt jetzt die Einheit, in der die Werte ankommen
-  - Schon gespeicherte Werte bleiben gerundet; wie sie sich ersetzen lassen, steht im Handbuch unter „Duplikatschutz“
+- **Energiedashboard**: Mehrere Zähler für dieselbe Rolle
+  - Ein Erzeuger ohne Werte im Zeitraum setzt die Einsparung nicht mehr auf 0
+  - In „Langzeit“ zählen auch die Tage nach einem Zählertausch, wenn der alte Zähler als historisch markiert ist
+- **Lücken-Erkennung**: Sammelaktion unter Housekeeping
+  - Geändert werden genau die Entitäten, die das Popup zeigt, auch wenn im Hintergrund neu gemessen wird
+  - Während eines Backups oder Imports wartet sie nicht mehr je Entität
+  - „Rückgängig“ behält den gewählten Filter
 - **CSV-Import**: Beim Ziehen und Ablegen wird die Datei nur noch einmal hochgeladen; zuvor scheiterte der zweite Upload mit einem Serverfehler
 - **Verdichten**: Die Vorschau reagiert jetzt immer sichtbar
   - In Browsern ohne Monatsauswahl lässt sich der Monat auch als 2026-11, 11/2026 oder 11.2026 eintippen; bisher passierte bei manchen Eingaben nichts
