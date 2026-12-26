@@ -530,6 +530,20 @@ mit der Summe; im Energiefluss bleibt es ein Knoten.
 - Wie viel auf jeden Zähler entfällt, zeigt ein Klick auf die Kachel oder den
   Knoten im Energiefluss.
 
+**Nach einem Zählertausch.** Liefert der neue Zähler seine Werte unter einer
+neuen Entität, bleiben die früheren Jahre so erhalten:
+
+1. Den neuen Zähler im Popup der Kachel über **„Zähler hinzufügen“** ergänzen.
+   Den alten nicht ersetzen oder entfernen, sonst fehlen seine Werte in allen
+   früheren Zeiträumen.
+2. Kommen vom alten Zähler keine Werte mehr, ihn auf seiner Entitätsseite im
+   Reiter „Konfiguration“ **als historisch markieren** (siehe
+   [Historisch](#historisch)).
+
+Ohne die Markierung wartet die Ansicht „Langzeit“ weiter auf Werte des alten
+Zählers und lässt die Tage nach dem Tausch aus. Bei Erzeugern und Speichern
+gilt dasselbe: den neuen als weiteren Eintrag anlegen, den alten markieren.
+
 Für Netzbezug, Einspeisung, Erzeuger, Speicher (Laden/Entladen) und
 Verbraucher wird ein **kWh-Gesamtzähler** erwartet (Home-Assistant-Gerätetyp
 `total_increasing`), keine Momentanleistung in Watt — viele Geräte-

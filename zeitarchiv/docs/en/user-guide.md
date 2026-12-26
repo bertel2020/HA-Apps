@@ -489,6 +489,19 @@ single node.
 - A click on the tile or on the node in the energy flow shows how much each
   counter contributes.
 
+**After a meter replacement.** If the new meter delivers its values under a new
+entity, this keeps the earlier years intact:
+
+1. Add the new meter in the popup of the tile with **"Add counter"**. Do not
+   replace or remove the old one, otherwise its values are missing from all
+   earlier periods.
+2. Once the old meter delivers no more values, open its entity page and use
+   **Mark as historic** in the "Configuration" tab (see [Historic](#historic)).
+
+Without the mark, the "Long-term" view keeps waiting for values from the old
+meter and leaves out the days after the replacement. The same applies to
+generators and storage: add the new one as another entry and mark the old one.
+
 For grid import, feed-in, generators, storage (charge/discharge) and
 consumers, a **kWh total counter** is expected (Home Assistant device type
 `total_increasing`), not an instantaneous power in watts — many device
