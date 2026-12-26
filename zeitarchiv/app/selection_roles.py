@@ -91,10 +91,11 @@ ENERGY_LABELS = {
 
 def energie_proposals(config: dict[str, Any], entities: list[dict[str, Any]], entity_ids: list[str]) -> list[dict[str, str]]:
     """Zuordnungen für das Energiedashboard aus den Rollen, die der Nutzer im Energie-Dashboard von Home Assistant
-    eingetragen hat (``energy_role``), nur für die übergebenen Entitäten und nur dort, wo noch nichts steht.
+    eingetragen hat (``energy_role``), nur für die übergebenen Entitäten und nur solche, die noch keine Rolle haben.
 
     ``assign`` ist der Wert für ``/energiedashboard?assign=``. Ein Speicher entsteht, wenn Laden und Entladen am selben Gerät
-    gefunden werden (``ok``); eine einzelne Seite oder mehrere Kandidaten für ein Einzelfeld gelten als ``check``."""
+    gefunden werden (``ok``); eine einzelne Seite gilt als ``check``. Netzbezug und Einspeisung nehmen mehrere Zähler auf (addiert);
+    ein weiterer Zähler zu einem belegten Feld ändert vorhandene Summen und gilt deshalb als ``check``."""
     used = energiedashboard_routes.configured_entity_ids(config)
     by_id = {row["entity_id"]: row for row in entities}
     rows = [by_id[eid] for eid in dict.fromkeys(entity_ids) if eid in by_id and eid not in used]
@@ -109,9 +110,7 @@ def energie_proposals(config: dict[str, Any], entities: list[dict[str, Any]], en
 
     for role, target in _ENERGY_TARGET.items():
         found = [row["entity_id"] for row in rows if row.get("energy_role") == role]
-        if target in ("netzbezug", "einspeisung") and config.get(target):
-            continue
-        sure = "ok" if len(found) == 1 or target not in ("netzbezug", "einspeisung") else "check"
+        sure = "check" if target in ("netzbezug", "einspeisung") and config.get(target) else "ok"
         for eid in found:
             add(target, (eid,), eid, sure)
 

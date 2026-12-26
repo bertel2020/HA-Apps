@@ -677,13 +677,15 @@ MAX_ASSIGN = 40
 def apply_assignments(config: dict, values: list[str], options: dict[str, dict]) -> tuple[dict, int]:
     """Kopie der Konfiguration mit den Zuordnungen „Ziel:Entität“ aus dem Auswahl-Assistenten.
 
-    Es wird nichts gespeichert: die Einrichtung zeigt das Ergebnis zum Prüfen, gespeichert wird dort. Felder werden nur
-    gesetzt, wenn sie leer sind, Listen nur angehängt; eine Entität, die schon eine Rolle hat, wird übersprungen.
+    Es wird nichts gespeichert: die Einrichtung zeigt das Ergebnis zum Prüfen, gespeichert wird dort. Ein leeres
+    Netzfeld wird gesetzt, zu einem belegten kommt der Zähler dazu; Listen werden nur angehängt; eine Entität, die schon eine Rolle hat, wird übersprungen.
     Zählerrollen verlangen einen archivierten Zähler (``aggregation_type`` „counter“), ein Speicher (``ziel:entladen,laden``)
     mindestens eine Seite. Ungültiges fällt still weg. Rückgabe: Konfiguration und Zahl der angewendeten Zuordnungen."""
     merged = {**config, "erzeuger": [dict(r) for r in config.get("erzeuger") or []],
               "speicher": [dict(r) for r in config.get("speicher") or []],
-              "verbraucher": [dict(r) for r in config.get("verbraucher") or []]}
+              "verbraucher": [dict(r) for r in config.get("verbraucher") or []],
+              "netzbezug_weitere": [dict(r) for r in config.get("netzbezug_weitere") or []],
+              "einspeisung_weitere": [dict(r) for r in config.get("einspeisung_weitere") or []]}
     used = configured_entity_ids(merged)
 
     def usable(entity_id: str) -> bool:
@@ -694,8 +696,11 @@ def apply_assignments(config: dict, values: list[str], options: dict[str, dict])
     for value in values[:MAX_ASSIGN]:
         target, _sep, rest = value.partition(":")
         if target in ASSIGN_FIELDS:
-            if not merged.get(target) and usable(rest):
-                merged[target] = rest
+            if usable(rest):
+                if merged.get(target):
+                    merged[f"{target}_weitere"].append({"entity_id": rest})
+                else:
+                    merged[target] = rest
                 used.add(rest)
                 applied += 1
         elif target in ("erzeuger", "verbraucher"):

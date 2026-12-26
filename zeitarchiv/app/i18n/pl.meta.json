@@ -23806,10 +23806,6 @@
       "status": "machine",
       "source": "316bd17167aa"
     },
-    "Home Assistant nennt mehrere Zähler, hier passt nur einer.": {
-      "status": "machine",
-      "source": "f7ef99e0f65f"
-    },
     "{added} neu · {replaced} ersetzt · {skipped} ausgelassen": {
       "status": "machine",
       "source": "9ec02603cebb"
@@ -24041,6 +24037,10 @@
     "{count} Wert": {
       "status": "machine",
       "source": "bc7bd3b2c72e"
+    },
+    "Kommt zu den bisherigen Zählern dazu, die Werte werden addiert.": {
+      "status": "machine",
+      "source": "365eb5a07618"
     }
   }
 }

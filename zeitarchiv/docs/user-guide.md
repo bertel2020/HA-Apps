@@ -477,8 +477,9 @@ Seitenende.
 Energie-Dashboards von Home Assistant ins Formular käme: je Vorschlag
 **bisher → neu** mit Häkchen, gruppiert nach Netz, Erzeuger, Speicher und
 Verbraucher. Vorab angehakt sind nur eindeutige neue Einträge; das Ersetzen
-eines bereits gewählten Zählers und unsichere Vorschläge muss man selbst
-anhaken. Übernommene Einträge sind an den Kacheln markiert und lassen sich
+eines bereits gewählten Zählers, weitere Zähler zu einem belegten Netzfeld und
+unsichere Vorschläge muss man selbst anhaken. Nennt Home Assistant mehrere
+Zähler für Netzbezug oder Einspeisung, lassen sie sich zusammen übernehmen. Übernommene Einträge sind an den Kacheln markiert und lassen sich
 mit **„Rückgängig“** zurücknehmen, gespeichert wird auch hier erst mit
 **„Speichern“**.
 

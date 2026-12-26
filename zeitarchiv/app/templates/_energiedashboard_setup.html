@@ -288,7 +288,7 @@
     return new Set([...this.meterIds("netzbezug"), ...this.meterIds("einspeisung"), ...this.erzeuger.map(r => r.entity_id), ...this.verbraucher.map(r => r.entity_id),
       ...this.speicher.flatMap(sp => [sp.laden_entity_id, sp.entladen_entity_id, sp.soc_entity_id, sp.capacity_entity_id])].filter(Boolean));
   },
-  haSingle(target) { return target === "netzbezug" || target === "einspeisung"; },
+  haIsGrid(target) { return target === "netzbezug" || target === "einspeisung"; },
   async takeFromHa() {
     this.haBusy = true; this.haNote = "";
     try {
@@ -314,10 +314,11 @@
     for (const p of parsed) {
       const real = p.ids.filter(Boolean);
       if (real.some(id => used.has(id))) continue;
-      const current = this.haSingle(p.target) ? this[p.target] : "";
-      // Steht im Feld schon einer der Zähler, die Home Assistant für diese Rolle nennt, gibt es nichts zu ersetzen.
-      if (current && parsed.some(o => o.target === p.target && o.ids[0] === current)) continue;
-      const kind = current ? "replace" : (p.sure ? "new" : "unsure");
+      const current = this.haIsGrid(p.target) ? this.meterIds(p.target) : [];
+      // Steht im Feld schon einer der Zähler, die Home Assistant für diese Rolle nennt, kommen die anderen dazu.
+      // Sonst ersetzen die angehakten zusammen, was dort steht.
+      const known = parsed.some(o => o.target === p.target && current.includes(o.ids[0]));
+      const kind = current.length ? (known ? "add" : "replace") : (p.sure ? "new" : "unsure");
       rows.push({key: p.key, target: p.target, ids: p.ids, kind, old: current, checked: kind === "new"});
     }
     return rows;
@@ -326,7 +327,7 @@
     const named = (list, fallback) => list.map(r => r.name || (r.entity_id ? this.nameFor(r.entity_id) : fallback));
     const netz = [["netzbezug", t("Netzbezug")], ["einspeisung", t("Einspeisung")]]
       .filter(([key]) => this[key] && !this.haRows.some(r => r.target === key))
-      .map(([key, label]) => label + ": " + this.nameFor(this[key]));
+      .map(([key, label]) => label + ": " + this.meterIds(key).map(id => this.nameFor(id)).join(" + "));
     return [
       {id: "netz", title: t("Netz"), color: "var(--energy-grid)", targets: ["netzbezug", "einspeisung"], kept: netz},
       {id: "erzeuger", title: t("Erzeuger"), color: "var(--energy-solar)", targets: ["erzeuger"], kept: named(this.erzeuger, t("Erzeuger"))},
@@ -343,18 +344,12 @@
   },
   haReason(row) {
     if (row.kind === "replace") return t("Home Assistant nutzt hier einen anderen Zähler.");
-    if (row.kind !== "unsure") return "";
-    if (row.target === "speicher") return t("Laden und Entladen lassen sich nicht eindeutig zu einem Speicher zusammenführen.");
-    return t("Home Assistant nennt mehrere Zähler, hier passt nur einer.");
-  },
-  // Netzbezug und Einspeisung sind Einzelfelder: ein Haken nimmt den anderen Vorschlägen desselben Felds ihren.
-  haPick(row) {
-    if (row.checked && this.haSingle(row.target)) this.haRows.forEach(r => { if (r !== row && r.target === row.target) r.checked = false; });
+    if (row.kind === "add") return t("Kommt zu den bisherigen Zählern dazu, die Werte werden addiert.");
+    return row.kind === "unsure" ? t("Laden und Entladen lassen sich nicht eindeutig zu einem Speicher zusammenführen.") : "";
   },
   haToggleGroup(group) {
-    const first = group.rows.filter((r, i) => !this.haSingle(r.target) || group.rows.findIndex(o => o.target === r.target) === i);
-    const on = !first.every(r => group.rows.some(o => o.target === r.target && o.checked && (o === r || this.haSingle(r.target))));
-    group.rows.forEach(r => { r.checked = on && first.includes(r); });
+    const on = !group.rows.every(r => r.checked);
+    group.rows.forEach(r => { r.checked = on; });
   },
   haCount(kind) { return this.haRows.filter(r => r.checked && (kind ? r.kind === kind : true)).length; },
   haSummary() {
@@ -365,15 +360,21 @@
   haApply() {
     const undo = this.haUndo || {fields: {}, keys: []};
     const used = this.haUsed();
+    const cleared = new Set();
     for (const row of this.haRows.filter(r => r.checked)) {
       const ids = row.ids;
       if (ids.some(id => id && used.has(id))) continue;
       const key = row.target + Date.now() + Math.random();
-      if (this.haSingle(row.target)) {
-        const before = undo.fields[row.target] ? undo.fields[row.target].before : this[row.target];
-        undo.fields[row.target] = {before, after: ids[0]};
-        this.haMarks[row.target] = {id: ids[0], replaced: !!before};
-        this[row.target] = ids[0];
+      if (this.haIsGrid(row.target)) {
+        const undoField = undo.fields[row.target] || (undo.fields[row.target] = {before: this.meterIds(row.target), count: 0});
+        // Beim Ersetzen räumt die erste Zeile das Feld, die weiteren kommen dazu.
+        const keep = row.kind === "replace" && !cleared.has(row.target) ? [] : this.meterIds(row.target);
+        cleared.add(row.target);
+        this.setMeters(row.target, [...keep, ids[0]]);
+        undoField.after = this.meterIds(row.target);
+        undoField.count += 1;
+        const mark = this.haMarks[row.target];
+        this.haMarks[row.target] = {ids: [...(mark ? mark.ids : []), ids[0]], replaced: row.kind === "replace" || !!(mark && mark.replaced)};
       } else {
         if (row.target === "erzeuger") {
           this.erzeuger.push({entity_id: ids[0], name: this.nameFor(ids[0]), kwp: "", _key: key, _neu: true});
@@ -391,8 +392,9 @@
     this.$refs.haDialog.close();
   },
   haApplied() {
-    return this.haUndo ? this.haUndo.keys.length + Object.keys(this.haUndo.fields).length : 0;
+    return this.haUndo ? this.haUndo.keys.length + Object.values(this.haUndo.fields).reduce((sum, field) => sum + field.count, 0) : 0;
   },
+  haMarked(kind) { return !!this.haMarks[kind] && this.meterIds(kind).some(id => this.haMarks[kind].ids.includes(id)); },
   // Nimmt nur das Übernommene zurück: was seitdem von Hand geändert wurde, bleibt stehen.
   haRevert() {
     const keys = new Set(this.haUndo.keys);
@@ -401,7 +403,9 @@
     this.speicher = this.speicher.filter(r => !keys.has(r._key));
     this.verbraucher = this.verbraucher.filter(r => !keys.has(r._key));
     this.verbraucher.forEach(r => { if (gone.has(r.parent)) r.parent = ""; });
-    for (const [field, change] of Object.entries(this.haUndo.fields)) if (this[field] === change.after) this[field] = change.before;
+    for (const [field, change] of Object.entries(this.haUndo.fields)) {
+      if (this.meterIds(field).join() === change.after.join()) this.setMeters(field, change.before);
+    }
     this.haMarks = {netzbezug: null, einspeisung: null};
     this.haUndo = null;
   },
@@ -603,17 +607,17 @@
         </div>
         <template x-for="row in group.rows" :key="row.key">
           <label class="edash-ha-row" :class="{'is-off': !row.checked}">
-            <input type="checkbox" x-model="row.checked" @change="haPick(row)">
+            <input type="checkbox" x-model="row.checked">
             <span>
               <span class="edash-ha-label">{{ _("Bisher") }}</span>
-              <span class="edash-ha-name" :class="{'is-empty': !row.old}" x-text="row.old ? nameFor(row.old) : t('Nicht zugeordnet')"></span>
-              <span class="edash-ha-id" x-show="row.old" x-text="row.old"></span>
+              <span class="edash-ha-name" :class="{'is-empty': !row.old.length}" x-text="row.old.length ? row.old.map(id => nameFor(id)).join(' + ') : t('Nicht zugeordnet')"></span>
+              <span class="edash-ha-id" x-show="row.old.length" x-text="row.old.join(', ')"></span>
             </span>
             <span class="edash-ha-arrow" aria-hidden="true">→</span>
             <span class="edash-ha-new">
               <span class="edash-ha-label">
                 <span x-text="haRole(row)"></span>
-                <span class="edash-ha-tag" :class="{'is-warn': row.kind !== 'new'}" x-text="row.kind === 'new' ? t('neu') : (row.kind === 'replace' ? t('ersetzt') : t('unsicher'))"></span>
+                <span class="edash-ha-tag" :class="{'is-warn': row.kind === 'replace' || row.kind === 'unsure'}" x-text="row.kind === 'new' || row.kind === 'add' ? t('neu') : (row.kind === 'replace' ? t('ersetzt') : t('unsicher'))"></span>
               </span>
               <template x-for="part in haParts(row)" :key="part.id">
                 <span class="edash-ha-part">
@@ -797,7 +801,7 @@
             <div class="edash-item-head">
               <span class="edash-item-glyph"><svg width="18" height="12" viewBox="0 0 28 18" aria-hidden="true"><path d="M3 9 C10 9 12 9 18 9" stroke="var(--energy-grid)" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/><circle cx="3" cy="9" r="3" fill="var(--energy-grid)"/><path d="M15 5 L20 9 L15 13" stroke="var(--energy-grid)" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/></svg></span>
               <span class="edash-item-name" x-text="netzbezugName || t('Netzbezug')"></span>
-              <span class="edash-ha-tag" x-cloak x-show="haMarks.netzbezug && haMarks.netzbezug.id === netzbezug" x-text="haMarks.netzbezug && haMarks.netzbezug.replaced ? t('ersetzt') : t('neu')"></span>
+              <span class="edash-ha-tag" x-cloak x-show="haMarked('netzbezug')" x-text="haMarks.netzbezug && haMarks.netzbezug.replaced ? t('ersetzt') : t('neu')"></span>
               <span class="edash-item-req">{{ _("Pflicht") }}</span>
             </div>
             <div class="edash-item-bottom">
@@ -813,7 +817,7 @@
             <div class="edash-item-head">
               <span class="edash-item-glyph"><svg width="18" height="12" viewBox="0 0 28 18" aria-hidden="true"><path d="M10 9 C16 9 18 9 25 9" stroke="var(--energy-export)" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/><circle cx="25" cy="9" r="3" fill="var(--energy-export)"/><path d="M13 5 L8 9 L13 13" stroke="var(--energy-export)" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".7"/></svg></span>
               <span class="edash-item-name" x-text="einspeisungName || t('Einspeisung')"></span>
-              <span class="edash-ha-tag" x-cloak x-show="haMarks.einspeisung && haMarks.einspeisung.id === einspeisung" x-text="haMarks.einspeisung && haMarks.einspeisung.replaced ? t('ersetzt') : t('neu')"></span>
+              <span class="edash-ha-tag" x-cloak x-show="haMarked('einspeisung')" x-text="haMarks.einspeisung && haMarks.einspeisung.replaced ? t('ersetzt') : t('neu')"></span>
             </div>
             <div class="edash-item-bottom">
               <span class="edash-item-meta" :class="{'is-empty': !einspeisung}" x-text="einspeisung ? nameFor(einspeisung) : t('Nicht zugeordnet')"></span>

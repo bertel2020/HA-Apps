@@ -200,10 +200,11 @@ def test_energy_proposals_follow_the_home_assistant_energy_roles() -> None:
     assert proposals[3]["name"] == "Akku Entladen + Akku Laden"
 
 
-def test_energy_proposals_skip_filled_fields_and_entities_that_already_have_a_role() -> None:
+def test_energy_proposals_skip_entities_with_a_role_and_offer_further_meters_to_check() -> None:
+    """Ein belegtes Netzfeld nimmt weitere Zähler auf; das ändert vorhandene Summen und gilt deshalb als „check“."""
     config = _config(netzbezug="sensor.anderer_zaehler", erzeuger=[{"entity_id": "sensor.pv_dach", "name": "PV"}])
-    targets = [p["target"] for p in selection_roles.energie_proposals(config, ENERGY, ENERGY_IDS)]
-    assert "netzbezug" not in targets and "erzeuger" not in targets and "einspeisung" in targets
+    got = {p["target"]: p["confidence"] for p in selection_roles.energie_proposals(config, ENERGY, ENERGY_IDS)}
+    assert got["netzbezug"] == "check" and got["einspeisung"] == "ok" and "erzeuger" not in got
 
 
 def test_energy_proposals_only_use_the_given_entities() -> None:
@@ -219,7 +220,7 @@ def test_energy_proposals_mark_ambiguous_cases_as_check() -> None:
         _energy_row("sensor.ohne_geraet_aus", "battery_out"),
     ]
     got = {p["assign"]: p["confidence"] for p in selection_roles.energie_proposals(_config(), rows, [r["entity_id"] for r in rows])}
-    assert got["netzbezug:sensor.bezug_a"] == got["netzbezug:sensor.bezug_b"] == "check"
+    assert got["netzbezug:sensor.bezug_a"] == got["netzbezug:sensor.bezug_b"] == "ok"  # werden addiert
     assert got["speicher:,sensor.laden_nur"] == "check"
     assert got["speicher:sensor.ohne_geraet_aus,"] == "check"
     assert got["speicher:sensor.akku1_aus,"] == "check" and got["speicher:sensor.akku2_aus,"] == "check"
@@ -262,7 +263,7 @@ def test_apply_assignments_drops_everything_invalid() -> None:
     options = {**_options("sensor.neu", "sensor.belegt", "sensor.schon_da"), **_options("sensor.gauge", kind="standard"),
                "sensor.gauge": {"entity_id": "sensor.gauge", "label": "G", "aggregation_type": "standard"}}
     merged, applied = edr.apply_assignments(config, [
-        "netzbezug:sensor.neu",            # Feld schon belegt
+        "netzbezug:sensor.schon_da",       # steht schon im Feld
         "erzeuger:sensor.belegt",          # Entität hat schon eine Rolle
         "verbraucher:sensor.gauge",        # kein Zähler
         "verbraucher:sensor.nicht_da",     # nicht archiviert
@@ -271,6 +272,20 @@ def test_apply_assignments_drops_everything_invalid() -> None:
     ], options)
     assert applied == 0 and merged["netzbezug"] == "sensor.schon_da"
     assert len(merged["erzeuger"]) == 1 and merged["verbraucher"] == [] and merged["speicher"] == []
+
+
+def test_apply_assignments_adds_further_grid_meters_without_touching_the_input() -> None:
+    from app import energiedashboard_routes as edr
+
+    config = _config(netzbezug="sensor.a", netzbezug_weitere=[{"entity_id": "sensor.b"}])
+    merged, applied = edr.apply_assignments(
+        config, ["netzbezug:sensor.c", "netzbezug:sensor.b", "einspeisung:sensor.d", "einspeisung:sensor.e"],
+        _options("sensor.a", "sensor.b", "sensor.c", "sensor.d", "sensor.e"),
+    )
+    assert applied == 3
+    assert edr.grid_meters(merged, "netzbezug") == ["sensor.a", "sensor.b", "sensor.c"]
+    assert edr.grid_meters(merged, "einspeisung") == ["sensor.d", "sensor.e"]
+    assert config["netzbezug_weitere"] == [{"entity_id": "sensor.b"}] and config["einspeisung_weitere"] == []
 
 
 def test_apply_assignments_uses_an_entity_only_once() -> None:

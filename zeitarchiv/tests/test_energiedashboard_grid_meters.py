@@ -372,3 +372,60 @@ def test_popup_of_one_meter_is_unchanged() -> None:
     out = _popup([{"name": "Netzbezug", "entity_id": "sensor.netz", "values": [3, 3]}], mode="line")
     assert out["rows"] == [] and not out["share"] and out["modes"]
     assert [(s["name"], s["stack"]) for s in out["series"]] == [("Netzbezug", None), ("Vortag", None)]
+
+
+# --- „Aus Home Assistant übernehmen“ -------------------------------------------------------------------------
+
+_HA = """
+    const vorschlag = (...ids) => ids.map(id => ({assign: "netzbezug:" + id, confidence: "ok"}));
+    const stand = () => s.meterIds("netzbezug");
+    s.haRows = s.haClassify(vorschlag("sensor.a", "sensor.b", "sensor.c"));
+    const zeilen = s.haRows.map(r => [r.ids[0], r.kind, r.checked]);
+"""
+
+
+def test_taking_over_all_meters_of_home_assistant_into_an_empty_field(einrichtung) -> None:
+    out, _seite = einrichtung({}, _HA + """
+        s.haApply();
+        const danach = stand(), anzahl = s.haApplied();
+        s.haRevert();
+        return {zeilen, danach, anzahl, zurueck: stand()};
+    """)
+    assert out["zeilen"] == [["sensor.a", "new", True], ["sensor.b", "new", True], ["sensor.c", "new", True]]
+    assert out["danach"] == ["sensor.a", "sensor.b", "sensor.c"] and out["anzahl"] == 3 and out["zurueck"] == []
+
+
+def test_meters_are_added_when_the_chosen_one_belongs_to_home_assistant(einrichtung) -> None:
+    """Das ändert vorhandene Summen, deshalb ist nichts vorab angehakt."""
+    out, _seite = einrichtung(ZWEI, _HA + """
+        s.haRows.forEach(r => { r.checked = true; });
+        s.haApply();
+        const danach = stand();
+        s.haRevert();
+        return {zeilen, danach, zurueck: stand()};
+    """)
+    assert out["zeilen"] == [["sensor.c", "add", False]]
+    assert out["danach"] == ["sensor.a", "sensor.b", "sensor.c"] and out["zurueck"] == ["sensor.a", "sensor.b"]
+
+
+def test_checked_meters_replace_a_meter_home_assistant_does_not_use(einrichtung) -> None:
+    config = {"netzbezug": "sensor.x", "netzbezug_weitere": [{"entity_id": "sensor.y"}]}
+    out, _seite = einrichtung(config, _HA + """
+        s.haRows[0].checked = s.haRows[2].checked = true;
+        s.haApply();
+        const danach = stand();
+        s.haRevert();
+        return {zeilen, danach, zurueck: stand()};
+    """)
+    assert out["zeilen"] == [["sensor.a", "replace", False], ["sensor.b", "replace", False], ["sensor.c", "replace", False]]
+    assert out["danach"] == ["sensor.a", "sensor.c"] and out["zurueck"] == ["sensor.x", "sensor.y"]
+
+
+def test_undo_keeps_meters_that_were_changed_by_hand_afterwards(einrichtung) -> None:
+    out, _seite = einrichtung({}, _HA + """
+        s.haApply();
+        s.setMeters("netzbezug", ["sensor.z"]);
+        s.haRevert();
+        return stand();
+    """)
+    assert out == ["sensor.z"]

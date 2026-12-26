@@ -36,6 +36,7 @@
   - The reading is entered in Home Assistant as before; the manual has an example
 - **Energy dashboard**: Several counters for grid import and feed-in, e.g. peak and off-peak
   - All views use the sum; a click on the tile or node shows the share of each counter
+  - "Take from Home Assistant" takes over all grid counters entered there
 
 ### Changed
 

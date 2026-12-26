@@ -36,6 +36,7 @@
   - Der Stand wird wie bisher in Home Assistant eingetragen; ein Beispiel steht im Handbuch
 - **Energiedashboard**: Mehrere Zähler für Netzbezug und Einspeisung, z. B. Hoch- und Niedertarif
   - Alle Ansichten rechnen mit der Summe, ein Klick auf Kachel oder Knoten zeigt den Anteil je Zähler
+  - „Aus Home Assistant übernehmen“ übernimmt alle dort eingetragenen Netzzähler
 
 ### Geändert
 

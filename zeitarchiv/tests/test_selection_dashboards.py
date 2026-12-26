@@ -66,6 +66,16 @@ def test_energy_card_has_one_entry_per_suggestion_never_several_sources_in_one(i
     assert by_label["Netzbezug"]["state"] == "suggest" and by_label["Einspeisung"]["state"] == "set"
 
 
+def test_energy_card_counts_every_grid_meter_of_a_field(index) -> None:
+    index.set_setting(edr.SETTING_ENABLED, "1")
+    index.set_setting(edr.SETTING_CONFIG, json.dumps({  # noqa: SLF001
+        **edr._empty_config(), "netzbezug": "sensor.ht", "netzbezug_weitere": [{"entity_id": "sensor.nt"}],
+    }))
+    card = selection_dashboards.energie(index, _CATALOG, set())
+    entry = next(item for item in card["items"] if item["label"] == "Netzbezug" and item["state"] == "set")
+    assert entry["ids"] == ["sensor.ht"] and entry["count"] == 2
+
+
 def test_result_lists_the_suggestions_as_ordinary_rows_grouped_by_dashboard(index) -> None:
     index.set_setting(wetter_routes.SETTING_ENABLED, "1")
     index.set_setting(wetter_routes.SETTING_CONFIG, json.dumps({}))

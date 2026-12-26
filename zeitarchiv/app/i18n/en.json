@@ -6350,7 +6350,6 @@
     "unsicher": "uncertain",
     "Home Assistant nutzt hier einen anderen Zähler.": "Home Assistant uses a different counter here.",
     "Laden und Entladen lassen sich nicht eindeutig zu einem Speicher zusammenführen.": "Charging and discharging cannot be clearly combined into one storage.",
-    "Home Assistant nennt mehrere Zähler, hier passt nur einer.": "Home Assistant names several counters, only one fits here.",
     "{added} neu · {replaced} ersetzt · {skipped} ausgelassen": "{added} new · {replaced} replaced · {skipped} left out",
     "{count} Änderung ins Formular übernommen. Noch nicht gespeichert.": {
       "source_other": "{count} Änderungen ins Formular übernommen. Noch nicht gespeichert.",
@@ -6456,6 +6455,7 @@
       "source_other": "{count} Werte",
       "one": "{count} value",
       "other": "{count} values"
-    }
+    },
+    "Kommt zu den bisherigen Zählern dazu, die Werte werden addiert.": "Is added to the existing counters; the values are added up."
   }
 }

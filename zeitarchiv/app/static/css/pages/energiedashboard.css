@@ -1072,6 +1072,7 @@
   /* Weitere Netz-Zähler: Auswahlfeld nimmt den Platz, daneben „Entfernen“. */
   .edash-extra-meter{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px;}
   .edash-extra-meter > .dd-picker-wrap{flex:1 1 auto;min-width:0;}
+  .edash-extra-meter ~ .hint-status{margin:8px 0 0;}
   /* "Entfernen"-Button nutzt bewusst die app-weite .btn-danger-Klasse (siehe
      app.css) statt einer eigenen Farbe — dieselbe Bestätigung wie beim
      Gruppen-Löschen (window.appConfirm, siehe removeRow() im Root-x-data). */

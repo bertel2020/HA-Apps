@@ -437,7 +437,10 @@ the page.
 the roles of the Home Assistant energy dashboard: **before → new** for each
 proposal, with a checkbox, grouped into grid, generators, storage and
 consumers. Only unambiguous new entries are ticked in advance; replacing a
-counter you already chose and uncertain proposals have to be ticked by hand.
+counter you already chose, further counters for a grid field that is already
+filled and uncertain proposals have to be ticked by hand. If Home Assistant
+names several counters for grid import or feed-in, they can be taken over
+together.
 Entries taken over are marked on their tiles and can be reverted with
 **"Undo"**; here too, nothing is saved until **"Save"**.
 

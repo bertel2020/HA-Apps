@@ -6548,7 +6548,6 @@
     "unsicher": "niepewne",
     "Home Assistant nutzt hier einen anderen Zähler.": "Home Assistant używa tu innego licznika.",
     "Laden und Entladen lassen sich nicht eindeutig zu einem Speicher zusammenführen.": "Ładowania i rozładowania nie da się jednoznacznie połączyć w jeden magazyn energii.",
-    "Home Assistant nennt mehrere Zähler, hier passt nur einer.": "Home Assistant podaje kilka liczników, tutaj pasuje tylko jeden.",
     "{added} neu · {replaced} ersetzt · {skipped} ausgelassen": "Nowe: {added} · zastąpione: {replaced} · pominięte: {skipped}",
     "{count} Änderung ins Formular übernommen. Noch nicht gespeichert.": {
       "source_other": "{count} Änderungen ins Formular übernommen. Noch nicht gespeichert.",
@@ -6678,6 +6677,7 @@
       "few": "{count} wartości",
       "many": "{count} wartości",
       "other": "{count} wartości"
-    }
+    },
+    "Kommt zu den bisherigen Zählern dazu, die Werte werden addiert.": "Zostanie dodany do dotychczasowych liczników; wartości są sumowane."
   }
 }

@@ -74,7 +74,7 @@ def energie(index: Index, entities: list[dict[str, Any]], archived: Collection[s
         label = tr(_ENERGY_TITLES[target])
         found = [p for p in proposals if p["target"] == target]
         if target in _ENERGY_FIELDS:
-            have = [str(config[target])] if config.get(target) else []
+            have = energiedashboard_routes.grid_meters(config, target)
         else:
             have = list(config.get(target) or ())
         if have:

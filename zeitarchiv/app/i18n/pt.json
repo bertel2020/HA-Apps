@@ -6350,7 +6350,6 @@
     "unsicher": "duvidoso",
     "Home Assistant nutzt hier einen anderen Zähler.": "O Home Assistant usa aqui outro contador.",
     "Laden und Entladen lassen sich nicht eindeutig zu einem Speicher zusammenführen.": "A carga e a descarga não se podem juntar claramente num só armazenamento.",
-    "Home Assistant nennt mehrere Zähler, hier passt nur einer.": "O Home Assistant indica vários contadores, aqui só cabe um.",
     "{added} neu · {replaced} ersetzt · {skipped} ausgelassen": "{added} novos · {replaced} substituídos · {skipped} omitidos",
     "{count} Änderung ins Formular übernommen. Noch nicht gespeichert.": {
       "source_other": "{count} Änderungen ins Formular übernommen. Noch nicht gespeichert.",
@@ -6456,6 +6455,7 @@
       "source_other": "{count} Werte",
       "one": "{count} valor",
       "other": "{count} valores"
-    }
+    },
+    "Kommt zu den bisherigen Zählern dazu, die Werte werden addiert.": "É adicionado aos contadores existentes; os valores são somados."
   }
 }

@@ -6350,7 +6350,6 @@
     "unsicher": "onzeker",
     "Home Assistant nutzt hier einen anderen Zähler.": "Home Assistant gebruikt hier een andere teller.",
     "Laden und Entladen lassen sich nicht eindeutig zu einem Speicher zusammenführen.": "Laden en ontladen zijn niet eenduidig tot één opslag samen te voegen.",
-    "Home Assistant nennt mehrere Zähler, hier passt nur einer.": "Home Assistant noemt meerdere tellers, hier past er maar één.",
     "{added} neu · {replaced} ersetzt · {skipped} ausgelassen": "{added} nieuw · {replaced} vervangen · {skipped} weggelaten",
     "{count} Änderung ins Formular übernommen. Noch nicht gespeichert.": {
       "source_other": "{count} Änderungen ins Formular übernommen. Noch nicht gespeichert.",
@@ -6456,6 +6455,7 @@
       "source_other": "{count} Werte",
       "one": "{count} waarde",
       "other": "{count} waarden"
-    }
+    },
+    "Kommt zu den bisherigen Zählern dazu, die Werte werden addiert.": "Komt bij de bestaande tellers; de waarden worden opgeteld."
   }
 }
