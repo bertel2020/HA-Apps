@@ -98,6 +98,7 @@ für Schritt, aufgabenorientiert, jede Seite im Detail. Für einen kurzen
   - [Symcon](#symcon)
   - [CSV](#csv)
   - [Home Assistant](#home-assistant)
+  - [VictoriaMetrics](#victoriametrics)
   - [InfluxDB](#influxdb)
   - [Reports](#reports)
   - [Duplikatschutz](#duplikatschutz)
@@ -3125,6 +3126,50 @@ sollte er nur gezielt weitergegeben werden.
 Dieser Import benötigt die Add-on-Berechtigung `homeassistant_api` sowie
 eine Home-Assistant-Installation mit Supervisor (steht bei Home Assistant
 Container nicht zur Verfügung).
+
+### VictoriaMetrics
+
+Einmaliger Import der Historie aus **VictoriaMetrics**, in die die
+Home-Assistant-Integration `influxdb` geschrieben hat.
+
+**Voraussetzung:** Die Messreihen müssen nach der Entität benannt sein, z. B.
+`sensor.wohnzimmer_temperatur_value`. Das ist der Fall, wenn die Daten mit
+dieser Einstellung in der `influxdb`-Konfiguration von Home Assistant
+geschrieben wurden:
+
+```yaml
+influxdb:
+  measurement_attr: entity_id
+```
+
+Ohne sie heißen die Messreihen anders, meist nach der Einheit, und der Import
+findet keine Daten. Nachträglich gesetzt wirkt sie nur auf neue Werte.
+
+Ablauf: Adresse prüfen, Zeitraum wählen, Entitäten markieren, optional
+„Verfügbarkeit prüfen“, Vorschau (Dry Run), Import starten.
+
+- **Adresse:** Als Vorgabe steht der interne Add-on-Hostname. Er enthält einen
+  installationsabhängigen Teil und lässt sich anpassen. Eine Anmeldung mit
+  Benutzer und Passwort ist nicht vorgesehen.
+- **Verbindung prüfen:** Meldet auch, wenn die Adresse stimmt, aber keine
+  Messreihen mit der Endung `_value` vorhanden sind. Ob sie nach der Entität
+  benannt sind, zeigt erst „Verfügbarkeit prüfen“.
+- **Zuordnung:** Zur Auswahl stehen Entitäten, die bereits mindestens einen
+  Live-Wert an Zeitarchiv übertragen haben. Gesucht wird über die Entitäts-ID,
+  nicht über den Anzeigenamen. Werte unter einer früheren Entitäts-ID werden
+  nicht gefunden.
+- **Werte:** Gelesen werden die gespeicherten Zahlenwerte, keine verdichteten
+  Werte; Ein/Aus liegt als 1/0 vor. Zustands-Entitäten mit Text lassen sich
+  nicht importieren.
+- **Große Mengen:** „Gesamte Historie“ reicht höchstens 10 Jahre zurück; Älteres
+  über „Eigener Zeitraum“ holen. Je Entität sind höchstens 10 Mio Werte pro
+  Import möglich, darüber den Zeitraum aufteilen.
+- **Abbrechen:** Der Import läuft im Hintergrund, die Seite darf verlassen
+  werden. Beim Abbrechen bleiben bereits geschriebene Entitäten erhalten.
+- **Einmalig:** Es wird nicht fortlaufend synchronisiert. Vorhandene
+  Zeitstempel und Werte werden nie ersetzt; abgeschlossene Monate mit
+  vorhandenem Archiv ergänzt nur die Option „Archivlücken füllen“ (siehe
+  [Duplikatschutz](#duplikatschutz)).
 
 ### InfluxDB
 

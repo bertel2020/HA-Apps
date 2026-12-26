@@ -98,6 +98,7 @@ internals for developers are in the other documents of this folder (see
   - [Symcon](#symcon)
   - [CSV](#csv)
   - [Home Assistant](#home-assistant)
+  - [VictoriaMetrics](#victoriametrics)
   - [InfluxDB](#influxdb)
   - [Reports](#reports)
   - [Duplicate protection](#duplicate-protection)
@@ -2914,6 +2915,47 @@ metadata, it should be shared only selectively.
 This import requires the add-on permission `homeassistant_api` as well as a
 Home Assistant installation with Supervisor (not available with Home
 Assistant Container).
+
+### VictoriaMetrics
+
+One-off import of the history from **VictoriaMetrics** that the Home Assistant
+`influxdb` integration has written to.
+
+**Requirement:** The series must be named after the entity, e.g.
+`sensor.living_room_temperature_value`. This is the case if the data was
+written with this setting in the `influxdb` configuration of Home Assistant:
+
+```yaml
+influxdb:
+  measurement_attr: entity_id
+```
+
+Without it the series have other names, usually the unit, and the import finds
+no data. Setting it later only affects new values.
+
+Sequence: check the address, choose the period, mark entities, optionally
+"Check availability", preview (dry run), start the import.
+
+- **Address:** The default is the internal add-on hostname. It contains an
+  installation-dependent part and can be adjusted. Signing in with a user and
+  password is not supported.
+- **Check connection:** Also reports when the address is correct but there are
+  no series ending in `_value`. Whether they are named after the entity only
+  shows with "Check availability".
+- **Mapping:** The selection offers entities that have already sent at least
+  one live value to Zeitarchiv. The lookup uses the entity ID, not the display
+  name. Values stored under a former entity ID are not found.
+- **Values:** The stored numeric values are read, not aggregated ones; on/off is
+  stored as 1/0. State entities with text cannot be imported.
+- **Large volumes:** "Entire history" goes back 10 years at most; use "Custom
+  period" for anything older. Each entity is limited to 10 million values per
+  import; split the period if there are more.
+- **Cancel:** The import runs in the background and the page may be left. On
+  cancelling, entities already written are kept.
+- **One-off:** There is no continuous synchronisation. Existing timestamps and
+  values are never replaced; completed months with an existing archive are only
+  supplemented with the option "Fill archive gaps" (see
+  [Duplicate protection](#duplicate-protection)).
 
 ### InfluxDB
 
