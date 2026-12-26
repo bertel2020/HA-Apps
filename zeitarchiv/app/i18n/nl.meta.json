@@ -24044,6 +24044,58 @@
     "Kommt zu den bisherigen Zählern dazu, die Werte werden addiert.": {
       "status": "machine",
       "source": "365eb5a07618"
+    },
+    "Monat öffnen": {
+      "status": "machine",
+      "source": "ce3cb837162a"
+    },
+    "Stunde öffnen": {
+      "status": "machine",
+      "source": "f63a4ecd8608"
+    },
+    "Älter": {
+      "status": "machine",
+      "source": "468879f27c4e"
+    },
+    "Neuer": {
+      "status": "machine",
+      "source": "454c2e00e462"
+    },
+    "{index} von {total}": {
+      "status": "machine",
+      "source": "faf59a580741"
+    },
+    "Fehlwerte": {
+      "status": "machine",
+      "source": "df58b8ed491d"
+    },
+    "Resets": {
+      "status": "machine",
+      "source": "e4d11d15df00"
+    },
+    "Resets oder offen": {
+      "status": "machine",
+      "source": "eb90e2b0a608"
+    },
+    "Rückgang": {
+      "status": "machine",
+      "source": "8650fd2e5419"
+    },
+    "Trotzdem auswählen": {
+      "status": "machine",
+      "source": "918b21925591"
+    },
+    "Pfeiltasten wählen einen Balken, Eingabe zeigt den neuesten Fall darin.": {
+      "status": "machine",
+      "source": "8736e1f59c86"
+    },
+    "falscher Wert": {
+      "status": "machine",
+      "source": "b077d239be49"
+    },
+    "Verlauf der Werte": {
+      "status": "machine",
+      "source": "713321bf5ad4"
     }
   }
 }

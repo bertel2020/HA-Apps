@@ -23,7 +23,8 @@
   - Alle sicher falschen Werte auf einmal markieren, mit Rückfrage und Rückgängig
   - Dazu die Auswirkung auf Verbrauch oder Mittelwert
 - **Werte bearbeiten → Bereinigen**: Verlauf über der Liste zeigt, wo Ausreißer und Zählerrückgänge liegen
-  - Für jeden Zeitraum: Balken je Monat bei „Gesamt“ und „Jahr“, sonst die einzelnen Werte; ein Klick führt näher heran
+  - Für jeden Zeitraum: Balken je Monat bei „Gesamt“ und „Jahr“, sonst die einzelnen Werte
+  - Bei Balken Fall für Fall durchgehen, mit „Älter“ und „Neuer“, und falsche Werte direkt auswählen
   - Klick auf einen Wert zeigt ihn in der Liste, ein aufgezogener Bereich wählt alle auffälligen Werte darin aus
   - Hinweis, wenn sehr viele Ausreißer auf eine unpassende Erkennung deuten
 - **Ausreißer-Erkennung**: Für mehrere Entitäten zugleich einstellen, unter Housekeeping → Ausreißer-Erkennung

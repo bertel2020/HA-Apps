@@ -2615,10 +2615,16 @@ noch keine endgültige Bereinigung stattgefunden hat (siehe unten).
 **Zählerrückgänge** zeigt ein Verlauf, wo die auffälligen Werte liegen. Er folgt dem
 gewählten Zeitraum, auch beim Zurückblättern:
 
-- **Gesamt und Jahr:** Balken zeigen die Treffer je Monat, daneben steht ein Ausschnitt
-  mit den letzten Treffern dieses Zeitraums. Ein Klick auf einen Balken öffnet den Monat.
+- **Gesamt und Jahr:** Balken zeigen die Treffer je Monat, daneben steht ein einzelner Fall
+  mit den Werten davor und danach. **Älter** und **Neuer** gehen Fall für Fall weiter, ein
+  Klick auf einen Balken springt zum neuesten Fall dieses Monats. Ausreißer eines Tages
+  zählen zusammen als ein Fall.
+  - **Fehlwerte**, **Resets** und **Ausreißer** oben rechts zeigen nur diese Art.
+  - **Diese … Werte auswählen** hakt die falschen Werte des Falls an. Die Auswahl bleibt
+    beim Weitergehen erhalten; nach dem Löschen steht der nächstältere Fall da.
+  - **Monat öffnen** und **Tag öffnen** wechseln in den genaueren Zeitraum.
 - **Monat bis Stunde:** Der Verlauf zeigt die einzelnen Werte. Hat ein Monat sehr viele
-  Werte, stehen dort Balken je Tag; ein Klick öffnet den Tag.
+  Werte, stehen dort Balken je Tag mit denselben Knöpfen.
 - **Klick auf einen markierten Wert** zeigt ihn in der Liste, zusammen mit den Werten
   desselben Aussetzers oder derselben Spitze („Gehört dazu“). **Diese … Werte auswählen**
   hakt sie an, **Tag öffnen** zeigt den Tag genauer.
@@ -2629,7 +2635,8 @@ gewählten Zeitraum, auch beim Zurückblättern:
 
 Sind mehr als 5 % der Werte Ausreißer, steht darüber „Das sieht nicht nach Messfehlern
 aus.“ Dann passt meist die Erkennung nicht zum Sensor, etwa bei einem Kühlschrank, der
-ständig an- und ausgeht. **Erkennung anpassen** führt zur Einstellung.
+ständig an- und ausgeht. **Erkennung anpassen** führt zur Einstellung. Statt einzelner Fälle
+steht dort ein Beispiel, und ein Klick auf einen Balken öffnet den Zeitraum.
 
 **Sortieren.** Die Spalten der Liste lassen sich per Klick auf die Überschrift sortieren.
 Die Sortierung gilt zusammen mit Filter und Zeitraum und bleibt nach dem Markieren erhalten.

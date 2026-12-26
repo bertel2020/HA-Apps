@@ -5,7 +5,8 @@ Zwei Darstellungen, je nach Zeitraum:
 
 * ``points``: die einzelnen Werte (Stunde bis Monat). Was zusammengehört, steht als Gruppe dabei: ein Aussetzer mit
   allen niedrigen Werten bis zur Rückkehr, eine Spitze mit allen zu hohen. Die Tabelle markiert davon nur den Rückgang.
-* ``bars``: Treffer je Monat, Tag oder Stunde, dazu ein Ausschnitt um den letzten Treffer im gewählten Zeitraum.
+* ``bars``: Treffer je Monat, Tag oder Stunde, dazu die Liste der Fälle (``cases``) zum Durchgehen und der Ausschnitt
+  um den neuesten; die übrigen lädt die Seite einzeln nach (excerpt()). Bei sehr vielen Ausreißern nur der Ausschnitt.
   Für Jahr und Gesamt, und wenn ein kürzerer Zeitraum für einzelne Werte zu dicht ist.
 
 Die Erkennung selbst steht in storage/cleanup.py; hier wird nichts neu entschieden."""
@@ -14,6 +15,7 @@ from __future__ import annotations
 
 import math
 import weakref
+from bisect import bisect_left
 from collections import OrderedDict
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -41,9 +43,11 @@ MARKED_MAX = 2000
 MAX_POINTS = 2400
 #: Ab diesem Anteil (und dieser Anzahl) passt die Ausreißer-Erkennung vermutlich nicht zum Sensor.
 MANY_SHARE, MANY_COUNT = 0.05, 20
-#: Ausschnitt um den letzten Treffer: der engste Umkreis mit genug Werten.
+#: Ausschnitt um einen Fall: der engste Umkreis mit genug Werten.
 SAMPLE_SPANS = (5 * 3600, 2 * 86400, 60 * 86400)
 SAMPLE_MIN_VALUES = 20
+#: Länger ist kein Fall: ein Aussetzer oder eine Spitze reicht höchstens einen Tag, der Tag der Zeitumstellung hat 25 Stunden.
+CASE_MAX_SECONDS = 25 * 3600
 
 _REMEMBERED_MAX = 8
 _remembered: weakref.WeakKeyDictionary[Index, OrderedDict] = weakref.WeakKeyDictionary()
@@ -270,24 +274,57 @@ def _bars(step: str, start: float, end: float, tz: ZoneInfo, decreases: list[dic
     return bars
 
 
-def _last_hit(decreases: list[dict], last_outlier: float | None) -> float | None:
-    """Der Treffer, um den der Ausschnitt liegt: der letzte falsche Wert, sonst Ausreißer, sonst Rückgang."""
-    bad = [item for item in decreases if _role(item) == "bad"]
-    if bad:
-        return _members(bad[-1])[0]
-    return last_outlier if last_outlier is not None else (decreases[-1]["ts"] if decreases else None)
+def _cases(decreases: list[dict], outliers: list[tuple[float, int]], step: str, tz: ZoneInfo) -> list[list]:
+    """Die Fälle zum Durchgehen, älteste zuerst: [von, bis, Rolle, markierte Zeilen der Liste].
+
+    Ein Rückgang ist ein Fall mit allen Werten, die er meint; einer innerhalb eines Aussetzers zählt zu diesem.
+    Ausreißer stehen je Tag zusammen (bei Balken je Stunde je Stunde), weil für Jahr und Gesamt nur Tageszahlen
+    vorliegen. Meldet die Ausreißer-Erkennung an einem Tag nur, was schon als Rückgang dasteht, entfällt der Tag."""
+    cases: list[list] = []
+    claimed: set[float] = set()
+    for item in decreases:
+        own = [ts for ts in _members(item) if ts not in claimed]
+        if own:
+            claimed.update(own)
+            cases.append([own[0], own[-1], _role(item), 1])
+        elif cases:
+            cases[-1][3] += 1
+    hits: dict[tuple[float, float], int] = {}
+    for ts, amount in outliers:
+        (slot,) = _slots("hour" if step == "hour" else "day", ts, ts + 0.001, tz)
+        hits[slot] = hits.get(slot, 0) + amount
+    known = sorted(claimed)
+    for (start, end), amount in hits.items():
+        if amount > bisect_left(known, end) - bisect_left(known, start):
+            cases.append([start, end - 0.001, "warn", amount])
+    return sorted(cases)
 
 
-def _sample(data_dir: Path, index: Index, tz: ZoneInfo, entity, filter_: str, at: float | None,
-            start: float, end: float, now: datetime) -> dict | None:
-    if at is None:
-        return None
+def _excerpt(data_dir: Path, index: Index, tz: ZoneInfo, entity, filter_: str, at: float, to: float,
+             start: float, end: float, now: datetime, *, last_only: bool = False) -> dict:
+    """Die Werte rund um einen Fall. ``focus`` sind die Gruppen, die zu ihm gehören. Mit ``last_only`` zählt von den
+    Ausreißern eines Tages nur der letzte: bei sehr vielen wäre der ganze Tag zu dicht."""
+
+    def own(window: _Window) -> list[int]:
+        found = [i for i, g in enumerate(window.groups) if g["from"] <= to and g["to"] >= at]
+        same = [i for i in found if window.groups[i]["from"] == at and window.groups[i]["role"] != "warn"]
+        return same[:1] or [i for i in found if window.groups[i]["role"] == "warn"] or found
+
+    if to > at:  # Ausreißer eines Tages: der Ausschnitt richtet sich nach ihnen, nicht nach dem ganzen Tag
+        window = _Window(data_dir, index, tz, entity, filter_, at, to + 0.001, now)
+        groups = [window.groups[i] for i in own(window)][-1 if last_only else 0:]
+        if groups:
+            at, to = groups[0]["from"], max(g["to"] for g in groups)
     for span in SAMPLE_SPANS:
-        a, b = max(start, at - span), min(end, at + span)
+        a, b = min(at, max(start, at - span)), max(to + 0.001, min(end, to + span))
         window = _Window(data_dir, index, tz, entity, filter_, a, b, now)
         if len(window.rows) >= SAMPLE_MIN_VALUES:
             break
-    return {"at": at, "from": a, "to": b, "points": window.points(), "groups": window.groups}
+    focus = own(window)
+    return {
+        "at": window.groups[focus[-1]]["from"] if focus else at, "from": a, "to": b,
+        "points": window.points(), "groups": window.groups, "focus": focus,
+    }
 
 
 # --- Antwort ---
@@ -296,6 +333,15 @@ def _sample(data_dir: Path, index: Index, tz: ZoneInfo, entity, filter_: str, at
 def has_course(entity) -> bool:
     """Zustände und Schalter haben keinen Verlauf, an dem sich ein falscher Wert erkennen ließe."""
     return entity["aggregation_type"] not in ("state", "switch")
+
+
+def _period(entity, range_key: str, offset: int, now: datetime, tz: ZoneInfo) -> tuple[float, float]:
+    if range_key not in cleanup_stats.CLEANUP_RANGE_KEYS:
+        range_key = "day"
+    start, end = cleanup_stats.rows_window(
+        range_key, 0 if range_key == "all" else min(offset, 0), now, entity["first_ts"], tz,
+    )
+    return start.timestamp(), end.timestamp()
 
 
 def course(data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, filter_: str, range_key: str, offset: int,
@@ -308,8 +354,8 @@ def course(data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, filter_: 
     if range_key not in cleanup_stats.CLEANUP_RANGE_KEYS:
         range_key = "day"
     offset = 0 if range_key == "all" else min(offset, 0)
-    window_start, window_end = cleanup_stats.rows_window(range_key, offset, now, entity["first_ts"], tz)
-    start, end = window_start.timestamp(), window_end.timestamp()
+    start, end = _period(entity, range_key, offset, now, tz)
+    cases: list[list] = []
     counter = cleanup_stats.counter_decreases_flagged(entity) and filter_ != "outliers"
     outlier = _outlier_factor(entity) is not None and filter_ != "counter_decreases"
     result = {
@@ -331,10 +377,7 @@ def course(data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, filter_: 
         result.update(mode="bars" if outliers or decreases else "none", step="month")
         if result["mode"] == "bars":
             result["bars"] = _bars("month", start, end, tz, found, days, None)
-            last = None
-            if days and not any(_role(item) == "bad" for item in found):
-                last = _last_outlier_of_day(data_dir, index, tz, entity, max(days)[0], start, end, now)
-            result["sample"] = _sample(data_dir, index, tz, entity, filter_, _last_hit(found, last), start, end, now)
+            cases = _cases(found, days, "month", tz)
     else:
         window = _Window(data_dir, index, tz, entity, filter_, start, end, now)
         total = len(window.rows)
@@ -346,22 +389,29 @@ def course(data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, filter_: 
             found = [item for item in window.decreases if start <= item["ts"] < end]
             hits = [(ts, 1) for ts in window.outliers]
             result.update(mode="bars", step=step, bars=_bars(step, start, end, tz, found, hits, window.rows))
-            at = _last_hit(found, max(window.outliers, default=None))
-            result["sample"] = _sample(data_dir, index, tz, entity, filter_, at, start, end, now)
+            cases = _cases(found, [(g["from"], 1) for g in window.groups if g["role"] == "warn"], step, tz)
         else:
             result.update(mode="points", points=window.points(), groups=window.groups)
     result.update(
         n=total, outliers=outliers, decreases=decreases,
         many=bool(outliers and outliers >= MANY_COUNT and outliers / total > MANY_SHARE),
     )
+    if cases:
+        if not result["many"]:
+            result["cases"] = cases
+        result["sample"] = _excerpt(data_dir, index, tz, entity, filter_, *cases[-1][:2], start, end, now, last_only=result["many"])
     return result
 
 
-def _last_outlier_of_day(data_dir: Path, index: Index, tz: ZoneInfo, entity, noon: float,
-                         start: float, end: float, now: datetime) -> float | None:
-    (day_start, day_end), = _slots("day", noon, noon + 1, tz)
-    window = _Window(data_dir, index, tz, entity, "outliers", max(start, day_start), min(end, day_end), now)
-    return max(window.outliers, default=None)
+def excerpt(data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, filter_: str, range_key: str, offset: int,
+            at: float, to: float, *, now: datetime | None = None) -> dict | None:
+    """Der Ausschnitt zu einem Fall aus ``cases`` von course()."""
+    entity = index.get_entity(entity_id)
+    if entity is None or filter_ not in FILTERS or not has_course(entity):
+        return None
+    now = now or datetime.now(tz)
+    start, end = _period(entity, range_key, offset, now, tz)
+    return _excerpt(data_dir, index, tz, entity, filter_, at, min(to, at + CASE_MAX_SECONDS), start, end, now)
 
 
 # --- Aus dem Verlauf gewählte Werte in der Liste ---
@@ -412,5 +462,15 @@ def make_router(index: Index, data_dir: Path, tz: ZoneInfo, coordinator: Storage
             raise HTTPException(status_code=404, detail=tr("Unbekannte Entität"))
         with coordinator.entity(entity_id, timeout=STORAGE_LOCKED_TIMEOUT_SECONDS):
             return course(data_dir, index, tz, entity_id, filter, range, offset)
+
+    @router.get("/entities/{entity_id}/rows/course/case")
+    def rows_course_case(entity_id: str, at: float, to: float, filter: str = "all", range: str = "day",
+                         offset: int = 0) -> dict | None:
+        if index.get_entity(entity_id) is None:
+            raise HTTPException(status_code=404, detail=tr("Unbekannte Entität"))
+        if not (math.isfinite(at) and math.isfinite(to) and 0 <= at <= to < 1e11):
+            raise HTTPException(status_code=400, detail=tr("Ungültiger Zeitraum"))
+        with coordinator.entity(entity_id, timeout=STORAGE_LOCKED_TIMEOUT_SECONDS):
+            return excerpt(data_dir, index, tz, entity_id, filter, range, offset, at, to)
 
     return router

@@ -6456,6 +6456,23 @@
       "one": "{count} valeur",
       "other": "{count} valeurs"
     },
-    "Kommt zu den bisherigen Zählern dazu, die Werte werden addiert.": "S'ajoute aux compteurs existants ; les valeurs sont additionnées."
+    "Kommt zu den bisherigen Zählern dazu, die Werte werden addiert.": "S'ajoute aux compteurs existants ; les valeurs sont additionnées.",
+    "Monat öffnen": "Ouvrir le mois",
+    "Stunde öffnen": "Ouvrir l'heure",
+    "Älter": "Précédent",
+    "Neuer": "Suivant",
+    "{index} von {total}": "{index} sur {total}",
+    "Fehlwerte": "Valeurs erronées",
+    "Resets": "Remises à zéro",
+    "Resets oder offen": "Remises à zéro ou indécises",
+    "Rückgang": "Baisse",
+    "Trotzdem auswählen": "Sélectionner quand même",
+    "Pfeiltasten wählen einen Balken, Eingabe zeigt den neuesten Fall darin.": "Les flèches choisissent une barre, Entrée affiche son cas le plus récent.",
+    "falscher Wert": {
+      "source_other": "{count} falsche Werte",
+      "one": "valeur erronée",
+      "other": "{count} valeurs erronées"
+    },
+    "Verlauf der Werte": "Évolution des valeurs"
   }
 }

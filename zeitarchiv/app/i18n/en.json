@@ -6456,6 +6456,23 @@
       "one": "{count} value",
       "other": "{count} values"
     },
-    "Kommt zu den bisherigen Zählern dazu, die Werte werden addiert.": "Is added to the existing counters; the values are added up."
+    "Kommt zu den bisherigen Zählern dazu, die Werte werden addiert.": "Is added to the existing counters; the values are added up.",
+    "Monat öffnen": "Open month",
+    "Stunde öffnen": "Open hour",
+    "Älter": "Older",
+    "Neuer": "Newer",
+    "{index} von {total}": "{index} of {total}",
+    "Fehlwerte": "Bad values",
+    "Resets": "Resets",
+    "Resets oder offen": "Resets or open",
+    "Rückgang": "Decrease",
+    "Trotzdem auswählen": "Select anyway",
+    "Pfeiltasten wählen einen Balken, Eingabe zeigt den neuesten Fall darin.": "Arrow keys choose a bar, Enter shows the latest case in it.",
+    "falscher Wert": {
+      "source_other": "{count} falsche Werte",
+      "one": "wrong value",
+      "other": "{count} wrong values"
+    },
+    "Verlauf der Werte": "Course of the values"
   }
 }

@@ -6456,6 +6456,23 @@
       "one": "{count} valor",
       "other": "{count} valores"
     },
-    "Kommt zu den bisherigen Zählern dazu, die Werte werden addiert.": "É adicionado aos contadores existentes; os valores são somados."
+    "Kommt zu den bisherigen Zählern dazu, die Werte werden addiert.": "É adicionado aos contadores existentes; os valores são somados.",
+    "Monat öffnen": "Abrir mês",
+    "Stunde öffnen": "Abrir hora",
+    "Älter": "Anterior",
+    "Neuer": "Seguinte",
+    "{index} von {total}": "{index} de {total}",
+    "Fehlwerte": "Valores errados",
+    "Resets": "Reposições",
+    "Resets oder offen": "Reposições ou em aberto",
+    "Rückgang": "Recuo",
+    "Trotzdem auswählen": "Selecionar mesmo assim",
+    "Pfeiltasten wählen einen Balken, Eingabe zeigt den neuesten Fall darin.": "As teclas de seta escolhem uma barra, Enter mostra o caso mais recente nela.",
+    "falscher Wert": {
+      "source_other": "{count} falsche Werte",
+      "one": "valor errado",
+      "other": "{count} valores errados"
+    },
+    "Verlauf der Werte": "Evolução dos valores"
   }
 }

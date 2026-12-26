@@ -6456,6 +6456,23 @@
       "one": "{count} waarde",
       "other": "{count} waarden"
     },
-    "Kommt zu den bisherigen Zählern dazu, die Werte werden addiert.": "Komt bij de bestaande tellers; de waarden worden opgeteld."
+    "Kommt zu den bisherigen Zählern dazu, die Werte werden addiert.": "Komt bij de bestaande tellers; de waarden worden opgeteld.",
+    "Monat öffnen": "Maand openen",
+    "Stunde öffnen": "Uur openen",
+    "Älter": "Ouder",
+    "Neuer": "Nieuwer",
+    "{index} von {total}": "{index} van {total}",
+    "Fehlwerte": "Foutieve waarden",
+    "Resets": "Resets",
+    "Resets oder offen": "Resets of open",
+    "Rückgang": "Daling",
+    "Trotzdem auswählen": "Toch selecteren",
+    "Pfeiltasten wählen einen Balken, Eingabe zeigt den neuesten Fall darin.": "Pijltoetsen kiezen een balk, Enter toont het nieuwste geval daarin.",
+    "falscher Wert": {
+      "source_other": "{count} falsche Werte",
+      "one": "foutieve waarde",
+      "other": "{count} foutieve waarden"
+    },
+    "Verlauf der Werte": "Verloop van de waarden"
   }
 }

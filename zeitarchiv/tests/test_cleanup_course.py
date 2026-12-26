@@ -216,6 +216,69 @@ def test_a_deleted_value_invalidates_the_remembered_counts(tmp_path, index) -> N
     assert result["decreases"] == 1
 
 
+# --- Fall für Fall (Balken) ---
+
+
+def _case(tmp_path, index, case, range_key="all", filter_="counter_decreases", offset=0):
+    return cleanup_course.excerpt(tmp_path, index, TZ, "sensor.z", filter_, range_key, offset, case[0], case[1], now=NOW)
+
+
+def test_all_lists_every_decrease_as_a_case(tmp_path, index) -> None:
+    start = _two_months(tmp_path, index)
+    result = _course(tmp_path, index, "all", "counter_decreases")
+    assert result["cases"] == [[start + i * 3600, start + i * 3600, "bad", 1] for i in (100, 700)]
+    assert result["sample"]["at"] == result["cases"][-1][0]
+
+
+def test_a_case_can_be_loaded_on_its_own(tmp_path, index) -> None:
+    start = _two_months(tmp_path, index)
+    found = _case(tmp_path, index, _course(tmp_path, index, "all", "counter_decreases")["cases"][0])
+    assert found["at"] == start + 100 * 3600
+    (focus,) = found["focus"]
+    assert found["groups"][focus]["from"] == start + 100 * 3600
+    assert [p[0] for p in found["points"] if len(p) == 3 and p[2] == focus] == [start + 100 * 3600]
+
+
+def test_a_long_outage_is_shown_with_all_its_values(tmp_path, index) -> None:
+    """Der Ausschnitt reicht über den ganzen Aussetzer, sonst wählte „Diese Werte auswählen“ nur einen Teil."""
+    start = NOW.timestamp() - 40 * 86400
+    values = [1000 + i for i in range(40 * 24)]
+    values[300:320] = [0] * 20
+    _fill(tmp_path, index, values, start=start, step=3600)
+    (case,) = _course(tmp_path, index, "all", "counter_decreases")["cases"]
+    assert case == [start + 300 * 3600, start + 319 * 3600, "bad", 1]
+    found = _case(tmp_path, index, case)
+    assert found["groups"][found["focus"][0]]["n"] == 20
+    assert found["from"] < case[0] and found["to"] > case[1]
+
+
+def test_a_reset_is_a_case_of_its_own_kind(tmp_path, index) -> None:
+    _fill(tmp_path, index, RESET)
+    assert [case[2] for case in _course(tmp_path, index, "all", "counter_decreases")["cases"]] == ["reset"]
+
+
+def test_outliers_are_cases_per_day(tmp_path, index) -> None:
+    n = 2000
+    start = NOW.timestamp() - n * STEP
+    _fill(tmp_path, index, _wave(n, {700, 1900, 1905}), state_class="measurement", unit="W")
+    for range_key in ("month", "all"):
+        result = _course(tmp_path, index, range_key, "outliers")
+        assert [case[2:] for case in result["cases"]] == [["warn", 1], ["warn", 2]]
+        assert result["sample"]["at"] == start + 1905 * STEP
+        found = _case(tmp_path, index, result["cases"][-1], range_key, "outliers")
+        assert [found["groups"][i]["from"] for i in found["focus"]] == [start + i * STEP for i in (1900, 1905)]
+
+
+def test_very_many_outliers_are_not_listed_one_by_one(tmp_path, index) -> None:
+    _fill(tmp_path, index, _wave(300, set(range(60, 300, 12))), state_class="measurement", unit="W")
+    result = _course(tmp_path, index, "all", "outliers")
+    assert result["many"] and "cases" not in result
+    # Der Ausschnitt liegt eng um den letzten Treffer; der ganze Tag wäre zu dicht.
+    last = NOW.timestamp() - (300 - 288) * STEP
+    assert result["sample"]["at"] == last
+    assert result["sample"]["from"] == last - cleanup_course.SAMPLE_SPANS[0]
+
+
 # --- Liste und Route ---
 
 ENTITY = "sensor.pytest_verlauf"
@@ -250,6 +313,16 @@ def test_the_route_answers_like_the_table(client, live) -> None:
     assert [g["n"] for g in data["groups"]] == [2, 2, 2]
     assert client.get("/entities/sensor.gibt_es_nicht/rows/course").status_code == 404
     assert client.get(f"/entities/{ENTITY}/rows/course?range=day&filter=gaps").json() is None
+
+
+def test_the_route_returns_one_case(client, live) -> None:
+    base = f"/entities/{ENTITY}/rows/course"
+    case = client.get(f"{base}?range=all&filter=counter_decreases").json()["cases"][0]
+    found = client.get(f"{base}/case?range=all&filter=counter_decreases&at={case[0]}&to={case[1]}").json()
+    assert found["groups"][found["focus"][0]]["n"] == 2
+    assert client.get(f"{base}/case?at=nan&to=1").status_code == 400
+    assert client.get(f"{base}/case?at=5&to=1").status_code == 400
+    assert client.get("/entities/sensor.gibt_es_nicht/rows/course/case?at=1&to=1").status_code == 404
 
 
 def test_a_picked_group_shows_its_values_on_the_right_page(client, live) -> None:

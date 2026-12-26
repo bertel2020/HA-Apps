@@ -23,7 +23,8 @@
   - Mark all values that are certainly wrong at once, with confirmation and undo
   - Also shows the effect on consumption or the mean
 - **Edit values → Clean up**: A chart above the list shows where outliers and counter decreases are
-  - For every period: bars per month with "All" and "Year", otherwise the individual values; a click takes you closer
+  - For every period: bars per month with "All" and "Year", otherwise the individual values
+  - With bars, go through the cases one by one with "Older" and "Newer", and select wrong values directly
   - Clicking a value shows it in the list, dragging across a range selects all conspicuous values in it
   - A note when very many outliers suggest that the detection doesn't suit the sensor
 - **Outlier detection**: Set it for several entities at once, under Housekeeping → Outlier detection

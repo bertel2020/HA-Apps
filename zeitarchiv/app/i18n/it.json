@@ -6456,6 +6456,23 @@
       "one": "{count} valore",
       "other": "{count} valori"
     },
-    "Kommt zu den bisherigen Zählern dazu, die Werte werden addiert.": "Si aggiunge ai contatori esistenti; i valori vengono sommati."
+    "Kommt zu den bisherigen Zählern dazu, die Werte werden addiert.": "Si aggiunge ai contatori esistenti; i valori vengono sommati.",
+    "Monat öffnen": "Apri il mese",
+    "Stunde öffnen": "Apri l'ora",
+    "Älter": "Precedente",
+    "Neuer": "Successivo",
+    "{index} von {total}": "{index} di {total}",
+    "Fehlwerte": "Valori errati",
+    "Resets": "Reset",
+    "Resets oder offen": "Reset o aperti",
+    "Rückgang": "Calo",
+    "Trotzdem auswählen": "Seleziona comunque",
+    "Pfeiltasten wählen einen Balken, Eingabe zeigt den neuesten Fall darin.": "I tasti freccia scelgono una barra, Invio ne mostra il caso più recente.",
+    "falscher Wert": {
+      "source_other": "{count} falsche Werte",
+      "one": "valore errato",
+      "other": "{count} valori errati"
+    },
+    "Verlauf der Werte": "Andamento dei valori"
   }
 }

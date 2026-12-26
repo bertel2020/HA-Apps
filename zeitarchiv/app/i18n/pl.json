@@ -6678,6 +6678,25 @@
       "many": "{count} wartości",
       "other": "{count} wartości"
     },
-    "Kommt zu den bisherigen Zählern dazu, die Werte werden addiert.": "Zostanie dodany do dotychczasowych liczników; wartości są sumowane."
+    "Kommt zu den bisherigen Zählern dazu, die Werte werden addiert.": "Zostanie dodany do dotychczasowych liczników; wartości są sumowane.",
+    "Monat öffnen": "Otwórz miesiąc",
+    "Stunde öffnen": "Otwórz godzinę",
+    "Älter": "Starszy",
+    "Neuer": "Nowszy",
+    "{index} von {total}": "{index} z {total}",
+    "Fehlwerte": "Błędne wartości",
+    "Resets": "Resety",
+    "Resets oder offen": "Resety lub nierozstrzygnięte",
+    "Rückgang": "Spadek",
+    "Trotzdem auswählen": "Zaznacz mimo to",
+    "Pfeiltasten wählen einen Balken, Eingabe zeigt den neuesten Fall darin.": "Klawisze strzałek wybierają słupek, Enter pokazuje jego najnowszy przypadek.",
+    "falscher Wert": {
+      "source_other": "{count} falsche Werte",
+      "one": "błędna wartość",
+      "few": "{count} błędne wartości",
+      "many": "{count} błędnych wartości",
+      "other": "{count} błędnej wartości"
+    },
+    "Verlauf der Werte": "Przebieg wartości"
   }
 }

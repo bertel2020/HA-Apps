@@ -2433,10 +2433,15 @@ reading returns to normal afterwards (bad value) or stays high (real jump).
 decreases**, a chart shows where the conspicuous values are. It follows the selected
 period, also when you page back:
 
-- **All and Year:** bars show the hits per month, next to a detail of the latest hits in
-  this period. Clicking a bar opens the month.
+- **All and Year:** bars show the hits per month, next to a single case with the values
+  before and after it. **Older** and **Newer** go through the cases one by one, clicking a
+  bar jumps to the latest case of that month. The outliers of a day count as one case.
+  - **Bad values**, **Resets** and **Outliers** at the top right show only that kind.
+  - **Select these … values** ticks the wrong values of the case. The selection is kept as
+    you go on; after deleting, the next older case is shown.
+  - **Open month** and **Open day** switch to the more detailed period.
 - **Month to hour:** the chart shows the individual values. If a month has very many
-  values, it shows bars per day; a click opens the day.
+  values, it shows bars per day with the same buttons.
 - **Clicking a highlighted value** shows it in the list, together with the values of the
   same dropout or spike (“Belongs to it”). **Select these … values** ticks them, **Open
   day** shows the day in more detail.
@@ -2447,7 +2452,8 @@ period, also when you page back:
 
 If more than 5 % of the values are outliers, a note says “This doesn't look like
 measurement errors.” Then the detection usually doesn't suit the sensor, for example a
-fridge that keeps switching on and off. **Adjust detection** leads to the setting.
+fridge that keeps switching on and off. **Adjust detection** leads to the setting. Instead
+of single cases there is an example, and clicking a bar opens the period.
 
 **Sorting.** The columns **Value**, **Timestamp** and **Status** of the list
 can be sorted by a click on the heading:
