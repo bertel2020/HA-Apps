@@ -29,6 +29,9 @@
   - Bei Balken Fall für Fall durchgehen, mit „Älter“ und „Neuer“, und falsche Werte direkt auswählen
   - Klick auf einen Wert zeigt ihn in der Liste, ein aufgezogener Bereich wählt alle auffälligen Werte darin aus
   - Hinweis, wenn sehr viele Ausreißer auf eine unpassende Erkennung deuten
+
+### Neu
+
 - **Energiedashboard**: Mehrere Zähler für Netzbezug und Einspeisung, z. B. Hoch- und Niedertarif
   - Alle Ansichten rechnen mit der Summe, ein Klick auf Kachel oder Knoten zeigt den Anteil je Zähler
   - „Aus Home Assistant übernehmen“ übernimmt alle dort eingetragenen Netzzähler
@@ -37,9 +40,6 @@
   - Die Frist ist einstellbar (1. bis 15. des Monats)
   - Als inaktiv gilt ein solcher Zähler erst nach 40 Tagen
   - Der Stand wird wie bisher in Home Assistant eingetragen; ein Beispiel steht im Handbuch
-
-### Neu
-
 - **Charts**: Eine einzelne Linie über die Legende anzeigen
   - Doppelklick (oder Strg/⌘-Klick) auf einen Legendeneintrag zeigt nur diese Serie, noch einmal zeigt wieder alle
   - Am Handy per langem Drücken; geht auf der Chart-Seite und in Dashboard-Kacheln

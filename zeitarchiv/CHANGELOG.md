@@ -29,6 +29,9 @@
   - With bars, go through the cases one by one with "Older" and "Newer", and select wrong values directly
   - Clicking a value shows it in the list, dragging across a range selects all conspicuous values in it
   - A note when very many outliers suggest that the detection doesn't suit the sensor
+
+### New
+
 - **Energy dashboard**: Several counters for grid import and feed-in, e.g. peak and off-peak
   - All views use the sum; a click on the tile or node shows the share of each counter
   - "Take from Home Assistant" takes over all grid counters entered there
@@ -37,9 +40,6 @@
   - The deadline can be set (day 1 to 15 of the month)
   - Such a counter only counts as inactive after 40 days
   - The reading is entered in Home Assistant as before; the manual has an example
-
-### New
-
 - **Charts**: Show a single line via the legend
   - A double-click (or Ctrl/⌘-click) on a legend entry shows only that series; doing it again shows all of them
   - On a phone, press and hold; works on the chart page and in dashboard tiles
