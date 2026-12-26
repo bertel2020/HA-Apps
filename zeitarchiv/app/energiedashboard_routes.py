@@ -39,6 +39,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from . import energie_langzeit, wetter_routes
+from .energie_langzeit import grid_meters
 from . import energiedashboard_buckets as eb
 from . import formats
 from .chart_period import calendar_bounds
@@ -270,6 +271,10 @@ def _empty_config() -> dict:
         # (siehe compute_flow) — nur "label" für die Anzeige weicht ab.
         "netzbezug_name": None,
         "einspeisung_name": None,
+        # Weitere Zähler derselben Rolle als [{"entity_id": …}], ihre Werte werden addiert (energie_langzeit.grid_meters).
+        # netzbezug/einspeisung bleiben der erste Zähler: Eine ältere App rechnet damit weiter.
+        "netzbezug_weitere": [],
+        "einspeisung_weitere": [],
         "erzeuger": [],
         "speicher": [],
         "verbraucher": [],
@@ -650,7 +655,7 @@ def refresh_heatmap_weekday_cache_if_stale(service: "EnergieDashboardService") -
 
 def configured_entity_ids(config: dict) -> set[str]:
     """Alle Entitäten, die schon eine Rolle im Energiedashboard haben (Netz, Erzeuger, Speicher, Verbraucher)."""
-    used = {config.get("netzbezug"), config.get("einspeisung")}
+    used = {*grid_meters(config, "netzbezug"), *grid_meters(config, "einspeisung")}
     used |= {row.get("entity_id") for row in (config.get("erzeuger") or []) + (config.get("verbraucher") or [])}
     for storage in config.get("speicher") or []:
         used |= {storage.get(key) for key in ("laden_entity_id", "entladen_entity_id", "soc_entity_id", "capacity_entity_id")}
@@ -774,7 +779,7 @@ def entity_has_energiedashboard_role(index: Index, entity_id: str) -> bool:
     vollen _config_entity_roles()-Liste (die u. a. Anzeigenamen auflöst, hier
     unnötig)."""
     config = _load_config(index)
-    if entity_id in (config.get("netzbezug"), config.get("einspeisung")):
+    if entity_id in grid_meters(config, "netzbezug") + grid_meters(config, "einspeisung"):
         return True
     if any(erz.get("entity_id") == entity_id for erz in config.get("erzeuger") or []):
         return True
@@ -796,7 +801,7 @@ def is_energiedashboard_configured(index: Index) -> bool:
 def energiedashboard_role_count(index: Index) -> int:
     """Anzahl zugeordneter Rollen für die Status-Zeile der festen Kachel auf
     /dashboards — dasselbe Prinzip wie "N Kacheln" bei echten Dashboards,
-    nur für Rollen statt Kacheln. Netzbezug/Einspeisung zählen je 1,
+    nur für Rollen statt Kacheln. Netzbezug/Einspeisung zählen je 1 (auch mit mehreren Zählern),
     Erzeuger/Verbraucher je Eintrag, Speicher als Ganzes 1 (nicht pro Feld)."""
     config = _load_config(index)
     count = 0
@@ -1127,10 +1132,10 @@ class EnergieDashboardService:
                 entity_id, range_key, offset, now, read_cache, continuous=continuous, refine=False,
             )[0]
 
-        netzbezug_series = series(config.get("netzbezug"))
+        netzbezug_series = self._series_merge(*[series(eid) for eid in grid_meters(config, "netzbezug")])
         erzeuger_ids = [e.get("entity_id") for e in (config.get("erzeuger") or []) if e.get("entity_id")]
         erzeugung_series = self._series_merge(*[series(eid) for eid in erzeuger_ids]) if erzeuger_ids else {}
-        einspeisung_series = series(config.get("einspeisung"))
+        einspeisung_series = self._series_merge(*[series(eid) for eid in grid_meters(config, "einspeisung")])
 
         speicher_list = config.get("speicher") or []
         laden_ids = [sp.get("laden_entity_id") for sp in speicher_list if sp.get("laden_entity_id")]
@@ -1820,6 +1825,15 @@ class EnergieDashboardService:
             return entity_id
         return entity_display_name(entity_id, entity["friendly_name"], entity["custom_name"])
 
+    def _grid_meter_labels(self, config: dict, kind: str) -> list[tuple[str, str]]:
+        """(Entität, Bezeichnung) je Zähler der Rolle: bei einem der Name der Rolle, bei mehreren „Rolle: Zähler“,
+        damit eine Meldung den richtigen nennt."""
+        name = config.get(f"{kind}_name") or (tr("Netzbezug") if kind == "netzbezug" else tr("Einspeisung"))
+        meters = grid_meters(config, kind)
+        if len(meters) == 1:
+            return [(meters[0], name)]
+        return [(eid, f"{name}: {self._display_name(eid, '')}") for eid in meters]
+
     def _config_entity_roles(self, config: dict) -> list[tuple[str, str]]:
         """Alle konfigurierten (entity_id, Rollen-Label)-Paare — Grundlage für
         die Datenqualitäts-Prüfungen unten, die (anders als der eigentliche
@@ -1827,11 +1841,7 @@ class EnergieDashboardService:
         Ladezustand (SOC) bleibt bewusst außen vor: der ist ein Gauge (%),
         keine kWh-Zähler-Rolle — Einheit/Zählertyp-Prüfungen würden ihn sonst
         fälschlich als Fehler markieren."""
-        roles: list[tuple[str, str]] = []
-        if config.get("netzbezug"):
-            roles.append((config["netzbezug"], config.get("netzbezug_name") or tr("Netzbezug")))
-        if config.get("einspeisung"):
-            roles.append((config["einspeisung"], config.get("einspeisung_name") or tr("Einspeisung")))
+        roles = self._grid_meter_labels(config, "netzbezug") + self._grid_meter_labels(config, "einspeisung")
         for erz in config.get("erzeuger") or []:
             entity_id = erz.get("entity_id")
             if entity_id:
@@ -1981,7 +1991,7 @@ class EnergieDashboardService:
 
         compare_offset: andere Vergleichsperiode als die direkte Vorperiode (Vorjahresmonat:
         offset - 12), immer kalendarisch."""
-        entity_ids = [config.get("netzbezug"), config.get("einspeisung")]
+        entity_ids = grid_meters(config, "netzbezug") + grid_meters(config, "einspeisung")
         entity_ids += [e.get("entity_id") for e in config.get("erzeuger") or []]
         for sp in config.get("speicher") or []:
             entity_ids += [sp.get("laden_entity_id"), sp.get("entladen_entity_id")]
@@ -2176,6 +2186,27 @@ class EnergieDashboardService:
             hourly_energy_cache[entity_id] = energy_hourly
             return energy_hourly
 
+        def hourly_grid(kind: str) -> dict[float, float] | None:
+            """Stundenreihe aller Zähler für Netzbezug bzw. Einspeisung; {} ohne Zähler, None wie bei hourly_of."""
+            meters = grid_meters(config, kind)
+            return hourly_merge([hourly_of(eid) for eid in meters]) if meters else {}
+
+        def grid_series(kind: str) -> tuple[dict[float, float], bool]:
+            """Summe aller Zähler der Rolle; meldet veraltete einzeln. Zweiter Wert: ob einer davon veraltet ist."""
+            parts = []
+            any_stale = False
+            for eid, label in self._grid_meter_labels(config, kind):
+                series, stale = entity_series(eid)
+                parts.append(series)
+                add_stale_issue(label, stale)
+                any_stale = any_stale or stale
+            return self._series_merge(*parts), any_stale
+
+        def grid_node_link(kind: str) -> dict:
+            """Ziel des Knotens: bei einem Zähler seine Entität, bei mehreren das Diagramm-Popup der Kachel."""
+            meters = grid_meters(config, kind)
+            return {"entity_id": meters[0]} if len(meters) == 1 else {"entity_id": None, "tile": kind}
+
         def hourly_price(price_entity_id: str) -> dict[float, float]:
             if price_entity_id not in hourly_price_cache:
                 price_entity = self.deps.index.get_entity(price_entity_id)
@@ -2296,20 +2327,19 @@ class EnergieDashboardService:
         erzeuger_series_list: list[dict[float, float]] = []
         erzeuger_breakdown: list[dict] = []
 
-        netzbezug_id = config.get("netzbezug") or ""
+        netzbezug_ids = grid_meters(config, "netzbezug")
         netzbezug_val = 0.0
         netzbezug_series: dict[float, float] = {}
-        if netzbezug_id:
-            netzbezug_series, stale = entity_series(netzbezug_id)
+        if netzbezug_ids:
+            netzbezug_series, stale = grid_series("netzbezug")
             netzbezug_val = self._series_total(netzbezug_series)
             nodes.append({
-                "name": tr("Netzbezug"), "entity_id": netzbezug_id, "role": "source",
+                "name": tr("Netzbezug"), **grid_node_link("netzbezug"), "role": "source",
                 "value": max(netzbezug_val, 0.0), "stale": stale,
                 "label": config.get("netzbezug_name") or tr("Netzbezug"),
             })
             links.append({"source": tr("Netzbezug"), "target": hub_name, "value": max(netzbezug_val, 0.0)})
             bus_in += netzbezug_val
-            add_stale_issue(config.get("netzbezug_name") or tr("Netzbezug"), stale)
 
         for erz in config.get("erzeuger") or []:
             entity_id = erz.get("entity_id")
@@ -2900,19 +2930,18 @@ class EnergieDashboardService:
             links.append({"source": hub_name, "target": gruppe_name, "value": round(total, 3)})
         anomalien.sort(key=lambda a: a["pct"], reverse=True)
 
-        einspeisung_id = config.get("einspeisung") or ""
+        einspeisung_ids = grid_meters(config, "einspeisung")
         einspeisung_val = 0.0
         einspeisung_series: dict[float, float] = {}
-        if einspeisung_id:
-            einspeisung_series, stale = entity_series(einspeisung_id)
+        if einspeisung_ids:
+            einspeisung_series, stale = grid_series("einspeisung")
             einspeisung_val = self._series_total(einspeisung_series)
             nodes.append({
-                "name": tr("Einspeisung"), "entity_id": einspeisung_id, "role": "sink",
+                "name": tr("Einspeisung"), **grid_node_link("einspeisung"), "role": "sink",
                 "value": max(einspeisung_val, 0.0), "stale": stale,
                 "label": config.get("einspeisung_name") or tr("Einspeisung"),
             })
             links.append({"source": hub_name, "target": tr("Einspeisung"), "value": max(einspeisung_val, 0.0)})
-            add_stale_issue(config.get("einspeisung_name") or tr("Einspeisung"), stale)
 
         for sp, sp_laden_val in zip(speicher_list, speicher_laden_vals):
             if not sp.get("laden_entity_id"):
@@ -3012,11 +3041,11 @@ class EnergieDashboardService:
         # Netto-Logik, die Grundlast weiter unten schon für speicher_laden_val
         # anwendet, hier nur explizit als eigene Zeile statt implizit im Bus.
         versorgung_breakdown: list[dict] = [dict(item) for item in erzeuger_breakdown]
-        if netzbezug_id:
+        if netzbezug_ids:
             versorgung_breakdown.append({
                 "name": config.get("netzbezug_name") or tr("Netzbezug"),
                 "value": round(max(netzbezug_val, 0.0), 3),
-                "entity_id": netzbezug_id,
+                "entity_id": netzbezug_ids[0] if len(netzbezug_ids) == 1 else None,
             })
         if speicher_laden_val or speicher_entladen_val:
             versorgung_breakdown.append({
@@ -3084,7 +3113,7 @@ class EnergieDashboardService:
             def hourly_pv_eigenverbrauch() -> dict[float, float] | None:
                 # Wie pv_eigenverbrauch_series unten, nur je Stunde gekappt.
                 erzeugung = hourly_merge([hourly_of(eid) for eid in erzeuger_ids])
-                einspeisung = hourly_of(config.get("einspeisung")) if config.get("einspeisung") else {}
+                einspeisung = hourly_grid("einspeisung")
                 if erzeugung is None or einspeisung is None:
                     return None
                 diff = self._series_merge(erzeugung, einspeisung, factors=[1.0, -1.0])
@@ -3094,9 +3123,9 @@ class EnergieDashboardService:
                 def ids(key: str) -> list[dict[float, float] | None]:
                     return [hourly_of(sp[key]) for sp in speicher_cfg if sp.get(key)]
 
-                einspeisung = hourly_of(config.get("einspeisung")) if config.get("einspeisung") else {}
+                einspeisung = hourly_grid("einspeisung")
                 parts = [
-                    hourly_of(config.get("netzbezug")) if config.get("netzbezug") else {},
+                    hourly_grid("netzbezug"),
                     hourly_merge([hourly_of(eid) for eid in erzeuger_ids]) if erzeuger_ids else {},
                     hourly_merge(ids("entladen_entity_id")) if ids("entladen_entity_id") else {},
                     hourly_merge([hourly_of(eid) for eid in top_verbraucher_ids]) if top_verbraucher_ids else {},
@@ -3206,7 +3235,7 @@ class EnergieDashboardService:
 
             netzbezug_cost = _bucket_factor(
                 netzbezug_series, kosten.get("preis_netzbezug"), kosten.get("preis_netzbezug_fixed"), "Preis Netzbezug",
-                lambda: hourly_of(config.get("netzbezug")),
+                lambda: hourly_grid("netzbezug"),
             )
             netzbezug_stuendlich = "Preis Netzbezug" in stunden_gerechnet
             stunden_gerechnet.clear()
@@ -3215,7 +3244,7 @@ class EnergieDashboardService:
                 netzbezug_cost = round(netzbezug_cost, 2)
             einspeisung_revenue = _bucket_factor(
                 einspeisung_series, kosten.get("preis_einspeisung"), kosten.get("preis_einspeisung_fixed"), "Preis Einspeisung",
-                lambda: hourly_of(config.get("einspeisung")),
+                lambda: hourly_grid("einspeisung"),
             )
             if einspeisung_revenue is not None:
                 einspeisung_revenue = round(einspeisung_revenue, 2)
@@ -3320,7 +3349,7 @@ class EnergieDashboardService:
             if co2.get("faktor_netzbezug_entity") or co2.get("faktor_netzbezug_fixed") is not None:
                 co2_ausstoss_g = _bucket_factor(
                     netzbezug_series, co2.get("faktor_netzbezug_entity"), co2.get("faktor_netzbezug_fixed"), "CO2-Faktor Netzbezug",
-                    lambda: hourly_of(config.get("netzbezug")),
+                    lambda: hourly_grid("netzbezug"),
                 )
                 co2_vermieden_g = _bucket_factor(
                     pv_eigenverbrauch_series, co2.get("faktor_netzbezug_entity"), co2.get("faktor_netzbezug_fixed"), "CO2-Faktor Netzbezug",
@@ -3439,12 +3468,12 @@ class EnergieDashboardService:
         # mehreren Speichern nur unnötig lang statt informativer.
         if any(sp.get("entladen_entity_id") for sp in speicher_list):
             balance_sources.append("Speicherentladung")
-        if netzbezug_id:
+        if netzbezug_ids:
             balance_sources.append(config.get("netzbezug_name") or tr("Netzbezug"))
         balance_sinks = [tr("Verbrauch")]
         if any(sp.get("laden_entity_id") for sp in speicher_list):
             balance_sinks.append("Speicherladung")
-        if einspeisung_id:
+        if einspeisung_ids:
             balance_sinks.append(config.get("einspeisung_name") or tr("Einspeisung"))
         balance_description = (
             tr("{join} entsprechen {join2}, innerhalb der Toleranz. Nicht einzeln gemessene Lasten erscheinen als „Grundlast“.", join=' + '.join(balance_sources), join2=' + '.join(balance_sinks))
@@ -3817,7 +3846,7 @@ class EnergieDashboardService:
         self, config: dict, kpi: str, range_key: str, offset: int, read_cache: query_mod.QueryReadCache | None = None,
         resolution: str = "day",
     ) -> dict:
-        """Popup von Netzbezug und Einspeisung: genau eine Entität, deshalb ohne compute_flow. Aktueller Zeitraum
+        """Popup von Netzbezug und Einspeisung: nur deren Zähler, deshalb ohne compute_flow. Aktueller Zeitraum
         plus der Vorzeitraum (kalendarisch, ``offset - 1``) auf derselben Achse. Die Prozentzahl der Kachel
         (rollierend) wird im Popup nicht wiederholt, die Linie ist die Bucket-Sicht auf den Vorzeitraum."""
         if range_key not in RANGE_KEYS:
@@ -3826,46 +3855,54 @@ class EnergieDashboardService:
         tz = self.deps.tz
         now = datetime.now(tz)
         cache = read_cache if read_cache is not None else query_mod.QueryReadCache()
-        entity_id = config.get(kpi) or ""
-        default_name = tr("Netzbezug") if kpi == "netzbezug" else tr("Einspeisung")
-        name = config.get(f"{kpi}_name") or default_name
+        meters = grid_meters(config, kpi)
+        entity_id = meters[0] if len(meters) == 1 else None
+        name = config.get(f"{kpi}_name") or (tr("Netzbezug") if kpi == "netzbezug" else tr("Einspeisung"))
         window_start, window_end, _period_end = query_mod._window(range_key, now.astimezone(tz), offset)  # noqa: SLF001 — siehe Modul-Docstring
         previous_label = tr(COMPARE_LABELS.get(range_key, N_("Vorperiode")))
+        result = {"kpi": kpi, "range": range_key, "offset": offset, "unit": "kWh", "entity_id": entity_id}
+
+        def rows(per_meter: list[dict[float, float]], columns: list[list[float | None]]) -> list[dict]:
+            """Eine Serie je Zähler. Bei mehreren mit Menge und Anteil für die Zeilen unter dem Diagramm."""
+            if entity_id:
+                return [{"name": name, "entity_id": entity_id, "values": columns[0]}]
+            values = [round(max(sum(series.values()), 0.0), 3) for series in per_meter]
+            return [
+                {
+                    "name": self._display_name(eid, ""), "entity_id": eid, "value": value,
+                    "share": round(value / sum(values) * 100, 1) if sum(values) > 0 else None, "values": column,
+                }
+                for eid, value, column in zip(meters, values, columns)
+            ]
+
         if resolution == "hour" and range_key == "week":
             # Stundenwerte der Woche, die Vorwoche nach Position (Stunde n der Woche) daneben. In einer Woche mit
             # Zeitumstellung sind es 167 oder 169 Stunden; die Vorwoche wird dann am Ende gekürzt oder aufgefüllt.
             hours = self._week_hours(window_start)
             prev_start = query_mod._window(range_key, now.astimezone(tz), offset - 1)[0]  # noqa: SLF001
             prev_hours = self._week_hours(prev_start)
-            current_h = (
-                self._entity_hourly_series(entity_id, window_start, window_end, now, cache)[0] if entity_id else {}
-            )
-            previous_h = (
-                self._entity_hourly_series(entity_id, prev_start, window_start, now, cache)[0] if entity_id else {}
+            current_h = [self._entity_hourly_series(eid, window_start, window_end, now, cache)[0] for eid in meters]
+            previous_h = self._series_merge(
+                *[self._entity_hourly_series(eid, prev_start, window_start, now, cache)[0] for eid in meters]
             )
             prev_values = [previous_h.get(ts) for ts in prev_hours]
             prev_values = (prev_values + [None] * len(hours))[: len(hours)]
             return {
-                "kpi": kpi, "range": range_key, "offset": offset, "unit": "kWh", "resolution": "hour",
-                "keys": list(range(len(hours))), "labels": self._hour_labels(hours),
-                "entity_id": entity_id or None,
-                "series": [{"name": name, "entity_id": entity_id or None,
-                            "values": self._tile_nonneg([current_h.get(ts) for ts in hours])}] if entity_id else [],
-                "previous": {"name": previous_label, "values": self._tile_nonneg(prev_values)} if entity_id else None,
-                "total": round(max(sum(current_h.values()), 0.0), 3),
+                **result, "resolution": "hour", "keys": list(range(len(hours))), "labels": self._hour_labels(hours),
+                "series": rows(current_h, [self._tile_nonneg([series.get(ts) for ts in hours]) for series in current_h]),
+                "previous": {"name": previous_label, "values": self._tile_nonneg(prev_values)} if meters else None,
+                "total": round(max(sum(self._series_merge(*current_h).values()), 0.0), 3),
             }
-        current = self._entity_series(entity_id, range_key, offset, now, cache)[0] if entity_id else {}
-        previous = self._entity_series(entity_id, range_key, offset - 1, now, cache)[0] if entity_id else {}
-        aligned = eb.align(current, previous, range_key, window_start, tz)
-        aligned = {key: self._tile_nonneg(value) if key != "keys" else value for key, value in aligned.items()}
-        axis = aligned["keys"]
+        current = [self._entity_series(eid, range_key, offset, now, cache)[0] for eid in meters]
+        previous = self._series_merge(*[self._entity_series(eid, range_key, offset - 1, now, cache)[0] for eid in meters])
+        # Ohne Zähler bleibt die Achse stehen, die Serien sind leer. Die Achse hängt nur vom Zeitraum ab.
+        aligned = [eb.align(series, previous, range_key, window_start, tz) for series in current or [{}]]
+        axis = aligned[0]["keys"]
         return {
-            "kpi": kpi, "range": range_key, "offset": offset, "unit": "kWh", "resolution": "day",
-            "keys": axis, "labels": self._tile_labels(range_key, axis, window_start),
-            "entity_id": entity_id or None,
-            "series": [{"name": name, "entity_id": entity_id or None, "values": aligned["current"]}] if entity_id else [],
-            "previous": {"name": previous_label, "values": aligned["previous"]} if entity_id else None,
-            "total": round(max(sum(current.values()), 0.0), 3),
+            **result, "resolution": "day", "keys": axis, "labels": self._tile_labels(range_key, axis, window_start),
+            "series": rows(current, [self._tile_nonneg(one["current"]) for one in aligned]) if meters else [],
+            "previous": {"name": previous_label, "values": self._tile_nonneg(aligned[0]["previous"])} if meters else None,
+            "total": round(max(sum(self._series_merge(*current).values()), 0.0), 3),
         }
 
     def _week_hours(self, window_start: datetime) -> list[float]:
@@ -4205,9 +4242,9 @@ class EnergieDashboardService:
         # dieselbe Erhaltungs-Identität: bus_in = Netzbezug + Erzeugung +
         # Speicher-Entladung, Verbrauch = bus_in − Einspeisung − Speicherladung.
         erzeuger_ids = [erz["entity_id"] for erz in (config.get("erzeuger") or []) if erz.get("entity_id")]
-        netzbezug_monthly = self._monthly_sum_by_year([config.get("netzbezug") or ""], now, read_cache)
+        netzbezug_monthly = self._monthly_sum_by_year(grid_meters(config, "netzbezug"), now, read_cache)
         erzeugung_monthly = self._monthly_sum_by_year(erzeuger_ids, now, read_cache)
-        einspeisung_monthly = self._monthly_sum_by_year([config.get("einspeisung") or ""], now, read_cache)
+        einspeisung_monthly = self._monthly_sum_by_year(grid_meters(config, "einspeisung"), now, read_cache)
         entladen_monthly = self._monthly_sum_by_year(speicher_entladen_ids, now, read_cache)
         laden_monthly = self._monthly_sum_by_year(speicher_laden_ids, now, read_cache)
         alle_monate = {ts: 0.0 for ts in sorted(set(netzbezug_monthly) | set(erzeugung_monthly))}
@@ -4343,7 +4380,7 @@ class EnergieDashboardService:
             }
 
         speicher_list = config.get("speicher") or []
-        netzbezug_series = hourly(config.get("netzbezug"))
+        netzbezug_series = self._series_merge(*[hourly(eid) for eid in grid_meters(config, "netzbezug")])
         erzeuger_series_list = [
             hourly(erz.get("entity_id")) for erz in (config.get("erzeuger") or []) if erz.get("entity_id")
         ]
@@ -4364,7 +4401,7 @@ class EnergieDashboardService:
             for verbraucher in (config.get("verbraucher") or [])
             if verbraucher.get("entity_id") and verbraucher["entity_id"] not in kind_ids
         ]
-        einspeisung_series = hourly(config.get("einspeisung"))
+        einspeisung_series = self._series_merge(*[hourly(eid) for eid in grid_meters(config, "einspeisung")])
 
         erzeugung_series = self._series_merge(*erzeuger_series_list) if erzeuger_series_list else {}
         verbraucher_total_series = self._series_merge(*verbraucher_series_list) if verbraucher_series_list else {}
@@ -4410,15 +4447,13 @@ class EnergieDashboardService:
         ab (dieselbe Begründung wie dort) — bei einem älteren Berichtsjahr
         bleibt dieser Abschnitt dadurch leer, statt falsche/fehlende Werte
         vorzutäuschen."""
-        netzbezug_id = config.get("netzbezug") or ""
         erzeuger_ids = [erz.get("entity_id") for erz in (config.get("erzeuger") or []) if erz.get("entity_id")]
-        einspeisung_id = config.get("einspeisung") or ""
         speicher_list = config.get("speicher") or []
         speicher_entladen_ids = [sp.get("entladen_entity_id") for sp in speicher_list if sp.get("entladen_entity_id")]
         speicher_laden_ids = [sp.get("laden_entity_id") for sp in speicher_list if sp.get("laden_entity_id")]
-        netzbezug_monthly = self._monthly_sum_by_year([netzbezug_id], now, read_cache)
+        netzbezug_monthly = self._monthly_sum_by_year(grid_meters(config, "netzbezug"), now, read_cache)
         erzeugung_monthly = self._monthly_sum_by_year(erzeuger_ids, now, read_cache)
-        einspeisung_monthly = self._monthly_sum_by_year([einspeisung_id], now, read_cache)
+        einspeisung_monthly = self._monthly_sum_by_year(grid_meters(config, "einspeisung"), now, read_cache)
         entladen_monthly = self._monthly_sum_by_year(speicher_entladen_ids, now, read_cache)
         laden_monthly = self._monthly_sum_by_year(speicher_laden_ids, now, read_cache)
         rows_by_month: dict[int, dict] = {}
@@ -4569,8 +4604,10 @@ class EnergieDashboardService:
             hub_name: str = Form(""),
             netzbezug: str = Form(""),
             netzbezug_name: str = Form(""),
+            netzbezug_weitere_entity_id: list[str] = Form([]),
             einspeisung: str = Form(""),
             einspeisung_name: str = Form(""),
+            einspeisung_weitere_entity_id: list[str] = Form([]),
             erzeuger_entity_id: list[str] = Form([]),
             erzeuger_name: list[str] = Form([]),
             erzeuger_kwp: list[str] = Form([]),
@@ -4635,7 +4672,10 @@ class EnergieDashboardService:
             langzeit_zeigen: list[str] = Form([]),
             col_highlight: str = Form(""),
         ) -> HTMLResponse:
-            if not netzbezug.strip():
+            # Leere und doppelte Zähler entfallen; fehlt der erste, rückt der nächste nach.
+            bezug_ids = list(dict.fromkeys(eid.strip() for eid in (netzbezug, *netzbezug_weitere_entity_id) if eid.strip()))
+            einspeise_ids = list(dict.fromkeys(eid.strip() for eid in (einspeisung, *einspeisung_weitere_entity_id) if eid.strip()))
+            if not bezug_ids:
                 raise HTTPException(status_code=422, detail=tr("Netzbezug ist Pflicht"))
             if anomalie_schwelle not in ANOMALIE_SCHWELLE_LABELS:
                 raise HTTPException(status_code=422, detail=tr("Ungültige Auffälligkeiten-Schwelle"))
@@ -4805,9 +4845,11 @@ class EnergieDashboardService:
             _check_cascade(verbraucher_rows)
             config = {
                 "hub_name": hub_name.strip() or None,
-                "netzbezug": netzbezug.strip(),
+                "netzbezug": bezug_ids[0],
+                "netzbezug_weitere": [{"entity_id": eid} for eid in bezug_ids[1:]],
                 "netzbezug_name": netzbezug_name.strip() or None,
-                "einspeisung": einspeisung.strip() or None,
+                "einspeisung": einspeise_ids[0] if einspeise_ids else None,
+                "einspeisung_weitere": [{"entity_id": eid} for eid in einspeise_ids[1:]],
                 "einspeisung_name": einspeisung_name.strip() or None,
                 "erzeuger": pairs(erzeuger_entity_id, erzeuger_name, kwps=erzeuger_kwp),
                 "speicher": speicher,

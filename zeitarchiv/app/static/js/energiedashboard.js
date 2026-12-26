@@ -904,8 +904,13 @@
 
       // Umschalter: Balken/Linie bei Verbrauch und Erzeugung (mehrere Serien) sowie bei Netzbezug/Einspeisung;
       // Anteile in Prozent nur dort, wo mehrere Serien eine Summe teilen. Der Speicher bleibt bei Balken + Ladestand.
+      // Netzbezug und Einspeisung mit mehreren Zählern verhalten sich wie die Erzeugung: gestapelt, eine Zeile je Zähler.
+      tileMultiGrid() {
+        const data = this.tile.data;
+        return !!data && (data.kpi === 'netzbezug' || data.kpi === 'einspeisung') && data.series.length > 1;
+      },
       tileStacks() {
-        return this.tile.kpi === 'verbrauch' || this.tile.kpi === 'erzeugung';
+        return this.tile.kpi === 'verbrauch' || this.tile.kpi === 'erzeugung' || this.tileMultiGrid();
       },
       tileHasShare() {
         return this.tileStacks() && !!this.tile.data && this.tile.data.series.length > 1;
@@ -989,8 +994,8 @@
           });
           return rows;
         }
-        // Netzbezug/Einspeisung sind genau eine Entität: statt Zeilen steht „Entität öffnen“ im Popup.
-        if (data.kpi === 'netzbezug' || data.kpi === 'einspeisung') return [];
+        // Netzbezug/Einspeisung mit genau einem Zähler: statt Zeilen steht „Entität öffnen“ im Popup.
+        if ((data.kpi === 'netzbezug' || data.kpi === 'einspeisung') && !this.tileMultiGrid()) return [];
         const colorsList = this.tileSeriesColors(data.series);
         return data.series.map((row, i) => ({
           key: `v${i}`, name: row.name, entity_id: row.entity_id, color: colorsList[i],
@@ -1006,20 +1011,22 @@
         const ink = cssVar('--ink-faint');
         const gridLine = cssVar('--border');
         const palette = colors();
-        const stacks = data.kpi === 'verbrauch' || data.kpi === 'erzeugung';
+        const stacks = this.tileStacks();
         // Ein gespeicherter Modus gilt nur, wenn die Kachel ihn gerade anbietet (eine Serie: kein Umschalter, kein
         // Anteil in %), sonst bliebe das Diagramm in einer Ansicht, aus der es keinen Weg zurück gibt.
         const mode = this.tileHasModes() ? this.tile.mode : 'bar';
         const isShare = stacks && this.tileHasShare() && mode === 'share';
         const hourly = data.resolution === 'hour';
         const isLine = hourly ? !isShare : (mode === 'line' && data.kpi !== 'speicher');
-        const singleColor = {netzbezug: palette.grid, einspeisung: palette.exportColor}[data.kpi];
+        const singleColor = this.tileMultiGrid() ? null : {netzbezug: palette.grid, einspeisung: palette.exportColor}[data.kpi];
+        // Die Vorperiode ist die Summe aller Zähler: vergleichbar nur mit einem Zähler oder dem kWh-Stapel.
+        const previous = this.tileMultiGrid() && (isShare || isLine) ? null : data.previous;
         const colorsList = data.kpi === 'speicher' ? [palette.storage, palette.storageOut]
           : (singleColor ? [singleColor] : this.tileSeriesColors(data.series));
         // Ladestand (nur Stunde/Tag, mit SOC-Sensor): Linie auf einer zweiten Achse in Prozent.
         const hasSoc = data.kpi === 'speicher' && Array.isArray(data.soc);
         if (hasSoc) colorsList.push(cssVar('--chart-4'));
-        if (data.previous) colorsList.push(ink);
+        if (previous) colorsList.push(ink);
         let columns = data.series.map((row) => row.values);
         if (isShare) {
           // Anteile je Achsenposition: Summe der Reihen = 100 %, ohne Verbrauch (Summe 0) bleibt der Platz leer.
@@ -1057,9 +1064,9 @@
           })).concat(hasSoc ? [{
             name: t('Ladestand'), type: 'line', yAxisIndex: 1, data: data.soc, symbol: 'none', lineStyle: {width: 2},
             tooltip: {valueFormatter: (value) => (value == null ? '—' : this.fmt(value, 0) + ' %')},
-          }] : []).concat(data.previous ? [{
+          }] : []).concat(previous ? [{
             // Vorzeitraum (Vortag/Vormonat …) als gestrichelte Linie auf derselben Achse.
-            name: data.previous.name, type: 'line', data: data.previous.values, symbol: 'none',
+            name: previous.name, type: 'line', data: previous.values, symbol: 'none',
             lineStyle: {width: 1.5, type: 'dashed', color: ink}, itemStyle: {color: ink}, z: 5,
           }] : []),
         }, true);
@@ -1833,6 +1840,8 @@
           const node = nodeByName[params.name];
           if (node && node.entity_id) {
             window.location.href = `entities/${encodeURIComponent(node.entity_id)}`;
+          } else if (node && node.tile) {
+            this.openTile(node.tile);  // mehrere Zähler: Aufschlüsselung statt einer einzelnen Entität
           }
         });
         // Erst NACH dem Layout möglich (siehe staggerNarrowLabels) — und nur

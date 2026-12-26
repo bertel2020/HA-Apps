@@ -498,8 +498,8 @@ eingerichtet werden, was nicht ohnehin schon in Zeitarchiv ankommt.
 
 | Rolle | Pflicht? | Erwarteter Wert |
 | --- | --- | --- |
-| Netzbezug | **ja** | Zählerstand Strombezug aus dem Netz (kWh, aufsteigend) |
-| Einspeisung | nein | Zählerstand Netzeinspeisung (kWh, aufsteigend) |
+| Netzbezug (ein oder mehrere Zähler) | **ja** | Zählerstand Strombezug aus dem Netz (kWh, aufsteigend) |
+| Einspeisung (ein oder mehrere Zähler) | nein | Zählerstand Netzeinspeisung (kWh, aufsteigend) |
 | Erzeuger (beliebig viele) | nein | je ein Ertragszähler (kWh, aufsteigend) mit eigenem Namen — z. B. Dachanlage und Balkonkraftwerk getrennt geführt |
 | Speicher: Laden / Entladen (beliebig viele Speicher) | nein | je zwei Zählerstände (kWh, aufsteigend) — Werte über mehrere Speicher hinweg werden addiert |
 | Speicher: Ladezustand (SOC) | nein | Momentanwert in Prozent, kein Zähler — bei mehreren Speichern kapazitätsgewichtet gemittelt |
@@ -515,6 +515,19 @@ zusätzliche Kacheln, Ringe oder Badges frei; ohne Speicher-Rolle bleiben
 z. B. einfach die Speicher-Kacheln und der Wirkungsgrad-Ring ausgeblendet.
 Die Auswahlfelder zeigen dabei von vornherein nur Entitäten mit passender
 Einheit bzw. Zähler-Typ für die jeweilige Rolle.
+
+**Mehrere Zähler für Netzbezug oder Einspeisung.** Hat der Anschluss getrennte
+Zählwerke für Hoch- und Niedertarif oder einen zweiten Zähler, kommen sie im
+Popup der Kachel über **„Zähler hinzufügen“** dazu. Alle Ansichten rechnen dann
+mit der Summe; im Energiefluss bleibt es ein Knoten.
+
+- Nur Zähler wählen, die **nebeneinander** messen. Ein Gesamtzähler enthält
+  seine Tarifzähler schon, beides zusammen würde doppelt gezählt.
+- Es gilt ein gemeinsamer Strompreis. Bei Hoch- und Niedertarif eignet sich eine
+  Preis-Entität, die mit dem Tarif wechselt: Die Kosten werden Stunde für Stunde
+  gerechnet.
+- Wie viel auf jeden Zähler entfällt, zeigt ein Klick auf die Kachel oder den
+  Knoten im Energiefluss.
 
 Für Netzbezug, Einspeisung, Erzeuger, Speicher (Laden/Entladen) und
 Verbraucher wird ein **kWh-Gesamtzähler** erwartet (Home-Assistant-Gerätetyp
@@ -673,10 +686,11 @@ eingestellten Zeitraum: bei Erzeugung und Verbrauch gestapelte Balken je Quelle
 beim Speicher Ladung und Entladung nebeneinander, bei Stunde und Tag mit
 SOC-Sensor zusätzlich der Ladestand als Linie, bei Netzbezug und Einspeisung
 Balken (umschaltbar auf Linie) mit dem Vorzeitraum (Vortag, Vormonat …) als
-gestrichelte Linie; der Vorzeitraum ist dabei der Kalenderzeitraum, die
+gestrichelte Linie (mit mehreren Zählern gestapelt je Zähler, der Vorzeitraum
+ist dann ihre Summe und steht nur bei den Balken); der Vorzeitraum ist dabei der Kalenderzeitraum, die
 Prozentzahl in der Kachel vergleicht dagegen rollierend, beide können sich
 bei laufendem Zeitraum leicht unterscheiden. Die Zeilen darunter, bei
-Netzbezug und Einspeisung „Entität öffnen“, führen zur Entität mit demselben
+Netzbezug und Einspeisung mit einem Zähler „Entität öffnen“, führen zur Entität mit demselben
 Zeitraum; das Popup lädt beim Öffnen und aktualisiert sich nicht von selbst.
 Erzeugung, Netzbezug und Einspeisung ohne konfigurierte Quelle sind
 deaktiviert, der Speicher erscheint nur, wenn einer konfiguriert ist.

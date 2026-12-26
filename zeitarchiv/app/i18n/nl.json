@@ -5003,7 +5003,9 @@
     },
     "Gehört dazu": "Hoort erbij",
     "Gehört zum selben Aussetzer oder zur selben Spitze.": "Hoort bij dezelfde uitval of piek.",
-    "Verlauf der Werte": "Verloop van de waarden"
+    "Verlauf der Werte": "Verloop van de waarden",
+    "Zähler hinzufügen": "Teller toevoegen",
+    "Die Werte aller Zähler werden addiert. Nur Zähler wählen, die nebeneinander messen: Ein Gesamtzähler enthält seine Tarifzähler schon.": "De waarden van alle tellers worden opgeteld. Kies alleen tellers die naast elkaar meten: een totaalteller bevat zijn tariefstellers al."
   },
   "js": {
     "Anzahl": "Aantal",

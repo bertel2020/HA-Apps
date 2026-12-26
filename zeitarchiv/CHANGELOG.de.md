@@ -34,6 +34,8 @@
   - Die Frist ist einstellbar (1. bis 15. des Monats)
   - Als inaktiv gilt ein solcher Zähler erst nach 40 Tagen
   - Der Stand wird wie bisher in Home Assistant eingetragen; ein Beispiel steht im Handbuch
+- **Energiedashboard**: Mehrere Zähler für Netzbezug und Einspeisung, z. B. Hoch- und Niedertarif
+  - Alle Ansichten rechnen mit der Summe, ein Klick auf Kachel oder Knoten zeigt den Anteil je Zähler
 
 ### Geändert
 

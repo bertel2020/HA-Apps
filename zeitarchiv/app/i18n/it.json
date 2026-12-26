@@ -5003,7 +5003,9 @@
     },
     "Gehört dazu": "Ne fa parte",
     "Gehört zum selben Aussetzer oder zur selben Spitze.": "Fa parte della stessa interruzione o dello stesso picco.",
-    "Verlauf der Werte": "Andamento dei valori"
+    "Verlauf der Werte": "Andamento dei valori",
+    "Zähler hinzufügen": "Aggiungi contatore",
+    "Die Werte aller Zähler werden addiert. Nur Zähler wählen, die nebeneinander messen: Ein Gesamtzähler enthält seine Tarifzähler schon.": "I valori di tutti i contatori vengono sommati. Scegli solo contatori che misurano in parallelo: un contatore totale comprende già i suoi contatori per fascia."
   },
   "js": {
     "Anzahl": "Numero",

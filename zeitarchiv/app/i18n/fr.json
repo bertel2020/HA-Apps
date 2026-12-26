@@ -5003,7 +5003,9 @@
     },
     "Gehört dazu": "En fait partie",
     "Gehört zum selben Aussetzer oder zur selben Spitze.": "Fait partie de la même coupure ou du même pic.",
-    "Verlauf der Werte": "Évolution des valeurs"
+    "Verlauf der Werte": "Évolution des valeurs",
+    "Zähler hinzufügen": "Ajouter un compteur",
+    "Die Werte aller Zähler werden addiert. Nur Zähler wählen, die nebeneinander messen: Ein Gesamtzähler enthält seine Tarifzähler schon.": "Les valeurs de tous les compteurs sont additionnées. Ne choisissez que des compteurs qui mesurent en parallèle : un compteur total comprend déjà ses compteurs tarifaires."
   },
   "js": {
     "Anzahl": "Nombre",

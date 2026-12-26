@@ -109,6 +109,21 @@
 </span>
 {% endmacro %}
 
+{# Weitere Zähler für Netzbezug bzw. Einspeisung im Popup (kind = Feldname). Die Zeilen liegen im Entwurf und tragen
+   einen festen _key, weil der Entitäts-Picker seinen Anfangswert nur beim Mounten liest. #}
+{% macro extra_meters(kind) %}
+<div class="field">
+  <template x-for="(row, idx) in draft.weitere" :key="row._key">
+    <div class="edash-extra-meter">
+      {{ entity_field(kind ~ '_weitere_draft', 'row.entity_id', "(id) => { row.entity_id = id; }", allow_units=['kWh', 'Wh'], require_counter=true) }}
+      <button type="button" class="btn" @click="draft.weitere.splice(idx, 1)">{{ _("Entfernen") }}</button>
+    </div>
+  </template>
+  <button type="button" class="btn btn-sm" @click="draft.weitere.push(meterRow(''))">{{ _("Zähler hinzufügen") }}</button>
+  <p class="hint hint-status" x-show="draft.weitere.length" x-cloak>{{ _("Die Werte aller Zähler werden addiert. Nur Zähler wählen, die nebeneinander messen: Ein Gesamtzähler enthält seine Tarifzähler schon.") }}</p>
+</div>
+{% endmacro %}
+
 {# Grobe Negativliste für Rollen ohne festen Einheiten-Standard (Preis,
    CO2-Faktor — siehe entity_field()/entityPicker()): blendet nur eindeutig
    falsche Einheiten aus, statt (wie bei kWh/%-Rollen) auf wenige erlaubte
@@ -148,6 +163,11 @@
   netzbezugName: {{ (config.netzbezug_name or '') | tojson }},
   einspeisung: {{ (config.einspeisung or '') | tojson }},
   einspeisungName: {{ (config.einspeisung_name or '') | tojson }},
+  // Weitere Zähler derselben Rolle; der erste steht im Einzelfeld darüber. Ihre Werte werden addiert.
+  weitere: {
+    netzbezug: ({{ (config.netzbezug_weitere or []) | tojson }}).map((row, i) => ({entity_id: row.entity_id, _key: "nb" + i})),
+    einspeisung: ({{ (config.einspeisung_weitere or []) | tojson }}).map((row, i) => ({entity_id: row.entity_id, _key: "es" + i})),
+  },
   kostenBezugEntity: {{ (config.kosten.preis_netzbezug if config.kosten else '') | tojson }},
   kostenEinspeisungEntity: {{ (config.kosten.preis_einspeisung if config.kosten else '') | tojson }},
   {# .get() statt Punktzugriff (wie bei preis_netzbezug/preis_einspeisung
@@ -178,7 +198,26 @@
   // oben kopiert. Schließen ohne "Übernehmen" (✕ oder Klick daneben) lässt
   // draft einfach verwaist liegen, ohne Wirkung — beim nächsten Öffnen wird
   // es ohnehin neu aus dem aktuellen (unveränderten) Stand befüllt.
-  draft: {},
+  draft: {weitere: []},
+  meterRow(id) { return {entity_id: id, _key: "m" + Date.now() + Math.random()}; },
+  meterIds(kind) { return [this[kind], ...this.weitere[kind].map(r => r.entity_id)].filter(Boolean); },
+  // Leere und doppelte Zähler entfallen; fehlt der erste, rückt der nächste nach (wie beim Speichern auf dem Server).
+  setMeters(kind, ids) {
+    const [first, ...rest] = [...new Set(ids.filter(Boolean))];
+    this[kind] = first || "";
+    this.weitere[kind] = rest.map(id => this.meterRow(id));
+  },
+  openMeters(kind) {
+    this.draft[kind] = this[kind];
+    this.draft[`${kind}Name`] = this[`${kind}Name`];
+    this.draft.weitere = this.weitere[kind].map(r => ({...r}));
+    this.activePopup = kind;
+    openEdashDialog("edash-dlg-" + kind);
+  },
+  applyMeters(kind) {
+    this[`${kind}Name`] = this.draft[`${kind}Name`];
+    this.setMeters(kind, [this.draft[kind], ...this.draft.weitere.map(r => r.entity_id)]);
+  },
   // Dasselbe Prinzip für Erzeuger/Speicher/Verbraucher: eine flache Kopie
   // der geöffneten Zeile. "Übernehmen" kopiert draftRow zurück in die
   // echte Zeile (dieselbe Objektreferenz wie in erzeuger/speicher/
@@ -246,7 +285,7 @@
   // Angehakt sind nur sichere neue Einträge; Ersetzen und Unsicheres muss man selbst wählen.
   haBusy: false, haNote: "", haRows: [], haUndo: null, haMarks: {netzbezug: null, einspeisung: null},
   haUsed() {
-    return new Set([this.netzbezug, this.einspeisung, ...this.erzeuger.map(r => r.entity_id), ...this.verbraucher.map(r => r.entity_id),
+    return new Set([...this.meterIds("netzbezug"), ...this.meterIds("einspeisung"), ...this.erzeuger.map(r => r.entity_id), ...this.verbraucher.map(r => r.entity_id),
       ...this.speicher.flatMap(sp => [sp.laden_entity_id, sp.entladen_entity_id, sp.soc_entity_id, sp.capacity_entity_id])].filter(Boolean));
   },
   haSingle(target) { return target === "netzbezug" || target === "einspeisung"; },
@@ -752,7 +791,7 @@
       <p class="settings-section-description">{{ _("Netzbezug ist die einzige Pflicht-Rolle. Alles andere bleibt leer, bis passende Sensoren zugeordnet sind.") }}</p>
       <div class="edash-item-grid">
         <button type="button" class="edash-item-tile"
-                @click="draft.netzbezug = netzbezug; draft.netzbezugName = netzbezugName; activePopup = 'netzbezug'; openEdashDialog('edash-dlg-netzbezug')">
+                @click="openMeters('netzbezug')">
           <div class="edash-item-accent" style="background:var(--energy-grid);"></div>
           <div class="edash-item-body">
             <div class="edash-item-head">
@@ -763,11 +802,12 @@
             </div>
             <div class="edash-item-bottom">
               <span class="edash-item-meta" :class="{'is-empty': !netzbezug}" x-text="netzbezug ? nameFor(netzbezug) : t('Nicht zugeordnet')"></span>
+              <span class="edash-item-meta-sub" x-show="weitere.netzbezug.length" x-cloak x-text="t('+{n} weitere', {n: weitere.netzbezug.length})"></span>
             </div>
           </div>
         </button>
         <button type="button" class="edash-item-tile"
-                @click="draft.einspeisung = einspeisung; draft.einspeisungName = einspeisungName; activePopup = 'einspeisung'; openEdashDialog('edash-dlg-einspeisung')">
+                @click="openMeters('einspeisung')">
           <div class="edash-item-accent" style="background:var(--energy-export);"></div>
           <div class="edash-item-body">
             <div class="edash-item-head">
@@ -777,6 +817,7 @@
             </div>
             <div class="edash-item-bottom">
               <span class="edash-item-meta" :class="{'is-empty': !einspeisung}" x-text="einspeisung ? nameFor(einspeisung) : t('Nicht zugeordnet')"></span>
+              <span class="edash-item-meta-sub" x-show="weitere.einspeisung.length" x-cloak x-text="t('+{n} weitere', {n: weitere.einspeisung.length})"></span>
             </div>
           </div>
         </button>
@@ -796,9 +837,10 @@
                 {{ entity_field('netzbezug_draft', 'draft.netzbezug', "(id) => { draft.netzbezug = id; }", allow_units=['kWh', 'Wh'], require_counter=true) }}
                 {% call hint_body() %}{{ _('Zähler „aus dem Netz bezogene Energie" (kWh, steigend).') }}{% endcall %}
               </div>
+              {{ extra_meters('netzbezug') }}
             </div>
             <div class="edash-dialog-footer">
-              <button type="button" class="btn primary" @click="netzbezug = draft.netzbezug; netzbezugName = draft.netzbezugName; $el.closest('dialog').close();">{{ _("Übernehmen") }}</button>
+              <button type="button" class="btn primary" @click="applyMeters('netzbezug'); $el.closest('dialog').close();">{{ _("Übernehmen") }}</button>
             </div>
           </div>
         </template>
@@ -817,9 +859,10 @@
                 {{ entity_field('einspeisung_draft', 'draft.einspeisung', "(id) => { draft.einspeisung = id; }", allow_units=['kWh', 'Wh'], require_counter=true) }}
                 {% call hint_body() %}{{ _('Zähler „ins Netz eingespeiste Energie" (kWh, steigend).') }}{% endcall %}
               </div>
+              {{ extra_meters('einspeisung') }}
             </div>
             <div class="edash-dialog-footer">
-              <button type="button" class="btn primary" @click="einspeisung = draft.einspeisung; einspeisungName = draft.einspeisungName; $el.closest('dialog').close();">{{ _("Übernehmen") }}</button>
+              <button type="button" class="btn primary" @click="applyMeters('einspeisung'); $el.closest('dialog').close();">{{ _("Übernehmen") }}</button>
             </div>
           </div>
         </template>
@@ -835,8 +878,14 @@
          "hidden-erz-"/"hidden-sp-"/"hidden-vb-" x-for-Blöcke). #}
       <input type="hidden" name="netzbezug_name" :value="netzbezugName">
       <input type="hidden" name="netzbezug" :value="netzbezug">
+      <template x-for="row in weitere.netzbezug" :key="'hidden-' + row._key">
+        <input type="hidden" name="netzbezug_weitere_entity_id" :value="row.entity_id">
+      </template>
       <input type="hidden" name="einspeisung_name" :value="einspeisungName">
       <input type="hidden" name="einspeisung" :value="einspeisung">
+      <template x-for="row in weitere.einspeisung" :key="'hidden-' + row._key">
+        <input type="hidden" name="einspeisung_weitere_entity_id" :value="row.entity_id">
+      </template>
     </section>
 
     <section class="settings-section edash-section-erzeuger">

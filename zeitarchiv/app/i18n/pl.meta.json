@@ -18859,6 +18859,14 @@
     "Verlauf der Werte": {
       "status": "machine",
       "source": "713321bf5ad4"
+    },
+    "Zähler hinzufügen": {
+      "status": "machine",
+      "source": "3407aed81332"
+    },
+    "Die Werte aller Zähler werden addiert. Nur Zähler wählen, die nebeneinander messen: Ein Gesamtzähler enthält seine Tarifzähler schon.": {
+      "status": "machine",
+      "source": "72cd208fab9c"
     }
   },
   "js": {

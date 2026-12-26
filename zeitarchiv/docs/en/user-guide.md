@@ -456,8 +456,8 @@ does not already arrive in Zeitarchiv anyway.
 
 | Role | Required? | Expected value |
 | --- | --- | --- |
-| Grid import | **yes** | Meter reading of electricity drawn from the grid (kWh, ascending) |
-| Feed-in | no | Meter reading of grid feed-in (kWh, ascending) |
+| Grid import (one or more counters) | **yes** | Meter reading of electricity drawn from the grid (kWh, ascending) |
+| Feed-in (one or more counters) | no | Meter reading of grid feed-in (kWh, ascending) |
 | Generators (any number) | no | One yield counter each (kWh, ascending) with its own name — e.g. rooftop system and balcony power plant kept separate |
 | Storage: charge / discharge (any number of storage units) | no | Two meter readings each (kWh, ascending) — values across several storage units are added up |
 | Storage: state of charge (SOC) | no | Instantaneous value in percent, not a counter — with several storage units averaged capacity-weighted |
@@ -473,6 +473,18 @@ rings or badges; without a storage role, for example, the storage tiles and
 the efficiency ring simply stay hidden. The selection fields show only
 entities with a suitable unit or counter type for the respective role from the
 start.
+
+**Several counters for grid import or feed-in.** If your connection has separate
+registers for peak and off-peak or a second meter, add them in the popup of the
+tile with **"Add counter"**. All views then use the sum; the energy flow keeps a
+single node.
+
+- Only choose counters that measure **side by side**. A total counter already
+  includes its tariff counters; both together would be counted twice.
+- One common electricity price applies. For peak and off-peak, use a price entity
+  that switches with the tariff: the costs are calculated hour by hour.
+- A click on the tile or on the node in the energy flow shows how much each
+  counter contributes.
 
 For grid import, feed-in, generators, storage (charge/discharge) and
 consumers, a **kWh total counter** is expected (Home Assistant device type
@@ -625,10 +637,12 @@ switchable to lines and percentage shares), charge and discharge side by side
 for storage (plus the state of charge as a line for hour and day if a
 state-of-charge sensor is set), and bars (switchable to a line) with the
 previous period (previous day, previous month, …) as a dashed line for grid
-import and feed-in; the previous period is the calendar period, while the
+import and feed-in (with several counters stacked per counter; the previous
+period is then their sum and only shown with the bars); the previous period is
+the calendar period, while the
 percentage on the tile compares rolling windows, so the two can differ
 slightly while a period is still running. The rows below, or "Open entity" for
-grid import and feed-in, lead to the entity with the same period; the popup
+grid import and feed-in with one counter, lead to the entity with the same period; the popup
 loads when opened and does not refresh by itself. Generation, grid import and
 feed-in without a configured source are disabled; storage only appears if one
 is configured. The link

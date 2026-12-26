@@ -5003,7 +5003,9 @@
     },
     "Gehört dazu": "Faz parte",
     "Gehört zum selben Aussetzer oder zur selben Spitze.": "Pertence à mesma falha ou ao mesmo pico.",
-    "Verlauf der Werte": "Evolução dos valores"
+    "Verlauf der Werte": "Evolução dos valores",
+    "Zähler hinzufügen": "Adicionar contador",
+    "Die Werte aller Zähler werden addiert. Nur Zähler wählen, die nebeneinander messen: Ein Gesamtzähler enthält seine Tarifzähler schon.": "Os valores de todos os contadores são somados. Escolha apenas contadores que meçam em paralelo: um contador total já inclui os seus contadores por tarifa."
   },
   "js": {
     "Anzahl": "Quantidade",

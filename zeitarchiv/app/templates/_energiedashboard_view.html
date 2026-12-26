@@ -341,8 +341,8 @@
 
   {# Diagramm-Popup aller fünf Kennzahlen-Kacheln (openTile() in energiedashboard.js).
      Die Daten kommen beim Öffnen von /energiedashboard/tile, nicht aus /data. Die Zeilen darunter führen wie die
-     frühere Auswahlliste zur Entität (aktueller Zeitraum/Offset); bei Netzbezug und Einspeisung, die genau eine
-     Entität sind, ersetzt „Entität öffnen“ die Zeilen. Eine Quelle und mehrere verhalten sich gleich. #}
+     frühere Auswahlliste zur Entität (aktueller Zeitraum/Offset); bei Netzbezug und Einspeisung mit genau einem
+     Zähler ersetzt „Entität öffnen“ die Zeilen. Eine Quelle und mehrere verhalten sich gleich. #}
   <dialog class="detail-dialog edash-tile-dialog" x-ref="tileDialog" aria-labelledby="tile-dialog-title"
           @click="if ($event.target === $el) $el.close()" @close="closeTile()">
     {# Kopf wie beim Kachel-Popup der Dashboards (.tile-popup-head): Name, Hauptaktion, Schließen, Trennlinie darunter. #}

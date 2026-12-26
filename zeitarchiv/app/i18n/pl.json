@@ -5147,7 +5147,9 @@
     },
     "Gehört dazu": "Należy do tego",
     "Gehört zum selben Aussetzer oder zur selben Spitze.": "Należy do tej samej przerwy lub tego samego skoku.",
-    "Verlauf der Werte": "Przebieg wartości"
+    "Verlauf der Werte": "Przebieg wartości",
+    "Zähler hinzufügen": "Dodaj licznik",
+    "Die Werte aller Zähler werden addiert. Nur Zähler wählen, die nebeneinander messen: Ein Gesamtzähler enthält seine Tarifzähler schon.": "Wartości wszystkich liczników są sumowane. Wybieraj tylko liczniki, które mierzą równolegle: licznik całkowity zawiera już swoje liczniki taryfowe."
   },
   "js": {
     "Anzahl": "Liczba",

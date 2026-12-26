@@ -173,13 +173,20 @@ class ConsumersRequest(BaseModel):
     mode: str = "bis_jetzt"
 
 
+def grid_meters(config: dict, kind: str) -> list[str]:
+    """Alle Zähler für ``kind`` („netzbezug“ oder „einspeisung“): der erste aus dem Einzelfeld, danach die weiteren.
+    Ohne Leere und Doppelte. Ihre Werte werden überall addiert."""
+    extra = [row.get("entity_id") for row in config.get(f"{kind}_weitere") or []]
+    return list(dict.fromkeys(eid for eid in [config.get(kind), *extra] if eid))
+
+
 def role_entities(config: dict) -> dict[str, list[str]]:
     """Entitäten je Zählerrolle aus der Konfiguration des Energiedashboards."""
     speicher = config.get("speicher") or []
     return {
         "erzeugung": [e["entity_id"] for e in config.get("erzeuger") or [] if e.get("entity_id")],
-        "einspeisung": [config["einspeisung"]] if config.get("einspeisung") else [],
-        "netzbezug": [config["netzbezug"]] if config.get("netzbezug") else [],
+        "einspeisung": grid_meters(config, "einspeisung"),
+        "netzbezug": grid_meters(config, "netzbezug"),
         "entladung": [s["entladen_entity_id"] for s in speicher if s.get("entladen_entity_id")],
         "ladung": [s["laden_entity_id"] for s in speicher if s.get("laden_entity_id")],
     }

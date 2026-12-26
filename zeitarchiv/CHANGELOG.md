@@ -34,6 +34,8 @@
   - The deadline can be set (day 1 to 15 of the month)
   - Such a counter only counts as inactive after 40 days
   - The reading is entered in Home Assistant as before; the manual has an example
+- **Energy dashboard**: Several counters for grid import and feed-in, e.g. peak and off-peak
+  - All views use the sum; a click on the tile or node shows the share of each counter
 
 ### Changed
 
