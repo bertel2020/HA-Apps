@@ -180,6 +180,7 @@ WARTUNGSPLANER_ZEILEN: dict[str, str | None] = {
     "_run_backup_schedule_if_due": None,       # → eigene Backup-Seite mit Verlauf
     "_run_retention_enforcement_if_due": None,  # → eigene Aufbewahrung-Seite mit Verlauf
     "_refresh_demo_dir_info_if_stale": None,   # → Einstellungen → Demo-Daten (Belegter Platz/Meldung)
+    "refresh_due": None,                       # → Seite „Auffällige Werte“ (Stand „n von m Entitäten geprüft“)
     "_run_demo_append_if_due": None,           # → Einstellungen → Demo-Daten (Zuletzt/Nächste Ergänzung)
     "_refresh_rollup_hot_size_if_stale": None,  # → Übersicht-Kachel "Größe" (Archiv+Rollups+Hot Buffer)
     # Kein eigener Fortschritt/Zustand, der eine Diagnose-Zeile bräuchte —
@@ -233,7 +234,7 @@ ZEILE_AUSSERHALB_DES_TAKTS = "Speicherindex-Abgleich"
 
 #: Kein Arbeitsschritt, sondern Gerüst der Schleife selbst (auch die
 #: Fehlerklammer _maintenance_step, die jeden Schritt einzeln umschließt).
-KEIN_SCHRITT = {"debug", "exception", "wait", "is_set", "now", "time", "_maintenance_step"}
+KEIN_SCHRITT = {"debug", "exception", "wait", "is_set", "now", "time", "_maintenance_step", "_log_entity_step_failure"}
 
 
 def _wartungsplaner_schritte() -> set[str]:

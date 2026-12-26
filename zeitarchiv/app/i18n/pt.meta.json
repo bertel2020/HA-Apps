@@ -18427,6 +18427,386 @@
     "Grafana schickt ${__from} und ${__to} in Millisekunden; die API erkennt das. Ohne resolution wählt sie die feinste Stufe, die in eine Antwort passt.": {
       "status": "machine",
       "source": "c5890723b7df"
+    },
+    "Zeitarchiv — Auffällige Werte": {
+      "status": "machine",
+      "source": "c9f6337cd8a1"
+    },
+    "Auffällige Werte": {
+      "status": "machine",
+      "source": "ae57f3c8c902"
+    },
+    "Ausreißer und Zählerrückgänge der letzten {days} Tage, eine Zeile je Ereignis. Eine Zeile öffnet den Verlauf und zeigt, welche Werte falsch sind und welche nur die Folge davon. Es gelten die Schwellen und Einstellungen der Entität. Markierte Werte werden nicht gelöscht und lassen sich zurückholen.": {
+      "status": "machine",
+      "source": "563974a1eb34"
+    },
+    "{measured} von {total} Entitäten geprüft, der Rest folgt im Hintergrund.": {
+      "status": "machine",
+      "source": "c945858dedc2"
+    },
+    "Ereignisse filtern": {
+      "status": "machine",
+      "source": "f91b285117c0"
+    },
+    "Nichts in dieser Gruppe.": {
+      "status": "machine",
+      "source": "93fdbcc6a4b6"
+    },
+    "Keine auffälligen Werte in den letzten {days} Tagen.": {
+      "status": "machine",
+      "source": "7cb6c96d4858"
+    },
+    "Der Verlauf ließ sich nicht laden.": {
+      "status": "machine",
+      "source": "f6b591f85c91"
+    },
+    "Das Ereignis hat sich inzwischen geändert. Bitte die Seite neu laden.": {
+      "status": "machine",
+      "source": "6f32fd6c8619"
+    },
+    "Verlauf von {name}: {title}": {
+      "status": "machine",
+      "source": "a7b39cf3ead7"
+    },
+    "richtig": {
+      "status": "machine",
+      "source": "e4de9f254a38"
+    },
+    "Messwert": {
+      "status": "machine",
+      "source": "6f445ff0b7d1"
+    },
+    "falsch, außerhalb der Skala mit Pfeil": {
+      "status": "machine",
+      "source": "f35f541a2f7c"
+    },
+    "auffällig, außerhalb der Skala mit Pfeil": {
+      "status": "machine",
+      "source": "97dfecc72a10"
+    },
+    "erwarteter Bereich": {
+      "status": "machine",
+      "source": "f67ef7c987e9"
+    },
+    "Folge davon: richtig, nicht markieren": {
+      "status": "machine",
+      "source": "a59033be8ce2"
+    },
+    "Was beim Markieren passiert": {
+      "status": "machine",
+      "source": "4c2ff7abfd6f"
+    },
+    "Die Werte zählen nicht mehr mit und lassen sich zurückholen.": {
+      "status": "machine",
+      "source": "b931b7ca74cd"
+    },
+    "Der Monat ist schon archiviert: Tages- und Monatswerte ändern sich erst nach der endgültigen Bereinigung.": {
+      "status": "machine",
+      "source": "1c66d115fe9a"
+    },
+    "Das wirkt sofort auf Charts und Energiedashboard.": {
+      "status": "machine",
+      "source": "b6c57d7e57e7"
+    },
+    "Was der Knopf macht": {
+      "status": "machine",
+      "source": "14a109724320"
+    },
+    "Die Daten bleiben unverändert, der Eintrag gilt als erledigt.": {
+      "status": "machine",
+      "source": "8f3136a24dcf"
+    },
+    "„Neustarts nicht mehr melden“ gilt für diesen Zähler auf Dauer; echte Aussetzer werden weiter gemeldet.": {
+      "status": "machine",
+      "source": "855f78a22d3d"
+    },
+    "Neustarts nicht mehr melden": {
+      "status": "machine",
+      "source": "021f1e3ddd98"
+    },
+    "Werte sind echt": {
+      "status": "machine",
+      "source": "8f439cd11d05"
+    },
+    "Zur Kenntnis genommen": {
+      "status": "machine",
+      "source": "495268d263d6"
+    },
+    "Schwelle anpassen": {
+      "status": "machine",
+      "source": "6b133a1d73db"
+    },
+    "Tag in der Bereinigung öffnen ›": {
+      "status": "machine",
+      "source": "dfdbdaca43d5"
+    },
+    "Einzelne Werte ansehen": {
+      "status": "machine",
+      "source": "c0a6e253799a"
+    },
+    "Ausreißer und Zählerrückgänge der letzten 30 Tage, zu Ereignissen zusammengefasst: mit Verlauf, was falsch ist und was nur die Folge davon. Falsche Werte lassen sich dort mit einem Klick markieren.": {
+      "status": "machine",
+      "source": "ef6a4d49eff9"
+    },
+    "Ansicht öffnen": {
+      "status": "machine",
+      "source": "a0fb20106fc6"
+    },
+    "Keine auffälligen Werte gefunden.": {
+      "status": "machine",
+      "source": "b21b2a9a0fc4"
+    },
+    "Falsche Werte": {
+      "status": "machine",
+      "source": "7ccb9f53c66b"
+    },
+    "Bitte ansehen": {
+      "status": "machine",
+      "source": "164d266be5b1"
+    },
+    "Kein Fehler": {
+      "status": "machine",
+      "source": "a3278267f287"
+    },
+    "Neustart": {
+      "status": "machine",
+      "source": "181108fe3e5e"
+    },
+    "alter Stand": {
+      "status": "machine",
+      "source": "8744cb1464de"
+    },
+    "neues Niveau": {
+      "status": "machine",
+      "source": "a86b0a0d75e2"
+    },
+    "anderes Niveau": {
+      "status": "machine",
+      "source": "e3ca82e6a512"
+    },
+    "wieder wie zuvor": {
+      "status": "machine",
+      "source": "867a9ba94dab"
+    },
+    "Neues Niveau: von {before} auf {value}": {
+      "status": "machine",
+      "source": "388917d358f7"
+    },
+    "Der Wert sprang und blieb dort. Das passiert zum Beispiel, wenn ein Sensor umgehängt oder getauscht wird. Ab jetzt gilt das neue Niveau als normal.": {
+      "status": "machine",
+      "source": "3c0f7839d88e"
+    },
+    "Das Ereignis hat sich inzwischen geändert. Die Liste ist jetzt aktuell.": {
+      "status": "machine",
+      "source": "3e622796b558"
+    },
+    "Spitze: {count} Wert viel zu hoch": {
+      "status": "machine",
+      "source": "e9c5465fe1d2"
+    },
+    "Aussetzer: {count} Wert auf 0": {
+      "status": "machine",
+      "source": "e3600ee18fe2"
+    },
+    "Aussetzer: {count} Wert zu niedrig": {
+      "status": "machine",
+      "source": "ed06c16c0279"
+    },
+    "Aussetzer: {count} Wert auf {value}": {
+      "status": "machine",
+      "source": "288e0c6657e4"
+    },
+    "Kurzer Sprung: {count} Wert bei {value}": {
+      "status": "machine",
+      "source": "b569ce9030e9"
+    },
+    "{count} kurze Sprünge": {
+      "status": "machine",
+      "source": "ef94829091e0"
+    },
+    "Zähler sprang um {value} nach oben": {
+      "status": "machine",
+      "source": "3184a545a3f9"
+    },
+    "Zählerstand lag länger zu hoch": {
+      "status": "machine",
+      "source": "135c3556ed6f"
+    },
+    "Rückfall: Zähler verlor {value}": {
+      "status": "machine",
+      "source": "e0bdf6990011"
+    },
+    "Neustart: Zähler beginnt wieder bei {value}": {
+      "status": "machine",
+      "source": "96ad04276945"
+    },
+    "Sprung von {before} auf {value}, noch offen": {
+      "status": "machine",
+      "source": "e02ddf79b6ab"
+    },
+    "Zeitweise anderes Niveau: von {before} auf {value}": {
+      "status": "machine",
+      "source": "ecc20719fae8"
+    },
+    "Der Zähler sprang von {before} auf {value} und zählte danach bei {after} normal weiter. Falsch sind nur die Werte dazwischen.": {
+      "status": "machine",
+      "source": "5b459d8dc654"
+    },
+    "Der Zähler fiel von {before} auf {value} und sprang in einem Schritt auf {after} zurück. Ein echter Neustart würde langsam von unten hochzählen.": {
+      "status": "machine",
+      "source": "9da418c69c6b"
+    },
+    "Der Sensor meldete {value}, einen typischen Fehlercode. Davor und danach liegen die Werte wie gewohnt bei rund {before}.": {
+      "status": "machine",
+      "source": "80ea87920537"
+    },
+    "Der Wert liegt weit außerhalb des üblichen Bereichs (rund {before}), danach ist alles wie zuvor. Das kann ein Messfehler sein oder ein Gerät, das nur kurz lief.": {
+      "status": "machine",
+      "source": "a38aedd6f36a"
+    },
+    "Der Sensor springt oft kurz auf andere Werte. Bei so vielen Fällen sind die Werte meist echt und die Schwelle der Ausreißer-Erkennung ist zu streng.": {
+      "status": "machine",
+      "source": "78fa5f425658"
+    },
+    "Der Zähler stieg in einem Schritt von {before} auf {value} und zählt von dort weiter. Nach einer Lücke ist das der nachgeholte Verbrauch, sonst ein falscher Stand.": {
+      "status": "machine",
+      "source": "354d3c52931c"
+    },
+    "Der Zähler sprang von {before} nach oben, blieb lange dort und liegt jetzt wieder beim früheren Stand. Falsch sind vermutlich die vielen Werte dazwischen. Den Zeitraum ansehen und dort markieren.": {
+      "status": "machine",
+      "source": "e00014927af4"
+    },
+    "Der Zähler ist von {before} auf {value} zurückgefallen und zählt von dort weiter. Die Werte wurden so gemeldet, keiner davon ist ein Messfehler. Markieren hilft hier nicht.": {
+      "status": "machine",
+      "source": "7dd08838e7f7"
+    },
+    "Es gibt noch zu wenige Werte danach, um zu sagen, ob das ein Fehler war. Der Eintrag ordnet sich von selbst ein.": {
+      "status": "machine",
+      "source": "17f64cb21ad6"
+    },
+    "Der Zähler fällt auf einen kleinen Wert und zählt von dort wieder hoch. So verhalten sich Sitzungs- und Tageszähler, und auch ein getauschter Zähler.": {
+      "status": "machine",
+      "source": "a36265bee2f5"
+    },
+    "Der Wert sprang, blieb eine Weile dort und kam wieder zurück. So sieht ein Gerät aus, das zeitweise läuft.": {
+      "status": "machine",
+      "source": "3c1bd7ee4475"
+    },
+    "zuletzt {when}": {
+      "status": "machine",
+      "source": "f2ad6d24d893"
+    },
+    "{count}-mal, zuletzt {when}": {
+      "status": "machine",
+      "source": "e68d5c8967a2"
+    },
+    "Auswirkung auf den Verbrauch": {
+      "status": "machine",
+      "source": "214d8a80263f"
+    },
+    "Auswirkung": {
+      "status": "machine",
+      "source": "49539a2fe942"
+    },
+    "Dieser Schritt zählt als Verbrauch von {value}.": {
+      "status": "machine",
+      "source": "7b41f9281d1f"
+    },
+    "richtig, nicht markieren": {
+      "status": "machine",
+      "source": "0e8f7804aad5"
+    },
+    "wie gemeldet": {
+      "status": "machine",
+      "source": "b918ae139d87"
+    },
+    "Erledigt": {
+      "status": "machine",
+      "source": "3acf6cf06f79"
+    },
+    "Keine. Nach dem Neustart zählt der Verbrauch ab 0 weiter.": {
+      "status": "machine",
+      "source": "9a1058cf2104"
+    },
+    "Dieser Schritt zählt mit {value}. Die Tagessumme ist dadurch zu niedrig.": {
+      "status": "machine",
+      "source": "39ee587f8f7e"
+    },
+    "Keine. Der Rückgang selbst zählt als 0.": {
+      "status": "machine",
+      "source": "46405645f094"
+    },
+    "als echt bestätigt": {
+      "status": "machine",
+      "source": "75dca9ee6f22"
+    },
+    "auffällig": {
+      "status": "machine",
+      "source": "538efd490572"
+    },
+    "falsch": {
+      "status": "machine",
+      "source": "1e500ca3a30a"
+    },
+    "{count} Wert markiert.": {
+      "status": "machine",
+      "source": "9f52cc6c95b2"
+    },
+    "Verbrauch im gezeigten Zeitraum": {
+      "status": "machine",
+      "source": "3188b1e9d141"
+    },
+    "Mittelwert im gezeigten Zeitraum": {
+      "status": "machine",
+      "source": "6cf32a93a3a5"
+    },
+    "Steht noch nicht fest.": {
+      "status": "machine",
+      "source": "55eb6a0589c7"
+    },
+    "Keine. Die Werte zählen wie gemeldet.": {
+      "status": "machine",
+      "source": "0fbe3b31b9ab"
+    },
+    "Sprung": {
+      "status": "machine",
+      "source": "70e2405b12fa"
+    },
+    "{count} falschen Wert markieren": {
+      "status": "machine",
+      "source": "c97f707357eb"
+    },
+    "{count} Wert markieren": {
+      "status": "machine",
+      "source": "9b4cbb684013"
+    },
+    "Neustarts dieses Zählers werden nicht mehr gemeldet, Fehlwerte weiterhin.": {
+      "status": "machine",
+      "source": "ccdc5ff4654d"
+    },
+    "Als erledigt vermerkt. Die Daten bleiben unverändert.": {
+      "status": "machine",
+      "source": "8bace9c94516"
+    },
+    "Zurückgenommen.": {
+      "status": "machine",
+      "source": "687ce77c6725"
+    },
+    "vorher": {
+      "status": "machine",
+      "source": "3fca1766e734"
+    },
+    "mit diesen Werten": {
+      "status": "machine",
+      "source": "9997b4822bf8"
+    },
+    "jetzt": {
+      "status": "machine",
+      "source": "a7e45d6daa63"
+    },
+    "nach dem Markieren": {
+      "status": "machine",
+      "source": "91ee431874cf"
     }
   },
   "js": {

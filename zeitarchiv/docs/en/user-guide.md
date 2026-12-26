@@ -90,6 +90,7 @@ internals for developers are in the other documents of this folder (see
   - [Deleting values: three levels](#deleting-values-three-levels)
   - [Changing and adding values](#changing-and-adding-values)
   - [Gaps, duplicates, repeats and counter decreases in detail](#gaps-duplicates-repeats-and-counter-decreases-in-detail)
+- [Conspicuous values](#conspicuous-values)
 - [Data quality](#data-quality)
 - [Housekeeping](#housekeeping)
 
@@ -2594,6 +2595,46 @@ duplicate — the **Mark** selection above the list only chooses which values
 carry a particular mark; it does not divide the list into separate,
 non-overlapping groups. Each entry of the selection names its hit count in the
 selected period; categories without hits are not selectable.
+
+## Conspicuous values
+
+Outliers and counter decreases report individual values. This page combines them
+into **events**: a spike on a counter is one line there, not an outlier plus a
+decrease. It is under **System → Housekeeping** (section “Conspicuous values”,
+button **Open view**) and shows the last 30 days. The check runs in the
+background, for new values at most hourly.
+
+**Groups**
+
+- **Wrong values**: a spike or dropout of a counter, or a sensor reporting a
+  known error code (e.g. −127 °C).
+- **Please check**: cannot be decided for certain, e.g. a short jump, a counter
+  falling back to an older reading, or too few values afterwards.
+- **No error**: a counter restarting, a new or temporarily different level.
+- **Done**: what you marked or confirmed.
+
+If the same thing happens several times for one entity, it is one line
+(“3 times, last …”). Opened, it shows the most recent event.
+
+**Opening an event**
+
+- The **history** shows wrong values as red diamonds, closely spaced ones as a
+  red bar. Anything off the scale sits at the edge with an arrow and its value.
+  The value with a ring is only the **consequence**: it is correct and is not
+  marked.
+- Next to it is what the values amount to: consumption (counters) or mean in the
+  period shown, with and without them.
+- **Mark wrong values** marks exactly these values. Nothing is deleted, **Undo**
+  restores them. In an archived month, daily and monthly values only change after
+  the final cleanup.
+- **Values are real** or **Acknowledge** changes no data, the entry counts as
+  done. The cleanup page and data quality still show the values as an outlier or
+  decrease.
+- **Stop reporting restarts** sets the counter to report only bad values.
+
+With many short jumps there is no button for marking: the values are then usually
+real and the threshold is too strict. **Adjust threshold** leads to the
+configuration of the entity.
 
 ## Data quality
 

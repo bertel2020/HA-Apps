@@ -17,6 +17,10 @@
 - **Charts**: Eine einzelne Linie über die Legende anzeigen
   - Doppelklick (oder Strg/⌘-Klick) auf einen Legendeneintrag zeigt nur diese Serie, noch einmal zeigt wieder alle
   - Am Handy per langem Drücken; geht auf der Chart-Seite und in Dashboard-Kacheln
+- **Auffällige Werte**: Neue Seite unter Housekeeping, eine Zeile je Ereignis statt vieler Einzelbefunde
+  - Der Verlauf zeigt, welche Werte falsch sind und welche nur die Folge davon
+  - Falsche Werte mit einem Klick markieren, wieder zurückholen oder als echt bestätigen
+  - Dazu die Auswirkung auf Verbrauch oder Mittelwert
 
 ### Behoben
 

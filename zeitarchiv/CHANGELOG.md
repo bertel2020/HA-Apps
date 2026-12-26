@@ -17,6 +17,10 @@
 - **Charts**: Show a single line via the legend
   - A double-click (or Ctrl/⌘-click) on a legend entry shows only that series; doing it again shows all of them
   - On a phone, press and hold; works on the chart page and in dashboard tiles
+- **Conspicuous values**: New page under Housekeeping, one line per event instead of many individual findings
+  - The history shows which values are wrong and which are only a consequence
+  - Mark wrong values with one click, restore them or confirm them as real
+  - Also shows the effect on consumption or the mean
 
 ### Fixed
 

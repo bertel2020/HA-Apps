@@ -1,0 +1,63 @@
+{# Aufgeklapptes Ereignis (incident_routes.incident_detail). Den Verlauf zeichnet js/pages/incidents.js aus data-chart. #}
+{% if not detail %}
+<p class="inc-loading">{{ _("Das Ereignis hat sich inzwischen geändert. Bitte die Seite neu laden.") }}</p>
+{% else %}
+{% set d = detail %}
+{% set url = app_root ~ '/housekeeping/auffaellige-werte' %}
+{% macro action(name, label, primary=false) %}
+<button type="button" class="btn{% if primary %} primary{% endif %}" hx-post="{{ url }}/{{ 'zurueck' if name == 'undo' else 'aktion' }}" hx-target="#incidents" hx-swap="innerHTML" hx-disabled-elt="this"
+        hx-vals='{{ {"entity_id": d.item.entity_id, "event": d.item.event, "action": name} | tojson | forceescape }}'>{{ label }}</button>
+{% endmacro %}
+<p class="inc-say">{{ d.say }}</p>
+<div class="inc-plot" data-chart="{{ d.chart | forceescape }}">
+  <svg role="img" aria-label="{{ _('Verlauf von {name}: {title}', name=d.item.name, title=d.item.title) }}"></svg>
+  <div class="inc-tip" hidden></div>
+</div>
+<div class="inc-key">
+  <span><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="inc-good" cx="8" cy="8" r="4"/></svg>{{ _("richtig") if d.has_bad else _("Messwert") }}</span>
+  {% if d.has_bad %}
+  <span><svg viewBox="0 0 16 16" aria-hidden="true"><path class="inc-bad" d="M8 1L15 8L8 15L1 8Z"/></svg>{% if d.certain %}{{ _("falsch, außerhalb der Skala mit Pfeil") }}{% else %}{{ _("auffällig, außerhalb der Skala mit Pfeil") }}{% endif %}</span>
+  <span><svg viewBox="0 0 16 16" aria-hidden="true"><rect class="inc-band" width="16" height="12" y="2"/></svg>{{ _("erwarteter Bereich") }}</span>
+  {% endif %}
+  {% if d.has_follow %}<span><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="inc-ring" cx="8" cy="8" r="6.5"/><circle class="inc-good" cx="8" cy="8" r="3"/></svg>{{ _("Folge davon: richtig, nicht markieren") }}</span>{% endif %}
+</div>
+<div class="inc-columns">
+  <div>
+    <h3>{{ d.effect.title }}</h3>
+    {% if d.effect.rows %}
+    <dl class="inc-effect">{% for row in d.effect.rows %}<dt{% if row.bad %} class="is-bad"{% endif %}>{{ row.value }}</dt><dd>{{ row.text }}</dd>{% endfor %}</dl>
+    {% else %}<p>{{ d.effect.text }}</p>{% endif %}
+  </div>
+  <div>
+    {% if d.how == 'marked' or d.mark_label %}
+    <h3>{{ _("Was beim Markieren passiert") }}</h3>
+    <p>{{ _("Die Werte zählen nicht mehr mit und lassen sich zurückholen.") }}
+      {% if d.archived %}{{ _("Der Monat ist schon archiviert: Tages- und Monatswerte ändern sich erst nach der endgültigen Bereinigung.") }}{% else %}{{ _("Das wirkt sofort auf Charts und Energiedashboard.") }}{% endif %}</p>
+    {% else %}
+    <h3>{{ _("Was der Knopf macht") }}</h3>
+    <p>{{ _("Die Daten bleiben unverändert, der Eintrag gilt als erledigt.") }}{% if d.can_allow_restarts %} {{ _("„Neustarts nicht mehr melden“ gilt für diesen Zähler auf Dauer; echte Aussetzer werden weiter gemeldet.") }}{% endif %}</p>
+    {% endif %}
+  </div>
+</div>
+<div class="inc-actions">
+  {% if d.how %}
+  {{ action('undo', _("Rückgängig")) }}
+  {% else %}
+  {% if d.mark_label %}{{ action('mark', d.mark_label, d.certain) }}{% endif %}
+  {% if d.can_allow_restarts %}{{ action('restarts', _("Neustarts nicht mehr melden")) }}{% endif %}
+  {{ action('keep', _("Werte sind echt") if d.has_bad else _("Zur Kenntnis genommen")) }}
+  {% endif %}
+  {% if d.many %}<a class="btn" href="{{ app_root }}/entities/{{ d.item.entity_id }}/config">{{ _("Schwelle anpassen") }}</a>{% endif %}
+  <a class="inc-link" href="{{ app_root }}/entities/{{ d.item.entity_id }}/cleanup?filter=all&amp;range=day&amp;date={{ d.day }}">{{ _("Tag in der Bereinigung öffnen ›") }}</a>
+</div>
+{% if d.rows %}
+<details class="inc-values">
+  <summary>{{ _("Einzelne Werte ansehen") }}</summary>
+  <div class="tbl-wrap"><table class="dt inc-table">
+    <thead><tr><th>{{ _("Zeit") }}</th><th>{{ _("Wert") }}</th><th>{{ _("Einordnung") }}</th></tr></thead>
+    <tbody>{% for row in d.rows %}<tr class="is-{{ row.role }}"><td>{{ row.time }}</td><td>{{ row.label }}</td><td>{{ row.note }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if d.more %}<p class="inc-loading">{{ _("… und {count} weitere", count=d.more | format_int) }}</p>{% endif %}
+</details>
+{% endif %}
+{% endif %}

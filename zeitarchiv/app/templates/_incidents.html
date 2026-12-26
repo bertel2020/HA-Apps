@@ -1,0 +1,35 @@
+{# Inhalt von <div id="incidents"> in incidents.html; die Aktionen (incident_routes.py) tauschen ihn als Ganzes aus.
+   Filter und aufgeklappte Zeilen verwaltet js/pages/incidents.js. #}
+{% set url = app_root ~ '/housekeeping/auffaellige-werte' %}
+{% if notice %}
+<div class="inc-notice" role="status" tabindex="-1">
+  <span>{{ notice.text }}</span>
+  {% if notice.undo %}
+  <button type="button" class="btn btn-sm" hx-post="{{ url }}/zurueck" hx-target="#incidents" hx-swap="innerHTML" hx-disabled-elt="this"
+          hx-vals='{{ {"entity_id": notice.entity_id, "event": notice.undo} | tojson | forceescape }}'>{{ _("Rückgängig") }}</button>
+  {% endif %}
+</div>
+{% endif %}
+{% if measured < total %}
+<p class="inc-progress" role="status">{{ _("{measured} von {total} Entitäten geprüft, der Rest folgt im Hintergrund.", measured=measured | format_int, total=total | format_int) }}</p>
+{% endif %}
+<div class="inc-filters" role="group" aria-label="{{ _('Ereignisse filtern') }}">
+  {% for f in filters %}
+  <button type="button" class="chip{% if f.key == 'all' %} active{% endif %}" data-filter="{{ f.key }}" aria-pressed="{{ 'true' if f.key == 'all' else 'false' }}">{{ f.label }} {{ f.count | format_int }}</button>
+  {% endfor %}
+</div>
+{% for item in items %}
+<section class="inc-item" data-kind="{{ item.kind }}" data-entity="{{ item.entity_id }}" data-event="{{ item.event }}">
+  <button type="button" class="inc-head" aria-expanded="false" aria-controls="inc-body-{{ loop.index }}"
+          hx-get="{{ url }}/detail" hx-vals='{{ {"entity_id": item.entity_id, "event": item.event} | tojson | forceescape }}'
+          hx-target="#inc-body-{{ loop.index }}" hx-swap="innerHTML" hx-trigger="inc-load"{% if item.event == opened %} data-open{% endif %}>
+    <svg class="inc-shape" viewBox="0 0 64 40" aria-hidden="true"><path d="{{ item.shape }}"/></svg>
+    <span class="inc-text"><strong>{{ item.title }}</strong><span>{{ item.name }} · {{ item.when }}</span></span>
+    <span class="inc-tag">{{ item.label }}</span>
+    <span class="inc-chevron" aria-hidden="true">›</span>
+  </button>
+  <div class="inc-body" id="inc-body-{{ loop.index }}" hidden><p class="inc-loading">{{ _("Lädt …") }}</p></div>
+</section>
+{% endfor %}
+<p class="empty inc-empty"{% if items %} hidden{% endif %}>{{ _("Nichts in dieser Gruppe.") if items else _("Keine auffälligen Werte in den letzten {days} Tagen.", days=window_days) }}</p>
+<template id="inc-error"><p class="inc-loading">{{ _("Der Verlauf ließ sich nicht laden.") }} <button type="button" class="btn btn-sm" data-retry>{{ _("Erneut versuchen") }}</button></p></template>

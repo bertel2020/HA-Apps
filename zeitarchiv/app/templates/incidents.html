@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_hints.html" import hint_button, hint_body %}
+{% block title %}{{ _("Zeitarchiv — Auffällige Werte") }}{% endblock %}
+{% block page_css %}
+<link rel="stylesheet" href="{{ asset('css/pages/incidents.css') }}">
+{% endblock %}
+{% block content %}
+<div class="page page-wide">
+  <p class="inc-back"><a href="{{ app_root }}/housekeeping">&larr; {{ _("Housekeeping") }}</a></p>
+  <h1>{{ _("Auffällige Werte") }} {{ hint_button(_('Auffällige Werte')) }}</h1>
+  {% call hint_body('sub') %}{{ _("Ausreißer und Zählerrückgänge der letzten {days} Tage, eine Zeile je Ereignis. Eine Zeile öffnet den Verlauf und zeigt, welche Werte falsch sind und welche nur die Folge davon. Es gelten die Schwellen und Einstellungen der Entität. Markierte Werte werden nicht gelöscht und lassen sich zurückholen.", days=window_days) }}{% endcall %}
+  <div id="incidents">{% include "_incidents.html" %}</div>
+</div>
+<script src="{{ asset('vendor/htmx.min.js') }}"></script>
+<script src="{{ asset('js/hint-toggle.js') }}"></script>
+<script src="{{ asset('js/pages/incidents.js') }}"></script>
+{% endblock %}

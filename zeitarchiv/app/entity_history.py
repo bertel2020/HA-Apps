@@ -61,6 +61,7 @@ SOURCE_LABELS = {
     "counter_rule": N_("Zählerrückgänge · Regel"),
     "counter_spike": N_("Zählerrückgänge · Spitze davor"),
     "duplicates_auto": N_("Duplikate · Automatik"),
+    "incident": N_("Auffällige Werte"),
 }
 
 

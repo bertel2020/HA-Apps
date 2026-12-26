@@ -5137,6 +5137,15 @@ class Index:
         rows = self._read_conn().execute("SELECT ts FROM counter_mark_ignored WHERE entity_id = ?", (entity_id,)).fetchall()
         return {row["ts"] for row in rows}
 
+    def set_counter_mark_ignored(self, entity_id: str, timestamps: list[float], ignored: bool) -> None:
+        """Werte, die jemand als echt bestätigt hat (incidents.keep): „Fehlwerte automatisch markieren“ lässt sie stehen."""
+        sql = (
+            "INSERT OR IGNORE INTO counter_mark_ignored (entity_id, ts) VALUES (?, ?)" if ignored
+            else "DELETE FROM counter_mark_ignored WHERE entity_id = ? AND ts = ?"
+        )
+        with self._lock, self._conn:
+            self._conn.executemany(sql, [(entity_id, ts) for ts in timestamps])
+
     def _remember_undone(self, entity_id: str, where: str, params: tuple) -> None:
         """Merkt sich die Zeitstempel zurückgenommener Markierungen, wenn der Zähler die Regel nutzt —
         sonst käme derselbe Rückgang beim nächsten Lauf sofort wieder. Läuft in der Transaktion des Aufrufers."""

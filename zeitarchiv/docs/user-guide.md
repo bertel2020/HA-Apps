@@ -90,6 +90,7 @@ für Schritt, aufgabenorientiert, jede Seite im Detail. Für einen kurzen
   - [Werte löschen: drei Stufen](#werte-löschen-drei-stufen)
   - [Werte ändern und hinzufügen](#werte-ändern-und-hinzufügen)
   - [Lücken, Duplikate, Wiederholungen und Zählerrückgänge im Detail](#lücken-duplikate-wiederholungen-und-zählerrückgänge-im-detail)
+- [Auffällige Werte](#auffällige-werte)
 - [Datenqualität](#datenqualität)
 - [Housekeeping](#housekeeping)
 
@@ -2793,6 +2794,45 @@ wählt jeweils nur aus, welche Werte eine bestimmte Markierung tragen, sie
 teilt die Liste nicht in getrennte, überschneidungsfreie Gruppen auf. Jeder
 Eintrag der Auswahl nennt seine Trefferzahl im gewählten Zeitraum; Kategorien
 ohne Treffer sind nicht wählbar.
+
+## Auffällige Werte
+
+Ausreißer und Zählerrückgänge melden einzelne Werte. Diese Seite fasst sie zu
+**Ereignissen** zusammen: eine Spitze am Zähler ist dort eine Zeile, nicht ein
+Ausreißer und dazu ein Rückgang. Sie liegt unter **System → Housekeeping**
+(Abschnitt „Auffällige Werte“, Knopf **Ansicht öffnen**) und zeigt die letzten
+30 Tage. Geprüft wird im Hintergrund, neue Werte höchstens stündlich.
+
+**Gruppen**
+
+- **Falsche Werte**: Spitze oder Aussetzer eines Zählers, oder ein Sensor, der
+  einen bekannten Fehlercode meldet (z. B. −127 °C).
+- **Bitte ansehen**: nicht sicher zu entscheiden, z. B. ein kurzer Sprung, ein
+  Zähler, der auf einen älteren Stand zurückfällt, oder zu wenige Werte danach.
+- **Kein Fehler**: Neustart eines Zählers, neues oder zeitweise anderes Niveau.
+- **Erledigt**: was du markiert oder bestätigt hast.
+
+Kommt dasselbe bei einer Entität mehrmals vor, steht es in einer Zeile
+(„3-mal, zuletzt …“). Aufgeklappt zeigt sie das jüngste Ereignis.
+
+**Ein Ereignis öffnen**
+
+- Der **Verlauf** zeigt falsche Werte als rote Rauten, dicht liegende als roten
+  Balken. Was außerhalb der Skala liegt, steht mit Pfeil und Wert am Rand. Der
+  Wert mit Ring ist nur die **Folge**: Er ist richtig und wird nicht markiert.
+- Daneben steht, was die Werte ausmachen: Verbrauch (Zähler) oder Mittelwert im
+  gezeigten Zeitraum, mit und ohne sie.
+- **Falsche Werte markieren** markiert genau diese Werte. Gelöscht wird nichts,
+  **Rückgängig** holt sie zurück. In einem archivierten Monat ändern sich Tages-
+  und Monatswerte erst nach der endgültigen Bereinigung.
+- **Werte sind echt** oder **Zur Kenntnis genommen** ändert keine Daten, der
+  Eintrag gilt als erledigt. Auf der Bereinigungsseite und in der Datenqualität
+  werden die Werte weiter als Ausreißer oder Rückgang angezeigt.
+- **Neustarts nicht mehr melden** stellt den Zähler auf „Nur Fehlwerte melden“.
+
+Bei vielen kurzen Sprüngen gibt es keinen Knopf zum Markieren: Die Werte sind
+dann meist echt und die Schwelle ist zu streng. **Schwelle anpassen** führt zur
+Konfiguration der Entität.
 
 ## Datenqualität
 

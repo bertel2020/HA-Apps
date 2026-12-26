@@ -164,6 +164,7 @@ from .restore_routes import RestoreDependencies, create_restore_router
 from .export_routes import ExportDependencies, create_export_router
 from .entity_delete_routes import EntityDeleteDependencies, create_entity_delete_router
 from .entity_facts_routes import EntityFacts, EntityFactsDependencies, create_entity_facts_router, visible_row_count as _visible_row_count
+from .incident_routes import IncidentDependencies, create_incident_router
 from .marked_values_routes import MarkedValuesDependencies, create_marked_values_router
 from .switch_count_routes import SwitchCountDependencies, create_switch_count_router
 from .report_routes import ReportDependencies, ReportService
@@ -5905,6 +5906,10 @@ app.include_router(create_marked_values_router(MarkedValuesDependencies(
     index=index, data_dir=DATA_DIR, tz=TZ, coordinator=storage_coordinator, templates=templates,
     invalidate_purge_preview=_background.invalidate_purge_preview,
     load_purge_rows=lambda: _background.load_purge_preview()["rows"],
+)))
+app.include_router(create_incident_router(IncidentDependencies(
+    index=index, data_dir=DATA_DIR, tz=TZ, coordinator=storage_coordinator, templates=templates,
+    invalidate_purge_preview=_background.invalidate_purge_preview,
 )))
 app.include_router(create_housekeeping_router(HousekeepingDependencies(
     data_dir=DATA_DIR,

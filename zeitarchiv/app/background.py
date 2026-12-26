@@ -47,7 +47,7 @@ from zoneinfo import ZoneInfo
 from .error_text import user_message
 from .i18n import N_, tr
 from .logging_setup import log_rate_limited
-from . import cleanup_stats, counter_auto, duplicates_auto, heartbeat_auto
+from . import cleanup_stats, counter_auto, duplicates_auto, heartbeat_auto, incidents
 from . import demo_mode
 from . import ha_integration
 from . import notices as notices_mod
@@ -1399,6 +1399,12 @@ class BackgroundService:
                     counter_auto.run_if_due(self.data_dir, self.index, self.tz, self.coordinator.entity)
                 with self._maintenance_step("outlier_rate"):
                     self._refresh_due_outlier_rates()
+                with self._maintenance_step("incidents"):
+                    incidents.refresh_due(
+                        self.data_dir, self.index, self.tz, datetime.now(self.tz),
+                        stopped=self._maintenance_scheduler_stop.is_set,
+                        on_error=lambda entity_id, exc: self._log_entity_step_failure("incidents", entity_id, exc),
+                    )
                 with self._maintenance_step("stale_entity_count"):
                     self._refresh_stale_entity_count()
                 with self._maintenance_step("host_disk_usage"):

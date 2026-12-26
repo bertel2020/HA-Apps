@@ -102,7 +102,7 @@ def test_precise_mode_uses_four_columns_on_tablets() -> None:
 
 
 WIDE_TEMPLATES = {"charts", "tables", "table_editor", "chart_editor", "entities_list", "dashboard_detail", "entities", "dashboards",
-                  "energiedashboard", "wetterdashboard", "housekeeping", "import", "data_quality", "entity_detail", "entity_config", "cleanup", "statistik", "statistik_index", "export", "backup", "logs",
+                  "energiedashboard", "wetterdashboard", "housekeeping", "import", "data_quality", "incidents", "entity_detail", "entity_config", "cleanup", "statistik", "statistik_index", "export", "backup", "logs",
                   "backup_restore", "entity_categories", "selection_overview", "dashboard_editor",
                   "selection"}
 

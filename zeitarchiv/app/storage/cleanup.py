@@ -1808,7 +1808,7 @@ def window_findings(
 
 #: Herkunft einer Markierung (Reiter „Markiert“, „Verlauf“): was die Chargen auslöste.
 MARK_SOURCES = (
-    "manual", "duplicates", "repetitions", "counter_bulk", "counter_rule", "counter_spike", "duplicates_auto",
+    "manual", "duplicates", "repetitions", "counter_bulk", "counter_rule", "counter_spike", "duplicates_auto", "incident",
 )
 
 

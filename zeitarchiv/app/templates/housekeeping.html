@@ -34,6 +34,22 @@
         {% endif %}
       </section>
 
+      <section id="auffaellige-werte" class="settings-section">
+        {% set inc = incident_summary() %}
+        <div class="hk-section-head">
+          <h2 class="settings-section-title">{{ _("Auffällige Werte") }} {{ hint_button(_('Auffällige Werte')) }}</h2>
+          {% call hint_body('settings-section-description') %}{{ _("Ausreißer und Zählerrückgänge der letzten 30 Tage, zu Ereignissen zusammengefasst: mit Verlauf, was falsch ist und was nur die Folge davon. Falsche Werte lassen sich dort mit einem Klick markieren.") }}{% endcall %}
+          <a class="btn btn-sm" href="{{ app_root }}/housekeeping/auffaellige-werte">{{ _("Ansicht öffnen") }}</a>
+        </div>
+        {% if inc.counts.values() | sum %}
+        <div class="stat-row">
+          {% for kind, label in inc.labels.items() %}<div class="stat"><div class="label">{{ label }}</div><div class="value">{{ inc.counts[kind] | format_int }}</div></div>{% endfor %}
+        </div>
+        {% else %}
+        <div class="empty">{{ _("Keine auffälligen Werte gefunden.") }}</div>
+        {% endif %}
+      </section>
+
       <section id="entitaeten" class="settings-section">
         <div class="hk-section-head">
           <h2 class="settings-section-title">{{ _("Inaktive Entitäten") }} {{ hint_button(_('Inaktive Entitäten')) }}</h2>
