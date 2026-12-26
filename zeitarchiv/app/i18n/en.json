@@ -868,7 +868,6 @@
     "Auch bei 100× {errors} Treffer je 30 Tage: entweder echte Fehler (Bereinigung prüfen) oder die Erkennung passt nicht zu dieser Entität.": "Even at 100× there are {errors} hits per 30 days: either real errors (check the cleanup) or the detection does not suit this entity.",
     "Bei {current} {borderline} Grenzfälle je 30 Tage (Ziel: höchstens {target}).": "At {current}: {borderline} borderline cases per 30 days (target: at most {target}).",
     "Bei {current} {borderline} Grenzfälle je 30 Tage, die bei gröberer Einstellung verschwinden; das Ziel sind höchstens {target}.": "At {current}: {borderline} borderline cases per 30 days that disappear with a coarser setting; the target is at most {target}.",
-    "Die Erkennung ist aus.": "Detection is off.",
     "Die Erkennung kann nur {share} % der Werte prüfen: Bei den übrigen fehlt die übliche Streuung als Maßstab.": "Detection can only check {share} % of the values: for the rest the usual spread is missing as a yardstick.",
     "Greift kaum": "Barely effective",
     "Zu wenige beurteilte Werte, nötig sind mindestens {minimum}.": "Too few judged values, at least {minimum} are needed.",
@@ -4998,7 +4997,10 @@
     "vorher": "before",
     "mit diesen Werten": "with these values",
     "jetzt": "now",
-    "nach dem Markieren": "after marking"
+    "nach dem Markieren": "after marking",
+    "Solange die Erkennung aus ist, gibt es keine Empfehlung. Üblich ist 50×.": "While detection is off, there is no recommendation. 50× is the usual setting.",
+    "Bei {count} Entität(en) wird die Ausreißer-Erkennung auf {new} gesetzt. Daten bleiben unverändert, und du kannst es danach rückgängig machen.": "For {count} entity(ies) the outlier detection will be set to {new}. Data stays unchanged, and you can undo it afterwards.",
+    "Die alten Werte werden mitgeprüft. Danach kann einmal eine größere Zahl neuer Befunde gemeldet werden.": "The old values are checked as well. Afterwards, a larger number of new findings may be reported once."
   },
   "js": {
     "Anzahl": "Count",

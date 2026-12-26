@@ -886,7 +886,6 @@
     "Auch bei 100× {errors} Treffer je 30 Tage: entweder echte Fehler (Bereinigung prüfen) oder die Erkennung passt nicht zu dieser Entität.": "Nawet przy 100× {errors} trafień na 30 dni: albo prawdziwe błędy (sprawdź czyszczenie), albo wykrywanie nie pasuje do tej encji.",
     "Bei {current} {borderline} Grenzfälle je 30 Tage (Ziel: höchstens {target}).": "Przy {current}: {borderline} przypadków granicznych na 30 dni (cel: najwyżej {target}).",
     "Bei {current} {borderline} Grenzfälle je 30 Tage, die bei gröberer Einstellung verschwinden; das Ziel sind höchstens {target}.": "Przy {current}: {borderline} przypadków granicznych na 30 dni, które znikają przy mniej czułym ustawieniu; celem jest najwyżej {target}.",
-    "Die Erkennung ist aus.": "Wykrywanie jest wyłączone.",
     "Die Erkennung kann nur {share} % der Werte prüfen: Bei den übrigen fehlt die übliche Streuung als Maßstab.": "Wykrywanie może sprawdzić tylko {share} % wartości: dla pozostałych brakuje typowego rozrzutu jako punktu odniesienia.",
     "Greift kaum": "Prawie nie działa",
     "Zu wenige beurteilte Werte, nötig sind mindestens {minimum}.": "Za mało ocenionych wartości, potrzeba co najmniej {minimum}.",
@@ -5146,7 +5145,10 @@
     "vorher": "wcześniej",
     "mit diesen Werten": "z tymi wartościami",
     "jetzt": "teraz",
-    "nach dem Markieren": "po oznaczeniu"
+    "nach dem Markieren": "po oznaczeniu",
+    "Solange die Erkennung aus ist, gibt es keine Empfehlung. Üblich ist 50×.": "Dopóki wykrywanie jest wyłączone, nie ma zalecenia. Zwykle stosuje się 50×.",
+    "Bei {count} Entität(en) wird die Ausreißer-Erkennung auf {new} gesetzt. Daten bleiben unverändert, und du kannst es danach rückgängig machen.": "Dla {count} encji wykrywanie wartości odstających zostanie ustawione na {new}. Dane pozostaną bez zmian, a później możesz to cofnąć.",
+    "Die alten Werte werden mitgeprüft. Danach kann einmal eine größere Zahl neuer Befunde gemeldet werden.": "Sprawdzane są także stare wartości. Potem jednorazowo może zostać zgłoszona większa liczba nowych ustaleń."
   },
   "js": {
     "Anzahl": "Liczba",

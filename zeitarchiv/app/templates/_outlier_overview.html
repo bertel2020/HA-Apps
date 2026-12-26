@@ -1,5 +1,5 @@
 {# Abschnitt „Ausreißer“ in Housekeeping: je Entität mit Ausreißer-Erkennung die Beurteilung der Schwelle (Grenzfälle je
-   Stufe, Empfehlung) mit Sammelaktion, Bestätigung als Popup und Rückgängig. Wird per htmx als Ganzes getauscht
+   Stufe, Empfehlung) mit den Sammelaktionen „Empfehlung übernehmen“ und „Eigene Schwelle“, Bestätigung als Popup und Rückgängig. Wird per htmx als Ganzes getauscht
    (Filter, Vorschau, Ergebnis, Rückgängig). Dieselben Bedienelemente und Skripte wie bei der Lücken-Erkennung. #}
 {% set oo = outlier_overview %}
 {% set oo_url = app_root ~ '/housekeeping/ausreisser' %}
@@ -8,6 +8,7 @@
   <span>{{ oo.message }}</span>
   {% if oo.undo %}
   <form class="gc-undo" hx-post="{{ oo_url }}/undo" hx-target="#outlier-overview" hx-swap="innerHTML">
+    <input type="hidden" name="status" value="{{ oo.status }}">
     {% for item in oo.undo %}<input type="hidden" name="undo" value="{{ item }}">{% endfor %}
     <button type="submit" class="btn btn-sm">{{ _("Rückgängig") }}</button>
   </form>
@@ -15,13 +16,21 @@
 </div>
 {% endif %}
 {% if oo.confirm %}
+{% set recommend_mode = oo.confirm.mode == 'recommend' %}
 <dialog class="detail-dialog gc-modal" data-gc-modal aria-labelledby="oo-modal-title">
-  <h3 class="gc-modal-title" id="oo-modal-title">{{ _("Empfehlung übernehmen") }}</h3>
+  <h3 class="gc-modal-title" id="oo-modal-title">{{ _("Empfehlung übernehmen") if recommend_mode else _("Schwelle setzen") }}</h3>
   {% if oo.confirm.count %}
+  {% if recommend_mode %}
   <p class="gc-text">{{ _("Bei {count} Entität(en) wird die Schwelle der Ausreißer-Erkennung auf die Empfehlung gesetzt. Daten bleiben unverändert, echte Fehler werden weiter gefunden, und du kannst es danach rückgängig machen.", count=oo.confirm.count) }}</p>
+  {% else %}
+  <p class="gc-text">{{ _("Bei {count} Entität(en) wird die Ausreißer-Erkennung auf {new} gesetzt. Daten bleiben unverändert, und du kannst es danach rückgängig machen.", count=oo.confirm.count, new=oo.confirm.threshold_label) }}</p>
+  {% endif %}
   <ul class="gc-groups">
     {% for group in oo.confirm.groups %}<li>{{ group.count }} &times; {{ group.old }} &rarr; {{ group.new }}</li>{% endfor %}
   </ul>
+  {% if oo.confirm.switches_on %}
+  <p class="gc-text">{{ _("Die alten Werte werden mitgeprüft. Danach kann einmal eine größere Zahl neuer Befunde gemeldet werden.") }}</p>
+  {% endif %}
   <details class="gc-entities">
     <summary>{{ _("Betroffene Entitäten ({count})", count=oo.confirm.count) }}</summary>
     <ul class="gc-entity-list">
@@ -31,12 +40,14 @@
     </ul>
   </details>
   <form id="oo-confirm-form">
+    {% if not recommend_mode %}<input type="hidden" name="threshold" value="{{ oo.confirm.threshold }}">{% endif %}
     <input type="hidden" name="status" value="{{ oo.confirm.status }}">
-    {% if oo.confirm.all %}<input type="hidden" name="all" value="1">{% else %}{% for entity_id in oo.confirm.entity_ids %}<input type="hidden" name="entity_id" value="{{ entity_id }}">{% endfor %}{% endif %}
+    {# Immer die Entitäten der Vorschau, auch bei „alle“: Der Filter kann sich bis zum Klick verschoben haben. #}
+    {% for entity_id in oo.confirm.entity_ids %}<input type="hidden" name="entity_id" value="{{ entity_id }}">{% endfor %}
   </form>
   <div class="gc-modal-actions">
     <button type="button" class="btn btn-sm" data-gc-cancel hx-get="{{ oo_url }}?status={{ oo.status }}" hx-target="#outlier-overview" hx-swap="innerHTML">{{ _("Abbrechen") }}</button>
-    <button type="button" class="btn btn-sm primary" hx-post="{{ oo_url }}/recommend/apply" hx-include="#oo-confirm-form"
+    <button type="button" class="btn btn-sm primary" hx-post="{{ oo_url }}{{ '/recommend' if recommend_mode else '' }}/apply" hx-include="#oo-confirm-form"
             hx-target="#outlier-overview" hx-swap="innerHTML" hx-disabled-elt="this">{{ _("Übernehmen") }}</button>
   </div>
   {% else %}
@@ -67,6 +78,17 @@
               title="{{ _('Entitäten, bei denen die Empfehlung von der aktuellen Schwelle abweicht') }}">{{ _("Empfehlungen übernehmen ({count})", count=oo.differs_count) }}</button>
       {% endif %}
     </span>
+    <span class="gc-group" data-gc-group="own">
+      <span class="gc-group-title">{{ _("Eigene Schwelle") }}</span>
+      <select name="threshold" class="gc-select" aria-label="{{ _('Schwelle, auf die gesetzt wird') }}">
+        {% for key, label in oo.threshold_options %}<option value="{{ key }}"{% if key == oo.default_threshold %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+      <button type="button" class="btn btn-sm" data-gc-sel hidden
+              hx-post="{{ oo_url }}/preview" hx-include="#oo-form" hx-target="#outlier-overview" hx-swap="innerHTML"
+              data-label="{{ _('Auf Auswahl setzen ({count})') }}">{{ _("Auf Auswahl setzen") }}</button>
+      <button type="button" class="btn btn-sm" data-gc-all
+              hx-post="{{ oo_url }}/preview" hx-vals='{"all": "1", "status": "{{ oo.status }}"}' hx-include="#oo-form [name=threshold]" hx-target="#outlier-overview" hx-swap="innerHTML">{{ _("Auf alle setzen ({count})", count=oo.rows | length) }}</button>
+    </span>
     <button type="button" class="btn btn-sm" data-gc-clear hidden>{{ _("Auswahl aufheben") }}</button>
   </div>
   <div class="tbl-wrap">
@@ -82,7 +104,7 @@
       <tbody>
       {% for row in oo.rows %}
       <tr>
-        <td>{% if row.differs %}<input type="checkbox" name="entity_id" value="{{ row.entity_id }}" data-gc-check aria-label="{{ _('{name} auswählen', name=row.friendly_name) }}">{% endif %}</td>
+        <td><input type="checkbox" name="entity_id" value="{{ row.entity_id }}" data-gc-check data-gc-rec="{{ '1' if row.differs else '0' }}" aria-label="{{ _('{name} auswählen', name=row.friendly_name) }}"></td>
         <td class="entity" data-sort="{{ row.friendly_name }}">
           <a href="entities/{{ row.entity_id }}/config" class="entity-tooltip-host">
             {% if row.friendly_name != row.entity_id %}

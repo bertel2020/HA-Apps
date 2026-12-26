@@ -3329,10 +3329,6 @@
       "status": "machine",
       "source": "665873a94ad7"
     },
-    "Die Erkennung ist aus.": {
-      "status": "machine",
-      "source": "25129ab0a5ff"
-    },
     "Die Erkennung kann nur {share} % der Werte prüfen: Bei den übrigen fehlt die übliche Streuung als Maßstab.": {
       "status": "machine",
       "source": "aa48efa0ea09"
@@ -18808,6 +18804,18 @@
     "nach dem Markieren": {
       "status": "machine",
       "source": "91ee431874cf"
+    },
+    "Solange die Erkennung aus ist, gibt es keine Empfehlung. Üblich ist 50×.": {
+      "status": "machine",
+      "source": "24c8a8a625bf"
+    },
+    "Bei {count} Entität(en) wird die Ausreißer-Erkennung auf {new} gesetzt. Daten bleiben unverändert, und du kannst es danach rückgängig machen.": {
+      "status": "machine",
+      "source": "08679fa450c3"
+    },
+    "Die alten Werte werden mitgeprüft. Danach kann einmal eine größere Zahl neuer Befunde gemeldet werden.": {
+      "status": "machine",
+      "source": "7c0232eb101e"
     }
   },
   "js": {

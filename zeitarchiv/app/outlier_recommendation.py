@@ -190,7 +190,7 @@ def describe(entity, result: dict) -> dict:
         tip = tr("Die Erkennung kann nur {share} % der Werte prüfen: Bei den übrigen fehlt die übliche Streuung als Maßstab.", share=format_value(100 - (result["blind_share"] or 0) * 100, 0))
     elif status == STATUS_DISABLED:
         label, tone = tr("Ausgeschaltet"), "muted"
-        tip = tr("Die Erkennung ist aus.")
+        tip = tr("Solange die Erkennung aus ist, gibt es keine Empfehlung. Üblich ist 50×.")
     else:
         label, tone = tr("Passt"), "ok"
         tip = tr("Bei {current} {borderline} Grenzfälle je 30 Tage (Ziel: höchstens {target}).", current=current, borderline=borderline, target=target)

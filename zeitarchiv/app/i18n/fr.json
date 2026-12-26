@@ -868,7 +868,6 @@
     "Auch bei 100× {errors} Treffer je 30 Tage: entweder echte Fehler (Bereinigung prüfen) oder die Erkennung passt nicht zu dieser Entität.": "Même à 100×, {errors} détections par 30 jours : soit de vraies erreurs (vérifier le nettoyage), soit la détection ne convient pas à cette entité.",
     "Bei {current} {borderline} Grenzfälle je 30 Tage (Ziel: höchstens {target}).": "À {current}, {borderline} cas limites par 30 jours (objectif : {target} au maximum).",
     "Bei {current} {borderline} Grenzfälle je 30 Tage, die bei gröberer Einstellung verschwinden; das Ziel sind höchstens {target}.": "À {current}, {borderline} cas limites par 30 jours qui disparaissent avec un réglage plus grossier ; l'objectif est de {target} au maximum.",
-    "Die Erkennung ist aus.": "La détection est désactivée.",
     "Die Erkennung kann nur {share} % der Werte prüfen: Bei den übrigen fehlt die übliche Streuung als Maßstab.": "La détection ne peut vérifier que {share} % des valeurs : pour les autres, la dispersion habituelle manque comme référence.",
     "Greift kaum": "Peu efficace",
     "Zu wenige beurteilte Werte, nötig sind mindestens {minimum}.": "Trop peu de valeurs évaluées, il en faut au moins {minimum}.",
@@ -4998,7 +4997,10 @@
     "vorher": "avant",
     "mit diesen Werten": "avec ces valeurs",
     "jetzt": "maintenant",
-    "nach dem Markieren": "après le marquage"
+    "nach dem Markieren": "après le marquage",
+    "Solange die Erkennung aus ist, gibt es keine Empfehlung. Üblich ist 50×.": "Tant que la détection est désactivée, il n’y a pas de recommandation. 50× est le réglage habituel.",
+    "Bei {count} Entität(en) wird die Ausreißer-Erkennung auf {new} gesetzt. Daten bleiben unverändert, und du kannst es danach rückgängig machen.": "Pour {count} entité(s), la détection des valeurs aberrantes sera réglée sur {new}. Les données restent inchangées et vous pourrez annuler ensuite.",
+    "Die alten Werte werden mitgeprüft. Danach kann einmal eine größere Zahl neuer Befunde gemeldet werden.": "Les anciennes valeurs sont également vérifiées. Un plus grand nombre de nouveaux constats peut ensuite être signalé une fois."
   },
   "js": {
     "Anzahl": "Nombre",

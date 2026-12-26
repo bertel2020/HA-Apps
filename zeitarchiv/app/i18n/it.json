@@ -868,7 +868,6 @@
     "Auch bei 100× {errors} Treffer je 30 Tage: entweder echte Fehler (Bereinigung prüfen) oder die Erkennung passt nicht zu dieser Entität.": "Anche a 100× {errors} riscontri ogni 30 giorni: o errori reali (controlla la pulizia) o il rilevamento non è adatto a questa entità.",
     "Bei {current} {borderline} Grenzfälle je 30 Tage (Ziel: höchstens {target}).": "Con {current}: {borderline} casi limite ogni 30 giorni (obiettivo: al massimo {target}).",
     "Bei {current} {borderline} Grenzfälle je 30 Tage, die bei gröberer Einstellung verschwinden; das Ziel sind höchstens {target}.": "Con {current}: {borderline} casi limite ogni 30 giorni che scompaiono con un'impostazione più grossolana; l'obiettivo è al massimo {target}.",
-    "Die Erkennung ist aus.": "Il rilevamento è disattivato.",
     "Die Erkennung kann nur {share} % der Werte prüfen: Bei den übrigen fehlt die übliche Streuung als Maßstab.": "Il rilevamento può controllare solo il {share} % dei valori: per gli altri manca la consueta dispersione come riferimento.",
     "Greift kaum": "Poco efficace",
     "Zu wenige beurteilte Werte, nötig sind mindestens {minimum}.": "Troppo pochi valori valutati, ne servono almeno {minimum}.",
@@ -4998,7 +4997,10 @@
     "vorher": "prima",
     "mit diesen Werten": "con questi valori",
     "jetzt": "ora",
-    "nach dem Markieren": "dopo il contrassegno"
+    "nach dem Markieren": "dopo il contrassegno",
+    "Solange die Erkennung aus ist, gibt es keine Empfehlung. Üblich ist 50×.": "Finché il rilevamento è disattivato, non c'è alcuna raccomandazione. Il valore abituale è 50×.",
+    "Bei {count} Entität(en) wird die Ausreißer-Erkennung auf {new} gesetzt. Daten bleiben unverändert, und du kannst es danach rückgängig machen.": "Per {count} entità il rilevamento valori anomali verrà impostato su {new}. I dati restano invariati e puoi annullare la modifica in seguito.",
+    "Die alten Werte werden mitgeprüft. Danach kann einmal eine größere Zahl neuer Befunde gemeldet werden.": "Vengono controllati anche i vecchi valori. In seguito può essere segnalato una volta un numero maggiore di nuovi risultati."
   },
   "js": {
     "Anzahl": "Numero",

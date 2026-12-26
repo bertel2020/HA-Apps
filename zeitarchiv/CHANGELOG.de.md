@@ -21,10 +21,14 @@
   - Der Verlauf zeigt, welche Werte falsch sind und welche nur die Folge davon
   - Falsche Werte mit einem Klick markieren, wieder zurückholen oder als echt bestätigen
   - Dazu die Auswirkung auf Verbrauch oder Mittelwert
+- **Ausreißer-Erkennung**: Für mehrere Entitäten zugleich einstellen, unter Housekeeping → Ausreißer
+  - „Eigene Schwelle“ für eine Auswahl oder alle Zeilen des Filters, auch um ausgeschaltete wieder einzuschalten
+  - Mit Vorschau und Rückgängig
 
 ### Geändert
 
 - **Charts**: Mit „Werte anzeigen“ steht bei Balken mit dem Wert 0 keine Zahl mehr; im Tooltip ist die 0 weiterhin zu sehen
+- **Ausreißer-Erkennung**: Steht sie auf „Aus“, heißt es nicht mehr „Empfehlung: Ausgeschaltet“, das klang wie ein Rat
 
 ### Behoben
 

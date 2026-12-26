@@ -1,16 +1,19 @@
-"""Housekeeping → Ausreißer: Beurteilung je Entität und Sammelaktion „Empfehlung übernehmen“.
+"""Housekeeping → Ausreißer: Beurteilung je Entität, Sammelaktionen „Empfehlung übernehmen“ und „Eigene Schwelle“.
 
 Geändert wird nur die Schwelle der Ausreißer-Erkennung, nie Daten. Der Server berechnet die Empfehlung selbst; der Browser
 schickt nur Entitäts-IDs (oder „alle“) und beim Rückgängig die vorherigen Stufen."""
 
 from __future__ import annotations
 
+import re
 import time
+from contextlib import contextmanager
 
 import pytest
 
 from app import data_quality
 from app.storage.cleanup import OUTLIER_RULE_VERSION
+from app.storage.coordinator import CoordinatorBusy, StorageCoordinator
 
 NOISY = {"10": 900, "20": 900, "50": 900, "100": 0}
 QUIET = {"10": 0, "20": 0, "50": 0, "100": 0}
@@ -86,11 +89,10 @@ def test_the_default_view_says_so_when_every_entity_is_switched_off(client, enti
             index.set_config(entity_id, outlier_threshold=old)
 
 
-def test_only_rows_with_a_different_recommendation_can_be_selected_and_applied(client, entities) -> None:
-    html = client.get("/housekeeping/ausreisser").text
-    assert f'value="{IDS[0]}"' in html and f'value="{IDS[1]}"' in html
-    for entity_id in IDS[2:]:
-        assert f'value="{entity_id}"' not in html
+def test_every_row_can_be_selected_and_says_whether_a_recommendation_differs(client, entities) -> None:
+    html = client.get("/housekeeping/ausreisser?status=all").text
+    for entity_id, differs in zip(IDS, ("1", "1", "0", "0")):
+        assert f'value="{entity_id}" data-gc-check data-gc-rec="{differs}"' in html
 
 
 def test_the_filter_keeps_only_the_chosen_assessment(client, entities) -> None:
@@ -158,4 +160,118 @@ def test_config_page_offers_the_recommendation_only_when_too_sensitive(client, e
 def test_config_page_explains_unsuitable_and_unmeasured(client, entities) -> None:
     assert "Nicht geeignet" in _config(client, IDS[2])
     off = _config(client, IDS[3])
-    assert "Ausgeschaltet" in off and "Die Erkennung ist aus." in off
+    field = off[off.index('id="outlier-threshold-btn"'):]
+    assert OFF_HINT in field and "<strong>Empfehlung:</strong>" not in field[:field.index(OFF_HINT)]
+
+
+# --- Eigene Schwelle -----------------------------------------------------------
+
+OFF_HINT = "Solange die Erkennung aus ist, gibt es keine Empfehlung. Üblich ist 50×."
+NEW_FINDINGS = "Danach kann einmal eine größere Zahl neuer Befunde gemeldet werden."
+
+
+def test_the_bar_offers_every_step_with_50_preselected(client, entities) -> None:
+    html = client.get("/housekeeping/ausreisser?status=disabled").text
+    assert "Eigene Schwelle" in html and '<option value="50" selected>' in html
+    for value in ("10", "20", "100", "off"):
+        assert f'<option value="{value}">' in html
+    assert OFF_HINT in _row(html, IDS[3])
+
+
+def test_switched_off_entities_can_be_switched_on_together_and_undone(client, entities, remeasured) -> None:
+    data = {"threshold": "50", "status": "disabled", "entity_id": [IDS[3]]}
+    preview = client.post("/housekeeping/ausreisser/preview", data=data).text
+    assert "1 &times; Aus &rarr; 50×" in preview and NEW_FINDINGS in preview
+    assert entities.get_entity(IDS[3])["outlier_threshold"] == "off" and remeasured == []
+    applied = client.post("/housekeeping/ausreisser/apply", data=data).text
+    assert entities.get_entity(IDS[3])["outlier_threshold"] == "50" and remeasured == [[IDS[3]]]
+    assert f'value="{IDS[3]}|off"' in applied
+    client.post("/housekeeping/ausreisser/undo", data={"undo": f"{IDS[3]}|off"})
+    assert entities.get_entity(IDS[3])["outlier_threshold"] == "off"
+
+
+def test_set_for_all_follows_the_filter_and_skips_equal_steps(client, entities, remeasured) -> None:
+    client.post("/housekeeping/ausreisser/apply", data={"threshold": "50", "all": "1", "status": "enabled"})
+    assert entities.get_entity(IDS[0])["outlier_threshold"] == "50"
+    assert entities.get_entity(IDS[3])["outlier_threshold"] == "off"
+    assert IDS[1] not in remeasured[0] and IDS[2] not in remeasured[0]
+
+
+def _confirm_form(html: str) -> dict[str, list[str]]:
+    """Felder und Ziel des Popups, so wie der Browser sie beim Klick auf „Übernehmen“ sendet."""
+    form = html[html.index('<form id="oo-confirm-form">'):html.index("</dialog>")]
+    data: dict[str, list[str]] = {}
+    for name, value in re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)">', form):
+        data.setdefault(name, []).append(value)
+    data["url"] = re.findall(r'hx-post="([^"]*)"', form)
+    return data
+
+
+def test_the_popup_applies_exactly_what_it_showed_even_if_the_filter_moved_on(client, entities, remeasured) -> None:
+    preview = client.post("/housekeeping/ausreisser/preview", data={"threshold": "100", "all": "1", "status": "too_sensitive"}).text
+    sent = _confirm_form(preview)
+    assert sent.pop("url") == ["/housekeeping/ausreisser/apply"]
+    assert sent["threshold"] == ["100"] and sent["entity_id"] == [IDS[0]] and "all" not in sent
+    _profile(entities, IDS[0], QUIET, schwelle="20")  # inzwischen neu gemessen: nicht mehr „zu empfindlich“
+    client.post("/housekeeping/ausreisser/apply", data=sent)
+    assert entities.get_entity(IDS[0])["outlier_threshold"] == "100"
+
+
+def test_the_recommendation_popup_leads_to_the_recommendation_route(client, entities) -> None:
+    sent = _confirm_form(client.post("/housekeeping/ausreisser/recommend/preview", data={"all": "1"}).text)
+    assert sent["url"] == ["/housekeeping/ausreisser/recommend/apply"] and "threshold" not in sent
+    assert sent["entity_id"] == [IDS[0], IDS[1]]
+
+
+def test_all_switched_off_entities_can_be_switched_on_and_undo_keeps_the_filter(client, entities, remeasured) -> None:
+    entities.set_config(IDS[2], outlier_threshold="off")
+    applied = client.post("/housekeeping/ausreisser/apply", data={"threshold": "50", "all": "1", "status": "disabled"}).text
+    assert {entities.get_entity(i)["outlier_threshold"] for i in IDS[2:]} == {"50"}
+    assert "2 Entitäten auf 50× gesetzt." in applied
+    assert '<input type="hidden" name="status" value="disabled">' in applied[:applied.index("Rückgängig")]
+    undone = client.post("/housekeeping/ausreisser/undo", data={"status": "disabled", "undo": [f"{i}|off" for i in IDS[2:]]}).text
+    assert IDS[2] in undone and IDS[3] in undone and IDS[0] not in undone
+
+
+def test_recommendations_with_the_same_target_are_still_called_recommendations(client, entities, remeasured) -> None:
+    _profile(entities, IDS[1], NOISY, schwelle="10")
+    html = client.post("/housekeeping/ausreisser/recommend/apply", data={"all": "1"}).text
+    assert "2 Empfehlungen übernommen." in html
+
+
+def test_a_backup_lets_the_bulk_action_wait_only_once(client, entities, remeasured, monkeypatch) -> None:
+    waits: list[float] = []
+
+    @contextmanager
+    def busy(_self, entity_id, timeout=None):
+        waits.append(timeout)
+        raise CoordinatorBusy(entity_id)
+        yield
+
+    monkeypatch.setattr(StorageCoordinator, "entity", busy)
+    html = client.post("/housekeeping/ausreisser/apply", data={"threshold": "100", "entity_id": list(IDS)}).text
+    assert waits[0] > 0 and waits[1:] == [0, 0, 0]
+    assert "4 Entität(en) waren gerade gesperrt" in html and remeasured == []
+
+
+def test_the_note_about_new_findings_only_appears_when_switching_on(client, entities) -> None:
+    for data in ({"threshold": "100", "entity_id": [IDS[0]]}, {"threshold": "off", "entity_id": [IDS[0]]}):
+        html = client.post("/housekeeping/ausreisser/preview", data=data).text
+        assert "Schwelle setzen" in html and NEW_FINDINGS not in html
+
+
+@pytest.mark.parametrize("value", [None, "", "7", "bogus"])
+def test_an_unknown_step_is_rejected(client, entities, remeasured, value) -> None:
+    data = {"entity_id": [IDS[0]]} | ({} if value is None else {"threshold": value})
+    for action in ("preview", "apply"):
+        assert client.post(f"/housekeeping/ausreisser/{action}", data=data).status_code == 400
+    assert entities.get_entity(IDS[0])["outlier_threshold"] == "20" and remeasured == []
+
+
+def test_switches_and_unknown_entities_are_ignored(client, entities, remeasured) -> None:
+    entities.get_or_create_entity("binary_sensor.oo_test_schalter", "binary_sensor", "measurement", None)
+    before = entities.get_entity("binary_sensor.oo_test_schalter")["outlier_threshold"]
+    r = client.post("/housekeeping/ausreisser/apply", data={
+        "threshold": "10", "status": "all", "entity_id": ["binary_sensor.oo_test_schalter", "sensor.gibt_es_nicht"]})
+    assert "Nichts zu ändern." in r.text and remeasured == []
+    assert entities.get_entity("binary_sensor.oo_test_schalter")["outlier_threshold"] == before

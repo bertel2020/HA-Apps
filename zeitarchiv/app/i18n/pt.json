@@ -868,7 +868,6 @@
     "Auch bei 100× {errors} Treffer je 30 Tage: entweder echte Fehler (Bereinigung prüfen) oder die Erkennung passt nicht zu dieser Entität.": "Mesmo com 100×, {errors} deteções por 30 dias: ou são erros reais (verificar a limpeza) ou a deteção não se adequa a esta entidade.",
     "Bei {current} {borderline} Grenzfälle je 30 Tage (Ziel: höchstens {target}).": "Com {current}, {borderline} casos limite por 30 dias (objetivo: no máximo {target}).",
     "Bei {current} {borderline} Grenzfälle je 30 Tage, die bei gröberer Einstellung verschwinden; das Ziel sind höchstens {target}.": "Com {current}, {borderline} casos limite por 30 dias que desaparecem com uma definição mais grosseira; o objetivo é no máximo {target}.",
-    "Die Erkennung ist aus.": "A deteção está desligada.",
     "Die Erkennung kann nur {share} % der Werte prüfen: Bei den übrigen fehlt die übliche Streuung als Maßstab.": "A deteção só consegue verificar {share} % dos valores: nos restantes falta a dispersão habitual como referência.",
     "Greift kaum": "Pouco eficaz",
     "Zu wenige beurteilte Werte, nötig sind mindestens {minimum}.": "Demasiado poucos valores avaliados; são necessários pelo menos {minimum}.",
@@ -4998,7 +4997,10 @@
     "vorher": "antes",
     "mit diesen Werten": "com estes valores",
     "jetzt": "agora",
-    "nach dem Markieren": "depois de marcar"
+    "nach dem Markieren": "depois de marcar",
+    "Solange die Erkennung aus ist, gibt es keine Empfehlung. Üblich ist 50×.": "Enquanto a deteção estiver desligada, não há recomendação. O habitual é 50×.",
+    "Bei {count} Entität(en) wird die Ausreißer-Erkennung auf {new} gesetzt. Daten bleiben unverändert, und du kannst es danach rückgängig machen.": "Para {count} entidade(s), a deteção de valores atípicos será definida como {new}. Os dados mantêm-se inalterados e é possível anular depois.",
+    "Die alten Werte werden mitgeprüft. Danach kann einmal eine größere Zahl neuer Befunde gemeldet werden.": "Os valores antigos também são verificados. Depois, pode ser comunicado uma vez um número maior de novas constatações."
   },
   "js": {
     "Anzahl": "Quantidade",

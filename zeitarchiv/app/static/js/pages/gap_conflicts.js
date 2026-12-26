@@ -23,8 +23,10 @@
     bar.querySelector('[data-gc-clear]').hidden = !n;
     if (all) all.hidden = n > 0;
     const recSel = bar.querySelector('[data-gc-rec-sel]');
-    recSel.hidden = !n;
-    if (n) recSel.textContent = recSel.dataset.label.replace('{count}', n);
+    // data-gc-rec="0": Zeile ohne abweichende Empfehlung (Ausreißer). Sie zählt für „Auf Auswahl setzen“, nicht hier.
+    const nRec = chosen.filter(function (b) { return b.dataset.gcRec !== '0'; }).length;
+    recSel.hidden = !nRec;
+    if (nRec) recSel.textContent = recSel.dataset.label.replace('{count}', nRec);
     const recAll = bar.querySelector('[data-gc-rec-all]');
     if (recAll) recAll.hidden = n > 0;
     const head = r.querySelector('[data-gc-check-all]');

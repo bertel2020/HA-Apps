@@ -868,7 +868,6 @@
     "Auch bei 100× {errors} Treffer je 30 Tage: entweder echte Fehler (Bereinigung prüfen) oder die Erkennung passt nicht zu dieser Entität.": "Ook bij 100× {errors} treffers per 30 dagen: ofwel echte fouten (opschoning controleren) of de detectie past niet bij deze entiteit.",
     "Bei {current} {borderline} Grenzfälle je 30 Tage (Ziel: höchstens {target}).": "Bij {current}: {borderline} grensgevallen per 30 dagen (doel: hoogstens {target}).",
     "Bei {current} {borderline} Grenzfälle je 30 Tage, die bei gröberer Einstellung verschwinden; das Ziel sind höchstens {target}.": "Bij {current}: {borderline} grensgevallen per 30 dagen die bij een grovere instelling verdwijnen; het doel is hoogstens {target}.",
-    "Die Erkennung ist aus.": "De detectie staat uit.",
     "Die Erkennung kann nur {share} % der Werte prüfen: Bei den übrigen fehlt die übliche Streuung als Maßstab.": "De detectie kan slechts {share} % van de waarden controleren: bij de rest ontbreekt de gebruikelijke spreiding als maatstaf.",
     "Greift kaum": "Werkt nauwelijks",
     "Zu wenige beurteilte Werte, nötig sind mindestens {minimum}.": "Te weinig beoordeelde waarden, er zijn er minstens {minimum} nodig.",
@@ -4998,7 +4997,10 @@
     "vorher": "eerst",
     "mit diesen Werten": "met deze waarden",
     "jetzt": "nu",
-    "nach dem Markieren": "na het markeren"
+    "nach dem Markieren": "na het markeren",
+    "Solange die Erkennung aus ist, gibt es keine Empfehlung. Üblich ist 50×.": "Zolang de detectie uit staat, is er geen aanbeveling. 50× is gebruikelijk.",
+    "Bei {count} Entität(en) wird die Ausreißer-Erkennung auf {new} gesetzt. Daten bleiben unverändert, und du kannst es danach rückgängig machen.": "Voor {count} entiteit(en) wordt de uitschieterdetectie op {new} gezet. Gegevens blijven ongewijzigd en je kunt het daarna ongedaan maken.",
+    "Die alten Werte werden mitgeprüft. Danach kann einmal eine größere Zahl neuer Befunde gemeldet werden.": "De oude waarden worden ook gecontroleerd. Daarna kan er eenmalig een groter aantal nieuwe bevindingen worden gemeld."
   },
   "js": {
     "Anzahl": "Aantal",

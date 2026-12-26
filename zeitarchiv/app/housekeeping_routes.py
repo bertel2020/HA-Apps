@@ -87,6 +87,7 @@ from .storage import reset as reset_storage
 from .storage.coordinator import StorageCoordinator
 from .storage.coordinator import CoordinatorBusy
 from .storage.index import (
+    DEFAULT_OUTLIER_THRESHOLD,
     STATE_TYPE,
     Index,
     entity_last_seen,
@@ -1414,16 +1415,33 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
             "undo": undo or [], "confirm": confirm,
             # Sammelknopf „Alle übernehmen“: gilt für die sichtbaren Zeilen (gewählter Filter) mit abweichender Empfehlung.
             "differs_count": sum(1 for r in shown if r["differs"]),
+            "threshold_options": list(OUTLIER_THRESHOLD_LABELS.items()), "default_threshold": DEFAULT_OUTLIER_THRESHOLD,
         }
+
+    def _outlier_chosen_rows(form) -> list[dict]:
+        """Gewählte Zeilen: bei „alle“ die des Filters, sonst die genannten Entitäten, egal in welchem Filter sie gerade
+        stehen. Die Hintergrundmessung verschiebt sie zwischen Vorschau und Bestätigung; geändert wird, was das Popup nannte."""
+        everything = bool(form.get("all"))
+        rows = _outlier_overview_context(status=_outlier_status(form.get("status")) if everything else "all")["rows"]
+        if everything:
+            return rows
+        listed = {row["entity_id"]: row for row in rows}
+        chosen = dict.fromkeys(str(v) for k, v in form.multi_items() if k == "entity_id")
+        return [listed[i] for i in chosen if i in listed]
+
+    def _outlier_overview_targets(form) -> tuple[list[dict], str]:
+        """Zu ändernde Entitäten (alle im gewählten Filter oder die gewählten) und die gewünschte Schwelle. Entitäten, die
+        schon darauf stehen oder nicht in der Übersicht vorkommen, fallen heraus; ungültige Schwellen werden abgelehnt."""
+        threshold = str(form.get("threshold"))
+        if threshold not in OUTLIER_THRESHOLD_LABELS:
+            raise HTTPException(status_code=400, detail=tr("Ungültiger Ausreißer-Schwellwert"))
+        return [row for row in _outlier_chosen_rows(form) if row["threshold"] != threshold], threshold
 
     def _outlier_recommendation_targets(form) -> list[dict]:
         """Entitäten, bei denen die Empfehlung etwas ändert: für „alle“ jede im gewählten Filter sichtbare, bei einer Auswahl
         jede gewählte, jeweils mit abweichender Empfehlung. Die Empfehlung wird hier neu berechnet, nicht aus dem Browser
         übernommen."""
-        status = _outlier_status(form.get("status"))
-        listed = {row["entity_id"]: row for row in _outlier_overview_context(status=status)["rows"]}
-        chosen = list(listed) if form.get("all") else [str(v) for k, v in form.multi_items() if k == "entity_id"]
-        return [listed[i] for i in dict.fromkeys(chosen) if i in listed and listed[i]["differs"]]
+        return [row for row in _outlier_chosen_rows(form) if row["differs"]]
 
     def _outlier_overview_response(request: Request, **context) -> HTMLResponse:
         return deps.templates.TemplateResponse(request, "_outlier_overview.html", {"outlier_overview": _outlier_overview_context(**context)})
@@ -1432,46 +1450,91 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
     def outlier_overview_view(request: Request, status: str = _OVERVIEW_DEFAULT_FILTER) -> HTMLResponse:
         return _outlier_overview_response(request, status=_outlier_status(status))
 
+    def _outlier_confirm(request: Request, form, changes: list[tuple[dict, str]], **mode) -> HTMLResponse:
+        """Bestätigung mit alter und neuer Schwelle je Entität; schreibt nichts."""
+        def label(threshold: str) -> str:
+            return tr(str(OUTLIER_THRESHOLD_LABELS[threshold]))
+
+        groups: dict[tuple[str, str], int] = {}
+        for row, new in changes:
+            key = (label(row["threshold"]), label(new))
+            groups[key] = groups.get(key, 0) + 1
+        confirm = {
+            "status": _outlier_status(form.get("status")),
+            "entity_ids": [row["entity_id"] for row, _new in changes], "count": len(changes),
+            "groups": [{"old": o, "new": n, "count": c} for (o, n), c in sorted(groups.items(), key=lambda kv: -kv[1])],
+            "entities": [
+                {"name": row["friendly_name"], "id": row["entity_id"], "old": label(row["threshold"]), "new": label(new)}
+                for row, new in changes
+            ],
+            # Einschalten prüft auch die alten Werte: Die Meldung „Neue Befunde“ kann danach einmal eine große Zahl nennen.
+            "switches_on": any(row["threshold"] == "off" and new != "off" for row, new in changes),
+            **mode,
+        }
+        return _outlier_overview_response(request, confirm=confirm, status=confirm["status"])
+
+    @router.post("/housekeeping/ausreisser/preview", response_class=HTMLResponse)
+    @_form_in_threadpool
+    def outlier_overview_preview(request: Request, form) -> HTMLResponse:
+        targets, threshold = _outlier_overview_targets(form)
+        return _outlier_confirm(
+            request, form, [(row, threshold) for row in targets],
+            mode="own", threshold=threshold, threshold_label=tr(str(OUTLIER_THRESHOLD_LABELS[threshold])),
+        )
+
+    @router.post("/housekeeping/ausreisser/apply", response_class=HTMLResponse)
+    @_form_in_threadpool
+    def outlier_overview_apply(request: Request, form) -> HTMLResponse:
+        targets, threshold = _outlier_overview_targets(form)
+        return _outlier_set(request, [(row, threshold) for row in targets], _outlier_status(form.get("status")))
+
     @router.post("/housekeeping/ausreisser/recommend/preview", response_class=HTMLResponse)
     @_form_in_threadpool
     def outlier_recommend_preview(request: Request, form) -> HTMLResponse:
-        targets = _outlier_recommendation_targets(form)
-        groups: dict[tuple[str, str], int] = {}
-        for row in targets:
-            key = (str(row["threshold_label"]), row["recommended_label"])
-            groups[key] = groups.get(key, 0) + 1
-        confirm = {
-            "all": bool(form.get("all")), "status": _outlier_status(form.get("status")),
-            "entity_ids": [t["entity_id"] for t in targets], "count": len(targets),
-            "groups": [{"old": o, "new": n, "count": c} for (o, n), c in sorted(groups.items(), key=lambda kv: -kv[1])],
-            "entities": [
-                {"name": t["friendly_name"], "id": t["entity_id"], "old": t["threshold_label"], "new": t["recommended_label"]}
-                for t in targets
-            ],
-        }
-        return _outlier_overview_response(request, confirm=confirm, status=confirm["status"])
+        return _outlier_confirm(
+            request, form, [(row, row["recommended"]) for row in _outlier_recommendation_targets(form)], mode="recommend",
+        )
 
     @router.post("/housekeeping/ausreisser/recommend/apply", response_class=HTMLResponse)
     @_form_in_threadpool
     def outlier_recommend_apply(request: Request, form) -> HTMLResponse:
-        """Setzt die empfohlene Schwelle je Entität und stößt die Neumessung an. Nur die Einstellung ändert sich, nie
-        Daten; je Entität mit kurzer Sperre, eine gerade gesperrte (Backup, Import) bleibt stehen."""
-        done: list[dict] = []
-        busy = 0
-        for row in _outlier_recommendation_targets(form):
+        return _outlier_set(
+            request, [(row, row["recommended"]) for row in _outlier_recommendation_targets(form)], _outlier_status(form.get("status")),
+            recommended=True,
+        )
+
+    def _outlier_write(changes: list[tuple[str, str]]) -> set[str]:
+        """Schreibt die Schwellen (Entität, Stufe) und liefert die geänderten Entitäten. Gewartet wird nur auf die erste
+        gesperrte: Ein Backup oder Import sperrt alle, sonst summierte sich die Wartezeit je Entität."""
+        written: set[str] = set()
+        timeout = STORAGE_LOCKED_TIMEOUT_SECONDS
+        for entity_id, threshold in changes:
             try:
-                with deps.coordinator.entity(row["entity_id"], timeout=STORAGE_LOCKED_TIMEOUT_SECONDS):
-                    deps.index.set_config(row["entity_id"], outlier_threshold=row["recommended"])
-                done.append(row)
+                with deps.coordinator.entity(entity_id, timeout=timeout):
+                    deps.index.set_config(entity_id, outlier_threshold=threshold)
+                written.add(entity_id)
             except CoordinatorBusy:
-                busy += 1
-        remeasured = data_quality.request_remeasure(deps.index, [r["entity_id"] for r in done]) if done else 0
+                timeout = 0
+        return written
+
+    def _outlier_set(
+        request: Request, changes: list[tuple[dict, str]], status: str, *, recommended: bool = False,
+    ) -> HTMLResponse:
+        """Setzt die Schwelle je Entität (Zeile, neue Schwelle) und stößt die Neumessung an. Nur die Einstellung ändert
+        sich, nie Daten; eine gerade gesperrte Entität (Backup, Import) bleibt stehen."""
+        written = _outlier_write([(row["entity_id"], threshold) for row, threshold in changes])
+        done = [(row, threshold) for row, threshold in changes if row["entity_id"] in written]
+        busy = len(changes) - len(done)
+        remeasured = data_quality.request_remeasure(deps.index, [r["entity_id"] for r, _t in done]) if done else 0
         if len(done) == 1:
-            row = done[0]
+            row, threshold = done[0]
             message = tr("„{name}“: Ausreißer-Schwelle von {old} auf {new} gesetzt.", name=row["friendly_name"],
-                         old=tr(str(row["threshold_label"])), new=row["recommended_label"])
-        elif done:
+                         old=tr(str(row["threshold_label"])), new=tr(str(OUTLIER_THRESHOLD_LABELS[threshold])))
+        elif done and recommended:
             message = tr("{count} Empfehlungen übernommen.", count=len(done))
+        elif done:
+            message = tr("{count} Entitäten auf {new} gesetzt.", count=len(done),
+                         new=tr(str(OUTLIER_THRESHOLD_LABELS[done[0][1]])))
         else:
             message = tr("Nichts zu ändern.")
         if done:
@@ -1481,8 +1544,8 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
         logger.info("Ausreißer-Schwelle gesetzt · event=outlier_threshold_bulk_set count=%d busy=%d remeasure=%d",
                     len(done), busy, remeasured)
         return _outlier_overview_response(
-            request, message=message, undo=[f"{r['entity_id']}|{r['threshold']}" for r in done],
-            status=_outlier_status(form.get("status")),
+            request, message=message, undo=[f"{r['entity_id']}|{r['threshold']}" for r, _t in done],
+            status=status,
         )
 
     @router.post("/housekeeping/ausreisser/undo", response_class=HTMLResponse)
@@ -1490,7 +1553,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
     def outlier_overview_undo(request: Request, form) -> HTMLResponse:
         """Stellt die vorherigen Schwellen wieder her. Die Werte kommen vom Browser und werden gegen die Stufen und die
         vorhandenen Entitäten geprüft; mehr als „Schwelle dieser Entität zurücksetzen“ ist damit nicht möglich."""
-        restored: list[str] = []
+        changes: list[tuple[str, str]] = []
         for key, value in form.multi_items():
             if key != "undo" or "|" not in str(value):
                 continue
@@ -1498,16 +1561,13 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
             entity = deps.index.get_entity(entity_id)
             if old not in OUTLIER_THRESHOLD_LABELS or entity is None or not outlier_detection_applies(entity["aggregation_type"]):
                 continue
-            try:
-                with deps.coordinator.entity(entity_id, timeout=STORAGE_LOCKED_TIMEOUT_SECONDS):
-                    deps.index.set_config(entity_id, outlier_threshold=old)
-                restored.append(entity_id)
-            except CoordinatorBusy:
-                continue
+            changes.append((entity_id, old))
+        written = _outlier_write(changes)
+        restored = [entity_id for entity_id, _old in changes if entity_id in written]
         if restored:
             data_quality.request_remeasure(deps.index, restored)
         message = tr("{count} Änderung(en) zurückgenommen. Die Ausreißer werden neu gemessen.", count=len(restored))
-        return _outlier_overview_response(request, message=message)
+        return _outlier_overview_response(request, message=message, status=_outlier_status(form.get("status")))
 
     @router.get("/housekeeping", response_class=HTMLResponse)
     def housekeeping_view(request: Request) -> HTMLResponse:

@@ -21,10 +21,14 @@
   - The history shows which values are wrong and which are only a consequence
   - Mark wrong values with one click, restore them or confirm them as real
   - Also shows the effect on consumption or the mean
+- **Outlier detection**: Set it for several entities at once, under Housekeeping → Outliers
+  - "Own threshold" for a selection or all rows of the filter, also to switch entities back on
+  - With preview and undo
 
 ### Changed
 
 - **Charts**: With "Show values", bars with the value 0 no longer have a number; the tooltip still shows the 0
+- **Outlier detection**: When it is set to "Off", the page no longer says "Recommendation: Switched off", which read like advice
 
 ### Fixed
 
