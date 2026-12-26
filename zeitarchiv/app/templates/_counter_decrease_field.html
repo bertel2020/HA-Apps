@@ -39,7 +39,7 @@
       <div class="dd-picker-row" data-label="{{ _("Fehlwerte ab jetzt automatisch markieren? Rückgänge, die sofort zurückkehren, werden künftig vom stündlichen Lauf zur Löschung markiert. Vorhandene Rückgänge bleiben unberührt, und nichts wird endgültig entfernt: die Werte stehen im Reiter „Markiert“ und lassen sich zurücknehmen.") | e }}" onclick="selectDDRequest('counter-auto', 'on', this.dataset.label)">{{ _("Ein") }}</div>
     </div>
   </span>
-  {% call hint_body() %}{{ _("Ein Rückgang, der sofort zurückkehrt (der Stand erreicht den Vorwert innerhalb von 30 Minuten wieder, bei selteneren Werten schon mit dem nächsten Wert), wird vom stündlichen Lauf zur Löschung markiert, samt aller niedrigen Werte dazwischen. Zurückgenommene Werte werden nicht erneut markiert.") }}{% endcall %}
+  {% call hint_body() %}{{ _("Ein Rückgang, nach dem der Stand auf den alten Wert zurückspringt (bis zu 24 Stunden später), wird vom stündlichen Lauf zur Löschung markiert, samt aller niedrigen Werte dazwischen. Zählt der Zähler stattdessen langsam hoch, war es ein Reset, und nichts wird markiert. Zurückgenommene Werte werden nicht erneut markiert.") }}{% endcall %}
   {% if counter_auto_halted %}<p class="hint hint-status">{{ _("Angehalten: in einem Lauf gab es mehr als {limit} zurückkehrende Rückgänge. Die Regel markiert nichts mehr, bis sie neu eingeschaltet wird.", limit=counter_auto_limit) }}</p>{% endif %}
 </div>
 {% endif %}

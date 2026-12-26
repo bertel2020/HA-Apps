@@ -2349,6 +2349,10 @@ Fünfzehn Werte als Fenster bedeutet: ein langsam driftendes Signal fällt
 **nicht** auf, weil der Bezug mitwandert. Auffällig ist nur, wer aus seiner
 unmittelbaren Nachbarschaft ausbricht.
 
+Meldet ein Sensor denselben Fehlwert bis zu siebenmal hintereinander (etwa
+−127 °C) und danach wieder einen üblichen Wert, wird jeder davon markiert.
+Bleibt der Sensor auf dem neuen Niveau, wird nur der Sprung markiert.
+
 Ein **dauerhafter Niveauwechsel** (eine Wolke über der Anlage, ein Gerät schaltet
 ein) zählt als **ein** Sprung: der erste Wert wird markiert, die folgenden auf dem
 neuen Niveau nicht, solange sie nahe an ihm liegen. Erst ein Wert im üblichen
@@ -2549,11 +2553,12 @@ Liste, im Filtermenü **Markierung** und auf der Seite
 Rückgang geschah, und eine Begründung steht im Tooltip (auf dem Telefon als
 graue Zeile darunter):
 
-- **Vermutlich Fehlwert** — der Stand kehrte kurz darauf auf das alte Niveau
-  zurück („Stand danach wieder bei … (nach … Min.)“). Das ist ein Kandidat zum
-  Löschen.
-- **Vermutlich Reset** — der Stand blieb danach niedrig („Stand blieb danach
-  niedrig“), etwa bei einem Zählertausch oder einem Reset. Setzt sich der
+- **Vermutlich Fehlwert** — der Stand sprang danach auf das alte Niveau
+  zurück („Stand danach wieder bei … (nach … Min.)“), auch nach einem Aussetzer
+  von bis zu 24 Stunden. Das ist ein Kandidat zum Löschen.
+- **Vermutlich Reset** — der Stand blieb danach niedrig oder zählte langsam
+  wieder hoch („Stand sprang danach nicht zurück“), etwa bei einem Zählertausch
+  oder einem Reset. Setzt sich der
   Zähler planmäßig zurück, lässt sich das in der Konfiguration der Entität
   mit **Rückgänge erlauben** festhalten.
 - **Spitze davor** — der Wert davor war eine einzelne Spitze nach oben, und dieser Wert

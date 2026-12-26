@@ -7533,9 +7533,9 @@
       "status": "machine",
       "source": "9cf6ea98583b"
     },
-    "Ein Rückgang, der sofort zurückkehrt (der Stand erreicht den Vorwert innerhalb von 30 Minuten wieder, bei selteneren Werten schon mit dem nächsten Wert), wird vom stündlichen Lauf zur Löschung markiert, samt aller niedrigen Werte dazwischen. Zurückgenommene Werte werden nicht erneut markiert.": {
+    "Ein Rückgang, nach dem der Stand auf den alten Wert zurückspringt (bis zu 24 Stunden später), wird vom stündlichen Lauf zur Löschung markiert, samt aller niedrigen Werte dazwischen. Zählt der Zähler stattdessen langsam hoch, war es ein Reset, und nichts wird markiert. Zurückgenommene Werte werden nicht erneut markiert.": {
       "status": "machine",
-      "source": "65c42d0b8a3b"
+      "source": "3d3c07de0fb0"
     },
     "Fehlwerte ab jetzt automatisch markieren? Rückgänge, die sofort zurückkehren, werden künftig vom stündlichen Lauf zur Löschung markiert. Vorhandene Rückgänge bleiben unberührt, und nichts wird endgültig entfernt: die Werte stehen im Reiter „Markiert“ und lassen sich zurücknehmen.": {
       "status": "machine",
@@ -10973,9 +10973,9 @@
       "status": "machine",
       "source": "3ad2dd609a60"
     },
-    "Er blieb danach niedrig, vermutlich ein Reset oder Zählertausch.": {
+    "Er sprang danach nicht zurück, vermutlich ein Reset oder Zählertausch.": {
       "status": "machine",
-      "source": "4257a420fc01"
+      "source": "b29e02432d56"
     },
     "Keine Zählerrückgänge in den letzten 30 Tagen gefunden.": {
       "status": "machine",
@@ -10989,9 +10989,9 @@
       "status": "machine",
       "source": "61f52ea6f273"
     },
-    "Zähler, deren Stand in den letzten 30 Tagen gefallen ist. „Vermutlich Fehlwert“ heißt: ein Folgewert erreicht den Vorwert innerhalb von 30 Minuten wieder (bei selteneren Werten genügt der nächste Wert). „Vermutlich Reset“ heißt: der Stand blieb danach niedrig, der Zähler wurde also zurückgesetzt oder getauscht. Das ist nur eine Einschätzung, gelöscht wird nichts. Die Bereinigungs-Seite der Entität markiert die Rückgänge.": {
+    "Zähler, deren Stand in den letzten 30 Tagen gefallen ist. „Vermutlich Fehlwert“ heißt: der Stand sprang danach auf den alten Wert zurück. „Vermutlich Reset“ heißt: er blieb niedrig oder zählte langsam wieder hoch, der Zähler wurde also zurückgesetzt oder getauscht. Das ist nur eine Einschätzung, gelöscht wird nichts. Die Bereinigungs-Seite der Entität markiert die Rückgänge.": {
       "status": "machine",
-      "source": "d8bf5086f100"
+      "source": "43155e6554a1"
     },
     "Zählerrückgang erkannt": {
       "status": "machine",
@@ -11085,9 +11085,9 @@
       "status": "machine",
       "source": "59874b49aa86"
     },
-    "Stand blieb danach niedrig. Setzt sich der Zähler planmäßig zurück?": {
+    "Stand sprang danach nicht zurück. Setzt sich der Zähler planmäßig zurück?": {
       "status": "machine",
-      "source": "254ff60ac548"
+      "source": "0550b59f44bb"
     },
     "Noch offen": {
       "status": "machine",
@@ -13013,9 +13013,9 @@
       "status": "machine",
       "source": "3e629b18e294"
     },
-    "Stand blieb danach niedrig.": {
+    "Stand sprang danach nicht zurück.": {
       "status": "machine",
-      "source": "57deb64d3651"
+      "source": "571be1fa90ab"
     },
     "Die meisten Rückgänge sehen nach einem planmäßigen Reset aus. Setzt sich der Zähler von selbst zurück, erlaube die Rückgänge in der Konfiguration des Zählers.": {
       "status": "machine",

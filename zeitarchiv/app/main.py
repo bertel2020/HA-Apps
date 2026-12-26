@@ -5246,9 +5246,11 @@ def _rows_fragment(
             now=now,
             max_rows=MAX_UI_ANALYSIS_ROWS,
         )
-        outliers = cleanup.detect_outliers(
-            rows, None if outlier_threshold == "off" else float(outlier_threshold),
-            entity["decimals"], TZ, mode=cleanup_stats.outlier_mode(entity),
+        outliers, counter_decreases = cleanup.window_findings(
+            DATA_DIR, index, entity_id, rows, window_start.timestamp(), window_end.timestamp(), TZ, now=now,
+            factor=None if outlier_threshold == "off" else float(outlier_threshold), decimals=entity["decimals"],
+            mode=cleanup_stats.outlier_mode(entity), counter=cleanup_stats.counter_decreases_flagged(entity),
+            resets_normal=cleanup_stats.counter_resets_normal(entity),
         )
         gap_args = cleanup.gap_options(
             index, entity, window_start.timestamp(), window_end.timestamp(), data_dir=DATA_DIR, tz=TZ
@@ -5259,14 +5261,6 @@ def _rows_fragment(
         )
         duplicates = cleanup.detect_duplicates(rows, entity["decimals"])
         repetitions = cleanup.detect_repetitions(rows, value_filter_decimals(entity), TZ)
-        counter_decreases = (
-            cleanup.detect_counter_decreases(rows, TZ)
-            if cleanup_stats.counter_decreases_flagged(entity)
-            else {}
-        )
-        if counter_decreases and entity["counter_decreases"] == cleanup.COUNTER_MODE_RESETS:
-            for reset_ts in cleanup.counter_reset_timestamps(rows, TZ):
-                counter_decreases.pop(reset_ts, None)
         counts = {
             "all": len(rows),
             "outliers": len(outliers),

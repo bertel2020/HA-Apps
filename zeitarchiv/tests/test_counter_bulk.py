@@ -151,7 +151,7 @@ def test_the_cleanup_page_gets_a_followup_note_with_each_verdict(tmp_path) -> No
     bleibt = counter_bulk.verdict_details_for_rows(tmp_path, index, TZ, "sensor.z2", rows, now=now)[base + 2 * 300]
     assert bleibt == {
         "returns": False, "spike": False, "long_high": False, "spike_count": 0, "high_date": None,
-        "note": "Stand blieb danach niedrig.",
+        "note": "Stand sprang danach nicht zurück.",
     }
     index.close()
 

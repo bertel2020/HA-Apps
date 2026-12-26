@@ -349,7 +349,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
                 note = counter_bulk.followup_note(last, row)
             elif last["returns"] is False:
                 verdict = "stays"
-                note = tr("Stand blieb danach niedrig. Setzt sich der Zähler planmäßig zurück?")
+                note = tr("Stand sprang danach nicht zurück. Setzt sich der Zähler planmäßig zurück?")
             else:
                 verdict = "open"
                 note = tr("Zu wenig Folgewerte für eine Einschätzung.")

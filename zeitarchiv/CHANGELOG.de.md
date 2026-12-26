@@ -20,6 +20,12 @@
 
 ### Behoben
 
+- **Zählerrückgänge und Ausreißer**: Fehlwerte, Resets und die richtigen Werte danach werden besser unterschieden
+  - Ein Aussetzer länger als 30 Minuten gilt als Fehlwert, wenn der Zähler danach auf den alten Stand zurückspringt (bis zu 24 Stunden), auch über Mitternacht
+  - Ein Zähler, der nach einem Reset schnell wieder hochzählt, gilt nicht mehr als Fehlwert; Sammelaktion und Automatik markieren seine Werte nicht mehr
+  - Der richtige Wert nach einem langen Aussetzer wird nicht mehr als Ausreißer markiert
+  - Meldet ein Sensor denselben Fehlwert mehrmals hintereinander (z. B. −127 °C), werden alle auf einmal markiert
+  - Die Bereinigung berücksichtigt bei Stunde bis Monat auch die Werte vor und nach dem Zeitraum
 - **Import**: Energiezähler in MWh bleiben auf 1 Wh genau; bisher wurden sie auf 1 kWh gerundet, Stundenwerte waren dadurch unbrauchbar
   - Gilt für Home Assistant, InfluxDB und VictoriaMetrics; für neue Live-Werte die Integration ebenfalls aktualisieren
   - Auch für Statistiken, die Home Assistant in kWh führt und in MWh anzeigt; die Import-Vorschau nennt jetzt die Einheit, in der die Werte ankommen

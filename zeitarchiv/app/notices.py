@@ -1316,7 +1316,7 @@ def counter_decrease_notice(rows: list[dict], tz: ZoneInfo) -> dict | None:
         elif last.get("high_since") is not None and last["returns"] is not True:
             detail += " " + tr("Der Stand lag davor länger zu hoch, vermutlich waren die Werte davor falsch.")
         elif last["returns"] is False:
-            detail += " " + tr("Er blieb danach niedrig, vermutlich ein Reset oder Zählertausch.")
+            detail += " " + tr("Er sprang danach nicht zurück, vermutlich ein Reset oder Zählertausch.")
     return {
         "id": "housekeeping.counter_decreases", "severity": "warn", "title": title, "detail": detail,
         "meta": tr("Zählerrückgänge"), "link": f"/entities/{row['entity_id']}/cleanup",

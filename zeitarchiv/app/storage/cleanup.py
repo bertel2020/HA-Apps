@@ -22,7 +22,7 @@ import uuid
 import statistics
 import time
 from collections import deque
-from collections.abc import Callable, Collection, Iterable, Iterator
+from collections.abc import Callable, Collection, Iterable, Iterator, Sequence
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -90,6 +90,27 @@ def list_raw_rows(
     )
 
 
+#: So viele Zeilen vor einem Zeitraum gehen in die Erkennung ein, höchstens aus diesen Tagen davor.
+CONTEXT_MAX_ROWS = 200
+CONTEXT_LOOKBACK_SECONDS = 3 * 86400
+
+
+def rows_around(
+    data_dir: Path, index: Index, entity_id: str, start_ts: float, end_ts: float, tz: ZoneInfo,
+    now: datetime | None = None,
+) -> tuple[list[tuple[float, float]], list[tuple[float, float]]]:
+    """(Zeilen vor, Zeilen nach) einem Zeitraum als Bezug für Ausreißer und Rückgänge: ohne sie hinge ein Befund am
+    Rand davon ab, welcher Zeitraum gewählt ist. Danach reichen die Zeilen so weit wie der längste Aussetzer."""
+    now = now or datetime.now(tz)
+    before = deque(
+        iter_raw_rows(data_dir, index, entity_id, start_ts - CONTEXT_LOOKBACK_SECONDS, start_ts, tz, now=now),
+        maxlen=CONTEXT_MAX_ROWS,
+    )
+    until = min(end_ts + COUNTER_OUTAGE_SECONDS, now.timestamp())
+    after = list(iter_raw_rows(data_dir, index, entity_id, end_ts, until, tz, now=now)) if until > end_ts else []
+    return list(before), after
+
+
 # Kennung der Ausreißer-REGEL, nicht der Schwelle. Sie steht in jedem
 # gespeicherten Zählergebnis (index.set_cleanup_alltime_stats) und muss
 # hochgezählt werden, sobald OutlierDetector anders rechnet.
@@ -101,7 +122,7 @@ def list_raw_rows(
 # aktuelle Quote — gemessen: 2.406 von 52.194 markierten Werten an einer
 # Entität, an der die neue Regel 0 findet. Die Schwelle allein kann eine
 # Zählung also nicht ausweisen; erst Schwelle UND Regel zusammen tun das.
-OUTLIER_RULE_VERSION = 4
+OUTLIER_RULE_VERSION = 5
 
 # Ausreißer-Erkennung: Fenstergrößen der beiden Regeln (Begründung und
 # Messwerte siehe OutlierDetector).
@@ -120,6 +141,11 @@ COUNTER_OUTLIER_HOLD_VALUES = 10
 # darf dann entsprechend größer sein (Pause von Home Assistant, Sender offline), sonst wäre jeder korrekte
 # Wert nach einer Pause ein „Ausreißer“. Ein Ziffernfehler liegt um Größenordnungen darüber und fällt weiter auf.
 COUNTER_OUTLIER_GAP_SCALE_FROM = 2.0
+# Derselbe Fehlwert mehrmals hintereinander (−127 °C, viermal): bis zu so vielen gleichen Werten, danach wieder ein
+# üblicher, gilt jeder als Ausreißer. Mehr als die Hälfte des Fensters wäre ein neues Niveau.
+OUTLIER_REPEAT_MAX = OUTLIER_WINDOW // 2
+# So viele Folgezeilen braucht check() dafür: die Wiederholungen und den ersten Wert danach.
+OUTLIER_LOOKAHEAD = OUTLIER_REPEAT_MAX
 
 
 def _format_factor(factor: float) -> str:
@@ -161,7 +187,8 @@ class OutlierDetector:
         markiert — dafür gibt es die eigene Markierung "Zählerrückgang".
         Nach einem Rückgang bleibt der Stand davor die Bezugsgröße (bis zu
         COUNTER_OUTLIER_HOLD_VALUES Werte lang): bei 10123 → 0 → 10124 ist
-        der letzte Wert kein Zuwachs von 10124. Nach einer Pause (Abstand über
+        der letzte Wert kein Zuwachs von 10124. Dauert ein Aussetzer länger,
+        zählt für den Sprung zurück der Zuwachs seit dem alten Stand. Nach einer Pause (Abstand über
         dem Doppelten des üblichen) darf der Zuwachs im selben Verhältnis
         größer sein; solche Zuwächse gehen nicht in den Bezug ein.
 
@@ -173,7 +200,10 @@ class OutlierDetector:
 
         Ein Niveauwechsel zählt einmal: Werte, die nahe am zuletzt markierten
         Wert liegen, setzen denselben Sprung nur fort und werden nicht erneut
-        markiert, bis ein Wert wieder im üblichen Bereich liegt.
+        markiert, bis ein Wert wieder im üblichen Bereich liegt. Ausnahme ist
+        ein Sensorfehler: derselbe Wert höchstens OUTLIER_REPEAT_MAX-mal
+        hintereinander und danach wieder ein üblicher. Dann ist jeder davon ein
+        Ausreißer, sonst käme nach jedem Markieren der nächste zum Vorschein.
 
         Das ist skalen- UND nullpunktunabhängig: dieselbe Kurve in °C, in
         Kelvin und um null herum ergibt exakt dieselben Markierungen — was
@@ -220,21 +250,30 @@ class OutlierDetector:
         # Letzter Wert, der weit vom Üblichen lag (Regel „standard“): Folgewerte auf demselben neuen Niveau
         # sind keine weiteren Ausreißer, siehe _check_standard().
         self._last_far: float | None = None
+        # So viele Wiederholungen des zuletzt markierten Fehlwerts folgen noch (siehe _error_repeats).
+        self._repeats_left = 0
+        # Stand vor einem Rückgang, der inzwischen als Reset gilt: (Zeitstempel, Wert), siehe _check_counter().
+        self._before_drop: tuple[float, float] | None = None
 
-    def check(self, ts: float, value: float, following: tuple[float, float] | None = None) -> str | None:
+    def check(
+        self, ts: float, value: float, following: tuple[float, float] | None = None,
+        ahead: Sequence[tuple[float, float]] = (),
+    ) -> str | None:
         """Begründung, wenn `value` ein Ausreißer ist — sonst None. Muss für
         JEDEN Wert in zeitlicher Reihenfolge aufgerufen werden, auch wenn die
         Erkennung aus ist: die Aufrufe bilden den Bezug.
 
         ``following`` ist die nächste Zeile (Zeitstempel, Wert) oder None. Sie ändert nichts an der Erkennung, nur der
-        Begründung hängt sie den Folgewert an: ob der Stand danach wieder üblich ist (Fehlwert) oder oben bleibt (Sprung)."""
+        Begründung hängt sie den Folgewert an: ob der Stand danach wieder üblich ist (Fehlwert) oder oben bleibt (Sprung).
+        ``ahead`` sind die nächsten Zeilen (mindestens OUTLIER_LOOKAHEAD, soweit vorhanden): damit wird ein mehrmals
+        gemeldeter Fehlwert als Ganzes erkannt."""
         self.tier_hits = {}
         self.judged = None
         if self.mode == "counter":
             # Der Zähler führt seine Bezugsgröße selbst (siehe _check_counter).
             grund = self._check_counter(ts, value)
         else:
-            grund = self._check_standard(value)
+            grund = self._check_standard(value, ahead)
             self._previous = value
             self._previous_ts = ts
         if grund and grund != _NO_REASON and following is not None and following[0] > ts:
@@ -268,11 +307,25 @@ class OutlierDetector:
             # anhaltender niedriger Stand (Reset, Zählerwechsel) wird zur neuen Bezugsgröße.
             self._low_seen += 1
             if self._low_seen > COUNTER_OUTLIER_HOLD_VALUES:
+                # War es doch nur ein langer Aussetzer, braucht der Sprung zurück den Stand davor.
+                if (
+                    self._before_drop is None or self._previous >= self._before_drop[1]
+                    or ts - self._before_drop[0] > COUNTER_OUTAGE_SECONDS
+                ):
+                    self._before_drop = (self._previous_ts, self._previous)
                 self._previous, self._previous_ts, self._low_seen = value, ts, 0
             return None
         self._low_seen = 0
         zuwachs = value - self._previous
         dauer = ts - self._previous_ts if self._previous_ts is not None else 0.0
+        zurueck = False
+        if self._before_drop is not None and not _dropped(self._before_drop[1], value):
+            # Der alte Stand ist wieder erreicht. Nach einem Aussetzer zählt der Zuwachs seit damals, nicht der
+            # Sprung vom Fehlwert: sonst gälte der richtige Wert als Ausreißer.
+            damals, stand = self._before_drop
+            self._before_drop = None
+            if ts - damals <= COUNTER_OUTAGE_SECONDS and value - stand < zuwachs:
+                zurueck, zuwachs, dauer = True, value - stand, ts - damals
         grund = None
         # Pause: der Abstand ist deutlich größer als üblich, der Zuwachs darf es auch sein.
         spreizung = 1.0
@@ -293,14 +346,28 @@ class OutlierDetector:
                     )
             # Zuwächse über eine Pause gehen nicht in den Bezug ein: sie wären größer als üblich und
             # zögen den Median hoch.
-            if spreizung == 1.0:
+            if spreizung == 1.0 and not zurueck:
                 self._steps.append(zuwachs)
                 self._step_seconds.append(dauer)
         # Erst nach der Prüfung weiterziehen: _vorwert() nennt in der Begründung den Vorwert.
         self._previous, self._previous_ts = value, ts
         return grund
 
-    def _check_standard(self, value: float) -> str | None:
+    def _error_repeats(self, value: float, ahead: Sequence[tuple[float, float]], mitte: float, streuung: float) -> int:
+        """Wie oft der Ausreißer ``value`` unverändert folgt, wenn danach wieder ein üblicher Wert kommt; sonst 0.
+
+        Nur bei exakt gleichem Wert: So sieht der Ersatzwert eines Sensors aus (−127, 85, 65535). Schwankende Werte
+        auf dem neuen Niveau sind meist ein eingeschaltetes Gerät, dort bleibt es bei einer Markierung."""
+        repeats = 0
+        for _ts, later in ahead:
+            if later != value:
+                return repeats if abs(later - mitte) <= self.factor * streuung else 0
+            repeats += 1
+            if repeats >= OUTLIER_REPEAT_MAX:
+                return 0
+        return 0
+
+    def _check_standard(self, value: float, ahead: Sequence[tuple[float, float]] = ()) -> str | None:
         grund = None
         if (self.factor is not None or self._tiers) and len(self._values) >= OUTLIER_MIN_VALUES:
             mitte = statistics.median(self._values)
@@ -324,7 +391,12 @@ class OutlierDetector:
                     and abs(value - self._last_far) <= self.factor * streuung
                 )
                 self._last_far = value if weit else None
-                if weit and not fortsetzung:
+                wiederholung = self._repeats_left > 0
+                if wiederholung:
+                    self._repeats_left -= 1
+                elif weit and not fortsetzung:
+                    self._repeats_left = self._error_repeats(value, ahead, mitte, streuung)
+                if weit and (wiederholung or not fortsetzung):
                     grund = _NO_REASON if not self.reasons else (
                         tr("{_format_val} liegt {_format_factor} weiter vom Median der letzten {len} Werte ({_format_val2}) entfernt als üblich (±{_format_val3}){_vorwert}", _format_val=_format_val(value, self.decimals), _format_factor=_format_factor(abstand / streuung), len=len(self._values), _format_val2=_format_val(mitte, self.decimals), _format_val3=_format_val(streuung, self.decimals), _vorwert=self._vorwert())
                     )
@@ -706,12 +778,13 @@ def analyze_raw_rows_page(
     tier_last: float | None = None
 
     # Modus „Nur Fehlwerte melden“: Resets zählen nicht als Rückgang. Ein eigener Durchlauf, weil die Einordnung
-    # Folgewerte bis zu 30 Minuten voraus braucht.
+    # Folgewerte braucht.
     reset_stamps = (
         counter_reset_timestamps(rows_factory(), tz) if counter_decrease_enabled and counter_resets_normal else set()
     )
     seen_rows = 0
-    for ts, value, following in _with_following(rows_factory()):
+    for ts, value, ahead, planned in _with_lookahead(rows_factory(), tz if counter_decrease_enabled else None):
+        following = ahead[0] if ahead else None
         seen_rows += 1
         if gap_tiers_since is not None and ts >= gap_tiers_since:
             if tier_first is None:
@@ -733,7 +806,7 @@ def analyze_raw_rows_page(
         # Immer aufrufen, auch bei ausgeschalteter Erkennung: der Detektor baut
         # dabei seinen Bezug auf. Ein bereits markierter Zeitstempel bleibt
         # markiert — bei mehreren Werten auf derselben Sekunde genügt einer.
-        outlier_reason = outlier_detector.check(ts, value, following)
+        outlier_reason = outlier_detector.check(ts, value, following, ahead)
         if outlier_reason is not None and group_outlier is None:
             group_outlier = outlier_reason
         if outlier_tiers_since is not None and ts >= outlier_tiers_since:
@@ -759,7 +832,7 @@ def analyze_raw_rows_page(
                 and counter_previous_value is not None
                 and ts > counter_previous_ts
                 and _dropped(counter_previous_value, value)
-                and not _is_planned_reset(counter_previous_ts, ts, counter_previous_value, value, following, tz)
+                and not planned
                 and ts not in reset_stamps
             ):
                 counter_decrease_reason = _NO_REASON if not reasons else _counter_decrease_reason(
@@ -1130,32 +1203,50 @@ def _dropped(previous: float, value: float) -> bool:
     return value < previous - abs(previous) * COUNTER_DROP_TOLERANCE
 
 
-def _with_following(
-    rows: Iterable[tuple[float, float]],
-) -> Iterator[tuple[float, float, tuple[float, float] | None]]:
-    """(Zeitstempel, Wert, nächste Zeile oder None) je Zeile, im Streaming mit konstantem Speicher. Der
-    Rückgang um Mitternacht braucht den Folgewert, um Reset und Fehlwert zu unterscheiden."""
+def _with_lookahead(
+    rows: Iterable[tuple[float, float]], tz: ZoneInfo | None = None,
+) -> Iterator[tuple[float, float, deque[tuple[float, float]], bool]]:
+    """(Zeitstempel, Wert, nächste Zeilen, planmäßiger Rücksetzer) je Zeile, im Streaming.
+
+    Die nächsten Zeilen (mindestens OUTLIER_LOOKAHEAD, soweit vorhanden) sind der laufende Puffer: nur lesen, nicht
+    behalten. Mit ``tz`` ist die letzte Angabe True, wenn ein Zähler sich hier planmäßig um Mitternacht zurücksetzt
+    (siehe _is_periodic_reset) und nicht bloß aussetzt. Nur dafür wird bis zu COUNTER_OUTAGE_SECONDS vorausgelesen;
+    ohne ``tz`` ist sie immer False."""
     iterator = iter(rows)
-    try:
-        current = next(iterator)
-    except StopIteration:
-        return
-    for following in iterator:
-        yield current[0], current[1], following
-        current = following
-    yield current[0], current[1], None
+    buffer: deque[tuple[float, float]] = deque(itertools.islice(iterator, OUTLIER_LOOKAHEAD + 1))
+    previous: tuple[float, float] | None = None
+    steps: deque[float] = deque(maxlen=COUNTER_STEP_SAMPLES)
+    while buffer:
+        ts, value = buffer.popleft()
+        if len(buffer) < OUTLIER_LOOKAHEAD:
+            buffer.extend(itertools.islice(iterator, OUTLIER_LOOKAHEAD - len(buffer)))
+        planned = False
+        if tz is not None and (previous is None or ts > previous[0]):
+            if previous is not None:
+                if value > previous[1]:
+                    steps.append(value - previous[1])
+                elif _dropped(previous[1], value) and _is_periodic_reset(previous[0], ts, previous[1], value, tz):
+                    planned = not _outage_ahead(buffer, iterator, ts, previous[1], value, _typical_step(steps))
+            previous = (ts, value)
+        yield ts, value, buffer, planned
 
 
-def _is_planned_reset(
-    previous_ts: float, ts: float, previous: float, value: float,
-    following: tuple[float, float] | None, tz: ZoneInfo,
+def _outage_ahead(
+    buffer: deque[tuple[float, float]], iterator: Iterator[tuple[float, float]],
+    ts: float, previous: float, value: float, typical: float | None,
 ) -> bool:
-    """Planmäßiger Rücksetzer um Mitternacht (siehe _is_periodic_reset) — es sei denn, der nächste Wert
-    erreicht den Vorwert sofort wieder: dann war es ein Fehlwert (Lebenszeitzähler 1000 → 0 → 1000), kein
-    Reset. Ein echter Tageszähler steigt nach dem Reset langsam, sein erster Folgewert liegt weit darunter."""
-    if not _is_periodic_reset(previous_ts, ts, previous, value, tz):
-        return False
-    return not (following is not None and following[0] > ts and not _dropped(previous, following[1]))
+    """Springt der Stand nach dem Rückgang ``previous`` → ``value`` wieder zurück? Liest dafür in den Puffer voraus."""
+    watch = _DropWatch(ts, previous, value, typical)
+    position = 0
+    while watch.active:
+        if position == len(buffer):
+            row = next(iterator, None)
+            if row is None:
+                break
+            buffer.append(row)
+        watch.follow(*buffer[position])
+        position += 1
+    return watch.returns is True
 
 
 def detect_counter_decreases(
@@ -1168,18 +1259,16 @@ def detect_counter_decreases(
     gegen das historische Maximum geprüft. Bei Zeitstempel-Duplikaten bleibt
     das erste Vorkommen die Referenz, passend zur Duplikatbereinigung.
 
-    Mit ``tz`` werden planmäßige Rücksetzer um Mitternacht (siehe _is_periodic_reset) nicht
+    Mit ``tz`` werden planmäßige Rücksetzer um Mitternacht (siehe _with_lookahead) nicht
     markiert, wie in classify_counter_decreases(). Ohne bleibt es bei jedem Rückgang — so
     die Verdichtung, die jeden Reset-Zeitpunkt als Rohzeile behalten muss.
     """
     decreases: dict[float, str] = {}
     previous_ts: float | None = None
     previous_value: float | None = None
-    for ts, value, following in _with_following(rows):
+    for ts, value, _ahead, planned in _with_lookahead(rows, tz):
         if previous_ts is not None and ts > previous_ts:
-            if previous_value is not None and _dropped(previous_value, value) and not (
-                tz is not None and _is_planned_reset(previous_ts, ts, previous_value, value, following, tz)
-            ):
+            if previous_value is not None and _dropped(previous_value, value) and not planned:
                 decreases[ts] = _counter_decrease_reason(previous_value, value)
             previous_ts, previous_value = ts, value
         elif previous_ts is None:
@@ -1300,17 +1389,19 @@ def count_duplicate_rows_by_entity(
     return results
 
 
-# „Kehrt zurück“: nach einem Rückgang erreicht ein Folgewert den Vorwert wieder, innerhalb
-# von 30 Minuten ODER 10 Werten (je nach Sendetakt zählt das eine oder das andere).
 COUNTER_WINDOW_DAYS = 30
 # Fehlwert-Häufung (Meldung): an so vielen verschiedenen Tagen der letzten 14 Tage kehrte ein Rückgang zurück.
 COUNTER_PATTERN_DAYS = 14
 COUNTER_PATTERN_MIN_DAYS = 3
-#: Ein Rückgang „kehrt zurück“ (Fehlwert), wenn der Vorwert innerhalb dieser Zeit wieder erreicht wird. Der erste
-#: Folgewert darf immer entscheiden, auch bei Sendern, die seltener als alle 30 Minuten melden. Früher galt
-#: zusätzlich „oder 10 Werte“ (das jeweils längere Fenster): bei einem 30-Minuten-Takt waren das gut fünf Stunden,
-#: in denen ein echter Reset (Stand steigt wieder über den Vorwert) als Fehlwert durchging.
+#: Kleine Rückgänge (der Stand bleibt über COUNTER_RESTART_RATIO des Vorwerts) gelten als Fehlwert, wenn der Vorwert
+#: innerhalb dieser Zeit wieder erreicht wird. Bei großen entscheidet der Sprung zurück, siehe _DropWatch.
 COUNTER_RETURN_SECONDS = 1800
+#: So lange darf ein Aussetzer dauern: Springt der Stand später zurück, bleibt der Rückgang ein Reset.
+COUNTER_OUTAGE_SECONDS = 86400
+#: Steigt der Stand währenddessen um mehr als diesen Anteil des Rückgangs, zählt der Zähler wieder: ein Reset.
+COUNTER_OUTAGE_MAX_RISE = 0.1
+#: Fällt der Stand unter diesen Anteil des Vorwerts, kann der Zähler neu begonnen haben (wie counter_rule.RESET_RATIO).
+COUNTER_RESTART_RATIO = 0.9
 #: Rückgänge um weniger als dieses Verhältnis zum Vorwert sind Rauschen der Gleitkommadarstellung, kein Rückgang.
 COUNTER_DROP_TOLERANCE = 1e-9
 
@@ -1346,6 +1437,74 @@ COUNTER_STEP_SAMPLES = 100
 COUNTER_STEP_MIN_SAMPLES = 10
 
 
+def _typical_step(steps: Collection[float]) -> float | None:
+    """Üblicher Anstieg je Wert: Median der letzten positiven Schritte. None bei weniger als
+    COUNTER_STEP_MIN_SAMPLES, sonst bestimmt der Sprung selbst den Median mit."""
+    return statistics.median(steps) if len(steps) >= COUNTER_STEP_MIN_SAMPLES else None
+
+
+class _DropWatch:
+    """Beobachtet einen Rückgang, bis feststeht, ob es ein Fehlwert (``returns`` True) oder ein Reset (False) war.
+
+    Entscheidend ist, WIE der Zähler den Vorwert wieder erreicht: Nach einem Aussetzer springt er in einem Schritt
+    zurück, nach einem Reset zählt er sich hoch. Ein Sprung ist mindestens COUNTER_SPIKE_MIN_JUMP_RATIO des Rückgangs
+    und COUNTER_SPIKE_MIN_JUMP_STEPS des üblichen Anstiegs. Die Uhr allein irrte in beide Richtungen: ein Aussetzer
+    von 40 Minuten hieß Reset, ein Sitzungszähler, der seinen alten Stand in 10 Minuten überholt, Fehlwert.
+
+    * Bis COUNTER_RETURN_SECONDS (oder beim ersten Folgewert): Sprung zurück ist ein Fehlwert. Ist der übliche Anstieg
+      noch unbekannt, genügt der Anteil am Rückgang. Ein kleiner Rückgang (kein Neubeginn, siehe
+      COUNTER_RESTART_RATIO) braucht keinen Sprung.
+    * Danach gilt der Rückgang vorläufig als Reset. Ein Sprung zurück binnen COUNTER_OUTAGE_SECONDS macht ihn zum
+      Fehlwert, aber nur bei bekanntem üblichen Anstieg und solange der Zähler nicht selbst weitergezählt hat (um
+      mehr als COUNTER_OUTAGE_MAX_RISE des Rückgangs)."""
+
+    def __init__(self, ts: float, previous: float, value: float, typical: float | None) -> None:
+        self.ts, self.previous, self.value, self.typical = ts, previous, value, typical
+        self.returns: bool | None = None
+        self.active = True
+        self.marks = [ts]
+        self.recovered_value: float | None = None
+        self.recovered_after: float | None = None
+        self._seen = 0
+        self._last = value
+        self._rise = 0.0
+        self._peak = value
+        self._last_ts = ts
+
+    def follow(self, ts: float, value: float) -> None:
+        """Nächste Zeile. Weitere Zeilen mit demselben Zeitstempel sind Duplikate und zählen nicht."""
+        if ts <= self._last_ts:
+            return
+        self._seen += 1
+        self._rise = max(self._rise, value - self._last)
+        self._last, self._last_ts = value, ts
+        elapsed = ts - self.ts
+        if _dropped(self.previous, value):
+            self._peak = max(self._peak, value)
+        quick = self._seen == 1 or elapsed <= COUNTER_RETURN_SECONDS
+        if not quick:
+            self.returns = False
+        if not _dropped(self.previous, value):
+            self.returns, self.active = self._came_back(quick), False
+            self.recovered_value, self.recovered_after = value, elapsed
+        elif elapsed > COUNTER_OUTAGE_SECONDS or (not quick and self._counted_on()):
+            self.returns, self.active = False, False
+        else:
+            self.marks.append(ts)
+
+    def _came_back(self, quick: bool) -> bool:
+        drop = self.previous - self.value
+        jumped = self._rise >= max(
+            drop * COUNTER_SPIKE_MIN_JUMP_RATIO, (self.typical or 0.0) * COUNTER_SPIKE_MIN_JUMP_STEPS
+        )
+        if quick:
+            return jumped or self.value >= self.previous * COUNTER_RESTART_RATIO
+        return jumped and self.typical is not None and not self._counted_on()
+
+    def _counted_on(self) -> bool:
+        return self._peak - self.value > (self.previous - self.value) * COUNTER_OUTAGE_MAX_RISE
+
+
 class _PriorLevels:
     """Die Werte der letzten COUNTER_HIGH_LOOKBACK_SECONDS, so gehalten, dass „letzter Wert bis V“ ohne Durchlaufen
     der ganzen Historie zu finden ist: ein monotoner Stapel (Werte steigend). Ein Wert, auf den später ein gleich hoher
@@ -1362,9 +1521,7 @@ class _PriorLevels:
         self._steps: deque[float] = deque(maxlen=COUNTER_STEP_SAMPLES)
 
     def typical_step(self) -> float | None:
-        """Üblicher Anstieg je Wert: Median der letzten positiven Schritte. None bei weniger als
-        COUNTER_STEP_MIN_SAMPLES, sonst bestimmt der Sprung selbst den Median mit."""
-        return statistics.median(self._steps) if len(self._steps) >= COUNTER_STEP_MIN_SAMPLES else None
+        return _typical_step(self._steps)
 
     def add(self, ts: float, value: float) -> None:
         stack = self._stack
@@ -1409,15 +1566,15 @@ def classify_counter_decreases(
 
     Ein Rückgang ist wie in detect_counter_decreases() die erste niedrigere Zeile nach einem
     höheren Stand; danach gilt der niedrige Wert als neue Bezugsgröße. ``returns`` ist
-    True, wenn ein Folgewert den Vorwert wieder erreicht (Fehlwert): entweder der erste Folgewert
-    oder ein späterer innerhalb von COUNTER_RETURN_SECONDS. False, wenn das ausbleibt (Zählerwechsel
-    oder Rücksetzer), und None, solange die Daten enden, bevor sich das entscheiden lässt.
+    True, wenn der Stand auf den Vorwert zurückspringt (Fehlwert), False, wenn er niedrig bleibt oder sich
+    wieder hochzählt (Zählerwechsel oder Rücksetzer), und None, solange die Daten enden, bevor sich das
+    entscheiden lässt. Die Regel steht in _DropWatch.
 
     ``marks`` sind die Zeitstempel, die zu diesem Fehlwert gehören: der Rückgang selbst und alle
     weiteren Zeilen unter dem Vorwert bis zur Rückkehr (100, 0, 0, 0, 100 ergibt drei). Nur bei
     ``returns`` True aussagekräftig, siehe marked_timestamps().
 
-    Mit ``tz`` werden planmäßige Rücksetzer um Mitternacht (siehe _is_planned_reset) nicht
+    Mit ``tz`` werden planmäßige Rücksetzer um Mitternacht (siehe _with_lookahead) nicht
     mitgezählt; ohne bleibt es bei jedem Rückgang.
 
     Bleibt der Stand niedrig, sucht die Einordnung rückwärts den letzten Wert bis zum neuen Wert. Zählt nur, wenn
@@ -1430,34 +1587,26 @@ def classify_counter_decreases(
       lag lange zu hoch, ab dem Wert nach ``high_since``. Zu viele Werte für eine Spitze.
     - Sonst ein Reset oder Zählertausch. Was vor dem Anfang der gelesenen Zeilen liegt, sieht die Suche nicht."""
     found: list[dict] = []
-    pending: list[dict] = []
+    watches: list[_DropWatch] = []
+    pending: list[_DropWatch] = []
     previous_ts: float | None = None
     previous_value: float | None = None
     prior = _PriorLevels()
-    for ts, value, following in _with_following(rows):
-        for item in list(pending):
-            item["seen"] += 1
-            late = ts - item["ts"] > COUNTER_RETURN_SECONDS
-            if not _dropped(item["previous"], value) and (item["seen"] == 1 or not late):
-                item.update(returns=True, recovered_value=value, recovered_after=ts - item["ts"])
-                pending.remove(item)
-            elif late:
-                item["returns"] = False
-                pending.remove(item)
-            elif ts > item["marks"][-1]:
-                item["marks"].append(ts)
+    for ts, value, _ahead, planned in _with_lookahead(rows, tz):
         if previous_ts is None:
             previous_ts, previous_value = ts, value
             prior.add(ts, value)
             continue
         if ts <= previous_ts:
             continue
-        if previous_value is not None and _dropped(previous_value, value) and not (
-            tz is not None and _is_planned_reset(previous_ts, ts, previous_value, value, following, tz)
-        ):
+        for watch in pending:
+            watch.follow(ts, value)
+        pending = [watch for watch in pending if watch.active]
+        if previous_value is not None and _dropped(previous_value, value) and not planned:
+            typical = prior.typical_step()
             item = {
                 "ts": ts, "previous": previous_value, "value": value,
-                "returns": None, "recovered_value": None, "recovered_after": None, "seen": 0,
+                "returns": None, "recovered_value": None, "recovered_after": None,
                 "marks": [ts],
                 "level_before": None, "spike_marks": [], "high_since": None, "high_level": None,
             }
@@ -1465,7 +1614,6 @@ def classify_counter_decreases(
             # Mehrere Werte nur mit einem Sprung nach oben am Anfang, groß gegen den Rückgang und gegen den üblichen
             # Anstieg: sonst ist der Zähler normal gestiegen, und es bleibt ein Reset. Ein einzelner Wert (480 →
             # 999.999 → 480,1) bleibt wie bisher eine Spitze, das Muster hoch-runter genügt dort.
-            typical = prior.typical_step()
             if run is not None and (run[3] == 1 or run[2] - run[1] >= max(
                 (previous_value - value) * COUNTER_SPIKE_MIN_JUMP_RATIO, (typical or 0.0) * COUNTER_SPIKE_MIN_JUMP_STEPS
             )):
@@ -1475,14 +1623,19 @@ def classify_counter_decreases(
                 else:
                     item.update(high_since=level_ts, high_level=level)
             found.append(item)
-            pending.append(item)
+            watch = _DropWatch(ts, previous_value, value, typical)
+            watches.append(watch)
+            pending.append(watch)
         prior.add(ts, value)
         previous_ts, previous_value = ts, value
-    for item in found:
-        item.pop("seen", None)
+    for item, watch in zip(found, watches):
+        item.update(returns=watch.returns, marks=watch.marks)
         # Kehrt der Stand auf den Vorwert zurück, war der niedrige Wert der Fehlwert und keine Spitze davor.
         if item["returns"]:
-            item.update(level_before=None, spike_marks=[], high_since=None, high_level=None)
+            item.update(
+                recovered_value=watch.recovered_value, recovered_after=watch.recovered_after,
+                level_before=None, spike_marks=[], high_since=None, high_level=None,
+            )
     return found
 
 
@@ -1627,11 +1780,30 @@ def detect_outliers(
         return {}
     detector = OutlierDetector(factor=factor, mode=mode, decimals=decimals, tz=tz)
     flagged: dict[float, str] = {}
-    for ts, value, following in _with_following(rows):
-        reason = detector.check(ts, value, following)
+    for ts, value, ahead, _planned in _with_lookahead(rows):
+        reason = detector.check(ts, value, ahead[0] if ahead else None, ahead)
         if reason is not None and ts not in flagged:
             flagged[ts] = reason
     return flagged
+
+
+def window_findings(
+    data_dir: Path, index: Index, entity_id: str, rows: list[tuple[float, float]], start_ts: float, end_ts: float,
+    tz: ZoneInfo, *, now: datetime, factor: float | None, decimals: str, mode: str, counter: bool, resets_normal: bool,
+) -> tuple[dict[float, str], dict[float, str]]:
+    """(Ausreißer, Zählerrückgänge) der Zeilen ``rows`` eines Zeitraums, erkannt mit den Werten davor und danach
+    (siehe rows_around): Zeitstempel → Begründung. ``counter``/``resets_normal`` wie in analyze_raw_rows_page()."""
+    before, after = rows_around(data_dir, index, entity_id, start_ts, end_ts, tz, now=now)
+    context = [*before, *rows, *after]
+    own = {ts for ts, _value in rows}
+    if counter:
+        resets = counter_reset_timestamps(context, tz) if resets_normal else set()
+        reported = own - resets
+        decreases = {ts: why for ts, why in detect_counter_decreases(context, tz).items() if ts in reported}
+    else:
+        decreases = {}
+    outliers = detect_outliers(context, factor, decimals, tz, mode=mode)
+    return {ts: why for ts, why in outliers.items() if ts in own}, decreases
 
 
 #: Herkunft einer Markierung (Reiter „Markiert“, „Verlauf“): was die Chargen auslöste.

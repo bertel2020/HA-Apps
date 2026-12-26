@@ -159,7 +159,7 @@ def undo_batch(
 #: So weit vor dem ersten und nach dem letzten angezeigten Rückgang wird gelesen, um den
 #: Vorwert zu finden bzw. zu sehen, ob der Zähler zurückkehrt (siehe verdicts_for_rows).
 _LOOKBACK_SECONDS = 3 * 86400
-_LOOKAHEAD_SECONDS = 6 * 3600
+_LOOKAHEAD_SECONDS = cleanup.COUNTER_OUTAGE_SECONDS
 
 
 def spike_count(item: dict) -> int:
@@ -220,7 +220,7 @@ def followup_note(item: dict, entity: dict) -> str:
     if item.get("high_since") is not None and item["returns"] is not True:
         return _long_high_note(item, entity)
     if item["returns"] is False:
-        return tr("Stand blieb danach niedrig.")
+        return tr("Stand sprang danach nicht zurück.")
     return tr("Zu wenig Folgewerte für eine Einschätzung.")
 
 

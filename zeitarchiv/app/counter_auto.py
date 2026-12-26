@@ -31,7 +31,7 @@ _LAST_RUN_KEY = "counter_auto_mark_last_run"
 #: werden. Getrennt vom Takt-Schlüssel oben, der vor dem Lauf gesetzt wird.
 _LAST_OK_KEY = "counter_auto_mark_last_ok"
 #: Rückspiel vor dem letzten fehlerfreien Lauf: dessen jüngste Rückgänge hatten noch keine Folgewerte
-#: („offen“) und werden jetzt erst eingeordnet (cleanup.classify_counter_decreases schaut bis 6 h voraus).
+#: („offen“) und werden jetzt erst eingeordnet (cleanup.classify_counter_decreases schaut bis zu einem Tag voraus).
 _REPLAY_SECONDS = 86400
 #: Wie weit vor ``since`` gelesen wird, damit der Vorwert des ersten Rückgangs bekannt ist.
 _LOOKBACK_SECONDS = 3 * 86400

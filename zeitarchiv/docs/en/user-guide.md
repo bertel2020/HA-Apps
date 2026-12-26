@@ -2168,6 +2168,10 @@ Fifteen values as the window means: a slowly drifting signal does **not**
 stand out, because the reference moves along. Only what breaks out of its
 immediate neighborhood stands out.
 
+If a sensor reports the same bad value up to seven times in a row (−127 °C, for
+example) and then a usual value again, each of them is marked. If the sensor
+stays at the new level, only the jump is marked.
+
 A **lasting level change** (a cloud over the system, an appliance switching on)
 counts as **one** jump: the first value is marked, the following ones on the new
 level are not, as long as they stay close to it. Only a value in the usual range
@@ -2372,14 +2376,14 @@ figures table above the list, in the **Marking** filter menu and on the
 **Every counter decrease is assessed.** The label says what happened after the
 decrease, and a reason is in the tooltip (on the phone as a grey line below):
 
-- **Probably a bad value** — the reading returned to the old level shortly
-  afterwards (“Reading back at … afterwards (after … min)”). A candidate for
-  deletion.
+- **Probably a bad value** — the reading jumped back to the old level
+  afterwards (“Reading back at … afterwards (after … min)”), even after an
+  outage of up to 24 hours. A candidate for deletion.
 - **Spike before** — after a single spike upwards, this value is the good one
   back at the earlier level. The assessment names the spike and the earlier
   level; mark the spike as an outlier, not this value.
-- **Probably a reset** — the reading stayed low (“The reading stayed low
-  afterwards”), for example after a meter replacement or a reset. If the
+- **Probably a reset** — the reading stayed low or slowly counted up again
+  (“The reading did not jump back afterwards”), for example after a meter replacement or a reset. If the
   counter resets on a schedule, you can record that in the entity's
   configuration with **Allow decreases**.
 - **Still open** — there are too few subsequent values for an assessment.

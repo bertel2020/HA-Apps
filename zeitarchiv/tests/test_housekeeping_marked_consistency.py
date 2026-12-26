@@ -534,7 +534,8 @@ def test_a_lasting_level_change_is_marked_once() -> None:
 
 
 def test_a_single_spike_and_a_second_level_change_are_still_marked() -> None:
-    values = _noisy(20) + [500.0] + _noisy(20) + [900.0] * 3 + [20.0] * 4
+    # Schwankende Werte: dreimal exakt 900 wäre ein Sensorfehler (test_incident_rules.py), dort zählt jeder.
+    values = _noisy(20) + [500.0] + _noisy(20) + [900.0, 900.4, 899.8] + [20.0] * 4
     rows = _counter_rows(values)
     flagged = cleanup.detect_outliers(rows, 20, decimals="auto", tz=TZ)
     assert rows[20][0] in flagged  # die Spitze

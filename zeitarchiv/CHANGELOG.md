@@ -20,6 +20,12 @@
 
 ### Fixed
 
+- **Counter decreases and outliers**: Bad values, resets and the correct values after them are told apart more reliably
+  - An outage longer than 30 minutes counts as a bad value if the counter then jumps back to its old reading (up to 24 hours), also across midnight
+  - A counter that quickly counts up again after a reset no longer counts as a bad value; the bulk action and the automatic rule no longer mark its values
+  - The correct value after a long outage is no longer marked as an outlier
+  - If a sensor reports the same bad value several times in a row (e.g. −127 °C), all of them are marked at once
+  - For hour to month, the cleanup page also takes the values before and after the period into account
 - **Import**: Energy meters in MWh keep a precision of 1 Wh; before, they were rounded to 1 kWh, which made hourly values unusable
   - Applies to Home Assistant, InfluxDB and VictoriaMetrics; for new live values, update the integration as well
   - Statistics that Home Assistant keeps in kWh but shows in MWh are covered too; the import preview now names the unit in which the values arrive
