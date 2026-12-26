@@ -75,6 +75,12 @@ Authentication: `Authorization: Bearer <token>` (see
 from `ts` on. No raw value is stored; the next received value ends the outage. Outages under 60 seconds are discarded, and the
 response counts the message as `skipped`. The app offers this with the capability `outages` in `/api/health`.
 
+**Older timestamps:** If you send values afterwards with a time in the past, first set the entity's **value change
+filter** to “Off”. While it is active, the app stores the last value again with the current time once the configured sign
+of life (default six hours) has elapsed. A value sent later with an older timestamp then sits before that old reading;
+for counters this looks like a decrease, and the consumption ends up in the wrong period. For counters read by hand,
+use the **recording type** “Read manually” instead: it backdates readings itself and does not need `/api/write`.
+
 At most `MAX_WRITE_EVENTS` (1,000) events per batch (`app/limits.py`).
 
 **Response:** counters per result category, aggregated over the batch:

@@ -76,6 +76,13 @@ Authentifizierung: `Authorization: Bearer <token>` (siehe
 galt. Es entsteht kein Rohwert; der nächste empfangene Wert beendet den Ausfall. Ausfälle unter 60 Sekunden werden verworfen, die
 Antwort zählt die Meldung als `skipped`. Die App bietet das mit der Fähigkeit `outages` in `/api/health` an.
 
+**Ältere Zeitstempel:** Wer Werte nachträglich mit einem Zeitpunkt in der Vergangenheit schickt, stellt den
+**Wertänderungsfilter** der Entität vorher auf „Aus“. Ist er aktiv, speichert die App nach Ablauf des eingestellten
+Lebenszeichens (Standard sechs Stunden) von selbst den letzten Wert mit dem aktuellen Zeitpunkt. Ein danach mit älterem
+Zeitstempel gesendeter Wert liegt dann vor diesem alten Stand; bei Zählern sieht das wie ein Rückgang aus, und der
+Verbrauch landet im falschen Zeitraum. Für von Hand abgelesene Zähler gibt es stattdessen die **Art der Erfassung**
+„Manuell abgelesen“: Sie datiert Ablesungen selbst zurück und braucht kein `/api/write`.
+
 Maximal `MAX_WRITE_EVENTS` (1.000) Events pro Batch (`app/limits.py`).
 
 **Antwort:** Zähler je Ergebnis-Kategorie, aggregiert über den Batch:
