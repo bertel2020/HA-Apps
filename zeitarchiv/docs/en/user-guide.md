@@ -1220,7 +1220,8 @@ locally together with it, for existing entities as its own field group
   the axis is unaffected and always starts at 0, because a bar would otherwise
   suggest a wrong order of magnitude.
 - **Show values** displays the numeric values directly next to the data
-  points.
+  points. Bars with the value 0 have no number, the tooltip still shows
+  the 0.
 - **Average line** places a dashed horizontal line at the average of the
   displayed values across the chart, with the value next to it on the right.
   It is independent of the legend: the legend states the number, the line shows

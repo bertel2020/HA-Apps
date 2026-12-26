@@ -1308,7 +1308,8 @@ bei vorhandenen Entitäten als eigene Feldgruppe **Kategorie** unter
   unberührt und beginnt immer bei 0, weil ein Balken sonst eine falsche
   Größenordnung suggerieren würde.
 - **Werte anzeigen** blendet die Zahlenwerte direkt neben den Datenpunkten
-  ein.
+  ein. Balken mit dem Wert 0 bleiben ohne Zahl, im Tooltip steht die 0
+  weiterhin.
 - **Durchschnittslinie** legt eine gestrichelte waagerechte Linie beim
   Durchschnitt der angezeigten Werte über den Chart, mit dem Wert rechts
   daneben. Sie ist unabhängig von der Legende: die Legende nennt die Zahl,

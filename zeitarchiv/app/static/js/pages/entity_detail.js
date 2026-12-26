@@ -1454,7 +1454,8 @@
               position: 'top',
               fontSize: Math.round(10.5 * uiFontScale * 10) / 10,
               color: getComputedStyle(document.body).getPropertyValue('--ink-muted'),
-              formatter: params => fmtV(params.value[1]),
+              // Balken mit genau 0 bleiben ohne Zahl, siehe chart-tile-render.js.
+              formatter: params => this.chartType === 'bar' && params.value[1] === 0 ? '' : fmtV(params.value[1]),
             },
             // Ohne Deckelung errechnet ECharts die Balkenbreite auf einer
             // Zeit-Achse aus dem Abstand zu benachbarten Punkten — bei nur

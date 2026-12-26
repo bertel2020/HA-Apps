@@ -2903,7 +2903,8 @@
                 // Anteil am Stapel; sehr schmale Segmente bleiben ohne Zahl, sie passt nicht hinein.
                 formatter: params => params.data[9] != null
                   ? (params.data[9] < 4 ? '' : `${fmtNum(params.data[9], 0)} %`)
-                  : formatPointValue(params.data, true),
+                  // Balken mit genau 0 bleiben ohne Zahl, siehe chart-tile-render.js.
+                  : chartType === 'bar' && params.data[1] === 0 ? '' : formatPointValue(params.data, true),
               },
               // Deckelt die Balkenbreite auf einer Zeit-Achse — ohne diese
               // fehlt ECharts bei sehr wenigen Punkten (z. B. "Jahr" einer

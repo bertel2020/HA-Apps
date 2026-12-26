@@ -22,6 +22,10 @@
   - Mark wrong values with one click, restore them or confirm them as real
   - Also shows the effect on consumption or the mean
 
+### Changed
+
+- **Charts**: With "Show values", bars with the value 0 no longer have a number; the tooltip still shows the 0
+
 ### Fixed
 
 - **Counter decreases and outliers**: Bad values, resets and the correct values after them are told apart more reliably

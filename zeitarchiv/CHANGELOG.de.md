@@ -22,6 +22,10 @@
   - Falsche Werte mit einem Klick markieren, wieder zurückholen oder als echt bestätigen
   - Dazu die Auswirkung auf Verbrauch oder Mittelwert
 
+### Geändert
+
+- **Charts**: Mit „Werte anzeigen“ steht bei Balken mit dem Wert 0 keine Zahl mehr; im Tooltip ist die 0 weiterhin zu sehen
+
 ### Behoben
 
 - **Zählerrückgänge und Ausreißer**: Fehlwerte, Resets und die richtigen Werte danach werden besser unterschieden
