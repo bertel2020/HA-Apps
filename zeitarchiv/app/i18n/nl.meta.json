@@ -19699,6 +19699,14 @@
       "status": "machine",
       "source": "8d395a10068e"
     },
+    "Monat nicht erkannt. Bitte als JJJJ-MM eingeben, z. B. 2026-11.": {
+      "status": "machine",
+      "source": "107adb74fc06"
+    },
+    "Vorschau wird berechnet…": {
+      "status": "machine",
+      "source": "7d557c53c68d"
+    },
     "Verdichten fehlgeschlagen.": {
       "status": "machine",
       "source": "cae3b669f45c"

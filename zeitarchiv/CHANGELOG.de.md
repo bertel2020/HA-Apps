@@ -31,6 +31,9 @@
   - Auch für Statistiken, die Home Assistant in kWh führt und in MWh anzeigt; die Import-Vorschau nennt jetzt die Einheit, in der die Werte ankommen
   - Schon gespeicherte Werte bleiben gerundet; wie sie sich ersetzen lassen, steht im Handbuch unter „Duplikatschutz“
 - **CSV-Import**: Beim Ziehen und Ablegen wird die Datei nur noch einmal hochgeladen; zuvor scheiterte der zweite Upload mit einem Serverfehler
+- **Verdichten**: Die Vorschau reagiert jetzt immer sichtbar
+  - In Browsern ohne Monatsauswahl lässt sich der Monat auch als 2026-11, 11/2026 oder 11.2026 eintippen; bisher passierte bei manchen Eingaben nichts
+  - Während die Vorschau berechnet wird, erscheint ein Hinweis und der Knopf ist gesperrt
 - **Entitätsseite**: Beim Vergleich mit Balken zeigt der Tooltip für die Vorperiode denselben helleren Farbton wie Balken und Legende
 
 ## 1.70.1 - 2026-12-20

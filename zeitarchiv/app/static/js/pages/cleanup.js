@@ -82,12 +82,23 @@
       }
     }
 
+    // <input type="month"> liefert "2026-11". Browser ohne Monatsauswahl zeigen dort ein Textfeld, in das man auch
+    // "11/2026" oder "11.2026" tippt. Ergebnis [Jahr, Monat] oder null, wenn sich kein Monat erkennen lässt.
+    function parseMonth(text) {
+      const value = text.trim();
+      const yearFirst = value.match(/^(\d{4})[-/.](\d{1,2})$/);
+      const monthFirst = value.match(/^(\d{1,2})[-/.](\d{4})$/);
+      if (!yearFirst && !monthFirst) return null;
+      const [year, month] = yearFirst ? [+yearFirst[1], +yearFirst[2]] : [+monthFirst[2], +monthFirst[1]];
+      return month >= 1 && month <= 12 ? [year, month] : null;
+    }
+
     // Verdichten: zweistufig wie die "Jetzt anwenden"-Aktionen unter
     // Housekeeping — erst eine rein lesende Vorschau (Zeilenzahl vorher/
     // geschätzt danach, siehe cleanup.preview_compact_raw_values()), der
     // eigentliche, nicht umkehrbare Lauf erscheint erst danach als eigener
     // Knopf, zusätzlich mit appConfirm() abgesichert.
-    async function previewCompact() {
+    async function previewCompact(button) {
       const statusEl = document.getElementById('compact-value-status');
       const previewEl = document.getElementById('compact-preview');
       const startStr = document.getElementById('compact-start').value;
@@ -106,8 +117,15 @@
       // <input type="month">, nicht type="date"; ein Tag innerhalb des
       // Monats hätte ohnehin keinen Einfluss darauf, welche Archivdatei(en)
       // verdichtet werden.
-      const [startYear, startMonth] = startStr.split('-').map(Number);
-      const [endYear, endMonth] = endStr.split('-').map(Number);
+      const start = parseMonth(startStr);
+      const end = parseMonth(endStr);
+      if (!start || !end) {
+        statusEl.className = 'add-value-status err';
+        statusEl.textContent = t('Monat nicht erkannt. Bitte als JJJJ-MM eingeben, z. B. 2026-11.');
+        return;
+      }
+      const [startYear, startMonth] = start;
+      const [endYear, endMonth] = end;
       // Monatsgrenzen in der Serverzone — dort liegen auch die Monatsarchive.
       const startTs = ServerTime.toEpoch(startYear, startMonth, 1);
       const endTs = ServerTime.toEpoch(endYear, endMonth + 1, 0, 23, 59, 59);
@@ -116,6 +134,9 @@
         statusEl.textContent = t('"Bis" muss nach "Von" liegen.');
         return;
       }
+      // Bei dichten Sensoren rechnet der Server je Monat einige Sekunden: ohne Hinweis sieht das nach „passiert nichts“ aus.
+      if (button) button.disabled = true;
+      statusEl.textContent = t('Vorschau wird berechnet…');
       try {
         const res = await fetch(`${BASE}/entities/${ENTITY_ID}/rows/compact/preview`, {
           method: 'POST', headers: {'Content-Type': 'application/json'},
@@ -128,6 +149,7 @@
           return;
         }
         const data = await res.json();
+        statusEl.textContent = '';
         if (data.months === 0) {
           previewEl.innerHTML =
             '<p class="hint" style="margin-top:12px;">' + t('Keine bereits archivierten, noch nicht (bzw. bei Zählern: nicht gröber) verdichteten Monate in diesem Zeitraum.') + '</p>';
@@ -148,6 +170,8 @@
       } catch (e) {
         statusEl.className = 'add-value-status err';
         statusEl.textContent = t('Vorschau fehlgeschlagen.');
+      } finally {
+        if (button) button.disabled = false;
       }
     }
 

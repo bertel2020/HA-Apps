@@ -31,6 +31,9 @@
   - Statistics that Home Assistant keeps in kWh but shows in MWh are covered too; the import preview now names the unit in which the values arrive
   - Values already stored stay rounded; the manual describes under "Duplicate protection" how to replace them
 - **CSV import**: Dragging and dropping a file uploads it only once; before, the second upload failed with a server error
+- **Compacting**: The preview now always responds
+  - In browsers without a month picker, the month can also be typed as 2026-11, 11/2026 or 11.2026; before, nothing happened with some inputs
+  - While the preview is being calculated, a note appears and the button is locked
 - **Entity page**: When comparing with bars, the tooltip shows the previous period in the same lighter color as its bars and the legend
 
 ## 1.70.1 - 2026-12-20

@@ -5347,6 +5347,8 @@
     "Verbergen": "Ukryj",
     "Anzeigen": "Pokaż",
     "Vorschau fehlgeschlagen.": "Podgląd nie powiódł się.",
+    "Monat nicht erkannt. Bitte als JJJJ-MM eingeben, z. B. 2026-11.": "Nie rozpoznano miesiąca. Wpisz go w formacie RRRR-MM, np. 2026-11.",
+    "Vorschau wird berechnet…": "Obliczanie podglądu…",
     "Verdichten fehlgeschlagen.": "Kompaktowanie nie powiodło się.",
     "Speichern": "Zapisz",
     "Keine Treffer": "Brak wyników",

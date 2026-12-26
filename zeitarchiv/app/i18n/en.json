@@ -5207,6 +5207,8 @@
     "Verbergen": "Hide",
     "Anzeigen": "Show",
     "Vorschau fehlgeschlagen.": "Preview failed.",
+    "Monat nicht erkannt. Bitte als JJJJ-MM eingeben, z. B. 2026-11.": "Month not recognized. Please enter it as YYYY-MM, e.g. 2026-11.",
+    "Vorschau wird berechnet…": "Calculating preview…",
     "Verdichten fehlgeschlagen.": "Compaction failed.",
     "Speichern": "Save",
     "Keine Treffer": "No matches",
