@@ -42,6 +42,9 @@
 
 ### Behoben
 
+- **Energiedashboard**: Mehrere Zähler für dieselbe Rolle
+  - Ein Erzeuger ohne Werte im Zeitraum setzt die Einsparung nicht mehr auf 0
+  - In „Langzeit“ zählen auch die Tage nach einem Zählertausch, wenn der alte Zähler als historisch markiert ist
 - **Lücken-Erkennung**: Sammelaktion unter Housekeeping
   - Geändert werden genau die Entitäten, die das Popup zeigt, auch wenn im Hintergrund neu gemessen wird
   - Während eines Backups oder Imports wartet sie nicht mehr je Entität

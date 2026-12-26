@@ -82,6 +82,45 @@ def test_a_price_without_any_change_in_the_window_still_prices_everything(monkey
         a.close()
 
 
+# ---------------------------------------------------------------- Zweiter Erzeuger ohne Werte im Zeitraum
+
+
+def _mit_zweitem_erzeuger(tmp: Path):
+    """PV deckt 3 kWh um 5 Uhr (0,10 €) und 3 kWh um 12 Uhr (0,50 €): stundengenau 1,80 € Einsparung.
+    Der zweite Erzeuger steht in der Konfiguration, hat aber noch nichts gemeldet."""
+    a, config = _tarif_vor_dem_fenster(tmp)
+    a.zaehler("sensor.pv", (0, 100.0), (5, 103.0), (12, 106.0), (13, 106.0))
+    a.index.set_entity_hourly_rollup("sensor.pv", True)
+    a.index.get_or_create_entity("sensor.pv2", "sensor", "total_increasing", "kWh")
+    config["erzeuger"] = [{"entity_id": "sensor.pv", "name": "PV"}, {"entity_id": "sensor.pv2", "name": "PV 2"}]
+    return a, config
+
+
+def test_a_producer_without_values_does_not_wipe_out_the_savings(monkeypatch, tmp: Path) -> None:
+    """Früher galt eine leere Reihe als „Stundenstufe fehlt“ und verwarf die Stundenrechnung für alle Erzeuger."""
+    a, config = _mit_zweitem_erzeuger(tmp)
+    monkeypatch.setattr(ed, "datetime", _FesteUhr)
+    try:
+        kpi = a.service.compute_flow(config, "month", 0)["kpi"]
+        assert kpi["vermiedene_kosten"] == pytest.approx(3 * 0.10 + 3 * 0.50, abs=0.01)
+    finally:
+        a.close()
+
+
+def test_a_producer_with_values_but_without_hourly_data_still_uses_the_buckets(monkeypatch, tmp: Path) -> None:
+    """Gegenprobe: Hat der zweite Erzeuger Verbrauchswerte, aber noch keine Stundenstufe (Nachtrag läuft), darf sein
+    Anteil nicht als 0 in die Stundenrechnung eingehen: Es bleibt bei der Rechnung mit Buckets."""
+    a, config = _mit_zweitem_erzeuger(tmp)
+    a.zaehler("sensor.pv2", (0, 10.0), (5, 12.0), (13, 12.0))
+    a.index.set_entity_hourly_rollup("sensor.pv2", False)
+    monkeypatch.setattr(ed, "datetime", _FesteUhr)
+    try:
+        kpi = a.service.compute_flow(config, "month", 0)["kpi"]
+        assert kpi["vermiedene_kosten"] != pytest.approx(1.80, abs=0.01)
+    finally:
+        a.close()
+
+
 # ---------------------------------------------------------------- B18: Vorperiode ohne Qualitätsprüfung
 
 

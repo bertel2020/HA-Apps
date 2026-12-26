@@ -606,6 +606,32 @@ def test_tag_nach_einem_fehlenden_tag_zaehlt_nicht(service, monkeypatch) -> None
     assert tage[:4] == [1, 2, 3, 4] and 7 in tage
 
 
+def _pv_getauscht(service, monkeypatch) -> dict:
+    """PV-Zähler am 7. August getauscht: der alte liefert vom 1. bis 6., der neue ab dem 7."""
+    config = _zwei_zaehler(service, _monat(2026, 8))
+    _zaehler(service, "sensor.pv", (_ts(6, 20), 100.0))
+    _archiv(service, "sensor.pv_neu", _ts(7))
+    config["erzeuger"].append({"entity_id": "sensor.pv_neu"})
+    tag = {d: _tag(0).replace(year=2026, month=8, day=d) for d in range(1, 13)}
+    _tagesreihen(monkeypatch, {
+        "sensor.pv": {tag[d]: 10.0 for d in range(1, 7)}, "sensor.pv_neu": {tag[d]: 12.0 for d in range(7, 13)},
+        "sensor.netz": {t: 4.0 for t in tag.values()},
+    })
+    return config
+
+
+def test_ein_historischer_zaehler_wird_nach_seinem_letzten_wert_nicht_mehr_erwartet(service, monkeypatch) -> None:
+    config = _pv_getauscht(service, monkeypatch)
+    service.index.set_entity_historic("sensor.pv", True)
+    tage = {d["date"].day: d["erzeugung"] for d in service.usable_days(config, NOW)}
+    assert tage == {**{d: 10.0 for d in range(1, 7)}, **{d: 12.0 for d in range(7, 13)}}
+
+
+def test_ohne_die_markierung_fehlen_die_tage_nach_dem_letzten_wert_weiter(service, monkeypatch) -> None:
+    config = _pv_getauscht(service, monkeypatch)
+    assert [d["date"].day for d in service.usable_days(config, NOW)] == [1, 2, 3, 4, 5, 6]
+
+
 def test_rekorde_ab_dem_ersten_tag_und_der_fruehere_tag_bei_gleichstand(service, monkeypatch) -> None:
     config = _zwei_zaehler(service, _monat(2025, 7))
     tage = [_tag(i) for i in range(400)]                    # 1.7.2025 bis 4.8.2026

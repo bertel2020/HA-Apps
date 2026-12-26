@@ -2138,10 +2138,16 @@ class EnergieDashboardService:
             niedrig). None heißt: mit den Buckets des Zeitraums weiterrechnen,
             weil die Stundenstufe fehlt (frisch eingerichtet, Nachtrag läuft)
             oder die Summe der Stunden nicht zur Bucket-Summe passt.
+            Ein Zähler ohne Verbrauch im Zeitraum (noch nicht gestartet, ausgetauscht)
+            liefert dagegen eine leere Reihe: Er trägt nichts bei, None verwürfe die
+            Stundenrechnung auch für alle Zähler, die mit ihm summiert werden.
             """
             if not entity_id or continuous or query_mod.BAR_RESOLUTION.get(range_key) == "stunde":
                 return None
             if entity_id in hourly_energy_cache:
+                return hourly_energy_cache[entity_id]
+            if not any(entity_series(entity_id)[0].values()):
+                hourly_energy_cache[entity_id] = {}
                 return hourly_energy_cache[entity_id]
             hourly_energy_cache[entity_id] = None
             entity = self.deps.index.get_entity(entity_id)

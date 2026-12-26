@@ -773,10 +773,11 @@ class EnergieLangzeitService:
         read_cache: query_mod.QueryReadCache,
     ) -> dict[str, dict[date, float]]:
         """Tagessumme je Rolle (lokales Datum -> kWh). Ein Tag zählt für eine Rolle nur, wenn jede ihrer Entitäten,
-        die an diesem Tag schon archiviert hat, einen Wert hat; sonst fehlt er."""
+        die an diesem Tag schon archiviert hat, einen Wert hat; sonst fehlt er. Eine als historisch markierte Entität
+        (z. B. ein ausgetauschter Zähler) wird nur bis zum Tag ihres letzten Werts erwartet."""
         result: dict[str, dict[date, float]] = {}
         for role, entity_ids in roles.items():
-            per_entity: list[tuple[float, dict[date, float]]] = []
+            per_entity: list[tuple[float, float | None, dict[date, float]]] = []
             for entity_id in entity_ids:
                 entity = self.index.get_entity(entity_id)
                 if entity is None or not entity["first_ts"]:
@@ -787,12 +788,16 @@ class EnergieLangzeitService:
                 scale = energy_unit_scale(entity["unit"])
                 per_entity.append((
                     entity["first_ts"],
+                    entity["last_ts"] if entity["historic"] else None,
                     {datetime.fromtimestamp(p.day_start, self.tz).date(): (p.value or 0.0) * scale for p in points},
                 ))
             days: dict[date, float] = {}
-            for day in {d for _first, series in per_entity for d in series}:
+            for day in {d for _first, _last, series in per_entity for d in series}:
                 midnight = datetime(day.year, day.month, day.day, tzinfo=self.tz).timestamp()
-                expected = [series for first, series in per_entity if first < midnight + 86400]
+                expected = [
+                    series for first, last, series in per_entity
+                    if first < midnight + 86400 and (last is None or last >= midnight)
+                ]
                 if expected and all(day in series for series in expected):
                     days[day] = sum(series[day] for series in expected)
             result[role] = days

@@ -42,6 +42,9 @@
 
 ### Fixed
 
+- **Energy dashboard**: Several meters for one role
+  - A producer without values in the period no longer sets the savings to 0
+  - Under "Long-term", the days after a meter replacement now count too, once the old meter is marked as historic
 - **Gap detection**: Bulk action under Housekeeping
   - Changes exactly the entities shown in the popup, even if new measurements finish in the background
   - No longer waits for each entity during a backup or import
