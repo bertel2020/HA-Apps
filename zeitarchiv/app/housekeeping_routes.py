@@ -1148,6 +1148,20 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
 
     _GAP_FILTERS = ("enabled", "all", "too_sensitive", "unsuitable", "finer", "ok", "disabled", "insufficient")
 
+    def _write_thresholds(field: str, changes: list[tuple[str, str]]) -> set[str]:
+        """Schreibt die Schwellen (Entität, Stufe) in ``field`` und liefert die geänderten Entitäten. Gewartet wird nur auf
+        die erste gesperrte: Ein Backup oder Import sperrt alle, sonst summierte sich die Wartezeit je Entität."""
+        written: set[str] = set()
+        timeout = STORAGE_LOCKED_TIMEOUT_SECONDS
+        for entity_id, threshold in changes:
+            try:
+                with deps.coordinator.entity(entity_id, timeout=timeout):
+                    deps.index.set_config(entity_id, **{field: threshold})
+                written.add(entity_id)
+            except CoordinatorBusy:
+                timeout = 0
+        return written
+
     def _gap_status(value) -> str:
         """Gewählter Filter („Chip“) der Übersicht; Unbekanntes gilt als „alle“."""
         return value if value in _GAP_FILTERS else _OVERVIEW_DEFAULT_FILTER
@@ -1212,6 +1226,17 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
             "actionable_count": sum(1 for r in shown if r["actionable"]),
         }
 
+    def _gap_chosen_rows(form) -> list[dict]:
+        """Gewählte Zeilen: bei „alle“ die des Filters, sonst die genannten Entitäten, egal in welchem Filter sie gerade
+        stehen (siehe _outlier_chosen_rows)."""
+        everything = bool(form.get("all"))
+        rows = _gap_overview_context(status=_gap_status(form.get("status")) if everything else "all")["rows"]
+        if everything:
+            return rows
+        listed = {row["entity_id"]: row for row in rows}
+        chosen = dict.fromkeys(str(v) for k, v in form.multi_items() if k == "entity_id")
+        return [listed[i] for i in chosen if i in listed]
+
     def _gap_overview_targets(form) -> tuple[list[dict], str | None]:
         """Zu ändernde Entitäten (alle oder die gewählten) und die gewünschte Schwelle. Entitäten, die schon darauf
         stehen oder nicht in der Übersicht vorkommen, fallen heraus; ungültige Schwellen werden abgelehnt."""
@@ -1219,10 +1244,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
         if threshold is None or str(threshold) not in GAP_THRESHOLD_LABELS:
             raise HTTPException(status_code=400, detail=tr("Ungültiger Lücken-Schwellwert"))
         threshold = str(threshold)
-        listed = {row["entity_id"]: row for row in _gap_overview_context(status=_gap_status(form.get("status")))["rows"]}
-        chosen = list(listed) if form.get("all") else [str(v) for k, v in form.multi_items() if k == "entity_id"]
-        targets = [listed[i] for i in dict.fromkeys(chosen) if i in listed and listed[i]["threshold"] != threshold]
-        return targets, threshold
+        return [row for row in _gap_chosen_rows(form) if row["threshold"] != threshold], threshold
 
     def _gap_groups(targets: list[dict]) -> list[dict]:
         groups: dict[str, dict] = {}
@@ -1242,7 +1264,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
     def gap_overview_preview(request: Request, form) -> HTMLResponse:
         targets, threshold = _gap_overview_targets(form)
         confirm = {
-            "all": bool(form.get("all")), "status": _gap_status(form.get("status")),
+            "status": _gap_status(form.get("status")),
             "entity_ids": [t["entity_id"] for t in targets], "count": len(targets),
             "threshold": threshold, "threshold_label": GAP_THRESHOLD_LABELS[threshold], "groups": _gap_groups(targets),
             "energy_names": [t["friendly_name"] for t in targets if t["energy"]] if threshold == "off" else [],
@@ -1255,16 +1277,10 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
 
     def _gap_set(request: Request, changes: list[tuple[dict, str]], status: str = _OVERVIEW_DEFAULT_FILTER) -> HTMLResponse:
         """Setzt die Schwelle je Entität (Zeile, neue Schwelle) und stößt die Neumessung der Lücken an. Nur die Einstellung
-        ändert sich, nie Daten; je Entität mit kurzer Sperre, eine gerade gesperrte (Backup, Import) bleibt stehen."""
-        done: list[tuple[dict, str]] = []
-        busy = 0
-        for row, threshold in changes:
-            try:
-                with deps.coordinator.entity(row["entity_id"], timeout=STORAGE_LOCKED_TIMEOUT_SECONDS):
-                    deps.index.set_config(row["entity_id"], gap_threshold=threshold)
-                done.append((row, threshold))
-            except CoordinatorBusy:
-                busy += 1
+        ändert sich, nie Daten; eine gerade gesperrte Entität (Backup, Import) bleibt stehen."""
+        written = _write_thresholds("gap_threshold", [(row["entity_id"], threshold) for row, threshold in changes])
+        done = [(row, threshold) for row, threshold in changes if row["entity_id"] in written]
+        busy = len(changes) - len(done)
         remeasured = data_quality.request_remeasure(deps.index, [r["entity_id"] for r, _t in done]) if done else 0
 
         def label(threshold: str) -> str:
@@ -1300,12 +1316,10 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
     def _gap_recommendation_targets(form) -> list[dict]:
         """Entitäten, bei denen die Empfehlung etwas ändert: für „alle“ nur die gestörten (zu empfindlich, nicht
         geeignet) im gewählten Filter, bei einer Auswahl jede gewählte mit abweichender Empfehlung. Die Empfehlung wird hier neu berechnet,
-        nicht aus dem Browser übernommen."""
-        listed = {row["entity_id"]: row for row in _gap_overview_context(status=_gap_status(form.get("status")))["rows"]}
-        if form.get("all"):
-            return [row for row in listed.values() if row["actionable"]]
-        chosen = [str(v) for k, v in form.multi_items() if k == "entity_id"]
-        return [listed[i] for i in dict.fromkeys(chosen) if i in listed and listed[i]["differs"]]
+        nicht aus dem Browser übernommen. ``from_all`` kommt aus dem Popup von „alle“: Es nennt die gezeigten Entitäten, die
+        Einschränkung (kein „Aus“ im Energiedashboard) gilt weiter, falls sich die Empfehlung inzwischen geändert hat."""
+        needed = "actionable" if form.get("all") or form.get("from_all") else "differs"
+        return [row for row in _gap_chosen_rows(form) if row[needed]]
 
     @router.post("/housekeeping/luecken-erkennung/recommend/preview", response_class=HTMLResponse)
     @_form_in_threadpool
@@ -1316,7 +1330,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
             key = (str(row["threshold_label"]), row["recommended_label"])
             groups[key] = groups.get(key, 0) + 1
         confirm = {
-            "mode": "recommend", "all": bool(form.get("all")), "status": _gap_status(form.get("status")),
+            "mode": "recommend", "from_all": bool(form.get("all")), "status": _gap_status(form.get("status")),
             "entity_ids": [t["entity_id"] for t in targets],
             "count": len(targets),
             "groups": [{"old": o, "new": n, "count": c} for (o, n), c in sorted(groups.items(), key=lambda kv: -kv[1])],
@@ -1340,23 +1354,20 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
     def gap_overview_undo(request: Request, form) -> HTMLResponse:
         """Stellt die vorherigen Schwellen wieder her. Die Werte kommen vom Browser und werden gegen die Stufen und die
         vorhandenen Entitäten geprüft; mehr als „Schwelle dieser Entität zurücksetzen“ ist damit nicht möglich."""
-        restored: list[str] = []
+        changes: list[tuple[str, str]] = []
         for key, value in form.multi_items():
             if key != "undo" or "|" not in str(value):
                 continue
             entity_id, _sep, old = str(value).rpartition("|")
             if old not in GAP_THRESHOLD_LABELS or deps.index.get_entity(entity_id) is None:
                 continue
-            try:
-                with deps.coordinator.entity(entity_id, timeout=STORAGE_LOCKED_TIMEOUT_SECONDS):
-                    deps.index.set_config(entity_id, gap_threshold=old)
-                restored.append(entity_id)
-            except CoordinatorBusy:
-                continue
+            changes.append((entity_id, old))
+        written = _write_thresholds("gap_threshold", changes)
+        restored = [entity_id for entity_id, _old in changes if entity_id in written]
         if restored:
             data_quality.request_remeasure(deps.index, restored)
         message = tr("{count} Änderung(en) zurückgenommen. Die Lücken werden neu gemessen.", count=len(restored))
-        return _gap_overview_response(request, message=message)
+        return _gap_overview_response(request, message=message, status=_gap_status(form.get("status")))
 
     # --- Ausreißer-Erkennung: Beurteilung und Sammelaktion (Housekeeping) ----------------------------------------
     _OUTLIER_FILTERS = ("enabled", "all", "too_sensitive", "unsuitable", "blind", "coarser", "finer", "ok", "disabled", "insufficient")
@@ -1503,26 +1514,12 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
             recommended=True,
         )
 
-    def _outlier_write(changes: list[tuple[str, str]]) -> set[str]:
-        """Schreibt die Schwellen (Entität, Stufe) und liefert die geänderten Entitäten. Gewartet wird nur auf die erste
-        gesperrte: Ein Backup oder Import sperrt alle, sonst summierte sich die Wartezeit je Entität."""
-        written: set[str] = set()
-        timeout = STORAGE_LOCKED_TIMEOUT_SECONDS
-        for entity_id, threshold in changes:
-            try:
-                with deps.coordinator.entity(entity_id, timeout=timeout):
-                    deps.index.set_config(entity_id, outlier_threshold=threshold)
-                written.add(entity_id)
-            except CoordinatorBusy:
-                timeout = 0
-        return written
-
     def _outlier_set(
         request: Request, changes: list[tuple[dict, str]], status: str, *, recommended: bool = False,
     ) -> HTMLResponse:
         """Setzt die Schwelle je Entität (Zeile, neue Schwelle) und stößt die Neumessung an. Nur die Einstellung ändert
         sich, nie Daten; eine gerade gesperrte Entität (Backup, Import) bleibt stehen."""
-        written = _outlier_write([(row["entity_id"], threshold) for row, threshold in changes])
+        written = _write_thresholds("outlier_threshold", [(row["entity_id"], threshold) for row, threshold in changes])
         done = [(row, threshold) for row, threshold in changes if row["entity_id"] in written]
         busy = len(changes) - len(done)
         remeasured = data_quality.request_remeasure(deps.index, [r["entity_id"] for r, _t in done]) if done else 0
@@ -1562,7 +1559,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
             if old not in OUTLIER_THRESHOLD_LABELS or entity is None or not outlier_detection_applies(entity["aggregation_type"]):
                 continue
             changes.append((entity_id, old))
-        written = _outlier_write(changes)
+        written = _write_thresholds("outlier_threshold", changes)
         restored = [entity_id for entity_id, _old in changes if entity_id in written]
         if restored:
             data_quality.request_remeasure(deps.index, restored)

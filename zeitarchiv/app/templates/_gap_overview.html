@@ -8,6 +8,7 @@
   <span>{{ go.message }}</span>
   {% if go.undo %}
   <form class="gc-undo" hx-post="{{ go_url }}/undo" hx-target="#gap-conflicts" hx-swap="innerHTML">
+    <input type="hidden" name="status" value="{{ go.status }}">
     {% for item in go.undo %}<input type="hidden" name="undo" value="{{ item }}">{% endfor %}
     <button type="submit" class="btn btn-sm">{{ _("Rückgängig") }}</button>
   </form>
@@ -46,7 +47,9 @@
   <form id="gc-confirm-form">
     {% if not recommend_mode %}<input type="hidden" name="threshold" value="{{ go.confirm.threshold }}">{% endif %}
     <input type="hidden" name="status" value="{{ go.confirm.status }}">
-    {% if go.confirm.all %}<input type="hidden" name="all" value="1">{% else %}{% for entity_id in go.confirm.entity_ids %}<input type="hidden" name="entity_id" value="{{ entity_id }}">{% endfor %}{% endif %}
+    {% if go.confirm.from_all %}<input type="hidden" name="from_all" value="1">{% endif %}
+    {# Immer die Entitäten der Vorschau, auch bei „alle“: Der Filter kann sich bis zum Klick verschoben haben. #}
+    {% for entity_id in go.confirm.entity_ids %}<input type="hidden" name="entity_id" value="{{ entity_id }}">{% endfor %}
   </form>
   <div class="gc-modal-actions">
     <button type="button" class="btn btn-sm" data-gc-cancel hx-get="{{ go_url }}?status={{ go.status }}" hx-target="#gap-conflicts" hx-swap="innerHTML">{{ _("Abbrechen") }}</button>

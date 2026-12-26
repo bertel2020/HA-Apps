@@ -32,6 +32,10 @@
 
 ### Behoben
 
+- **Lücken-Erkennung**: Sammelaktion unter Housekeeping
+  - Geändert werden genau die Entitäten, die das Popup zeigt, auch wenn im Hintergrund neu gemessen wird
+  - Während eines Backups oder Imports wartet sie nicht mehr je Entität
+  - „Rückgängig“ behält den gewählten Filter
 - **Zählerrückgänge und Ausreißer**: Fehlwerte, Resets und die richtigen Werte danach werden besser unterschieden
   - Ein Aussetzer länger als 30 Minuten gilt als Fehlwert, wenn der Zähler danach auf den alten Stand zurückspringt (bis zu 24 Stunden), auch über Mitternacht
   - Ein Zähler, der nach einem Reset schnell wieder hochzählt, gilt nicht mehr als Fehlwert; Sammelaktion und Automatik markieren seine Werte nicht mehr

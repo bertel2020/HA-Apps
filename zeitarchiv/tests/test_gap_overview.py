@@ -6,9 +6,13 @@ vorherigen Stufen."""
 
 from __future__ import annotations
 
+import re
+from contextlib import contextmanager
+
 import pytest
 
 from app import data_quality
+from app.storage.coordinator import CoordinatorBusy, StorageCoordinator
 from app.storage.index import gap_method
 
 
@@ -304,3 +308,73 @@ def test_primary_buttons_use_the_class_that_survives_hover(client, profiled) -> 
     for fragment in (html, preview):
         assert "btn-primary" not in fragment
     assert "btn btn-sm primary" in html and "btn btn-sm primary" in preview
+
+
+# --- Popup, Sperren und Rückgängig (wie bei den Ausreißern) ----------------------------------------------------------
+
+def _confirm_form(html: str) -> dict[str, list[str]]:
+    """Felder und Ziel des Popups, so wie der Browser sie beim Klick auf „Übernehmen“ sendet."""
+    form = html[html.index('<form id="gc-confirm-form">'):html.index("</dialog>")]
+    data: dict[str, list[str]] = {}
+    for name, value in re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)">', form):
+        data.setdefault(name, []).append(value)
+    data["url"] = re.findall(r'hx-post="([^"]*)"', form)
+    return data
+
+
+def test_the_popup_applies_exactly_what_it_showed_even_if_the_filter_moved_on(client, profiled, remeasured) -> None:
+    index, ids = profiled
+    sent = _confirm_form(client.post(
+        "/housekeeping/luecken-erkennung/preview", data={"threshold": "60", "all": "1", "status": "too_sensitive"}).text)
+    assert sent.pop("url") == ["/housekeeping/luecken-erkennung/apply"]
+    assert sent["threshold"] == ["60"] and sorted(sent["entity_id"]) == [ids[0], ids[2]] and "all" not in sent
+    index.set_config(ids[0], gap_threshold="30")  # inzwischen anders beurteilt: nicht mehr „zu empfindlich“
+    client.post("/housekeeping/luecken-erkennung/apply", data=sent)
+    assert index.get_entity(ids[0])["gap_threshold"] == "60" and index.get_entity(ids[2])["gap_threshold"] == "60"
+
+
+def test_recommend_all_never_switches_off_an_energy_entity_that_changed_after_the_popup(
+    client, profiled, remeasured, monkeypatch,
+) -> None:
+    index, ids = profiled
+    _energy_uses(monkeypatch, ids[0])
+    sent = _confirm_form(client.post("/housekeeping/luecken-erkennung/recommend/preview", data={"all": "1"}).text)
+    assert sent.pop("url") == ["/housekeeping/luecken-erkennung/recommend/apply"]
+    assert sorted(sent["entity_id"]) == [ids[0], ids[2]] and "all" not in sent
+    index.set_cleanup_alltime_stats(  # neu gemessen: jetzt „nicht geeignet“, empfohlen „Aus“
+        ids[0], {"gaps": 900, "all": 5000}, "off", 1, gap_threshold="15",
+        gap_profile={"method": "stored", "days": 30.0, "events": 4000,
+                     "tiers": {"1": 950, "5": 900, "15": 800, "30": 700, "60": 600, "180": 500, "360": 400, "720": 300, "1440": 200}},
+    )
+    client.post("/housekeeping/luecken-erkennung/recommend/apply", data=sent)
+    assert index.get_entity(ids[0])["gap_threshold"] == "15"
+    assert index.get_entity(ids[2])["gap_threshold"] == "30"
+
+
+def test_undo_keeps_the_filter(client, entities, remeasured) -> None:
+    index, ids = entities
+    index.set_config(ids[1], gap_threshold="off")
+    applied = client.post("/housekeeping/luecken-erkennung/apply",
+                          data={"threshold": "15", "status": "insufficient", "entity_id": [ids[1]]}).text
+    assert index.get_entity(ids[1])["gap_threshold"] == "15"
+    assert '<input type="hidden" name="status" value="insufficient">' in applied[:applied.index("Rückgängig")]
+    undone = client.post("/housekeeping/luecken-erkennung/undo", data={"status": "insufficient", "undo": [f"{ids[1]}|off"]}).text
+    assert ids[1] in undone  # im Standardfilter „Eingeschaltet“ wäre die ausgeschaltete Entität nicht zu sehen
+
+
+@pytest.mark.parametrize("path, data", [
+    ("apply", {"threshold": "60", "entity_id": ["sensor.go_test_a", "sensor.go_test_b", "sensor.go_test_c"]}),
+    ("undo", {"undo": ["sensor.go_test_a|30", "sensor.go_test_b|30", "sensor.go_test_c|30"]}),
+])
+def test_a_backup_lets_the_bulk_action_wait_only_once(client, entities, remeasured, monkeypatch, path, data) -> None:
+    waits: list[float] = []
+
+    @contextmanager
+    def busy(_self, entity_id, timeout=None):
+        waits.append(timeout)
+        raise CoordinatorBusy(entity_id)
+        yield
+
+    monkeypatch.setattr(StorageCoordinator, "entity", busy)
+    assert client.post(f"/housekeeping/luecken-erkennung/{path}", data=data).status_code == 200
+    assert waits[0] > 0 and waits[1:] == [0, 0] and remeasured == []

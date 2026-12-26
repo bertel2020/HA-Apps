@@ -32,6 +32,10 @@
 
 ### Fixed
 
+- **Gap detection**: Bulk action under Housekeeping
+  - Changes exactly the entities shown in the popup, even if new measurements finish in the background
+  - No longer waits for each entity during a backup or import
+  - "Undo" keeps the selected filter
 - **Counter decreases and outliers**: Bad values, resets and the correct values after them are told apart more reliably
   - An outage longer than 30 minutes counts as a bad value if the counter then jumps back to its old reading (up to 24 hours), also across midnight
   - A counter that quickly counts up again after a reset no longer counts as a bad value; the bulk action and the automatic rule no longer mark its values
