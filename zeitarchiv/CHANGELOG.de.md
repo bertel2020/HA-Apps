@@ -34,6 +34,7 @@
 - **Verdichten**: Die Vorschau reagiert jetzt immer sichtbar
   - In Browsern ohne Monatsauswahl lässt sich der Monat auch als 2026-11, 11/2026 oder 11.2026 eintippen; bisher passierte bei manchen Eingaben nichts
   - Während die Vorschau berechnet wird, erscheint ein Hinweis und der Knopf ist gesperrt
+  - Vorschau und Lauf sind bei Messwerten deutlich schneller, wenn ein Sensor seltener meldet als die Ziel-Auflösung
 - **Entitätsseite**: Beim Vergleich mit Balken zeigt der Tooltip für die Vorperiode denselben helleren Farbton wie Balken und Legende
 
 ## 1.70.1 - 2026-12-20

@@ -2543,13 +2543,12 @@ def _compacted_standard_rows(
         return datetime.fromtimestamp(math.floor(ts / interval) * interval, timezone.utc)
 
     last_row_ts = rows[-1][0] if rows else 0.0
-    fine = rollup.compute_duration_rollup(
+    windows = rollup.compute_duration_rollup(
         rows, boundary, start_of, lambda start: start + timedelta(seconds=interval),
         rows[0][0] - interval if rows else 0.0,
         month_end if math.isfinite(month_end) else (math.floor(last_row_ts / interval) + 1) * interval,
-        outages, outages_known_from,
+        outages, outages_known_from, reported_only=True,
     )
-    windows = [row for row in fine if row.reports]
     new_rows: list[tuple[float, float, float | None, float | None]] = []
     position = 0
     last = None

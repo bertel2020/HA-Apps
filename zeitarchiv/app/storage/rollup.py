@@ -453,6 +453,7 @@ def compute_duration_rollup(
     outages: list[tuple[float, float | None]] | None = None,
     outages_known_from: float | None = None,
     resolved_window: float | None = None,
+    reported_only: bool = False,
 ) -> list[FineRow]:
     """Messwert-Buckets nach Dauer: Jeder Wert zählt so lange, wie er galt (UMSETZUNGSPLAN_MITTELWERTE_NACH_DAUER.md).
 
@@ -469,6 +470,8 @@ def compute_duration_rollup(
       höchstens HOLD_LIMIT_SECONDS (0: HOLD_LIMIT_ZERO_SECONDS); None heißt, dass die Grenze immer gilt.
     * Min/Max kommen nur aus Meldungen im Bucket. Nur ein Bucket ohne Meldung nimmt den gehaltenen Wert: Sonst
       erschiene ein Tageshöchstwert, der kurz nach Mitternacht auf 0 springt, als Höchstwert des neuen Tages.
+    * reported_only liefert nur Buckets mit Meldung und überspringt die übrigen, statt jeden Bucket eines gehaltenen
+      Werts zu durchlaufen. Die gelieferten Buckets sind bitgleich zu denen ohne den Schalter.
 
     Ein Bucket ohne abgedeckte Zeit fehlt in der Antwort."""
     rows = _sane_rows(rows)
@@ -551,6 +554,12 @@ def compute_duration_rollup(
             entry[4] = value if entry[4] is None else min(entry[4], value)
             entry[5] = value if entry[5] is None else max(entry[5], value)
             current = stop
+            if reported_only and reported_until <= current == bucket_end < following:
+                # Bis zur nächsten Zeile kommt keine Meldung mehr. Weiter am Anfang des Buckets, in dem sie beginnt:
+                # Dort zählt der gehaltene Wert davor mit.
+                if following == math.inf:
+                    break
+                current = max(current, bucket_key_fn(following).timestamp())
     return [
         FineRow(
             bucket_start=start,
@@ -561,7 +570,7 @@ def compute_duration_rollup(
             reports=reports,
         )
         for start, (weighted, covered, low, high, held_low, held_high, reports) in sorted(acc.items())
-        if covered > 0
+        if covered > 0 and (reports or not reported_only)
     ]
 
 

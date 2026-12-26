@@ -34,6 +34,7 @@
 - **Compacting**: The preview now always responds
   - In browsers without a month picker, the month can also be typed as 2026-11, 11/2026 or 11.2026; before, nothing happened with some inputs
   - While the preview is being calculated, a note appears and the button is locked
+  - Preview and run are much faster for measurements when a sensor reports less often than the target resolution
 - **Entity page**: When comparing with bars, the tooltip shows the previous period in the same lighter color as its bars and the legend
 
 ## 1.70.1 - 2026-12-20
