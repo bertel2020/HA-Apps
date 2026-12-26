@@ -306,19 +306,21 @@ def test_the_scheduler_actually_runs_this_step() -> None:
 # --- Die Seite selbst --------------------------------------------------------
 
 
-def test_the_section_sits_between_duplicates_and_storage(client) -> None:
-    """Die Reihenfolge ist Teil der Aussage: erst was in den Daten steckt
-    (Duplikate, Ausreißer), dann der Speicher."""
+def test_the_detection_settings_follow_the_data_quality_section(client) -> None:
+    """Erst was falsch aussieht (Datenqualität), direkt danach, wie danach gesucht wird."""
     html = client.get("/housekeeping").text
-    for marke in ('id="duplikate"', 'id="ausreisser"', 'id="speicherplatz"'):
+    for marke in ('id="datenqualitaet"', 'id="ausreisser"', 'id="luecken-erkennung"', 'id="duplikate"'):
         assert marke in html, marke
-    assert html.index('id="duplikate"') < html.index('id="ausreisser"') < html.index('id="speicherplatz"')
+    order = ("datenqualitaet", "ausreisser", "luecken-erkennung", "duplikate")
+    places = [html.index(f'id="{name}"') for name in order]
+    assert places == sorted(places)
     # Nur INNERHALB der Seitennavigation vergleichen: dieselben Anker stehen
     # auch in Meldungs-Links, die je nach Zustand der Testinstanz vor der
     # Navigation stehen können.
     nav = html[html.index('class="settings-nav"'):]
     nav = nav[:nav.index("</nav>")]
-    assert nav.index("housekeeping#duplikate") < nav.index("housekeeping#ausreisser") < nav.index("housekeeping#speicherplatz")
+    places = [nav.index(f"housekeeping#{name}") for name in order]
+    assert places == sorted(places)
 
 
 def test_the_page_shows_the_assessment_filters(client) -> None:

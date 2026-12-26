@@ -1,4 +1,4 @@
-"""Seite Housekeeping → Auffällige Werte: Liste, Einzelansicht und Aktionen auf Routenebene (incident_routes.py)."""
+"""Housekeeping → Datenqualität → Zu prüfen: Liste, Einzelansicht und Aktionen auf Routenebene (incident_routes.py)."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ import time
 import pytest
 
 ENTITY = "sensor.pytest_auffaellig"
+SECOND = "sensor.pytest_auffaellig_zwei"
 PAGE = "/housekeeping/auffaellige-werte"
 
 
@@ -38,8 +39,8 @@ def outage(client):
     index.set_setting("incidents_snapshot", "")
 
 
-def _event_id(page: str) -> str:
-    item = page[page.index(f'data-entity="{ENTITY}"'):]
+def _event_id(page: str, entity: str = ENTITY) -> str:
+    item = page[page.index(f'data-entity="{entity}"'):]
     return re.search(r'data-event="([^"]+)"', item)[1]
 
 
@@ -47,6 +48,96 @@ def _post(client, path: str, event: str, **data) -> str:
     response = client.post(f"{PAGE}/{path}", data={"entity_id": ENTITY, "event": event, **data})
     assert response.status_code == 200, response.text
     return response.text
+
+
+def _vals(page: str, path: str) -> dict:
+    """Die hx-vals des Knopfs, der ``path`` aufruft."""
+    return json.loads(html_lib.unescape(re.search(re.escape(f'{PAGE}{path}"') + r"[^>]*?hx-vals='([^']+)'", page)[1]))
+
+
+@pytest.fixture
+def two_outages(client, outage):
+    """Dazu ein zweiter Zähler mit einem Aussetzer aus drei Werten."""
+    from datetime import datetime
+
+    from app import incidents
+    from app.main import DATA_DIR, TZ, index
+    from app.storage import hotbuffer
+
+    values = [*(100 + .5 * i for i in range(20)), 0, 0, 0, *(112 + .5 * i for i in range(7))]
+    first = time.time() - len(values) * 300
+    index.get_or_create_entity(SECOND, "sensor", "total_increasing", "kWh")
+    for i, value in enumerate(values):
+        hotbuffer.append(DATA_DIR, SECOND, first + i * 300, float(value), TZ)
+        index.record_write(SECOND, first + i * 300, float(value))
+    incidents.refresh_entity(DATA_DIR, index, TZ, SECOND, datetime.now(TZ))
+    yield index
+    index.clear_entity_data(SECOND)
+    index.set_counter_decreases(SECOND, "report")
+    for path in {hotbuffer.hot_path(DATA_DIR, SECOND, ts, TZ) for ts in (first, time.time())}:
+        path.unlink(missing_ok=True)
+
+
+def _marked(index) -> tuple[int, int]:
+    return tuple(sum(index.get_deleted_counts(e, 0, time.time()).values()) for e in (ENTITY, SECOND))
+
+
+def test_all_wrong_values_can_be_marked_together_and_undone_together(client, two_outages) -> None:
+    page = client.get(PAGE).text
+    assert "2 Ereignisse mit zusammen 5 sicher falschen Werten." in page
+    assert 'data-confirm-template="#inc-bulk-confirm"' in page
+    done = client.post(f"{PAGE}/aktion", data=_vals(page, "/aktion"))
+    assert done.status_code == 200 and "5 Werte markiert." in done.text
+    assert _marked(two_outages) == (2, 3)
+    assert "sicher falschen Werten" not in done.text
+    back = client.post(f"{PAGE}/zurueck", data=_vals(done.text, "/zurueck")).text
+    assert _marked(two_outages) == (0, 0) and "sicher falschen Werten" in back
+
+
+def test_the_bulk_action_marks_only_the_events_that_were_shown(client, two_outages) -> None:
+    """Ein inzwischen geändertes Ereignis bleibt liegen, die übrigen werden markiert, und die Meldung sagt es."""
+    [_first, second] = sorted(json.loads(_vals(client.get(PAGE).text, "/aktion")["events"]))
+    done = client.post(f"{PAGE}/aktion", data={"events": json.dumps([[ENTITY, "dropout-1-1-2"], second]), "action": "mark"}).text
+    assert _marked(two_outages) == (0, 3)
+    assert "3 Werte markiert. 1 Ereignis blieb unverändert." in done
+
+
+def test_a_single_event_has_no_bulk_action(client, outage) -> None:
+    assert "inc-bulk" not in client.get(PAGE).text
+
+
+def test_only_marking_works_for_several_events(client, two_outages) -> None:
+    events = _vals(client.get(PAGE).text, "/aktion")["events"]
+    for data in ({"events": events, "action": "keep"}, {"events": "kein json", "action": "mark"}, {"events": "[1]", "action": "mark"}):
+        assert client.post(f"{PAGE}/aktion", data=data).status_code == 400
+    assert _marked(two_outages) == (0, 0)
+
+
+def test_the_tab_opens_with_the_open_events_and_takes_a_filter(client, outage) -> None:
+    page = client.get(PAGE).text
+    assert 'class="chip active" data-filter="open"' in page and 'data-filter="done"' not in page
+    fine = client.get(PAGE, params={"filter": "fine"}).text
+    assert 'class="chip active" data-filter="fine"' in fine
+    assert re.search(rf'data-entity="{ENTITY}" data-event="[^"]+" hidden', fine)
+    assert 'class="chip active" data-filter="open"' in client.get(PAGE, params={"filter": "quatsch"}).text
+
+
+def test_both_tabs_carry_the_same_heading_and_link_to_each_other(client, outage) -> None:
+    for url, current in ((PAGE, PAGE), ("/housekeeping/datenqualitaet", "/housekeeping/datenqualitaet")):
+        page = client.get(url).text
+        tabs = page[page.index('class="entity-tabs"'):]
+        tabs = tabs[:tabs.index("</nav>")]
+        assert PAGE in tabs and "/housekeeping/datenqualitaet" in tabs
+        assert re.search(re.escape(current) + r'" aria-current="page"', tabs)
+
+
+def test_counters_with_allowed_decreases_are_listed_and_can_be_reported_again(client, two_outages) -> None:
+    two_outages.set_counter_decreases(SECOND, "allow")
+    page = client.get(PAGE).text
+    assert "Zähler mit erlaubten Rückgängen" in page and f"entities/{SECOND}/config" in page
+    again = client.post(f"{PAGE}/melden", data={"entity_id": SECOND})
+    assert again.status_code == 200 and "werden wieder gemeldet" in again.text
+    assert two_outages.get_entity(SECOND)["counter_decreases"] == "report"
 
 
 def test_the_page_names_the_event_in_plain_words(client, outage) -> None:
@@ -69,9 +160,11 @@ def test_the_detail_carries_chart_effect_and_the_mark_button(client, outage) -> 
 def test_marking_and_undoing_from_the_page(client, outage) -> None:
     event = _event_id(client.get(PAGE).text)
     done = _post(client, "aktion", event, action="mark")
+    assert 'data-filter="done"' in done
     assert "2 Werte markiert" in done and "Rückgängig" in done
     assert sum(outage.get_deleted_counts(ENTITY, 0, time.time()).values()) == 2
-    back = _post(client, "zurueck", _event_id(done))
+    assert 'id="inc-open-count" hx-swap-oob="true"' in done  # die Zahl am Reiter zieht mit
+    back = client.post(f"{PAGE}/zurueck", data=_vals(done, "/zurueck")).text
     assert "Aussetzer: 2 Werte auf 0" in back and 'data-kind="bad"' in back
 
 
@@ -88,7 +181,10 @@ def test_unknown_input_is_rejected(client, outage) -> None:
     assert gone.status_code == 200 and "inzwischen geändert" in gone.text
 
 
-def test_housekeeping_links_to_the_page(client, outage) -> None:
+def test_housekeeping_shows_three_numbers_that_lead_to_the_matching_filter(client, outage) -> None:
     page = client.get("/housekeeping").text
-    assert f'href="{PAGE}"' in page
-    assert 'id="auffaellige-werte"' in page and "housekeeping#auffaellige-werte" in page
+    for kind in ("bad", "ask", "fine"):
+        assert f'href="{PAGE}?filter={kind}"' in page
+    assert 'href="/housekeeping/datenqualitaet"' in page and "Gesamte Historie" in page
+    assert "auffaellige-werte" not in page[page.index('class="settings-nav"'):page.index("</nav>", page.index('class="settings-nav"'))]
+    assert 'id="zaehlerrueckgaenge"' not in page

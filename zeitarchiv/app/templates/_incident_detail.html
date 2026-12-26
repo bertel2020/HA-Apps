@@ -35,7 +35,7 @@
       {% if d.archived %}{{ _("Der Monat ist schon archiviert: Tages- und Monatswerte ändern sich erst nach der endgültigen Bereinigung.") }}{% else %}{{ _("Das wirkt sofort auf Charts und Energiedashboard.") }}{% endif %}</p>
     {% else %}
     <h3>{{ _("Was der Knopf macht") }}</h3>
-    <p>{{ _("Die Daten bleiben unverändert, der Eintrag gilt als erledigt.") }}{% if d.can_allow_restarts %} {{ _("„Neustarts nicht mehr melden“ gilt für diesen Zähler auf Dauer; echte Aussetzer werden weiter gemeldet.") }}{% endif %}</p>
+    <p>{{ _("Die Daten bleiben unverändert, der Eintrag gilt als erledigt.") }}{% if d.can_allow_restarts %} {{ _("„Neustarts nicht mehr melden“ gilt für diesen Zähler auf Dauer; echte Aussetzer werden weiter gemeldet.") }} {{ _("„Rückgänge erlauben“ meldet auch Aussetzer nicht mehr.") }}{% endif %}</p>
     {% endif %}
   </div>
 </div>
@@ -44,7 +44,7 @@
   {{ action('undo', _("Rückgängig")) }}
   {% else %}
   {% if d.mark_label %}{{ action('mark', d.mark_label, d.certain) }}{% endif %}
-  {% if d.can_allow_restarts %}{{ action('restarts', _("Neustarts nicht mehr melden")) }}{% endif %}
+  {% if d.can_allow_restarts %}{{ action('restarts', _("Neustarts nicht mehr melden")) }}{{ action('allow', _("Rückgänge erlauben")) }}{% endif %}
   {{ action('keep', _("Werte sind echt") if d.has_bad else _("Zur Kenntnis genommen")) }}
   {% endif %}
   {% if d.many %}<a class="btn" href="{{ app_root }}/entities/{{ d.item.entity_id }}/config">{{ _("Schwelle anpassen") }}</a>{% endif %}

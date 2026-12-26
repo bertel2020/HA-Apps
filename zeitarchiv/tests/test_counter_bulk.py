@@ -1,10 +1,9 @@
-"""Sammelaktion „Fehlwerte markieren“ in Housekeeping → Zählerrückgänge und die Einordnung
-der Rückgänge auf der Bereinigungsseite einer Entität (counter_bulk.py)."""
+"""Fehlwerte eines Zählers markieren und die Einordnung der Rückgänge auf der Bereinigungsseite einer Entität
+(counter_bulk.py). Die Sammelaktion über alle Zähler prüft test_incident_routes.py."""
 
 from __future__ import annotations
 
 import json
-import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -31,44 +30,6 @@ def _seed(tmp_path):
         for i, value in enumerate(values):
             hotbuffer.append(tmp_path, entity_id, base + i * 300, value, TZ)
     return index, now, base
-
-
-def test_only_the_returning_decreases_are_marked_and_the_snapshot_follows(tmp_path) -> None:
-    index, now, base = _seed(tmp_path)
-    index.set_counter_decrease_snapshot(cleanup.scan_counter_decreases(tmp_path, index, TZ, now=now))
-
-    outcome = counter_bulk.mark_returning(tmp_path, index, TZ, now=now)
-
-    assert outcome["entities"] == {"sensor.z1": 1}
-    assert outcome["values"] == 1
-    # Genau der Fehlwert ist markiert, der Wert davor und danach nicht.
-    assert index.get_deleted_counts("sensor.z1", base, base + 3600) == {base + 2 * 300: 1}
-    assert index.get_deleted_counts("sensor.z2", base, base + 6 * 3600) == {}
-    # Der Schnappschuss kennt nur noch den Zähler, der niedrig bleibt.
-    rows = index.get_counter_decrease_snapshot()["rows"]
-    assert [row["entity_id"] for row in rows] == ["sensor.z2"]
-    index.close()
-
-
-def test_the_bulk_marking_can_be_undone_as_the_same_batch(tmp_path) -> None:
-    index, now, base = _seed(tmp_path)
-    index.set_counter_decrease_snapshot(cleanup.scan_counter_decreases(tmp_path, index, TZ, now=now))
-    outcome = counter_bulk.mark_returning(tmp_path, index, TZ, now=now)
-
-    restored = counter_bulk.undo_batch(tmp_path, index, TZ, outcome["batch_at"], list(outcome["entities"]))
-
-    assert restored == 1
-    assert index.get_deleted_counts("sensor.z1", base, base + 3600) == {}
-    assert {row["entity_id"] for row in index.get_counter_decrease_snapshot()["rows"]} == {"sensor.z1", "sensor.z2"}
-    actions = [row["action"] for row in index.list_entity_actions_for_entity("sensor.z1", limit=10)]
-    assert "mark" in actions and "undo" in actions
-    index.close()
-
-
-def test_without_a_snapshot_nothing_is_marked(tmp_path) -> None:
-    index, now, _ = _seed(tmp_path)
-    assert counter_bulk.mark_returning(tmp_path, index, TZ, now=now)["entities"] == {}
-    index.close()
 
 
 def test_the_cleanup_page_gets_a_verdict_for_each_flagged_decrease(tmp_path) -> None:
@@ -109,39 +70,18 @@ def _seed_live(index, data_dir, now):
     return base
 
 
-def test_the_routes_mark_show_the_undo_hint_and_take_it_back(client) -> None:
-    from app.main import DATA_DIR, index
-
-    now = datetime.now(TZ)
-    base = _seed_live(index, DATA_DIR, now)
-    try:
-        index.set_counter_decrease_snapshot(cleanup.scan_counter_decreases(DATA_DIR, index, TZ, now=now))
-        page = client.get("/housekeeping").text
-        assert "housekeeping/counter-decreases/mark-returning" in page
-        assert "1 Fehlwert" in page
-        assert "vorher" in page  # der Dialog nennt den betroffenen Wert, nicht nur die Anzahl
-        assert 'data-confirm-label="1 Fehlwert markieren"' in page
-
-        marked = client.post("/housekeeping/counter-decreases/mark-returning")
-        assert marked.status_code == 200
-        assert "housekeeping/counter-decreases/undo" in marked.text
-        assert "entities/sensor.pytest_bulk/cleanup?tab=marked" in marked.text  # Link auf den Reiter „Markiert“
-        assert "counter-result" in marked.text and ">OK<" in marked.text  # schließbar
-        assert index.get_deleted_counts("sensor.pytest_bulk", base, base + 3600) == {base + 2 * 300: 1}
-        assert "counter-bulk" not in marked.text  # nichts Offenes mehr
-        assert "Aktuell ist 1 Wert zur Löschung markiert." in marked.text  # zentraler Hinweis samt Gesamtzahl
-
-        vals = re.search(r"hx-vals='([^']+)'", marked.text).group(1).replace("&#34;", '"').replace("&quot;", '"')
-        undone = client.post("/housekeeping/counter-decreases/undo", data=json.loads(vals))
-        assert undone.status_code == 200
-        assert index.get_deleted_counts("sensor.pytest_bulk", base, base + 3600) == {}
-    finally:
-        index.undo_all_deleted("sensor.pytest_bulk")
-        index.set_counter_decrease_snapshot([])
+def test_marking_a_counter_twice_marks_each_value_only_once(tmp_path) -> None:
+    index, now, base = _seed(tmp_path)
+    window = (base, now.timestamp())
+    assert counter_bulk.mark_entity_returning(tmp_path, index, TZ, "sensor.z1", window) == 1
+    assert counter_bulk.mark_entity_returning(tmp_path, index, TZ, "sensor.z1", window) == 0
+    assert counter_bulk.mark_entity_returning(tmp_path, index, TZ, "sensor.z2", window) == 0  # bleibt niedrig
+    assert index.get_deleted_counts("sensor.z1", base, base + 3600) == {base + 2 * 300: 1}
+    index.close()
 
 
 def test_the_cleanup_page_gets_a_followup_note_with_each_verdict(tmp_path) -> None:
-    """Die Begründung zum Urteil kommt aus derselben Quelle wie in Housekeeping: je Rückgang ein
+    """Die Begründung zum Urteil kommt aus counter_bulk.followup_note: je Rückgang ein
     Satz, auch für Rückgänge ohne Entscheidung (dort „Zu wenig Folgewerte“)."""
     index, now, base = _seed(tmp_path)
     rows = [{"ts": base + 2 * 300, "flags": [{"label": "Zählerrückgang", "reason": "x"}]}]
@@ -213,48 +153,6 @@ def test_window_marking_sees_context_outside_the_window(tmp_path) -> None:
     index.close()
 
 
-def test_mark_returning_twice_marks_each_value_only_once(tmp_path) -> None:
-    from contextlib import contextmanager
-
-    index, now, base = _seed(tmp_path)
-    index.set_counter_decrease_snapshot(cleanup.scan_counter_decreases(tmp_path, index, TZ, now=now))
-
-    @contextmanager
-    def lock(_entity_id):
-        yield
-
-    counter_bulk.mark_returning(tmp_path, index, TZ, now=now, entity_lock=lock)
-    # zweiter Klick auf denselben (veralteten) Dialog
-    index.set_counter_decrease_snapshot(cleanup.scan_counter_decreases(tmp_path, index, TZ, now=now))
-    second = counter_bulk.mark_returning(tmp_path, index, TZ, now=now, entity_lock=lock)
-    assert second["entities"] == {}
-    assert index.get_deleted_counts("sensor.z1", base, base + 3600) == {base + 2 * 300: 1}
-    index.close()
-
-
-def test_housekeeping_names_a_long_high_run_and_links_its_day(client) -> None:
-    from app.main import index
-
-    ts = datetime(2026, 11, 11, 18, 21, tzinfo=TZ).timestamp()
-    last = {
-        "ts": ts, "previous": 4319.2, "value": 4315.5, "returns": False, "recovered_value": None,
-        "recovered_after": None, "level_before": None, "high_since": ts - 2 * 86400, "high_level": 4315.0,
-        "spike_count": 0,
-    }
-    row = {
-        "entity_id": "sensor.pytest_long_high", "friendly_name": "Lange hoch", "unit": "kWh", "decimals": "1",
-        "count": 1, "returning": 0, "returning_days": [], "returning_items": [], "last": last,
-    }
-    index.set_counter_decrease_snapshot([row])
-    try:
-        page = client.get("/housekeeping").text
-        assert "Stand davor lange zu hoch" in page
-        assert "entities/sensor.pytest_long_high/cleanup?filter=all&amp;range=day&amp;date=2026-11-09" in page
-        assert "Nur Fehlwerte melden</button>" not in page.split("sensor.pytest_long_high")[1].split("</tr>")[0]
-    finally:
-        index.set_counter_decrease_snapshot([])
-
-
 # 1.88 P3: „Werte davor markieren“ an einer Spitze aus mehreren Werten.
 SPIKE_VALUES = [4314.8, 4315.0, 4319.2, 4319.2, 4319.2, *[4315.5 + i * 0.1 for i in range(10)]]
 
@@ -285,19 +183,12 @@ def test_mark_spike_marks_the_high_values_and_not_the_decrease(tmp_path) -> None
     index.close()
 
 
-def test_mark_spike_routes_answer_housekeeping_and_the_cleanup_table(client) -> None:
+def test_mark_spike_routes_answer_the_cleanup_table(client) -> None:
     from app.main import DATA_DIR, index
 
     now = datetime.now(TZ)
     try:
         base = _seed_spike(index, DATA_DIR, "sensor.pytest_spike", now)
-        index.set_counter_decrease_snapshot(
-            cleanup.scan_counter_decreases(DATA_DIR, index, TZ, now=now, entity_ids={"sensor.pytest_spike"})
-        )
-        page = client.get("/housekeeping").text
-        assert "Werte davor markieren (3)" in page
-        assert "entities/sensor.pytest_spike/counter-decreases/mark-spike" in page
-
         table = client.get("/entities/sensor.pytest_spike/rows?filter=counter_decreases&range=all").text
         assert "Werte davor markieren (3)" in table
 
@@ -309,14 +200,6 @@ def test_mark_spike_routes_answer_housekeeping_and_the_cleanup_table(client) -> 
         )
         assert marked.status_code == 200
         assert "3 Zeile(n)" in marked.text and "Werte davor markieren" not in marked.text
-        index.undo_all_deleted("sensor.pytest_spike")
-
-        again = client.post(
-            "/entities/sensor.pytest_spike/counter-decreases/mark-spike",
-            data={"ts": repr(base + 5 * 300), "from": "housekeeping"},
-        )
-        assert again.status_code == 200 and "counter-marked-total" in again.text  # Abschnitt Zählerrückgänge
-        assert len(index.get_deleted_counts("sensor.pytest_spike", base, now.timestamp())) == 3
     finally:
         index.undo_all_deleted("sensor.pytest_spike")
         index.set_counter_decrease_snapshot([])

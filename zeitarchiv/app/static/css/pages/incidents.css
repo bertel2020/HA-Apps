@@ -1,7 +1,9 @@
-/* Auffällige Werte: eine Zeile je Ereignis (_incidents.html), aufgeklappt mit Verlauf (_incident_detail.html). */
+/* Datenqualität → Zu prüfen: eine Zeile je Ereignis (_incidents.html), aufgeklappt mit Verlauf (_incident_detail.html). */
 .inc-back{margin:0 0 6px;font-size:calc(13px * var(--font-scale, 1));}
 .inc-back a,.inc-link{color:var(--accent-line);text-decoration:none;}
 .inc-back a:hover,.inc-link:hover{text-decoration:underline;}
+.inc-bulk{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin:14px 0;padding:12px 18px;border:1px solid var(--border);border-radius:12px;background:var(--surface);}
+.inc-bulk p{flex:1 1 300px;margin:0;line-height:1.45;}
 .inc-filters{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 14px;}
 .inc-filters .chip:focus-visible,.inc-head:focus-visible,.inc-values summary:focus-visible{outline:2px solid var(--accent-line);outline-offset:2px;}
 .inc-progress,.inc-loading{margin:0 0 10px;color:var(--ink-muted);font-size:calc(13px * var(--font-scale, 1));}
@@ -65,7 +67,27 @@
   .inc-chevron{grid-column:3;grid-row:1;}
   .inc-body{padding:14px 12px;}
   .inc-columns{grid-template-columns:minmax(0,1fr);gap:16px;}
+  .inc-bulk .btn{width:100%;min-height:44px;justify-content:center;}
   .inc-actions .btn{flex:1 1 100%;min-height:44px;white-space:normal;justify-content:center;text-align:center;}
   .inc-link{margin:4px 0 0;padding:8px 0;}
 }
 @media (prefers-reduced-motion:reduce){.inc-chevron{transition:none;}}
+
+.counter-marked-total{margin:14px 0 0;color:var(--ink-muted);font-size:calc(12.5px * var(--font-scale, 1));}
+.counter-marked-total a{color:var(--accent-line);text-decoration:none;}
+
+/* Bestätigungsdialog „Fehlwerte markieren“ (<template id="inc-bulk-confirm">, gezeigt von confirm-dialog.js):
+   Frage, betroffene Ereignisse, drei Folgen. */
+.cbc-title{margin:0 0 6px;font-size:calc(17px * var(--font-scale, 1));font-weight:600;color:var(--ink);}
+.cbc-list{border:1px solid var(--border);border-radius:10px;overflow:hidden;margin:0 0 14px;}
+.cbc-head{padding:8px 14px;background:var(--surface-alt);font-size:calc(12px * var(--font-scale, 1));color:var(--ink-muted);}
+.cbc-row{display:flex;justify-content:space-between;align-items:flex-start;gap:6px 14px;padding:10px 14px;border-top:1px solid var(--border);}
+.cbc-entity{min-width:0;}
+.cbc-name{display:block;font-size:calc(13.5px * var(--font-scale, 1));font-weight:600;color:var(--ink);overflow-wrap:anywhere;}
+.cbc-sub{color:var(--ink-muted);font-size:calc(12.5px * var(--font-scale, 1));}
+.cbc-effects{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:calc(13.5px * var(--font-scale, 1));line-height:1.45;color:var(--ink);}
+.cbc-effects li{display:flex;gap:10px;}
+.cbc-effects li::before{content:"✓";flex:none;color:var(--positive);font-weight:700;}
+@media (max-width:480px){
+  .cbc-row{flex-direction:column;}
+  }

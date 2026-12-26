@@ -172,9 +172,9 @@ TIPS = [
     {
         "slug": "zaehlerrueckgaenge",
         "title": N_("Tipp: Zählerrückgänge werden gemeldet"),
-        "detail": N_("Sinkt ein Zählerstand, meldet das Meldungs-Center es und ordnet es ein: „Vermutlich Fehlwert“ heißt: der Stand kehrt zurück, „Vermutlich Reset“: er bleibt niedrig. Housekeeping → Zählerrückgänge listet alle Fälle."),
+        "detail": N_("Sinkt ein Zählerstand, meldet das Meldungs-Center es und ordnet es ein: „Vermutlich Fehlwert“ heißt: der Stand kehrt zurück, „Vermutlich Reset“: er bleibt niedrig. Housekeeping → Datenqualität listet alle Fälle."),
         "meta": N_("Bereinigung"),
-        "link": "/housekeeping#zaehlerrueckgaenge",
+        "link": "/housekeeping/auffaellige-werte",
     },
     {
         "slug": "vorperiode_vergleichen",

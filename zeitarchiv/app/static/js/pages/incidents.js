@@ -4,12 +4,16 @@
   const root = document.getElementById('incidents');
   if (!root) return;
   const HEIGHT = 250;
-  let filter = 'all';
+  let filter = root.querySelector('.chip.active').dataset.filter;
+
+  function shown(kind) { return kind === filter || (filter === 'open' && (kind === 'bad' || kind === 'ask')); }
 
   function applyFilter() {
+    // „Erledigt“ gibt es nur, solange etwas erledigt ist
+    if (!root.querySelector('[data-filter="' + filter + '"]')) filter = 'open';
     let visible = 0;
     root.querySelectorAll('.inc-item').forEach(function (item) {
-      item.hidden = filter !== 'all' && item.dataset.kind !== filter;
+      item.hidden = !shown(item.dataset.kind);
       if (!item.hidden) visible += 1;
     });
     root.querySelectorAll('[data-filter]').forEach(function (button) {

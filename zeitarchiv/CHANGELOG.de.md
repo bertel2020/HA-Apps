@@ -17,11 +17,12 @@
 - **Charts**: Eine einzelne Linie über die Legende anzeigen
   - Doppelklick (oder Strg/⌘-Klick) auf einen Legendeneintrag zeigt nur diese Serie, noch einmal zeigt wieder alle
   - Am Handy per langem Drücken; geht auf der Chart-Seite und in Dashboard-Kacheln
-- **Auffällige Werte**: Neue Seite unter Housekeeping, eine Zeile je Ereignis statt vieler Einzelbefunde
+- **Datenqualität**: Neuer Reiter „Zu prüfen“, eine Zeile je Ereignis statt vieler Einzelbefunde
   - Der Verlauf zeigt, welche Werte falsch sind und welche nur die Folge davon
   - Falsche Werte mit einem Klick markieren, wieder zurückholen oder als echt bestätigen
+  - Alle sicher falschen Werte auf einmal markieren, mit Rückfrage und Rückgängig
   - Dazu die Auswirkung auf Verbrauch oder Mittelwert
-- **Ausreißer-Erkennung**: Für mehrere Entitäten zugleich einstellen, unter Housekeeping → Ausreißer
+- **Ausreißer-Erkennung**: Für mehrere Entitäten zugleich einstellen, unter Housekeeping → Ausreißer-Erkennung
   - „Eigene Schwelle“ für eine Auswahl oder alle Zeilen des Filters, auch um ausgeschaltete wieder einzuschalten
   - Mit Vorschau und Rückgängig
 - **Von Hand abgelesene Zähler**: Neue „Art der Erfassung“ in der Konfiguration eines Zählers
@@ -32,6 +33,10 @@
 
 ### Geändert
 
+- **Housekeeping**: Übersichtlicher aufgeteilt
+  - „Datenqualität“ zeigt in drei Zahlen, was zu prüfen ist; die bisherige Übersicht ist der Reiter „Alle Befunde“
+  - Der Abschnitt „Zählerrückgänge“ ist in „Zu prüfen“ aufgegangen, samt Sammelaktion und Zählern mit erlaubten Rückgängen
+  - „Ausreißer“ heißt jetzt „Ausreißer-Erkennung“ und steht neben der Lücken-Erkennung
 - **Charts**: Mit „Werte anzeigen“ steht bei Balken mit dem Wert 0 keine Zahl mehr; im Tooltip ist die 0 weiterhin zu sehen
 - **Ausreißer-Erkennung**: Steht sie auf „Aus“, heißt es nicht mehr „Empfehlung: Ausgeschaltet“, das klang wie ein Rat
 
@@ -43,9 +48,12 @@
   - „Rückgängig“ behält den gewählten Filter
 - **Zählerrückgänge und Ausreißer**: Fehlwerte, Resets und die richtigen Werte danach werden besser unterschieden
   - Ein Aussetzer länger als 30 Minuten gilt als Fehlwert, wenn der Zähler danach auf den alten Stand zurückspringt (bis zu 24 Stunden), auch über Mitternacht
+  - Auch kleine Aussetzer werden als Fehlwert erkannt, wenn der Zähler dabei weiterläuft oder danach genau auf dem alten Stand steht
+  - Ein normaler Zählschritt vor einem Rückgang heißt nicht mehr „Spitze davor“
   - Ein Zähler, der nach einem Reset schnell wieder hochzählt, gilt nicht mehr als Fehlwert; Sammelaktion und Automatik markieren seine Werte nicht mehr
   - Der richtige Wert nach einem langen Aussetzer wird nicht mehr als Ausreißer markiert
   - Meldet ein Sensor denselben Fehlwert mehrmals hintereinander (z. B. −127 °C), werden alle auf einmal markiert
+  - Die Meldung nennt die Zahl der zurückkehrenden Rückgänge richtig; ein langer Aussetzer zählte bisher mehrfach („36 von 12“)
   - Die Bereinigung berücksichtigt bei Stunde bis Monat auch die Werte vor und nach dem Zeitraum
 - **Import**: Energiezähler in MWh bleiben auf 1 Wh genau; bisher wurden sie auf 1 kWh gerundet, Stundenwerte waren dadurch unbrauchbar
   - Gilt für Home Assistant, InfluxDB und VictoriaMetrics; für neue Live-Werte die Integration ebenfalls aktualisieren

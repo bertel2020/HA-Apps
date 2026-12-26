@@ -47,6 +47,13 @@ def test_new_languages_keep_stored_texts_in_their_own_language() -> None:
     assert not changed, changed[:20]
 
 
+def test_a_stored_text_with_number_formats_is_translated_back() -> None:
+    i18n._retranslate.cache_clear()  # noqa: SLF001
+    stored = "Vorwert 101.5 → 0; Rückgang um 101.5 (100.0 %)"
+    assert i18n._retranslate(stored, "fr") == "Valeur précédente 101.5 → 0 ; baisse de 101.5 (100.0 %)"  # noqa: SLF001
+    assert i18n._retranslate(stored, "de") == stored  # noqa: SLF001
+
+
 def test_a_homograph_is_read_in_the_display_language() -> None:
     i18n._retranslate.cache_clear()  # noqa: SLF001
     assert catalog.load("es")["app"]["Name"] == catalog.load("fr")["app"]["Anzahl"] == "Nombre"

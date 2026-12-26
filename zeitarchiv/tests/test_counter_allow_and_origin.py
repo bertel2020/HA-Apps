@@ -100,30 +100,6 @@ def test_the_config_field_and_route_switch_the_mode(client) -> None:
     assert DATA_DIR and now
 
 
-def test_housekeeping_offers_allow_for_meters_that_stay_low_and_lists_allowed_ones(client) -> None:
-    from app.main import index
-
-    ts = datetime.now(TZ).timestamp()
-    row = {
-        "entity_id": "sensor.pytest_stays", "friendly_name": "Tageszähler", "unit": "kWh", "decimals": "auto",
-        "count": 3, "returning": 0, "returning_days": [],
-        "last": {"ts": ts, "previous": 12.8, "value": 0.0, "returns": False, "recovered_value": None, "recovered_after": None},
-    }
-    index.get_or_create_entity("sensor.pytest_stays", "sensor", "total_increasing", "kWh")
-    try:
-        index.set_counter_decrease_snapshot([row])
-        html = client.get("/housekeeping").text
-        assert "entities/sensor.pytest_stays/counter-decreases" in html
-        index.set_counter_decreases("sensor.pytest_stays", "allow")
-        index.set_counter_decrease_snapshot([])
-        html = client.get("/housekeeping").text
-        assert "counter-allowed" in html
-        assert "sensor.pytest_stays/config" in html
-    finally:
-        index.set_counter_decreases("sensor.pytest_stays", "report")
-        index.set_counter_decrease_snapshot([])
-
-
 # -- Herkunft der Markierung -----------------------------------------------------------------------
 
 def test_a_mark_records_its_origin_and_the_batch_it_belongs_to(tmp_path) -> None:
@@ -140,14 +116,6 @@ def test_batches_without_an_origin_are_not_guessed(tmp_path) -> None:
     index, _, base = _counter(tmp_path)
     index.mark_deleted("sensor.z", [base], deleted_at=99.0)  # wie vor dieser Änderung: ohne Protokoll
     assert entity_history.mark_sources(index, "sensor.z") == {}
-    index.close()
-
-
-def test_the_bulk_marking_is_labelled_as_such(tmp_path) -> None:
-    index, now, _ = _counter(tmp_path)
-    index.set_counter_decrease_snapshot(cleanup.scan_counter_decreases(tmp_path, index, TZ, now=now))
-    outcome = counter_bulk.mark_returning(tmp_path, index, TZ, now=now)
-    assert entity_history.mark_sources(index, "sensor.z") == {outcome["batch_at"]: "counter_bulk"}
     index.close()
 
 
@@ -317,13 +285,6 @@ def test_allowing_decreases_switches_the_rule_off(tmp_path) -> None:
     index.close()
 
 
-def test_the_bulk_action_leaves_rule_counters_to_the_rule(tmp_path) -> None:
-    index, now, base = _rule_counter(tmp_path, enabled_minutes_ago=5)  # die Regel sieht den Rückgang nicht
-    index.set_counter_decrease_snapshot(cleanup.scan_counter_decreases(tmp_path, index, TZ, now=now))
-    assert counter_bulk.mark_returning(tmp_path, index, TZ, now=now)["entities"] == {}
-    index.close()
-
-
 def test_an_info_notice_needs_marks_on_three_days(tmp_path) -> None:
     import json
     import time
@@ -374,7 +335,7 @@ def test_the_config_page_shows_the_switch_only_for_report(client) -> None:
         index.set_counter_decreases("sensor.pytest_rule2", "report")
 
 
-def test_housekeeping_lists_a_rule_counter_even_when_nothing_is_open(client) -> None:
+def test_the_check_tab_lists_a_rule_counter_even_when_nothing_is_open(client) -> None:
     import json
     import time
 
@@ -386,7 +347,7 @@ def test_housekeeping_lists_a_rule_counter_even_when_nothing_is_open(client) -> 
     index.log_entity_action("sensor.pytest_rule3", "mark", "automatic", now, now, "success", rows_affected=4, detail=json.dumps({"source": "counter_rule", "batch": now}))
     try:
         index.set_counter_decrease_snapshot([])
-        html = client.get("/housekeeping").text
+        html = client.get("/housekeeping/auffaellige-werte").text
         assert "sensor.pytest_rule3" in html
         assert "4 automatisch markiert" in html or "4 marked automatically" in html
     finally:

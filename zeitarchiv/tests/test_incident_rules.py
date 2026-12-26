@@ -79,6 +79,59 @@ def test_a_jump_back_after_more_than_a_day_stays_a_reset() -> None:
     assert cleanup.classify_counter_decreases(rows)[0]["returns"] is False
 
 
+# --- Kleine Rückgänge: Der Stand bleibt nahe am Vorwert ----------------------
+# Echte Verläufe des Demo-Boilers und des Demo-Wasserzählers; laut Generator sind alle Aussetzer.
+
+
+def _boiler(end: float) -> list[float]:
+    """Heizt in Schritten von etwa 0,45 kWh, dann Stillstand auf ``end``."""
+    return [*_history(end, count=20, inc=0.45), end, end, end]
+
+
+def test_a_small_drop_that_returns_to_the_exact_level_is_a_bad_value() -> None:
+    # 1,03 kWh sind weniger als drei übliche Schritte; dass der Stand exakt wiederkehrt, ist trotzdem kein Zufall.
+    rows = _rows(*_boiler(4521.219), 4520.189, 4520.189, 4521.219, 4521.219, step=1800.0)
+    item = cleanup.classify_counter_decreases(rows)[0]
+    assert item["returns"] is True
+    assert cleanup.marked_timestamps([item]) == [rows[23][0], rows[24][0]]
+
+
+def test_a_small_drop_that_keeps_counting_during_the_outage_is_a_bad_value() -> None:
+    # Der Versatz von rund 1,7 kWh läuft mit (4488,558 → 4488,998), dann springt der Stand zurück.
+    rows = _rows(*_boiler(4490.226), 4488.558, 4488.998, 4491.241, 4491.241, step=1800.0)
+    item = cleanup.classify_counter_decreases(rows)[0]
+    assert item["returns"] is True and len(item["marks"]) == 2
+
+
+def test_the_good_values_between_two_outages_are_not_a_spike() -> None:
+    rows = _rows(
+        *_boiler(4489.799), 4487.992, 4487.992, 4489.799, 4489.799, 4490.226, 4488.558, 4488.998, 4491.241, 4491.241,
+        step=1800.0,
+    )
+    found = cleanup.classify_counter_decreases(rows)
+    assert [item["returns"] for item in found] == [True, True]
+    assert [item["spike_marks"] for item in found] == [[], []]
+
+
+def test_a_small_reset_that_counts_back_up_in_normal_steps_stays_a_reset() -> None:
+    rows = _rows(*_boiler(4490.0), 4488.5, *[4488.5 + 0.45 * i for i in range(1, 8)], step=1800.0)
+    assert [item["returns"] for item in cleanup.classify_counter_decreases(rows)] == [False]
+
+
+def test_a_session_counter_with_equal_sessions_stays_a_reset() -> None:
+    # Ladevorgänge zu je 5 kWh in Schritten von 2 kWh: Nach dem Neubeginn bei 0 steht er wieder genau auf 5,0.
+    session = [0.0, 2.0, 4.0, 5.0]
+    rows = _rows(*session * 6, 0.0, 0.0, 5.0, 5.0, step=1800.0)
+    assert cleanup.classify_counter_decreases(rows)[-1]["returns"] is False
+
+
+def test_one_normal_step_before_a_drop_is_not_a_spike() -> None:
+    # Wasserzähler: 287,509 → 287,554 ist ein üblicher Schritt. Falsch ist nicht dieser Wert.
+    rows = _rows(*_history(287.509, inc=0.04), 287.509, 287.554, 287.52, 287.52, 287.59, 287.631, step=1800.0)
+    item = cleanup.classify_counter_decreases(rows)[0]
+    assert item["spike_marks"] == [] and item["level_before"] is None
+
+
 # --- Mitternacht --------------------------------------------------------------
 
 

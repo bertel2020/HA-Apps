@@ -17,11 +17,12 @@
 - **Charts**: Show a single line via the legend
   - A double-click (or Ctrl/⌘-click) on a legend entry shows only that series; doing it again shows all of them
   - On a phone, press and hold; works on the chart page and in dashboard tiles
-- **Conspicuous values**: New page under Housekeeping, one line per event instead of many individual findings
+- **Data quality**: New tab "To check", one line per event instead of many individual findings
   - The history shows which values are wrong and which are only a consequence
   - Mark wrong values with one click, restore them or confirm them as real
+  - Mark all values that are certainly wrong at once, with confirmation and undo
   - Also shows the effect on consumption or the mean
-- **Outlier detection**: Set it for several entities at once, under Housekeeping → Outliers
+- **Outlier detection**: Set it for several entities at once, under Housekeeping → Outlier detection
   - "Own threshold" for a selection or all rows of the filter, also to switch entities back on
   - With preview and undo
 - **Manually read counters**: New "Recording type" in the configuration of a counter
@@ -32,6 +33,10 @@
 
 ### Changed
 
+- **Housekeeping**: Clearer structure
+  - "Data quality" shows in three numbers what needs checking; the previous overview is now the tab "All findings"
+  - The section "Counter decreases" is now part of "To check", including the bulk action and the counters with allowed decreases
+  - "Outliers" is now called "Outlier detection" and sits next to gap detection
 - **Charts**: With "Show values", bars with the value 0 no longer have a number; the tooltip still shows the 0
 - **Outlier detection**: When it is set to "Off", the page no longer says "Recommendation: Switched off", which read like advice
 
@@ -43,9 +48,12 @@
   - "Undo" keeps the selected filter
 - **Counter decreases and outliers**: Bad values, resets and the correct values after them are told apart more reliably
   - An outage longer than 30 minutes counts as a bad value if the counter then jumps back to its old reading (up to 24 hours), also across midnight
+  - Small outages are recognised as bad values too, if the counter keeps counting meanwhile or returns to exactly its old reading
+  - A normal step of the counter before a decrease is no longer called "Spike before"
   - A counter that quickly counts up again after a reset no longer counts as a bad value; the bulk action and the automatic rule no longer mark its values
   - The correct value after a long outage is no longer marked as an outlier
   - If a sensor reports the same bad value several times in a row (e.g. −127 °C), all of them are marked at once
+  - The notice gives the correct number of returning decreases; a long outage used to count several times ("36 of 12")
   - For hour to month, the cleanup page also takes the values before and after the period into account
 - **Import**: Energy meters in MWh keep a precision of 1 Wh; before, they were rounded to 1 kWh, which made hourly values unusable
   - Applies to Home Assistant, InfluxDB and VictoriaMetrics; for new live values, update the integration as well

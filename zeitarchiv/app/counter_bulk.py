@@ -1,18 +1,12 @@
-"""Sammelaktion in Housekeeping → Zählerrückgänge: alle Rückgänge, die sofort wieder
-zurückkehren (Einordnung „kehrt zurück“, wahrscheinlich Fehlwerte), in einem Schritt zur
-Löschung markieren — und diese Sammelmarkierung wieder zurücknehmen.
+"""Zählerrückgänge eines Zählers einordnen und Fehlwerte markieren: alle Rückgänge, die sofort wieder zurückkehren
+(Bereinigungsansicht), die Werte einer Spitze davor, dazu die Einstellung „Zählerrückgänge“ der Entität.
 
-Markiert wird der Fehlwert selbst samt der weiteren niedrigen Werte bis zur Rückkehr
-(100, 0, 0, 0, 100: die drei Nullen), nie der Wert davor oder danach, und nichts wird
-endgültig entfernt: die Werte landen im Reiter „Markiert“ der jeweiligen Entität. Alle
-Entitäten einer Sammelmarkierung teilen sich EINEN ``deleted_at``-Wert; darüber findet das
-Zurücknehmen genau diese Chargen und keine, die später dazukamen."""
+Markiert wird der Fehlwert selbst samt der weiteren niedrigen Werte bis zur Rückkehr (100, 0, 0, 0, 100: die drei
+Nullen), nie der Wert davor oder danach, und nichts wird endgültig entfernt: Die Werte landen im Reiter „Markiert“ der
+Entität. Die Sammelaktion über alle Zähler steht in incident_routes.py."""
 
 from __future__ import annotations
 
-import json
-import time
-from contextlib import nullcontext
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -65,36 +59,10 @@ def refresh_snapshot(
     index.set_counter_decrease_snapshot(rows)
 
 
-def mark_returning(
-    data_dir: Path, index: Index, tz: ZoneInfo, now: datetime | None = None, entity_lock=None
-) -> dict:
-    """Markiert bei allen Zählern die zurückkehrenden Rückgänge. Liefert die Chargenzeit und
-    je Entität die Anzahl; ohne Treffer bleibt ``entities`` leer.
-
-    ``entity_lock(entity_id)`` ist der Kontextmanager des Speicher-Koordinators: Lesen der Rohwerte
-    und Markieren laufen je Entität unter der Sperre wie beim stündlichen Lauf. Ein zweiter Klick
-    oder ein zweiter Tab findet die Werte dann bereits markiert (iter_raw_rows blendet sie aus)
-    und markiert sie nicht ein weiteres Mal."""
-    before = index.get_counter_decrease_snapshot()
-    batch_at = time.time()
-    marked: dict[str, int] = {}
-    for row in (before or {}).get("rows", []):
-        entity = index.get_entity(row["entity_id"])
-        if entity is None or not row.get("returning") or entity["counter_auto_mark"]:
-            continue  # Zähler mit eingeschalteter Regel markiert der stündliche Lauf selbst; gelöschte Entität: nichts zu tun
-        with entity_lock(row["entity_id"]) if entity_lock else nullcontext():
-            timestamps = returning_timestamps(data_dir, index, tz, row["entity_id"], now)
-            if timestamps:
-                cleanup.soft_delete(index, row["entity_id"], timestamps, deleted_at=batch_at, source="counter_bulk")
-                marked[row["entity_id"]] = len(timestamps)
-    refresh_snapshot(data_dir, index, tz, before, set(marked))
-    return {"batch_at": batch_at, "entities": marked, "values": sum(marked.values())}
-
-
 def mark_entity_returning(
     data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, window: tuple[float, float]
 ) -> int:
-    """Wie mark_returning, aber nur für einen Zähler und den gewählten Zeitraum der
+    """Markiert die zurückkehrenden Rückgänge eines Zählers im gewählten Zeitraum der
     Bereinigungsansicht (Filter „Zählerrückgänge“) — nicht nur für die letzten 30 Tage, sonst
     bliebe alles Ältere trotz Anzeige unberührt. Rückgänge, die niedrig bleiben (Reset,
     Zählerwechsel), bleiben unberührt. Liefert die Anzahl markierter Werte."""
@@ -126,34 +94,6 @@ def mark_spike(data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, ts: f
     cleanup.soft_delete(index, entity_id, item["spike_marks"], source="counter_spike")
     refresh_snapshot(data_dir, index, tz, before, {entity_id})
     return len(item["spike_marks"])
-
-
-def undo_batch(
-    data_dir: Path, index: Index, tz: ZoneInfo, batch_at: float, entity_ids: list[str], entity_lock=None
-) -> int:
-    """Nimmt die Sammelmarkierung ``batch_at`` bei den genannten Entitäten zurück."""
-    before = index.get_counter_decrease_snapshot()
-    restored = 0
-    touched: set[str] = set()
-    for entity_id in entity_ids:
-        if index.get_entity(entity_id) is None:
-            continue  # unbekannte Kennung aus dem Formular
-        started_at = time.time()
-        with entity_lock(entity_id) if entity_lock else nullcontext():
-            count = index.undo_deleted_batch(entity_id, batch_at)
-        if count:
-            restored += count
-            touched.add(entity_id)
-            index.log_entity_action(
-                entity_id, "undo", "manual", started_at, time.time(), "success",
-                rows_affected=count, detail=json.dumps({"mode": "batch"}),
-            )
-    if touched:
-        index.invalidate_counter_decrease_snapshot()
-        # Zurückgenommene Werte können wieder Rückgänge sein, die der Schnappschuss
-        # nicht mehr kennt — also neu rechnen, auch wenn ``before`` Zeilen davon enthielt.
-        refresh_snapshot(data_dir, index, tz, before, touched)
-    return restored
 
 
 #: So weit vor dem ersten und nach dem letzten angezeigten Rückgang wird gelesen, um den
@@ -205,8 +145,8 @@ def _long_high_note(item: dict, entity: dict) -> str:
 
 
 def followup_note(item: dict, entity: dict) -> str:
-    """Satz zur Einordnung eines Rückgangs: was danach mit dem Stand geschah. Dieselben Texte
-    wie Housekeeping → Zählerrückgänge, damit beide Stellen dasselbe sagen."""
+    """Satz zur Einordnung eines Rückgangs: was danach mit dem Stand geschah. Steht in der
+    Bereinigungsansicht an der Marke des Rückgangs."""
     from .notices import counter_value_label
 
     if item["returns"]:

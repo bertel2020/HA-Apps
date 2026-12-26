@@ -1,4 +1,4 @@
-"""Auffällige Werte (Housekeeping → Auffällige Werte): eine Zeile je Ereignis statt eines Befunds je Wert.
+"""Auffällige Werte (Housekeeping → Datenqualität → Zu prüfen): eine Zeile je Ereignis statt eines Befunds je Wert.
 
 Ausreißer-Erkennung und Zählerrückgänge melden beide Einzelwerte. Eine Spitze am Zähler erscheint dadurch doppelt:
 als Ausreißer am ersten falschen Wert und als „Rückgang“ am ersten richtigen danach. Hier werden die Befunde der
@@ -402,17 +402,28 @@ def keep(data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, event_id: s
 
 
 def allow_restarts(
-    data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, event_id: str, now: datetime
+    data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, event_id: str, now: datetime, mode: str = "resets"
 ) -> dict | None:
-    """Stellt den Zähler auf „Nur Fehlwerte melden“."""
+    """Stellt den Zähler auf „Nur Fehlwerte melden“ (``resets``) oder „Erlauben“ (``allow``)."""
     event = _current(data_dir, index, tz, entity_id, event_id, now)
     if event is None or event["type"] != "restart":
         return None
     previous = index.get_entity(entity_id)["counter_decreases"] or "report"
-    counter_bulk.set_mode(data_dir, index, tz, entity_id, "resets")
+    counter_bulk.set_mode(data_dir, index, tz, entity_id, mode)
     done = _finish(index, event, "restarts", previous_mode=previous)
     refresh_entity(data_dir, index, tz, entity_id, now)
     return done
+
+
+def report_again(data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, now: datetime) -> None:
+    """Stellt den Zähler zurück auf „Melden“. Der Eintrag „erledigt“ zur früheren Umstellung entfällt: Sein
+    „Rückgängig“ hätte nichts mehr zurückzunehmen."""
+    counter_bulk.set_mode(data_dir, index, tz, entity_id, "report")
+    with _LOCK:
+        entries = _load(index, _DONE_KEY, [])
+        kept = [e for e in entries if e["entity_id"] != entity_id or e["how"] != "restarts"]
+        index.set_setting(_DONE_KEY, json.dumps(kept))
+    refresh_entity(data_dir, index, tz, entity_id, now)
 
 
 def undo(data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, done_id: str, now: datetime) -> bool:

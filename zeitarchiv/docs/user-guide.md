@@ -90,8 +90,9 @@ für Schritt, aufgabenorientiert, jede Seite im Detail. Für einen kurzen
   - [Werte löschen: drei Stufen](#werte-löschen-drei-stufen)
   - [Werte ändern und hinzufügen](#werte-ändern-und-hinzufügen)
   - [Lücken, Duplikate, Wiederholungen und Zählerrückgänge im Detail](#lücken-duplikate-wiederholungen-und-zählerrückgänge-im-detail)
-- [Auffällige Werte](#auffällige-werte)
 - [Datenqualität](#datenqualität)
+  - [Zu prüfen](#zu-prüfen)
+  - [Alle Befunde](#alle-befunde)
 - [Housekeeping](#housekeeping)
 
 **Import, Export &amp; Sicherung**
@@ -2475,7 +2476,7 @@ Sekunden vergleichbar mit einem Stundenwert.
   eine falsche Entwarnung. Ab 20 % übersprungener Werte steht ein Hinweis dabei.
 - **Ausgeschaltet:** Entitäten mit „Aus“ werden nicht mitgemessen und bekommen
   deshalb keine Empfehlung. Üblich ist 50×. Mehrere zugleich einschalten geht in
-  **Housekeeping → Ausreißer** mit **Eigene Schwelle**.
+  **Housekeeping → Ausreißer-Erkennung** mit **Eigene Schwelle**.
 - **Noch keine Empfehlung:** weniger als 14 Tage beobachtet, weniger als 500
   beurteilte Werte, seit mehr als 7 Tagen kein Wert, oder noch nicht gemessen.
 
@@ -2619,10 +2620,11 @@ graue Zeile darunter):
   wieder hoch („Stand sprang danach nicht zurück“), etwa bei einem Zählertausch
   oder einem Reset. Setzt sich der
   Zähler planmäßig zurück, lässt sich das in der Konfiguration der Entität
-  mit **Rückgänge erlauben** festhalten.
-- **Spitze davor** — der Wert davor war eine einzelne Spitze nach oben, und dieser Wert
-  liegt wieder beim früheren Stand. Das Etikett nennt die Spitze und den früheren Stand;
-  als Ausreißer markierst du die Spitze, nicht diesen Wert.
+  mit **Rückgänge erlauben** festhalten. Ein Rückgang, der nur so groß ist wie ein
+  üblicher Zählschritt, lässt sich nicht sicher zuordnen und heißt oft ebenfalls so.
+- **Spitze davor** — der Wert davor war eine einzelne Spitze nach oben, deutlich größer als
+  ein üblicher Zählschritt, und dieser Wert liegt wieder beim früheren Stand. Das
+  Etikett nennt die Spitze und den früheren Stand; als Ausreißer markierst du die Spitze, nicht diesen Wert.
 - **Noch offen** — es gibt noch zu wenige Folgewerte für eine Einschätzung.
 
 Fällt ein Zählerstand, zum Beispiel auf 0, ist das kein Ausreißer, sondern ein
@@ -2853,13 +2855,21 @@ teilt die Liste nicht in getrennte, überschneidungsfreie Gruppen auf. Jeder
 Eintrag der Auswahl nennt seine Trefferzahl im gewählten Zeitraum; Kategorien
 ohne Treffer sind nicht wählbar.
 
-## Auffällige Werte
+## Datenqualität
 
-Ausreißer und Zählerrückgänge melden einzelne Werte. Diese Seite fasst sie zu
-**Ereignissen** zusammen: eine Spitze am Zähler ist dort eine Zeile, nicht ein
-Ausreißer und dazu ein Rückgang. Sie liegt unter **System → Housekeeping**
-(Abschnitt „Auffällige Werte“, Knopf **Ansicht öffnen**) und zeigt die letzten
-30 Tage. Geprüft wird im Hintergrund, neue Werte höchstens stündlich.
+Eine Seite für alle Entitäten statt jeder einzeln, unter **System → Housekeeping**
+(Abschnitt „Datenqualität“, Knopf **Ansicht öffnen**), mit zwei Reitern:
+
+- **Zu prüfen**: was in den letzten 30 Tagen falsch aussieht, zum Durchgehen.
+- **Alle Befunde**: die Zählung über die gesamte Historie, zum Nachschlagen.
+
+### Zu prüfen
+
+Ausreißer und Zählerrückgänge melden einzelne Werte. Dieser Reiter fasst die der
+letzten 30 Tage zu **Ereignissen** zusammen: eine Spitze am Zähler ist dort eine
+Zeile, nicht ein Ausreißer und dazu ein Rückgang. Geprüft wird im Hintergrund,
+neue Werte höchstens stündlich. Er öffnet mit **Offen** (falsche Werte und
+„Bitte ansehen“); die Zahl am Reiter nennt, wie viele das sind.
 
 **Gruppen**
 
@@ -2884,23 +2894,32 @@ Kommt dasselbe bei einer Entität mehrmals vor, steht es in einer Zeile
   **Rückgängig** holt sie zurück. In einem archivierten Monat ändern sich Tages-
   und Monatswerte erst nach der endgültigen Bereinigung.
 - **Werte sind echt** oder **Zur Kenntnis genommen** ändert keine Daten, der
-  Eintrag gilt als erledigt. Auf der Bereinigungsseite und in der Datenqualität
+  Eintrag gilt als erledigt. Auf der Bereinigungsseite und unter „Alle Befunde“
   werden die Werte weiter als Ausreißer oder Rückgang angezeigt.
-- **Neustarts nicht mehr melden** stellt den Zähler auf „Nur Fehlwerte melden“.
+- **Neustarts nicht mehr melden** stellt den Zähler auf „Nur Fehlwerte melden“,
+  **Rückgänge erlauben** auf „Erlauben“: Dann werden auch Aussetzer nicht mehr
+  gemeldet.
+
+**Alle falschen Werte auf einmal.** Gibt es mehrere Ereignisse mit sicher
+falschen Werten, markiert **Alle … Werte markieren** sie zusammen. Ein Popup
+nennt vorher die Ereignisse, **Rückgängig** nimmt alle zusammen zurück. „Bitte
+ansehen“ ist nie dabei.
+
+**Zähler mit eigener Regel** stehen eingeklappt unter der Liste: solche mit
+erlaubten Rückgängen und solche, bei denen nur Fehlwerte gemeldet werden, je mit
+**Wieder melden**, dazu Zähler, deren Fehlwerte automatisch markiert werden.
 
 Bei vielen kurzen Sprüngen gibt es keinen Knopf zum Markieren: Die Werte sind
 dann meist echt und die Schwelle ist zu streng. **Schwelle anpassen** führt zur
 Konfiguration der Entität.
 
-## Datenqualität
+### Alle Befunde
 
-Eine Seite für alle Entitäten statt jeder einzeln: **Duplikate, Zählerrückgänge,
-Ausreißer und Lücken** auf einen Blick. Sie liegt unter **System → Housekeeping**
-(Abschnitt „Datenqualität“, Knopf **Übersicht öffnen**) und ist über die Meldung
-„Neue Befunde in der Datenqualität“ verlinkt. Die Seite rechnet nichts selbst
-nach: Sie liest dieselben Gesamt-Zählungen, die auch die Trefferzahlen auf der
-Seite **Werte bearbeiten** liefern — beide zeigen also dieselben Zahlen, über
-die **gesamte Historie** der Entität.
+**Duplikate, Zählerrückgänge, Ausreißer und Lücken** aller Entitäten auf einen
+Blick, auch über die Meldung „Neue Befunde in der Datenqualität“ erreichbar. Die
+Seite rechnet nichts selbst nach: Sie liest dieselben Gesamt-Zählungen, die auch
+die Trefferzahlen auf der Seite **Werte bearbeiten** liefern — beide zeigen also
+dieselben Zahlen, über die **gesamte Historie** der Entität.
 
 **Aufbau**
 
@@ -2947,8 +2966,8 @@ Werte bearbeiten ist das zunächst ein Soft-Delete; der chronologisch zuerst
 gespeicherte Wert bleibt erhalten. Rückgängig gilt je Entität nur für die
 zuletzt gelöschte Charge, also den Lauf von eben. Für Ausreißer und Lücken gibt
 es keine Sammelaktion: Ausreißer müssen einzeln angesehen werden, und Lücken
-haben keine Zeilen zum Löschen. Zählerrückgänge lassen sich in
-[Housekeeping](#housekeeping) bündeln.
+haben keine Zeilen zum Löschen. Sicher falsche Werte der letzten 30 Tage lassen
+sich unter [Zu prüfen](#zu-prüfen) zusammen markieren.
 
 **Wie gemessen wird.** Der Wartungsplaner rechnet im Hintergrund eine Entität
 nach der anderen durch, innerhalb eines Zeitbudgets je Durchlauf. Eine
@@ -2971,12 +2990,11 @@ wie die Einstellungen:
 
 | Bereich | Zeigt |
 | --- | --- |
-| **Datenqualität** | Summen aller Befundtypen über die gesamte Historie und der Knopf **Übersicht öffnen** zur Seite [Datenqualität](#datenqualität). Die Abschnitte darunter zählen Duplikate und Zählerrückgänge nur für die letzten 30 Tage |
-| **Zählerrückgänge** | Zähler mit Rückgängen der letzten 30 Tage, je Entität mit Einordnung (Vermutlich Fehlwert, Spitze davor, Vermutlich Reset, Noch offen) und Begründung. Bei „Vermutlich Reset“ steht darunter **Rückgänge erlauben**. Eine Sammelaktion markiert alle zurückkehrenden Rückgänge (Fehlwerte) in einem Schritt zur Löschung; sie landen im Reiter „Markiert“ der jeweiligen Entität und lassen sich gemeinsam zurücknehmen |
+| **Datenqualität** | Ausreißer und Zählerrückgänge der letzten 30 Tage in drei Zahlen (Falsche Werte, Bitte ansehen, Kein Fehler); ein Klick öffnet [Zu prüfen](#zu-prüfen) mit dem passenden Filter. Darunter die Summen über die gesamte Historie mit dem Link zu [Alle Befunde](#alle-befunde) |
+| **Ausreißer-Erkennung** | Alle Entitäten mit Ausreißer-Erkennung und die Beurteilung ihrer Schwelle (zu empfindlich, nicht geeignet, greift kaum, könnte feiner/gröber sein, passt, ausgeschaltet), mit den **Grenzfällen je 30 Tage** je Stufe, den **echten Fehlern** (Treffer, die auch bei 100× bleiben) und der empfohlenen Stufe (siehe [Ausreißer-Erkennung](#ausreißer-erkennung)). Filter über der Tabelle zeigen jeweils eine Beurteilung; sie startet mit **Eingeschaltet** (Schwelle nicht „Aus“), „Ausgeschaltet“ und „Alle“ bleiben wählbar. Übernommen wird, wo es eine abweichende Empfehlung gibt („zu empfindlich“, „könnte feiner sein“, „könnte gröber sein“): einzeln, mit Kontrollkästchen oder gesammelt mit **Empfehlungen übernehmen** (für die Zeilen des gewählten Filters, die eine abweichende Empfehlung haben). Mit dem Feld **Eigene Schwelle** und **Auf Auswahl setzen** oder **Auf alle setzen** (die Zeilen des gewählten Filters) setzt man eine frei gewählte Schwelle für mehrere Entitäten zugleich, z. B. um unter „Ausgeschaltet“ alle wieder einzuschalten. Weil dabei auch die alten Werte geprüft werden, kann danach einmal eine größere Zahl neuer Befunde gemeldet werden. Ein Popup zeigt vorher die Aufteilung und die betroffenen Entitäten, danach bietet ein Hinweis **Rückgängig** an, und die Zahlen werden neu gemessen. Bei „nicht geeignet“ führt ein Knopf zur Bereinigung. Das ändert nur die Einstellung, keine Daten. |
+| **Lücken-Erkennung** | Alle Entitäten mit Methode (gespeicherte oder empfangene Werte), eingestellter Schwelle, Zahl der gefundenen Lücken (aus der Datenqualität, sortierbar, „–“ wenn noch nicht zur aktuellen Schwelle gemessen) und Beginn der Aufzeichnung (siehe [Lücken-Erkennung](#lücken-erkennung)). Dazu kommen die empfohlene Schwelle und die Beurteilung der aktuellen (siehe [Lücken-Erkennung](#lücken-erkennung)). Mit Kontrollkästchen und **Empfehlung übernehmen** oder **Empfehlungen übernehmen** (alle zu empfindlichen und nicht geeigneten) übernimmt man die Empfehlung; mit dem Feld **Eigene Schwelle** und **Auf Auswahl setzen** oder **Auf alle setzen** setzt man eine frei gewählte Schwelle für mehrere Entitäten zugleich (oder schaltet die Erkennung aus); ein Popup zeigt vorher die Aufteilung und die betroffenen Entitäten, danach bietet ein Hinweis **Rückgängig** an, und die Lücken werden neu gemessen. Das ändert nur die Einstellung, keine Daten. |
 | **Inaktive Entitäten** | Entitäten ohne neuen Wert seit einem wählbaren Schwellwert (1 bis 30 Tage; manuell abgelesene Zähler erst nach 40 Tagen). Nie empfangene Entitäten erscheinen unabhängig vom Schwellwert immer. Meist harmlos (Standby, seltener Sensor), aber ein früher Hinweis auf eine tote Integration oder eine umbenannte/entfernte HA-Entität. |
 | **Duplikate** | Archivweit erkannte doppelte Zeitstempel der letzten 30 Tage, je Entität — derselbe stündliche Hintergrund-Schnappschuss, der auch die Meldung „Duplikate gefunden" auslöst. Entfernbar über „Duplikate automatisch entfernen" auf der jeweiligen Bereinigungs-Seite oder mit dem Schalter **Automatisch entfernen** im Kopf des Abschnitts (siehe unten). |
-| **Ausreißer** | Alle Entitäten mit Ausreißer-Erkennung und die Beurteilung ihrer Schwelle (zu empfindlich, nicht geeignet, greift kaum, könnte feiner/gröber sein, passt, ausgeschaltet), mit den **Grenzfällen je 30 Tage** je Stufe, den **echten Fehlern** (Treffer, die auch bei 100× bleiben) und der empfohlenen Stufe (siehe [Ausreißer-Erkennung](#ausreißer-erkennung)). Filter über der Tabelle zeigen jeweils eine Beurteilung; sie startet mit **Eingeschaltet** (Schwelle nicht „Aus“), „Ausgeschaltet“ und „Alle“ bleiben wählbar. Übernommen wird, wo es eine abweichende Empfehlung gibt („zu empfindlich“, „könnte feiner sein“, „könnte gröber sein“): einzeln, mit Kontrollkästchen oder gesammelt mit **Empfehlungen übernehmen** (für die Zeilen des gewählten Filters, die eine abweichende Empfehlung haben). Mit dem Feld **Eigene Schwelle** und **Auf Auswahl setzen** oder **Auf alle setzen** (die Zeilen des gewählten Filters) setzt man eine frei gewählte Schwelle für mehrere Entitäten zugleich, z. B. um unter „Ausgeschaltet“ alle wieder einzuschalten. Weil dabei auch die alten Werte geprüft werden, kann danach einmal eine größere Zahl neuer Befunde gemeldet werden. Ein Popup zeigt vorher die Aufteilung und die betroffenen Entitäten, danach bietet ein Hinweis **Rückgängig** an, und die Zahlen werden neu gemessen. Bei „nicht geeignet“ führt ein Knopf zur Bereinigung. Das ändert nur die Einstellung, keine Daten. |
-| **Lücken-Erkennung** | Alle Entitäten mit Methode (gespeicherte oder empfangene Werte), eingestellter Schwelle, Zahl der gefundenen Lücken (aus der Datenqualität, sortierbar, „–“ wenn noch nicht zur aktuellen Schwelle gemessen) und Beginn der Aufzeichnung (siehe [Lücken-Erkennung](#lücken-erkennung)). Dazu kommen die empfohlene Schwelle und die Beurteilung der aktuellen (siehe [Lücken-Erkennung](#lücken-erkennung)). Mit Kontrollkästchen und **Empfehlung übernehmen** oder **Empfehlungen übernehmen** (alle zu empfindlichen und nicht geeigneten) übernimmt man die Empfehlung; mit dem Feld **Eigene Schwelle** und **Auf Auswahl setzen** oder **Auf alle setzen** setzt man eine frei gewählte Schwelle für mehrere Entitäten zugleich (oder schaltet die Erkennung aus); ein Popup zeigt vorher die Aufteilung und die betroffenen Entitäten, danach bietet ein Hinweis **Rückgängig** an, und die Lücken werden neu gemessen. Das ändert nur die Einstellung, keine Daten. |
 | **Speicherplatz** | Freier Speicherplatz auf dem Host-Dateisystem (Kachel mit Auslastungsbalken — andere Frage als die Zahlen unten, nicht Zeitarchivs eigener Speicherverbrauch). Knopf „Speicher prüfen" löst zwei getrennt ausgewiesene Prüfungen auf einmal aus: **Indexkonsistenz** (stimmt der abgeleitete Index-Cache mit Archiv/Hot Buffer überein — Abweichungen sind über „Index reparieren" behebbar) und **Datenintegrität** (sind die Rohdaten im Hot Buffer selbst noch lesbar — beschädigte Zeilen entstehen fast immer durch einen unsauberen Neustart, Stromausfall oder harten Kill, und sind nicht reparierbar; betroffene Entität und Monat werden aufgelistet, der Wert bleibt unwiederbringlich verloren). Eine leere Archivdatei (0 Bytes, etwa nach einem harten Abbruch beim Schreiben) blockiert dabei weder Neuaufbau noch Abgleich noch das Energiedashboard: Sie wird wie eine fehlende Datei übersprungen. Darunter: markierte Datensätze endgültig aus Hot Buffer und Archiv entfernen. Der Knopf „Markierte Datensätze anzeigen" listet sie vorher durchsuchbar auf — erst je betroffene Entität mit Anzahl und letztem Markierungszeitpunkt (Suchfeld, Paginierung), ein Klick auf eine Zeile zeigt darunter im selben Dialog die einzelnen markierten Zeitpunkte samt Wert. Rein lesend: das eigentliche Rückgängigmachen einer einzelnen Markierung läuft weiterhin über die Entität selbst (siehe [Bereinigung](#bereinigung)). Darunter der Schalter für die automatische Bereinigung (standardmäßig aus) und das Mindestalter der Löschmarkierung dafür — entfernt nur Markierungen, die mindestens so lange her sind, damit „Rückgängig" für eine gerade erst gelöschte Zeile nicht ins Leere läuft. Meldet die Vorschau „Löschmarkierungen ohne passende Rohdatenzeile", war die zugehörige Rohdatenzeile bereits durch eine Verdichtung oder eine abgelaufene Aufbewahrung entfernt worden — beide räumen die betroffenen Markierungen seitdem selbst mit auf, diese Zahl geht mit der Zeit gegen 0. |
 | **Aufbewahrung** | Übersicht aktuell fälliger und bereits gelöschter Datensätze; Vorschau fälliger Löschungen; Zeitplan für automatische Durchsetzung (täglich oder wöchentlich mit Wochentag); Lauf-Historie. |
 | **Verdichten** | Schalter für die automatische, rückwirkende Verdichtung archivierter Monate (standardmäßig aus) und das Mindestalter dafür — betrifft nur Entitäten mit gesetztem Verdichtungsziel (siehe [Entität konfigurieren](#entität-konfigurieren)). Die manuelle Verdichten-Aktion liegt dagegen bei der jeweiligen Entität selbst, im Bearbeitungsbereich. |
@@ -3061,7 +3079,7 @@ Zeitarchiv unter anderem:
 - Die Schwelle der Ausreißer-Erkennung passt bei mindestens einer Entität nicht
   (zu empfindlich, oder auch bei 100× viele Treffer). Eine einzige Meldung für
   die ganze Installation, auch bei hundert betroffenen Entitäten: sie nennt die
-  Anzahl je Art und führt zur Liste (siehe [Housekeeping → Ausreißer](#housekeeping)).
+  Anzahl je Art und führt zur Liste (siehe [Housekeeping → Ausreißer-Erkennung](#housekeeping)).
   Reine Auskunft, deshalb stummschaltbar
 - Tageslastprofil im Energiedashboard wird nach einer Konfigurationsänderung
   noch rückwirkend vervollständigt

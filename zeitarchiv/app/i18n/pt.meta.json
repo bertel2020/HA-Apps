@@ -292,10 +292,6 @@
       "status": "machine",
       "source": "72005cfd7c69"
     },
-    "Duplikate, Zählerrückgänge, Ausreißer und Lücken aller Entitäten über die gesamte Historie. Die Abschnitte darunter zählen Duplikate und Zählerrückgänge nur für die letzten 30 Tage.": {
-      "status": "machine",
-      "source": "8818d6932546"
-    },
     "Duplikate, Zählerrückgänge, Ausreißer und Lücken aller Entitäten auf einen Blick. Eine Zahl öffnet die Bereinigung der Entität mit dem passenden Filter, ein Klick auf die Zeile zeigt die jüngsten Befunde. Alle Zahlen zählen die gesamte Historie. Bei Duplikaten zählt die Zahl alle Zeilen der doppelten Zeitstempel; beim Entfernen bleibt je Zeitstempel eine Zeile. Neu angelegte Entitäten erscheinen, sobald die Messung im Hintergrund sie erreicht hat.": {
       "status": "machine",
       "source": "44256b67fa1c"
@@ -327,10 +323,6 @@
     "Zeitarchiv — Datenqualität": {
       "status": "machine",
       "source": "040c7b808e2e"
-    },
-    "Übersicht öffnen": {
-      "status": "machine",
-      "source": "466046af0e5c"
     },
     "Datenqualität": {
       "status": "machine",
@@ -7136,10 +7128,6 @@
       "status": "machine",
       "source": "3f33192dd656"
     },
-    "Sinkt ein Zählerstand, meldet das Meldungs-Center es und ordnet es ein: „Vermutlich Fehlwert“ heißt: der Stand kehrt zurück, „Vermutlich Reset“: er bleibt niedrig. Housekeeping → Zählerrückgänge listet alle Fälle.": {
-      "status": "machine",
-      "source": "f73977f70647"
-    },
     "Tipp: Mit der Vorperiode vergleichen": {
       "status": "machine",
       "source": "53581e1ab322"
@@ -7376,41 +7364,9 @@
       "status": "machine",
       "source": "f9aeca300e3c"
     },
-    "Markierte Werte ansehen ›": {
-      "status": "machine",
-      "source": "56d3fd5f973d"
-    },
-    "Nichts zu markieren: es kehrt kein Rückgang mehr zurück.": {
-      "status": "machine",
-      "source": "d6d81c5abf12"
-    },
-    "und sehen nach Fehlwerten aus.": {
-      "status": "machine",
-      "source": "2c5fee7fb9f3"
-    },
     "{count} Werte": {
       "status": "machine",
       "source": "47dfa17dacce"
-    },
-    "{returning} von {total} Rückgängen kehren zurück": {
-      "status": "machine",
-      "source": "5b545e6d66cf"
-    },
-    "{values} bei {entities} Entitäten markiert.": {
-      "status": "machine",
-      "source": "e8f062edd588"
-    },
-    "{values} markiert.": {
-      "status": "machine",
-      "source": "9b294c674b46"
-    },
-    "{values} wieder aktiv.": {
-      "status": "machine",
-      "source": "afeecb254cd4"
-    },
-    "{what} markieren?": {
-      "status": "machine",
-      "source": "2f8afcf23bad"
     },
     "An {days} der letzten {window} Tage fiel der Zählerstand kurz ab und kehrte zurück. Das spricht für ein Problem an der Quelle (Gerät oder Integration), nicht an den einzelnen Werten. Setzt sich der Zähler planmäßig zurück, lassen sich Rückgänge in der Konfiguration erlauben.": {
       "status": "machine",
@@ -7419,10 +7375,6 @@
     "Chart, Tabelle, Werte-Kachel, Bereinigung oder Sektion hinzufügen": {
       "status": "machine",
       "source": "7f7b49f8b2cd"
-    },
-    "Der Zähler setzt sich planmäßig zurück: Rückgänge nicht mehr melden": {
-      "status": "machine",
-      "source": "a594a86d5d6c"
     },
     "Erlauben": {
       "status": "machine",
@@ -7471,10 +7423,6 @@
     "Resets gelten für diesen Zähler als normal; Fehlwerte, Spitzen und offene Rückgänge werden weiter gemeldet.": {
       "status": "machine",
       "source": "c84b18bbeca7"
-    },
-    "Der Zähler setzt sich zu beliebigen Zeiten zurück: nur Fehlwerte melden": {
-      "status": "machine",
-      "source": "9489daa22bc1"
     },
     "{count} Zähler, bei denen nur Fehlwerte gemeldet werden": {
       "status": "machine",
@@ -7567,10 +7515,6 @@
     "Zählerrückgänge · Regel": {
       "status": "machine",
       "source": "619274b8a9c1"
-    },
-    "nichts offen": {
-      "status": "machine",
-      "source": "7e7c327cdd3f"
     },
     "{count} automatisch markiert (7 Tage)": {
       "status": "machine",
@@ -10972,10 +10916,6 @@
       "status": "machine",
       "source": "b29e02432d56"
     },
-    "Keine Zählerrückgänge in den letzten 30 Tagen gefunden.": {
-      "status": "machine",
-      "source": "5331c6377dc3"
-    },
     "Rückgänge": {
       "status": "machine",
       "source": "22c7589ce2e1"
@@ -10983,10 +10923,6 @@
     "Zuletzt": {
       "status": "machine",
       "source": "61f52ea6f273"
-    },
-    "Zähler, deren Stand in den letzten 30 Tagen gefallen ist. „Vermutlich Fehlwert“ heißt: der Stand sprang danach auf den alten Wert zurück. „Vermutlich Reset“ heißt: er blieb niedrig oder zählte langsam wieder hoch, der Zähler wurde also zurückgesetzt oder getauscht. Das ist nur eine Einschätzung, gelöscht wird nichts. Die Bereinigungs-Seite der Entität markiert die Rückgänge.": {
-      "status": "machine",
-      "source": "43155e6554a1"
     },
     "Zählerrückgang erkannt": {
       "status": "machine",
@@ -11080,10 +11016,6 @@
       "status": "machine",
       "source": "59874b49aa86"
     },
-    "Stand sprang danach nicht zurück. Setzt sich der Zähler planmäßig zurück?": {
-      "status": "machine",
-      "source": "0550b59f44bb"
-    },
     "Noch offen": {
       "status": "machine",
       "source": "858c48156229"
@@ -11091,10 +11023,6 @@
     "Zu wenig Folgewerte für eine Einschätzung.": {
       "status": "machine",
       "source": "edfc9f0140f6"
-    },
-    "{previous} → {value}": {
-      "status": "machine",
-      "source": "1c3c323af27c"
     },
     "{total} Rückgänge bei {entities} Zählern in den letzten 30 Tagen.": {
       "status": "machine",
@@ -12020,10 +11948,6 @@
       "status": "machine",
       "source": "93cc066003d5"
     },
-    "Sie zählen in Charts, Tabellen und Statistik nicht mehr mit und werden erst bei der endgültigen Bereinigung gelöscht.": {
-      "status": "machine",
-      "source": "bacd7caf4296"
-    },
     "OK": {
       "status": "machine",
       "source": "fdc96eb3995d"
@@ -12031,18 +11955,6 @@
     "Für diese Zähler werden Rückgänge nicht gemeldet, weil sie sich planmäßig zurücksetzen.": {
       "status": "machine",
       "source": "3a3e9f4f5fca"
-    },
-    "Der Zählerstand fiel kurz ab und stieg sofort wieder auf den alten Wert. Das sieht nach Messfehlern aus.": {
-      "status": "machine",
-      "source": "f8ab06627e4e"
-    },
-    "Betroffene Werte": {
-      "status": "machine",
-      "source": "d393b9e4c2b0"
-    },
-    "vorher {previous}": {
-      "status": "machine",
-      "source": "b9daee7bc94a"
     },
     "Nichts wird gelöscht, die Werte werden nur markiert.": {
       "status": "machine",
@@ -17884,18 +17796,6 @@
       "status": "machine",
       "source": "5fee66ec9559"
     },
-    "{returning} Fehlwert": {
-      "status": "machine",
-      "source": "42ebf6e01dd3"
-    },
-    "{returning} Fehlwert markieren …": {
-      "status": "machine",
-      "source": "54ec2af66761"
-    },
-    "{returning} Fehlwert markieren": {
-      "status": "machine",
-      "source": "031c27050447"
-    },
     "{count} Wert": {
       "status": "machine",
       "source": "bc7bd3b2c72e"
@@ -18424,10 +18324,6 @@
       "status": "machine",
       "source": "c5890723b7df"
     },
-    "Zeitarchiv — Auffällige Werte": {
-      "status": "machine",
-      "source": "c9f6337cd8a1"
-    },
     "Auffällige Werte": {
       "status": "machine",
       "source": "ae57f3c8c902"
@@ -18879,6 +18775,78 @@
     "Ungültige Frist für die Ablesung": {
       "status": "machine",
       "source": "c43271744b45"
+    },
+    "Zu prüfen": {
+      "status": "machine",
+      "source": "9c0aeb94d5c1"
+    },
+    "Offen": {
+      "status": "machine",
+      "source": "6202b396d04c"
+    },
+    "Ansichten der Datenqualität": {
+      "status": "machine",
+      "source": "b015aa77ce12"
+    },
+    "Alle Befunde ansehen ›": {
+      "status": "machine",
+      "source": "3dbb8186bcb9"
+    },
+    "Alle {count} Werte markieren …": {
+      "status": "machine",
+      "source": "7ce7c4017a50"
+    },
+    "{count} Werte markieren?": {
+      "status": "machine",
+      "source": "106a8fbc7ed1"
+    },
+    "{count} Werte markieren": {
+      "status": "machine",
+      "source": "3b0ba323fa7f"
+    },
+    "Betroffene Ereignisse": {
+      "status": "machine",
+      "source": "8ba2cce1118f"
+    },
+    "{events} Ereignisse mit zusammen {count} sicher falschen Werten.": {
+      "status": "machine",
+      "source": "aa9d58960eed"
+    },
+    "Sie lassen sich zusammen markieren. Gelöscht wird dabei nichts.": {
+      "status": "machine",
+      "source": "74c5e4c5d501"
+    },
+    "Gesamte Historie: {duplicates} Duplikate, {decreases} Zählerrückgänge, {outliers} Ausreißer, {gaps} Lücken.": {
+      "status": "machine",
+      "source": "0b5e886528b8"
+    },
+    "„Alle Befunde“ zählt die gesamte Historie, auch Duplikate und Lücken.": {
+      "status": "machine",
+      "source": "62e0b758d7b3"
+    },
+    "„Rückgänge erlauben“ meldet auch Aussetzer nicht mehr.": {
+      "status": "machine",
+      "source": "b9187e85db17"
+    },
+    "Rückgänge dieses Zählers sind jetzt erlaubt und werden nicht mehr gemeldet.": {
+      "status": "machine",
+      "source": "e4dacc1428c5"
+    },
+    "Rückgänge dieses Zählers werden wieder gemeldet.": {
+      "status": "machine",
+      "source": "39105e7de392"
+    },
+    "{count} Zähler, bei denen Fehlwerte automatisch markiert werden": {
+      "status": "machine",
+      "source": "af709cbc686e"
+    },
+    "Sinkt ein Zählerstand, meldet das Meldungs-Center es und ordnet es ein: „Vermutlich Fehlwert“ heißt: der Stand kehrt zurück, „Vermutlich Reset“: er bleibt niedrig. Housekeeping → Datenqualität listet alle Fälle.": {
+      "status": "machine",
+      "source": "6b54a7c1e2f6"
+    },
+    "{count} Ereignis blieb unverändert.": {
+      "status": "machine",
+      "source": "ab3881f86a02"
     }
   },
   "js": {

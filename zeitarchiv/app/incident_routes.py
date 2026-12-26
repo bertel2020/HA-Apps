@@ -1,4 +1,4 @@
-"""Seite „Auffällige Werte“ (Housekeeping): Texte, Einzelansicht und Aktionen zu den Ereignissen aus incidents.py."""
+"""Reiter „Zu prüfen“ der Datenqualität (Housekeeping): Texte, Einzelansicht und Aktionen zu den Ereignissen aus incidents.py."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import json
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -14,12 +15,12 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
-from . import incidents
+from . import counter_auto, incidents
 from .formatting import format_day_month_timestamp, format_int, format_time_short
 from .i18n import N_, tr, trn
 from .notices import counter_drop_labels, counter_value_label
 from .route_support import STORAGE_LOCKED_TIMEOUT_SECONDS
-from .storage.coordinator import StorageCoordinator
+from .storage.coordinator import CoordinatorBusy, StorageCoordinator
 from .storage.index import Index
 
 #: Form des Verlaufs als kleines Zeichen (64 × 40).
@@ -37,6 +38,8 @@ MARKER_LABELS = {
 }
 #: So viele Werte zeigt die Werteliste höchstens; ein langer Aussetzer steht vollständig in der Bereinigung.
 MAX_TABLE_ROWS = 40
+#: So viele Ereignisse nennt die Rückfrage der Sammelaktion einzeln.
+MAX_BULK_ENTRIES = 6
 
 
 @dataclass(frozen=True)
@@ -235,27 +238,59 @@ def create_incident_router(deps: IncidentDependencies) -> APIRouter:
     def now() -> datetime:
         return datetime.now(deps.tz)
 
+    def count_kinds(events: list[dict]) -> dict[str, int]:
+        counts = {kind: sum(event["kind"] == kind for event in events) for kind in KIND_LABELS}
+        return {"open": counts["bad"] + counts["ask"], **counts}
+
     def summary() -> dict:
-        """Kurzfassung für den Abschnitt in Housekeeping."""
-        view = incidents.overview(deps.index, now())
+        """Kurzfassung für den Abschnitt in Housekeeping und die Zahl am Reiter „Zu prüfen“."""
         return {
-            "counts": {kind: sum(event["kind"] == kind for event in view["open"]) for kind in KIND_LABELS},
+            "counts": count_kinds(incidents.overview(deps.index, now())["open"]),
             "labels": {kind: tr(label) for kind, label in KIND_LABELS.items()},
         }
 
     deps.templates.env.globals["incident_summary"] = summary
 
-    def list_context(notice: dict | None = None, opened: str = "") -> dict:
+    def bulk_context(events: list[dict], items: list[dict]) -> dict | None:
+        """Sammelaktion für die sicher falschen Werte; bei einem einzelnen Ereignis genügt sein eigener Knopf. Die
+        Kennungen gehen mit, damit der Klick genau die gezeigten Ereignisse trifft."""
+        chosen = [(event, item) for event, item in zip(events, items, strict=True) if event["kind"] == "bad"]
+        if len(chosen) < 2:
+            return None
+        values = sum(len(event["bad"]) for event, _item in chosen)
+        return {
+            "events": json.dumps([[item["entity_id"], item["event"]] for _event, item in chosen]),
+            "event_count": format_int(len(chosen)), "count": format_int(values),
+            "entries": [item for _event, item in chosen[:MAX_BULK_ENTRIES]],
+            "more": max(0, len(chosen) - MAX_BULK_ENTRIES),
+        }
+
+    def counters_context() -> dict:
+        """Zähler mit eigener Regel, unter der Liste eingeklappt."""
+        def named(row) -> dict:
+            return {"entity_id": row["entity_id"], "name": row["custom_name"] or row["friendly_name"] or row["entity_id"]}
+
+        return {
+            "resets": [named(row) for row in deps.index.list_counter_decreases_resets()],
+            "allowed": [named(row) for row in deps.index.list_counter_decreases_allowed()],
+            "auto": [
+                {**named(deps.index.get_entity(entity_id)), **state}
+                for entity_id, state in counter_auto.summary(deps.index).items()
+            ],
+        }
+
+    def list_context(notice: dict | None = None, opened: str = "", active: str = "open") -> dict:
         view = incidents.overview(deps.index, now())
         entities = {entity["entity_id"]: dict(entity) for entity in deps.index.list_entities()}
         items = [_describe(event, entities[event["entity_id"]], deps.tz) for event in [*view["open"], *view["done"]]]
-        filters = [("all", tr("Alle")), *((kind, tr(label)) for kind, label in KIND_LABELS.items()), ("done", tr("Erledigt"))]
+        counts = {**count_kinds(view["open"]), "done": len(view["done"])}
+        labels = {"open": N_("Offen"), **KIND_LABELS, "done": N_("Erledigt")}
         return {
-            "items": items, "notice": notice, "opened": opened,
-            "filters": [
-                {"key": key, "label": label, "count": sum(key in ("all", item["kind"]) for item in items)}
-                for key, label in filters
-            ],
+            "items": items, "notice": notice, "opened": opened, "counts": counts,
+            "active": active if active in labels and (active != "done" or view["done"]) else "open",
+            "filters": [{"key": key, "label": tr(label), "count": counts[key]} for key, label in labels.items() if key != "done" or counts["done"]],
+            "bulk": bulk_context(view["open"], items[:len(view["open"])]), "counters": counters_context(),
+            "marked_total": deps.index.count_marked_values(),
             "measured": view["measured"], "total": view["total"], "window_days": incidents.WINDOW_DAYS,
         }
 
@@ -266,11 +301,11 @@ def create_incident_router(deps: IncidentDependencies) -> APIRouter:
         return dict(entity)
 
     def fragment(request: Request, notice: dict, opened: str = "") -> HTMLResponse:
-        return deps.templates.TemplateResponse(request, "_incidents.html", list_context(notice, opened))
+        return deps.templates.TemplateResponse(request, "_incidents.html", {**list_context(notice, opened), "swapped": True})
 
     @router.get("/housekeeping/auffaellige-werte", response_class=HTMLResponse)
-    def incidents_page(request: Request) -> HTMLResponse:
-        return deps.templates.TemplateResponse(request, "incidents.html", list_context())
+    def incidents_page(request: Request, filter: str = "open") -> HTMLResponse:
+        return deps.templates.TemplateResponse(request, "incidents.html", list_context(active=filter))
 
     @router.get("/housekeeping/auffaellige-werte/detail", response_class=HTMLResponse)
     def incident_detail(request: Request, entity_id: str, event: str) -> HTMLResponse:
@@ -314,52 +349,90 @@ def create_incident_router(deps: IncidentDependencies) -> APIRouter:
             "many": event["type"] == "many",
         }
 
-    async def read_form(request: Request) -> tuple[str, str, str]:
+    async def read_form(request: Request) -> tuple[list[tuple[str, str]], str]:
+        """Ein Ereignis (``entity_id``, ``event``) oder mehrere (``events``: JSON-Liste solcher Paare), dazu ``action``."""
         form = await request.form()
-        entity_id = str(form.get("entity_id", ""))
-        entity_or_404(entity_id)
-        return entity_id, str(form.get("event", "")), str(form.get("action", ""))
+        try:
+            raw = json.loads(str(form["events"])) if "events" in form else [[form.get("entity_id"), form.get("event")]]
+            pairs = [(str(entity_id or ""), str(event or "")) for entity_id, event in raw]
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=400, detail=tr("Ungültige Eingabe")) from None
+        for entity_id in {entity_id for entity_id, _event in pairs}:
+            entity_or_404(entity_id)
+        return pairs, str(form.get("action", ""))
+
+    def run_locked(pairs: list[tuple[str, str]], run: Callable) -> list:
+        """``run`` je Ereignis unter der Entitätssperre; liefert die Ergebnisse der gelungenen. Ist der Speicher belegt
+        (Backup, Import), endet eine Sammelaktion dort, statt für jede weitere Entität erneut zu warten."""
+        done = []
+        for entity_id, event_id in pairs:
+            try:
+                with deps.coordinator.entity(entity_id, timeout=STORAGE_LOCKED_TIMEOUT_SECONDS):
+                    result = run(deps.data_dir, deps.index, deps.tz, entity_id, event_id, now())
+            except CoordinatorBusy:
+                if not done:
+                    raise
+                break
+            if result:
+                done.append(result)
+        return done
 
     changed = N_("Das Ereignis hat sich inzwischen geändert. Die Liste ist jetzt aktuell.")
 
+    def skipped_text(count: int) -> str:
+        return " " + trn(
+            "{count} Ereignis blieb unverändert.", "{count} Ereignisse blieben unverändert.", count, count=format_int(count)
+        ) if count else ""
+
     @router.post("/housekeeping/auffaellige-werte/aktion", response_class=HTMLResponse)
     async def incident_action(request: Request) -> HTMLResponse:
-        """``action``: ``mark`` (falsche Werte markieren), ``keep`` (als echt bestätigen, zur Kenntnis nehmen) oder
-        ``restarts`` (Neustarts dieses Zählers nicht mehr melden)."""
-        entity_id, event_id, action = await read_form(request)
-        run = {"mark": incidents.mark, "keep": incidents.keep, "restarts": incidents.allow_restarts}.get(action)
-        if run is None:
+        """``action``: ``mark`` (falsche Werte markieren, auch für mehrere Ereignisse), ``keep`` (als echt bestätigen, zur
+        Kenntnis nehmen), ``restarts`` (Neustarts dieses Zählers nicht mehr melden) oder ``allow`` (Rückgänge erlauben)."""
+        pairs, action = await read_form(request)
+        run = {
+            "mark": incidents.mark, "keep": incidents.keep, "restarts": incidents.allow_restarts,
+            "allow": partial(incidents.allow_restarts, mode="allow"),
+        }.get(action)
+        if run is None or (len(pairs) != 1 and action != "mark"):
             raise HTTPException(status_code=400, detail=tr("Ungültige Eingabe"))
-
-        def locked() -> dict | None:
-            with deps.coordinator.entity(entity_id, timeout=STORAGE_LOCKED_TIMEOUT_SECONDS):
-                return run(deps.data_dir, deps.index, deps.tz, entity_id, event_id, now())
-
-        done = await run_in_threadpool(locked)
-        if done is None:
+        done = await run_in_threadpool(run_locked, pairs, run)
+        if not done:
             return fragment(request, {"text": tr(changed)})
         if action == "mark":
             deps.invalidate_purge_preview()
-            count = len(done["bad"])
+            count = sum(len(event["bad"]) for event in done)
             text = trn("{count} Wert markiert.", "{count} Werte markiert.", count, count=format_int(count))
+            text += skipped_text(len(pairs) - len(done))
         elif action == "restarts":
             text = tr("Neustarts dieses Zählers werden nicht mehr gemeldet, Fehlwerte weiterhin.")
+        elif action == "allow":
+            text = tr("Rückgänge dieses Zählers sind jetzt erlaubt und werden nicht mehr gemeldet.")
         else:
             text = tr("Als erledigt vermerkt. Die Daten bleiben unverändert.")
-        done_id = done["done"]["id"]
-        return fragment(request, {"text": text, "entity_id": entity_id, "undo": done_id}, opened=done_id)
+        undo = json.dumps([[event["entity_id"], event["done"]["id"]] for event in done])
+        return fragment(request, {"text": text, "undo": undo}, opened=done[0]["done"]["id"] if len(done) == 1 else "")
 
     @router.post("/housekeeping/auffaellige-werte/zurueck", response_class=HTMLResponse)
     async def incident_undo(request: Request) -> HTMLResponse:
-        entity_id, done_id, _action = await read_form(request)
-
-        def locked() -> bool:
-            with deps.coordinator.entity(entity_id, timeout=STORAGE_LOCKED_TIMEOUT_SECONDS):
-                return incidents.undo(deps.data_dir, deps.index, deps.tz, entity_id, done_id, now())
-
-        if not await run_in_threadpool(locked):
+        pairs, _action = await read_form(request)
+        done = await run_in_threadpool(run_locked, pairs, incidents.undo)
+        if not done:
             return fragment(request, {"text": tr(changed)})
         deps.invalidate_purge_preview()
-        return fragment(request, {"text": tr("Zurückgenommen.")})
+        return fragment(request, {"text": tr("Zurückgenommen.") + skipped_text(len(pairs) - len(done))})
+
+    @router.post("/housekeeping/auffaellige-werte/melden", response_class=HTMLResponse)
+    async def incident_report_again(request: Request) -> HTMLResponse:
+        """„Wieder melden“ in den eingeklappten Listen unter den Ereignissen."""
+        [(entity_id, _event)], _action = await read_form(request)
+        if entity_or_404(entity_id)["state_class"] != "total_increasing":
+            raise HTTPException(status_code=404, detail=tr("Kein Zähler"))
+
+        def run(data_dir, index, tz, entity_id, _event, at) -> bool:
+            incidents.report_again(data_dir, index, tz, entity_id, at)
+            return True
+
+        await run_in_threadpool(run_locked, [(entity_id, "")], run)
+        return fragment(request, {"text": tr("Rückgänge dieses Zählers werden wieder gemeldet.")})
 
     return router

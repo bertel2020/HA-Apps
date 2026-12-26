@@ -279,8 +279,22 @@ def _stored_forms(key: str, entry: Entry, translated: bool) -> list[tuple[str, _
     return [(entry if translated else key, (key, None, None))]
 
 
+class _StoredValue(str):
+    """Ein aus einem gespeicherten Text herausgelöster Wert: schon fertig formatiert, Zahlenformat und
+    ``!r`` im Platzhalter (``{value:.12g}``) gelten für ihn nicht mehr."""
+
+    __slots__ = ()
+
+    def __format__(self, _spec: str) -> str:
+        return str(self)
+
+    def __repr__(self) -> str:
+        return str(self)
+
+
 def _retranslate_entry(target: _Target, lang: str, values: dict[str, str]) -> str:
     key, form, source_other = target
+    values = {name: _StoredValue(value) for name, value in values.items()}
     if form is None:
         return translate(key, lang, **values)
     # Die Zahl steckt nur noch als Text in ``values``; die Form des gespeicherten Textes wird übernommen.
@@ -312,7 +326,7 @@ def _stored_text_index(code: str) -> _Index:
                 if "{" not in text:
                     exact.setdefault(text, target)
                     continue
-                parts = re.split(r"\{(\w+)\}", text)
+                parts = re.split(r"\{(\w+)(?:!r)?(?::[^{}]*)?\}", text)
                 seen: set[str] = set()
                 regex = ""
                 for position, part in enumerate(parts):

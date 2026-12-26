@@ -99,13 +99,13 @@ def test_a_meter_that_stays_low_is_described_as_a_possible_replacement() -> None
     assert "Zählertausch" in notice["detail"]
 
 
-def test_several_meters_give_one_counting_notice_linking_to_housekeeping() -> None:
+def test_several_meters_give_one_counting_notice_linking_to_the_events() -> None:
     rows = [_row("sensor.a", count=2, returning=2), _row("sensor.b", count=1, returning=0, returns=False)]
     notice = notices.counter_decrease_notice(rows, TZ)
     assert notice["title"] == "Zählerrückgänge erkannt"
     assert "3 Rückgänge bei 2 Zählern" in notice["detail"]
     assert "Bei 2 davon" in notice["detail"]
-    assert notice["link"] == "/housekeeping#zaehlerrueckgaenge"
+    assert notice["link"] == "/housekeeping/auffaellige-werte"
 
 
 def test_marking_invalidates_the_snapshot_so_the_notice_ends(tmp_path) -> None:
@@ -138,21 +138,25 @@ def test_the_scan_only_looks_at_counters_and_skips_marked_values(tmp_path) -> No
     assert [row["entity_id"] for row in result] == ["sensor.z"]
     assert result[0]["last"]["returns"] is True
 
+    assert result[0]["returning"] == 1
+
     index.mark_deleted("sensor.z", [base + 2 * 300])
     assert cleanup.scan_counter_decreases(tmp_path, index, TZ, now=now) == []
     index.close()
 
 
-def test_the_housekeeping_page_lists_the_meters_with_their_assessment(client) -> None:
-    from app.main import index
+def test_a_long_outage_counts_as_one_returning_decrease(tmp_path) -> None:
+    """Drei Nullen hintereinander sind ein Rückgang, nicht drei: „Bei 3 davon“ von einem Rückgang wäre falsch."""
+    from app.storage import hotbuffer
 
-    index.set_counter_decrease_snapshot([_row("sensor.pytest_zaehler")])
-    html = client.get("/housekeeping").text
-    assert 'id="zaehlerrueckgaenge"' in html
-    assert "sensor.pytest_zaehler" in html
-    assert "Vermutlich Fehlwert" in html
-    assert "housekeeping#zaehlerrueckgaenge" in html  # Eintrag in der Navigation
-    index.set_counter_decrease_snapshot([])  # keine Spuren für andere Tests
+    index = Index(tmp_path / "index.sqlite")
+    index.get_or_create_entity("sensor.z", "sensor", "total_increasing", "kWh")
+    now = datetime.now(TZ)
+    for i, value in enumerate([100.0, 101.0, 0.0, 0.0, 0.0, 101.5]):
+        hotbuffer.append(tmp_path, "sensor.z", now.timestamp() - 3600 + i * 300, value, TZ)
+    row = cleanup.scan_counter_decreases(tmp_path, index, TZ, now=now)[0]
+    assert (row["count"], row["returning"]) == (1, 1)
+    index.close()
 
 
 def test_a_daily_reset_to_zero_is_not_a_decrease_but_a_glitch_at_midnight_with_a_high_value_is() -> None:

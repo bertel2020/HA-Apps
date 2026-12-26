@@ -1,0 +1,40 @@
+{# Unter den Ereignissen: Zähler, deren Rückgänge nicht oder nur teilweise gemeldet werden, und wie viel gerade markiert ist. #}
+{% macro entity(row) %}
+<a href="{{ app_root }}/entities/{{ row.entity_id }}/config" class="counter-allowed-entity">
+  <span class="name">{{ row.name }}</span>{% if row.name != row.entity_id %}<span class="id">{{ row.entity_id }}</span>{% endif %}
+</a>
+{% endmacro %}
+{% macro counter_list(rows, title, hint) %}
+{% if rows %}
+<details class="counter-allowed">
+  <summary><span class="counter-allowed-count">{{ title }}</span><span class="counter-allowed-hint">{{ hint }}</span></summary>
+  <ul class="counter-allowed-list">
+    {% for row in rows %}
+    <li>
+      {{ entity(row) }}
+      <span class="counter-allowed-action"><button type="button" class="btn btn-sm" hx-post="{{ app_root }}/housekeeping/auffaellige-werte/melden" hx-vals='{{ {"entity_id": row.entity_id} | tojson | forceescape }}'
+              hx-target="#incidents" hx-swap="innerHTML" hx-disabled-elt="this">{{ _("Wieder melden") }}</button></span>
+    </li>
+    {% endfor %}
+  </ul>
+</details>
+{% endif %}
+{% endmacro %}
+{{ counter_list(counters.resets, _("{count} Zähler, bei denen nur Fehlwerte gemeldet werden", count=counters.resets | length), _("Für diese Zähler gelten Resets als normal, Fehlwerte werden weiter gemeldet.")) }}
+{{ counter_list(counters.allowed, _("{count} Zähler mit erlaubten Rückgängen", count=counters.allowed | length), _("Für diese Zähler werden Rückgänge nicht gemeldet, weil sie sich planmäßig zurücksetzen.")) }}
+{% if counters.auto %}
+<details class="counter-allowed">
+  <summary><span class="counter-allowed-count">{{ _("{count} Zähler, bei denen Fehlwerte automatisch markiert werden", count=counters.auto | length) }}</span><span class="counter-allowed-hint">{{ _("Rückgänge, die sofort zurückkehren, markiert der stündliche Lauf") }}</span></summary>
+  <ul class="counter-allowed-list">
+    {% for row in counters.auto %}
+    <li>
+      {{ entity(row) }}
+      <span class="counter-allowed-action">{% if row.halted %}{{ _("Regel angehalten") }} · {% endif %}{{ _("{count} automatisch markiert (7 Tage)", count=row.marked) }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+</details>
+{% endif %}
+{% if marked_total %}
+<p class="counter-marked-total">{{ _n("Aktuell ist {count} Wert zur Löschung markiert.", "Aktuell sind {count} Werte zur Löschung markiert.", marked_total, count=(marked_total | format_int)) }} <a href="{{ app_root }}/housekeeping#speicherplatz">{{ _("Zur Übersicht ›") }}</a></p>
+{% endif %}

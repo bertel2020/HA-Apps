@@ -1402,6 +1402,9 @@ COUNTER_OUTAGE_SECONDS = 86400
 COUNTER_OUTAGE_MAX_RISE = 0.1
 #: Fällt der Stand unter diesen Anteil des Vorwerts, kann der Zähler neu begonnen haben (wie counter_rule.RESET_RATIO).
 COUNTER_RESTART_RATIO = 0.9
+#: Nach einem kleinen Rückgang ist kein Neubeginn zu befürchten. Der Stand darf während des Aussetzers bis zu diesem
+#: Anteil weiterzählen: ein Versatz von 1,7 kWh läuft mit, wenn der Boiler gerade heizt.
+COUNTER_OUTAGE_MAX_RISE_SMALL = 0.5
 #: Rückgänge um weniger als dieses Verhältnis zum Vorwert sind Rauschen der Gleitkommadarstellung, kein Rückgang.
 COUNTER_DROP_TOLERANCE = 1e-9
 
@@ -1456,7 +1459,9 @@ class _DropWatch:
       COUNTER_RESTART_RATIO) braucht keinen Sprung.
     * Danach gilt der Rückgang vorläufig als Reset. Ein Sprung zurück binnen COUNTER_OUTAGE_SECONDS macht ihn zum
       Fehlwert, aber nur bei bekanntem üblichen Anstieg und solange der Zähler nicht selbst weitergezählt hat (um
-      mehr als COUNTER_OUTAGE_MAX_RISE des Rückgangs)."""
+      mehr als COUNTER_OUTAGE_MAX_RISE des Rückgangs, bei kleinen COUNTER_OUTAGE_MAX_RISE_SMALL).
+    * Ein kleiner Rückgang ist oft kürzer als drei übliche Schritte, der Sprung zurück hebt sich dann nicht ab. Kehrt
+      der Stand in einem Schritt exakt auf den Vorwert zurück, ist es trotzdem ein Fehlwert."""
 
     def __init__(self, ts: float, previous: float, value: float, typical: float | None) -> None:
         self.ts, self.previous, self.value, self.typical = ts, previous, value, typical
@@ -1470,6 +1475,8 @@ class _DropWatch:
         self._rise = 0.0
         self._peak = value
         self._last_ts = ts
+        #: Der Stand bleibt nahe am Vorwert: kein Neubeginn (siehe COUNTER_RESTART_RATIO).
+        self._small = value >= previous * COUNTER_RESTART_RATIO
 
     def follow(self, ts: float, value: float) -> None:
         """Nächste Zeile. Weitere Zeilen mit demselben Zeitstempel sind Duplikate und zählen nicht."""
@@ -1493,16 +1500,18 @@ class _DropWatch:
             self.marks.append(ts)
 
     def _came_back(self, quick: bool) -> bool:
-        drop = self.previous - self.value
-        jumped = self._rise >= max(
-            drop * COUNTER_SPIKE_MIN_JUMP_RATIO, (self.typical or 0.0) * COUNTER_SPIKE_MIN_JUMP_STEPS
-        )
+        min_jump = (self.previous - self.value) * COUNTER_SPIKE_MIN_JUMP_RATIO
+        jumped = self._rise >= max(min_jump, (self.typical or 0.0) * COUNTER_SPIKE_MIN_JUMP_STEPS)
         if quick:
-            return jumped or self.value >= self.previous * COUNTER_RESTART_RATIO
-        return jumped and self.typical is not None and not self._counted_on()
+            return jumped or self._small
+        if self._counted_on():
+            return False
+        exact = self._last - self.previous <= abs(self.previous) * COUNTER_DROP_TOLERANCE
+        return (jumped and self.typical is not None) or (self._small and exact and self._rise >= min_jump)
 
     def _counted_on(self) -> bool:
-        return self._peak - self.value > (self.previous - self.value) * COUNTER_OUTAGE_MAX_RISE
+        share = COUNTER_OUTAGE_MAX_RISE_SMALL if self._small else COUNTER_OUTAGE_MAX_RISE
+        return self._peak - self.value > (self.previous - self.value) * share
 
 
 class _PriorLevels:
@@ -1612,11 +1621,12 @@ def classify_counter_decreases(
             }
             run = prior.higher_run(value)
             # Mehrere Werte nur mit einem Sprung nach oben am Anfang, groß gegen den Rückgang und gegen den üblichen
-            # Anstieg: sonst ist der Zähler normal gestiegen, und es bleibt ein Reset. Ein einzelner Wert (480 →
-            # 999.999 → 480,1) bleibt wie bisher eine Spitze, das Muster hoch-runter genügt dort.
-            if run is not None and (run[3] == 1 or run[2] - run[1] >= max(
-                (previous_value - value) * COUNTER_SPIKE_MIN_JUMP_RATIO, (typical or 0.0) * COUNTER_SPIKE_MIN_JUMP_STEPS
-            )):
+            # Anstieg: sonst ist der Zähler normal gestiegen, und es bleibt ein Reset. Bei einem einzelnen Wert (480 →
+            # 999.999 → 480,1) zählt nur der übliche Anstieg: Ein normaler Schritt vor einem Aussetzer ist richtig.
+            min_jump = (typical or 0.0) * COUNTER_SPIKE_MIN_JUMP_STEPS
+            if run is not None and run[3] > 1:
+                min_jump = max(min_jump, (previous_value - value) * COUNTER_SPIKE_MIN_JUMP_RATIO)
+            if run is not None and run[2] - run[1] >= min_jump:
                 level_ts, level, _after, higher, stamps = run
                 if stamps and ts - stamps[0] <= COUNTER_SPIKE_MAX_SECONDS:
                     item.update(level_before=level, spike_marks=stamps)  # 480 → 999.999 (→ 999.999) → 480,1
@@ -1641,7 +1651,7 @@ def classify_counter_decreases(
 
 def marked_timestamps(decreases: Iterable[dict]) -> list[float]:
     """Alle Zeitstempel, die zu den zurückkehrenden Rückgängen gehören (Rückgang plus weitere niedrige Werte bis
-    zur Rückkehr), aufsteigend und ohne Doppelte. Einzige Quelle für Sammelmarkierung, Regel und Zählung."""
+    zur Rückkehr), aufsteigend und ohne Doppelte. Einzige Quelle für Sammelmarkierung und Regel."""
     return sorted({ts for item in decreases if item["returns"] for ts in item["marks"]})
 
 
@@ -1701,17 +1711,13 @@ def scan_counter_decreases(
             "unit": entity["unit"],
             "decimals": entity["decimals"],
             "count": len(decreases),
-            "returning": len(marked_timestamps(decreases)),
+            # Rückgänge, nicht Werte: ein Aussetzer aus 31 Nullen ist ein Rückgang (Meldung „Bei {count} davon“).
+            "returning": sum(1 for item in decreases if item["returns"]),
             "returning_days": sorted({
                 datetime.fromtimestamp(item["ts"], tz).date().isoformat()
                 for item in decreases
                 if item["returns"] and item["ts"] >= now.timestamp() - COUNTER_PATTERN_DAYS * 86400
             }),
-            # Die jüngsten zurückkehrenden Rückgänge im Einzelnen, damit die Sammelaktion vor dem Markieren
-            # zeigen kann, welche Werte genau betroffen sind (der Schnappschuss wird sonst nur gezählt).
-            "returning_items": [
-                {key: item[key] for key in ("ts", "previous", "value")} for item in decreases if item["returns"]
-            ][-5:],
             "last": {
                 **{
                     key: last[key]

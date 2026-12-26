@@ -90,8 +90,9 @@ internals for developers are in the other documents of this folder (see
   - [Deleting values: three levels](#deleting-values-three-levels)
   - [Changing and adding values](#changing-and-adding-values)
   - [Gaps, duplicates, repeats and counter decreases in detail](#gaps-duplicates-repeats-and-counter-decreases-in-detail)
-- [Conspicuous values](#conspicuous-values)
 - [Data quality](#data-quality)
+  - [To check](#to-check)
+  - [All findings](#all-findings)
 - [Housekeeping](#housekeeping)
 
 **Import, export &amp; backup**
@@ -2291,7 +2292,7 @@ days, so a sensor reporting every ten seconds is comparable to an hourly one.
   false all-clear. From 20 % skipped values a note is added.
 - **Off:** entities set to "Off" are not measured and therefore get no
   recommendation. 50× is the usual setting. To switch several back on at once,
-  use **Own threshold** in **Housekeeping → Outliers**.
+  use **Own threshold** in **Housekeeping → Outlier detection**.
 - **No recommendation yet:** observed for less than 14 days, fewer than 500
   judged values, no value for more than 7 days, or not measured yet.
 
@@ -2437,13 +2438,14 @@ decrease, and a reason is in the tooltip (on the phone as a grey line below):
 - **Probably a bad value** — the reading jumped back to the old level
   afterwards (“Reading back at … afterwards (after … min)”), even after an
   outage of up to 24 hours. A candidate for deletion.
-- **Spike before** — after a single spike upwards, this value is the good one
-  back at the earlier level. The assessment names the spike and the earlier
+- **Spike before** — after a single spike upwards, clearly larger than a usual
+  step of the counter, this value is the good one back at the earlier level. The assessment names the spike and the earlier
   level; mark the spike as an outlier, not this value.
 - **Probably a reset** — the reading stayed low or slowly counted up again
   (“The reading did not jump back afterwards”), for example after a meter replacement or a reset. If the
   counter resets on a schedule, you can record that in the entity's
-  configuration with **Allow decreases**.
+  configuration with **Allow decreases**. A decrease only as large as a usual
+  step of the counter cannot be told apart reliably and often gets this label too.
 - **Still open** — there are too few subsequent values for an assessment.
 
 The scheduled reset of a daily counter (“… today”) at midnight does not count
@@ -2653,13 +2655,21 @@ carry a particular mark; it does not divide the list into separate,
 non-overlapping groups. Each entry of the selection names its hit count in the
 selected period; categories without hits are not selectable.
 
-## Conspicuous values
+## Data quality
 
-Outliers and counter decreases report individual values. This page combines them
-into **events**: a spike on a counter is one line there, not an outlier plus a
-decrease. It is under **System → Housekeeping** (section “Conspicuous values”,
-button **Open view**) and shows the last 30 days. The check runs in the
-background, for new values at most hourly.
+One page for all entities instead of each one separately, under **System →
+Housekeeping** (section “Data quality”, button **Open view**), with two tabs:
+
+- **To check**: what looks wrong in the last 30 days, to work through.
+- **All findings**: the count over the entire history, to look things up.
+
+### To check
+
+Outliers and counter decreases report individual values. This tab combines those
+of the last 30 days into **events**: a spike on a counter is one line there, not
+an outlier plus a decrease. The check runs in the background, for new values at
+most hourly. It opens with **Open** (wrong values and “Please check”); the number
+on the tab says how many there are.
 
 **Groups**
 
@@ -2685,23 +2695,32 @@ If the same thing happens several times for one entity, it is one line
   restores them. In an archived month, daily and monthly values only change after
   the final cleanup.
 - **Values are real** or **Acknowledge** changes no data, the entry counts as
-  done. The cleanup page and data quality still show the values as an outlier or
+  done. The cleanup page and “All findings” still show the values as an outlier or
   decrease.
-- **Stop reporting restarts** sets the counter to report only bad values.
+- **Stop reporting restarts** sets the counter to report only bad values,
+  **Allow decreases** allows them altogether: dropouts are then no longer
+  reported either.
+
+**All wrong values at once.** If there are several events with values that are
+certainly wrong, **Mark all … values** marks them together. A popup names the
+events first, **Undo** takes all of them back together. “Please check” is never
+included.
+
+**Counters with a rule of their own** are listed collapsed below: those with
+allowed decreases and those that report only bad values, each with **Report
+again**, plus counters whose bad values are marked automatically.
 
 With many short jumps there is no button for marking: the values are then usually
 real and the threshold is too strict. **Adjust threshold** leads to the
 configuration of the entity.
 
-## Data quality
+### All findings
 
-One page for all entities instead of each one separately: **duplicates, counter
-decreases, outliers and gaps** at a glance. It is under **System → Housekeeping**
-(section “Data quality”, button **Open overview**) and linked from the notice
-“New findings in data quality”. The page does not recalculate anything itself:
-it reads the same total counts that also provide the hit counts on the **Edit
-values** page — both show the same numbers, over the **entire history** of the
-entity.
+**Duplicates, counter decreases, outliers and gaps** of all entities at a
+glance, also linked from the notice “New findings in data quality”. The page
+does not recalculate anything itself: it reads the same total counts that also
+provide the hit counts on the **Edit values** page — both show the same numbers,
+over the **entire history** of the entity.
 
 **Layout**
 
@@ -2747,8 +2766,8 @@ the result appears with **Undo**. As with deleting in Edit values, this is
 a soft delete at first; the value stored first chronologically is kept. Undo
 applies per entity only to the most recently deleted batch, i.e. the run you
 just did. There is no bulk action for outliers and gaps: outliers have to be
-looked at one by one, and gaps have no rows to delete. Counter decreases can be
-bundled in [Housekeeping](#housekeeping).
+looked at one by one, and gaps have no rows to delete. Values of the last 30
+days that are certainly wrong can be marked together under [To check](#to-check).
 
 **How it is measured.** The maintenance scheduler works through one entity
 after the other in the background, within a time budget per run. An existing
@@ -2770,12 +2789,11 @@ settings:
 
 | Area | Shows |
 | --- | --- |
-| **Data quality** | Totals of all finding types over the entire history and the button **Open overview** to the [Data quality](#data-quality) page. The sections below count duplicates and counter decreases only for the last 30 days |
-| **Counter decreases** | Counters with decreases in the last 30 days, per entity with assessment (Probably a bad value, Spike before, Probably a reset, Still open) and reason. For “Probably a reset”, **Allow decreases** is below it. A bulk action marks all returning decreases (bad values) for deletion in one step; they end up in the “Marked” tab of the respective entity and can be undone together |
+| **Data quality** | Outliers and counter decreases of the last 30 days in three numbers (Wrong values, Please check, No error); a click opens [To check](#to-check) with the matching filter. Below them the totals over the entire history with the link to [All findings](#all-findings) |
+| **Outlier detection** | All entities with outlier detection and the assessment of their threshold (too sensitive, not suitable, barely effective, could be finer/coarser, fits, off), with the **borderline cases per 30 days** per level, the **real errors** (hits that remain even at 100×) and the recommended level (see [Outlier detection](#outlier-detection)). Filters above the table show one assessment each; it starts with **Enabled** (threshold not "Off"), "Switched off" and "All" remain available. The recommendation can be applied wherever it differs ("too sensitive", "could be finer", "could be coarser"): individually, with checkboxes, or together with **Apply recommendations** (for the rows of the selected filter that have a differing recommendation). With the field **Own threshold** and **Set on selection** or **Set on all** (the rows of the selected filter) you set a threshold of your choice for several entities at once, e.g. to switch all entities under "Switched off" back on. Because old values are checked as well, a larger number of new findings may be reported once afterwards. A popup first shows the breakdown and the affected entities, afterwards a notice offers **Undo**, and the numbers are remeasured. For "not suitable" a button leads to cleanup. This only changes the setting, not data. |
+| **Gap detection** | All entities with method (stored or received values), configured threshold, number of gaps found (from data quality, sortable, “–” if not yet measured for the current threshold) and start of recording (see [Gap detection](#gap-detection)). The recommended threshold and the assessment of the current one are added (see [Gap detection](#gap-detection)). With checkboxes and **Apply recommendation** or **Apply recommendations** (all too sensitive and unsuitable ones) the recommendation is applied; with the **Own threshold** field and **Set on selection** or **Set on all** a freely chosen threshold is set for several entities at once (or detection is switched off); a pop-up first shows the split and the affected entities, afterwards a notice offers **Undo**, and the gaps are measured again. This only changes the setting, not data. |
 | **Inactive entities** | Entities without a new value for a selectable threshold (1 to 30 days; manually read counters only after 40 days). Entities never received always appear regardless of the threshold. Usually harmless (standby, rare sensor), but an early hint of a dead integration or a renamed/removed HA entity. |
 | **Duplicates** | Duplicate timestamps of the last 30 days detected archive-wide, per entity — the same hourly background snapshot that also triggers the "Duplicates found" notice. Removable via "Remove duplicates automatically" on the respective cleanup page, or with the **Remove automatically** switch in the section header (see below). |
-| **Outliers** | All entities with outlier detection and the assessment of their threshold (too sensitive, not suitable, barely effective, could be finer/coarser, fits, off), with the **borderline cases per 30 days** per level, the **real errors** (hits that remain even at 100×) and the recommended level (see [Outlier detection](#outlier-detection)). Filters above the table show one assessment each; it starts with **Enabled** (threshold not "Off"), "Switched off" and "All" remain available. The recommendation can be applied wherever it differs ("too sensitive", "could be finer", "could be coarser"): individually, with checkboxes, or together with **Apply recommendations** (for the rows of the selected filter that have a differing recommendation). With the field **Own threshold** and **Set on selection** or **Set on all** (the rows of the selected filter) you set a threshold of your choice for several entities at once, e.g. to switch all entities under "Switched off" back on. Because old values are checked as well, a larger number of new findings may be reported once afterwards. A popup first shows the breakdown and the affected entities, afterwards a notice offers **Undo**, and the numbers are remeasured. For "not suitable" a button leads to cleanup. This only changes the setting, not data. |
-| **Gap detection** | All entities with method (stored or received values), configured threshold, number of gaps found (from data quality, sortable, “–” if not yet measured for the current threshold) and start of recording (see [Gap detection](#gap-detection)). The recommended threshold and the assessment of the current one are added (see [Gap detection](#gap-detection)). With checkboxes and **Apply recommendation** or **Apply recommendations** (all too sensitive and unsuitable ones) the recommendation is applied; with the **Own threshold** field and **Set on selection** or **Set on all** a freely chosen threshold is set for several entities at once (or detection is switched off); a pop-up first shows the split and the affected entities, afterwards a notice offers **Undo**, and the gaps are measured again. This only changes the setting, not data. |
 | **Storage** | Free storage on the host file system (tile with utilization bar — a different question from the numbers below, not Zeitarchiv's own storage consumption). The "Check storage" button triggers two separately reported checks at once: **Index consistency** (does the derived index cache match archive/hot buffer — deviations can be fixed via "Repair index") and **Data integrity** (are the raw data in the hot buffer itself still readable — damaged rows almost always arise from an unclean restart, power failure or hard kill, and are not repairable; the affected entity and month are listed, the value remains irretrievably lost). Below: permanently remove marked records from hot buffer and archive. The "Show marked records" button lists them beforehand in a searchable way — first per affected entity with count and last marking time (search field, pagination), a click on a row shows below, in the same dialog, the individual marked points in time including value. Purely read-only: the actual undoing of an individual mark continues to run via the entity itself (see [Cleanup](#cleanup)). Below that, the switch for automatic cleanup (off by default) and the minimum age of the deletion mark for it — removes only marks that are at least that old so that "Undo" for a row that was just deleted does not lead nowhere. If the preview reports "Deletion marks without matching raw data row", the associated raw data row had already been removed by a compaction or an expired retention — both have since cleaned up the affected marks themselves, so this number tends toward 0 over time. |
 | **Retention** | Overview of currently due and already deleted records; preview of due deletions; schedule for automatic enforcement (daily or weekly with weekday); run history. |
 | **Compact** | Switch for the automatic, retroactive compaction of archived months (off by default) and the minimum age for it — affects only entities with a compaction target set (see [Configuring an entity](#configuring-an-entity)). The manual Compact action, on the other hand, lies with the respective entity itself, in the editing area. |
@@ -2856,7 +2874,7 @@ backup/retention runs, Zeitarchiv checks, among other things:
 - The outlier detection threshold does not fit at least one entity (too
   sensitive, or many hits even at 100×). A single notice for the whole
   installation, even with a hundred affected entities: it names the count per
-  kind and leads to the list (see [Housekeeping → Outliers](#housekeeping)).
+  kind and leads to the list (see [Housekeeping → Outlier detection](#housekeeping)).
   Pure information, hence mutable
 - Daily load profile in the energy dashboard is still being completed
   retroactively after a configuration change

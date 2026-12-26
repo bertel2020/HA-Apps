@@ -35,7 +35,7 @@ def items(index, tz: ZoneInfo) -> list[dict]:
         {
             "label": tr("Zählerrückgänge"), "count": decreases, "warn": bool(decreases),
             "sub": trn("{count} Zähler", "{count} Zähler", len(counter_rows)) if decreases else "",
-            "link": "housekeeping#zaehlerrueckgaenge",
+            "link": "housekeeping/auffaellige-werte",
         },
         {
             "label": tr("Doppelte Zeitstempel"), "count": duplicates, "warn": bool(duplicates),

@@ -15,39 +15,34 @@
     <div class="settings-panel is-raised">
 
       <section id="datenqualitaet" class="settings-section">
-        {% set dq = data_quality %}
+        {% set dq = data_quality.totals %}
+        {% set inc = incident_summary() %}
+        {% set check_url = app_root ~ '/housekeeping/auffaellige-werte' %}
         <div class="hk-section-head">
           <h2 class="settings-section-title">{{ _("Datenqualität") }} {{ hint_button(_('Datenqualität')) }}</h2>
-          {% call hint_body('settings-section-description') %}{{ _("Duplikate, Zählerrückgänge, Ausreißer und Lücken aller Entitäten über die gesamte Historie. Die Abschnitte darunter zählen Duplikate und Zählerrückgänge nur für die letzten 30 Tage.") }}{% endcall %}
-          <a class="btn btn-sm" href="{{ app_root }}/housekeeping/datenqualitaet">{{ _("Übersicht öffnen") }}</a>
+          {% call hint_body('settings-section-description') %}{{ _("Ausreißer und Zählerrückgänge der letzten 30 Tage, zu Ereignissen zusammengefasst: mit Verlauf, was falsch ist und was nur die Folge davon. Falsche Werte lassen sich dort mit einem Klick markieren.") }} {{ _("„Alle Befunde“ zählt die gesamte Historie, auch Duplikate und Lücken.") }}{% endcall %}
+          <a class="btn btn-sm" href="{{ check_url }}">{{ _("Ansicht öffnen") }}</a>
         </div>
-        {% if dq.affected %}
+        {% if inc.counts.open or inc.counts.fine %}
         <div class="stat-row">
-          <div class="stat"><div class="label">{{ _("Entitäten betroffen") }}</div><div class="value">{{ dq.affected_label }}</div><div class="sub-value">{{ _("von {total}", total=dq.entity_count) }}</div></div>
-          <div class="stat"><div class="label">{{ _("Duplikate") }}</div><div class="value">{{ dq.totals.duplicates.label }}</div></div>
-          <div class="stat"><div class="label">{{ _("Zählerrückgänge") }}</div><div class="value">{{ dq.totals.counter_decreases.label }}</div></div>
-          <div class="stat"><div class="label">{{ _("Ausreißer") }}</div><div class="value">{{ dq.totals.outliers.label }}</div></div>
-          <div class="stat"><div class="label">{{ _("Lücken") }}</div><div class="value">{{ dq.totals.gaps.label }}</div></div>
-        </div>
-        {% else %}
-        <div class="empty">{{ _("Keine Befunde gefunden.") }}</div>
-        {% endif %}
-      </section>
-
-      <section id="auffaellige-werte" class="settings-section">
-        {% set inc = incident_summary() %}
-        <div class="hk-section-head">
-          <h2 class="settings-section-title">{{ _("Auffällige Werte") }} {{ hint_button(_('Auffällige Werte')) }}</h2>
-          {% call hint_body('settings-section-description') %}{{ _("Ausreißer und Zählerrückgänge der letzten 30 Tage, zu Ereignissen zusammengefasst: mit Verlauf, was falsch ist und was nur die Folge davon. Falsche Werte lassen sich dort mit einem Klick markieren.") }}{% endcall %}
-          <a class="btn btn-sm" href="{{ app_root }}/housekeeping/auffaellige-werte">{{ _("Ansicht öffnen") }}</a>
-        </div>
-        {% if inc.counts.values() | sum %}
-        <div class="stat-row">
-          {% for kind, label in inc.labels.items() %}<div class="stat"><div class="label">{{ label }}</div><div class="value">{{ inc.counts[kind] | format_int }}</div></div>{% endfor %}
+          {% for kind, label in inc.labels.items() %}<a class="stat hk-check-{{ kind }}{% if not inc.counts[kind] %} is-zero{% endif %}" href="{{ check_url }}?filter={{ kind }}"><div class="label">{{ label }}</div><div class="value">{{ inc.counts[kind] | format_int }}</div></a>{% endfor %}
         </div>
         {% else %}
         <div class="empty">{{ _("Keine auffälligen Werte gefunden.") }}</div>
         {% endif %}
+        <p class="hk-quality-all">{{ _("Gesamte Historie: {duplicates} Duplikate, {decreases} Zählerrückgänge, {outliers} Ausreißer, {gaps} Lücken.", duplicates=dq.duplicates.label, decreases=dq.counter_decreases.label, outliers=dq.outliers.label, gaps=dq.gaps.label) }} <a href="{{ app_root }}/housekeeping/datenqualitaet">{{ _("Alle Befunde ansehen ›") }}</a></p>
+      </section>
+
+      <section id="ausreisser" class="settings-section">
+        <h2 class="settings-section-title">{{ _("Ausreißer-Erkennung") }} {{ hint_button(_('Ausreißer-Erkennung')) }}</h2>
+        {% call hint_body('settings-section-description') %}{{ _("Wie gut die Schwelle der Ausreißer-Erkennung zu jeder Entität passt. Gezählt werden Grenzfälle: Markierungen, die bei der nächstgröberen Einstellung (bis 100×) verschwinden, also normales Verhalten, das fälschlich markiert wird. Echte Fehler wie verrutschte Ziffern werden auf jeder Stufe gefunden und zählen nicht gegen die Schwelle. „Empfohlen“ ist die kleinste Stufe, ab der alle gröberen in den letzten 60 Tagen höchstens etwa einen Grenzfall pro Woche liefern; sie steht nach mindestens 14 Tagen Beobachtung bereit. Das ändert nur die Einstellung, keine Daten. „Aus“ wird nie empfohlen.") }}{% endcall %}
+        <div id="outlier-overview" data-gc-root>{% include "_outlier_overview.html" %}</div>
+      </section>
+
+      <section id="luecken-erkennung" class="settings-section">
+        <h2 class="settings-section-title">{{ _("Lücken-Erkennung") }} {{ hint_button(_('Lücken-Erkennung')) }}</h2>
+        {% call hint_body('settings-section-description') %}{{ _("Wie die Lücken-Erkennung je Entität arbeitet und wie viele Lücken sie gefunden hat. Ohne Wertänderungsfilter und mit Rohdaten werden die Abstände zwischen gespeicherten Werten gezählt; mit Filter oder Auflösung die Pausen zwischen empfangenen Werten, unabhängig von Filter, Auflösung und Lebenszeichen. Die Zahl gilt zur eingestellten Schwelle; „–“ heißt noch nicht gemessen. „Empfohlen“ ist die kleinste Stufe, bei der die Entität in den letzten 60 Tagen höchstens etwa einmal pro Woche anschlagen würde; sie steht nach mindestens 14 Tagen Beobachtung bereit. Die Schwelle lässt sich hier für mehrere Entitäten zugleich setzen oder auf die Empfehlung stellen. Das ändert nur die Einstellung, keine Daten.") }}{% endcall %}
+        <div id="gap-conflicts" data-gc-root>{% include "_gap_overview.html" %}</div>
       </section>
 
       <section id="entitaeten" class="settings-section">
@@ -91,24 +86,6 @@
       <section id="duplikate" class="settings-section">
         {# Schalter „Automatisch entfernen“, Tabelle und Läufe: duplicates_auto.py, ein Partial, das die Aktionen austauschen #}
         <div id="duplicates-body">{% include "_duplicates_auto.html" %}</div>
-      </section>
-
-      <section id="zaehlerrueckgaenge" class="settings-section">
-        <h2 class="settings-section-title">{{ _("Zählerrückgänge") }} {{ hint_button(_('Zählerrückgänge')) }}</h2>
-        {% call hint_body('settings-section-description') %}{{ _("Zähler, deren Stand in den letzten 30 Tagen gefallen ist. „Vermutlich Fehlwert“ heißt: der Stand sprang danach auf den alten Wert zurück. „Vermutlich Reset“ heißt: er blieb niedrig oder zählte langsam wieder hoch, der Zähler wurde also zurückgesetzt oder getauscht. Das ist nur eine Einschätzung, gelöscht wird nichts. Die Bereinigungs-Seite der Entität markiert die Rückgänge.") }}{% endcall %}
-        <div id="counter-decreases">{% include "_counter_decreases.html" %}</div>
-      </section>
-
-      <section id="ausreisser" class="settings-section">
-        <h2 class="settings-section-title">{{ _("Ausreißer") }} {{ hint_button(_('Ausreißer')) }}</h2>
-        {% call hint_body('settings-section-description') %}{{ _("Wie gut die Schwelle der Ausreißer-Erkennung zu jeder Entität passt. Gezählt werden Grenzfälle: Markierungen, die bei der nächstgröberen Einstellung (bis 100×) verschwinden, also normales Verhalten, das fälschlich markiert wird. Echte Fehler wie verrutschte Ziffern werden auf jeder Stufe gefunden und zählen nicht gegen die Schwelle. „Empfohlen“ ist die kleinste Stufe, ab der alle gröberen in den letzten 60 Tagen höchstens etwa einen Grenzfall pro Woche liefern; sie steht nach mindestens 14 Tagen Beobachtung bereit. Das ändert nur die Einstellung, keine Daten. „Aus“ wird nie empfohlen.") }}{% endcall %}
-        <div id="outlier-overview" data-gc-root>{% include "_outlier_overview.html" %}</div>
-      </section>
-
-      <section id="luecken-erkennung" class="settings-section">
-        <h2 class="settings-section-title">{{ _("Lücken-Erkennung") }} {{ hint_button(_('Lücken-Erkennung')) }}</h2>
-        {% call hint_body('settings-section-description') %}{{ _("Wie die Lücken-Erkennung je Entität arbeitet und wie viele Lücken sie gefunden hat. Ohne Wertänderungsfilter und mit Rohdaten werden die Abstände zwischen gespeicherten Werten gezählt; mit Filter oder Auflösung die Pausen zwischen empfangenen Werten, unabhängig von Filter, Auflösung und Lebenszeichen. Die Zahl gilt zur eingestellten Schwelle; „–“ heißt noch nicht gemessen. „Empfohlen“ ist die kleinste Stufe, bei der die Entität in den letzten 60 Tagen höchstens etwa einmal pro Woche anschlagen würde; sie steht nach mindestens 14 Tagen Beobachtung bereit. Die Schwelle lässt sich hier für mehrere Entitäten zugleich setzen oder auf die Empfehlung stellen. Das ändert nur die Einstellung, keine Daten.") }}{% endcall %}
-        <div id="gap-conflicts" data-gc-root>{% include "_gap_overview.html" %}</div>
       </section>
 
       <section id="speicherplatz" class="settings-section">

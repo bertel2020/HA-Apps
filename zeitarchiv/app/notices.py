@@ -1269,7 +1269,7 @@ def counter_decrease_notice(rows: list[dict], tz: ZoneInfo) -> dict | None:
     """Meldung zu Zählerrückgängen der letzten 30 Tage (Schnappschuss aus
     cleanup.scan_counter_decreases). Eine einzige zählende Meldung statt je einer pro Zähler:
     bei einem betroffenen Zähler mit dem Hergang und Link auf seine Bereinigungsseite, bei
-    mehreren mit Link auf die Übersicht in Housekeeping. Sie endet von selbst, sobald der
+    mehreren mit Link auf Datenqualität → Zu prüfen. Sie endet von selbst, sobald der
     Rückgang markiert oder entfernt ist (der Schnappschuss wird dann neu berechnet) oder
     aus dem 30-Tage-Fenster fällt."""
     if not rows:
@@ -1288,7 +1288,7 @@ def counter_decrease_notice(rows: list[dict], tz: ZoneInfo) -> dict | None:
             )
         return {
             "id": "housekeeping.counter_decreases", "severity": "warn", "title": title, "detail": detail,
-            "meta": tr("Zählerrückgänge"), "link": "/housekeeping#zaehlerrueckgaenge",
+            "meta": tr("Datenqualität"), "link": "/housekeeping/auffaellige-werte",
         }
     row = rows[0]
     name = row.get("friendly_name") or row["entity_id"]

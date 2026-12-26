@@ -75,7 +75,6 @@ from .formatting import (
     format_retention,
     format_size,
     format_time,
-    format_day_month_timestamp,
     format_timestamp,
     format_uptime,
     format_value,
@@ -326,79 +325,6 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
         duplicates_total = format_int(sum(row['count'] for row in duplicate_rows))
         return duplicate_rows, duplicates_by_entity, duplicates_total
 
-    def _keep_together(label: str) -> str:
-        """Wert und Einheit nicht trennen: sonst steht „kWh“ allein in der nächsten Zeile."""
-        return label.replace(" ", "\u00a0")
-
-    def _counter_decreases_for_display() -> list[dict]:
-        """Housekeeping → Zählerrückgänge: der gecachte Schnappschuss (stündlich, oder sofort
-        neu nach dem Markieren), je Zähler mit dem letzten Rückgang und seiner Einordnung."""
-        rows = []
-        for row in (deps.index.get_counter_decrease_snapshot() or {}).get("rows", []):
-            last = row["last"]
-            if last["returns"]:
-                verdict = "returns"
-                note = tr(
-                    "Stand danach wieder bei {value} (nach {minutes} Min.)",
-                    minutes=max(1, round((last["recovered_after"] or 0) / 60)),
-                    value=_keep_together(notices_mod.counter_value_label(last["recovered_value"], row)),
-                )
-            elif last.get("level_before") is not None and last["returns"] is not True:
-                verdict = "spike"
-                note = counter_bulk.followup_note(last, row)
-            elif last.get("high_since") is not None and last["returns"] is not True:
-                verdict = "long_high"
-                note = counter_bulk.followup_note(last, row)
-            elif last["returns"] is False:
-                verdict = "stays"
-                note = tr("Stand sprang danach nicht zurück. Setzt sich der Zähler planmäßig zurück?")
-            else:
-                verdict = "open"
-                note = tr("Zu wenig Folgewerte für eine Einschätzung.")
-            rows.append({
-                "entity_id": row["entity_id"],
-                "friendly_name": row["friendly_name"],
-                "returning": row.get("returning", 0),
-                "unit_label": row.get("unit") or "",
-                "count": row["count"],
-                "count_label": format_int(row["count"]),
-                "last_ts": last["ts"],
-                "last_label": f"{format_day_month_timestamp(last['ts'], deps.tz)} {format_time_short(last['ts'], deps.tz)}",
-                "change": tr(
-                    "{previous} → {value}",
-                    previous=_keep_together(notices_mod.counter_drop_labels(last["previous"], last["value"], row)[0]),
-                    value=_keep_together(notices_mod.counter_drop_labels(last["previous"], last["value"], row)[1]),
-                ),
-                "verdict": verdict,
-                "note": note,
-                "high_date": counter_bulk.high_since_date(last, deps.tz),
-                "spike_count": counter_bulk.spike_count(last) if verdict == "spike" else 0,
-                "returning_detail": [
-                    {
-                        "when": f"{format_day_month_timestamp(item['ts'], deps.tz)} {format_time_short(item['ts'], deps.tz)}",
-                        "value": _keep_together(notices_mod.counter_drop_labels(item["previous"], item["value"], row)[1]),
-                        "previous": _keep_together(notices_mod.counter_drop_labels(item["previous"], item["value"], row)[0]),
-                    }
-                    for item in reversed(row.get("returning_items") or [])
-                ],
-            })
-        # Zähler mit der Regel „Fehlwerte automatisch markieren“: ihr Stand neben den offenen Rückgängen,
-        # auch wenn nichts mehr offen ist (die Regel hat es ja schon erledigt).
-        rule = counter_auto.summary(deps.index)
-        for row in rows:
-            row["rule"] = rule.get(row["entity_id"])
-        listed = {row["entity_id"] for row in rows}
-        for entity_id, state in rule.items():
-            if entity_id in listed or not (state["marked"] or state["halted"]):
-                continue
-            entity = deps.index.get_entity(entity_id)
-            rows.append({
-                "entity_id": entity_id, "friendly_name": entity["custom_name"] or entity["friendly_name"], "returning": 0,
-                "unit_label": "", "count": 0, "count_label": "0", "last_ts": 0, "last_label": "—", "change": "",
-                "verdict": "none", "note": tr("nichts offen"), "rule": state,
-            })
-        return rows
-
     # Zählermodus („report“/„resets“/„allow“) für das Konfigurationsfeld; None bei allem, was kein Zähler ist.
     def _counter_mode(entity_id: str) -> str | None:
         entity = deps.index.get_entity(entity_id)
@@ -420,65 +346,6 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
     deps.templates.env.globals["counter_verdicts"] = lambda entity_id, rows: counter_bulk.verdict_details_for_rows(
         deps.data_dir, deps.index, deps.tz, entity_id, rows
     )
-
-    def _counter_decreases_context(result: dict | None = None) -> dict:
-        """Kontext von _counter_decreases.html: die Tabelle samt Sammelaktion „Fehlwerte markieren“
-        und, nach einer Aktion, dem Ergebnishinweis mit „Rückgängig“."""
-        rows = _counter_decreases_for_display()
-
-        def _rule_on(entity_id: str) -> bool:
-            entity = deps.index.get_entity(entity_id)
-            return entity is not None and bool(entity["counter_auto_mark"])
-
-        # Zähler mit eingeschalteter Regel markiert der stündliche Lauf selbst; mark_returning überspringt
-        # sie. Gehörten ihre Fehlwerte zur Summe, kündigte der Dialog mehr an, als der Klick markiert.
-        bulk_rows = [row for row in rows if row["returning"] and not _rule_on(row["entity_id"])]
-        returning = sum(row["returning"] for row in bulk_rows)
-        bulk = None
-        if returning:
-            total = sum(row["count"] for row in rows)
-            entries = []
-            for row in bulk_rows:
-                shown = row["returning_detail"][:3]
-                name = row["friendly_name"] or row["entity_id"]
-                entries.append({
-                    "name": name,
-                    "entity_id": row["entity_id"] if name != row["entity_id"] else "",
-                    "details": shown,
-                    "more": max(0, row["returning"] - len(shown)) if shown else 0,
-                    # Schnappschuss aus einer älteren Version: nur die Anzahl bekannt
-                    "count_label": _values_label(row["returning"]),
-                })
-            what = trn("{returning} Fehlwert", "{returning} Fehlwerte", returning, returning=returning)
-            title = tr("{what} markieren?", what=what)
-            bulk = {
-                "lead": tr("{returning} von {total} Rückgängen kehren zurück", returning=returning, total=total),
-                "rest": tr("und sehen nach Fehlwerten aus."),
-                "button": trn("{returning} Fehlwert markieren …", "{returning} Fehlwerte markieren …", returning, returning=returning),
-                "confirm_label": trn("{returning} Fehlwert markieren", "{returning} Fehlwerte markieren", returning, returning=returning),
-                # Die Frage für htmx (hx-confirm braucht einen Text); angezeigt wird der gegliederte Inhalt
-                # aus dem <template> in _counter_decreases.html.
-                "confirm": title,
-                "title": title,
-                "entries": entries,
-            }
-        return {
-            "counter_decreases": rows,
-            "counter_resets": [
-                {"entity_id": row["entity_id"], "name": row["custom_name"] or row["friendly_name"] or row["entity_id"]}
-                for row in deps.index.list_counter_decreases_resets()
-            ],
-            "counter_allowed": [
-                {"entity_id": row["entity_id"], "name": row["custom_name"] or row["friendly_name"] or row["entity_id"]}
-                for row in deps.index.list_counter_decreases_allowed()
-            ],
-            "counter_bulk": bulk,
-            "counter_result": result,
-            "marked_total": deps.index.count_marked_values(),
-        }
-
-    def _values_label(count: int) -> str:
-        return trn("{count} Wert", "{count} Werte", count)
 
     def _host_disk_usage_context() -> dict:
         """Für die immer sichtbare Host-Speicherplatz-Zeile in housekeeping.html —
@@ -1601,7 +1468,6 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
                 "chart_count": deps.index.count_saved_charts(),
                 "table_count": deps.index.count_saved_tables(),
                 **_duplicates_context(rows=_duplicate_rows_for_display()),
-                **_counter_decreases_context(),
                 "data_quality": data_quality.build_matrix(deps.index),
                 "gap_overview": _gap_overview_context(),
                 "outlier_overview": _outlier_overview_context(),
@@ -2147,8 +2013,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
     @router.post("/entities/{entity_id}/counter-decreases", response_class=HTMLResponse)
     async def entity_counter_decreases(request: Request, entity_id: str) -> HTMLResponse:
         """Stellt einen Zähler auf „Melden“, „Nur Fehlwerte melden“ oder „Erlauben“ (planmäßig zurücksetzender Zähler).
-        Kommt von der Konfigurationsseite (liefert nur das Feld zurück) oder aus Housekeeping
-        (Feld ``from=housekeeping``, liefert den Abschnitt Zählerrückgänge zurück)."""
+        Kommt von der Konfigurationsseite und liefert nur das Feld zurück."""
         form = await request.form()
         auto_mark = form.get("auto_mark")
         mode = str(form.get("counter_decreases", "" if auto_mark else "x"))
@@ -2165,8 +2030,6 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
                 raise HTTPException(status_code=409, detail=tr("Nur bei „Melden“ möglich"))
             deps.index.set_counter_auto_mark(entity_id, auto_mark == "on", time.time())
         mode = current
-        if form.get("from") == "housekeeping":
-            return deps.templates.TemplateResponse(request, "_counter_decreases.html", _counter_decreases_context())
         return deps.templates.TemplateResponse(
             request, "_counter_decrease_field.html", {"entity_id": entity_id, "counter_mode": mode}
         )
@@ -2174,8 +2037,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
     @router.post("/entities/{entity_id}/counter-decreases/mark-spike", response_class=HTMLResponse)
     async def entity_counter_mark_spike(request: Request, entity_id: str) -> HTMLResponse:
         """„Werte davor markieren“ an einem Rückgang mit der Einordnung „Spitze davor“: markiert die zu hohen Werte
-        vor ``ts``. Aus Housekeeping (``from=housekeeping``) kommt der Abschnitt Zählerrückgänge zurück, aus der
-        Bereinigungsansicht die Wertetabelle mit denselben Filtern."""
+        vor ``ts``. Zurück kommt die Wertetabelle der Bereinigungsansicht mit denselben Filtern."""
         form = await request.form()
         try:
             ts = float(form.get("ts", ""))
@@ -2191,8 +2053,6 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
         marked = await run_in_threadpool(run)
         if marked:
             deps.invalidate_purge_preview()
-        if form.get("from") == "housekeeping":
-            return deps.templates.TemplateResponse(request, "_counter_decreases.html", _counter_decreases_context())
         return await run_in_threadpool(
             deps.rows_fragment, request, entity_id, *deps.rows_form_common(form), deleted_count=marked or None
         )
@@ -2210,55 +2070,6 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
         if not deps.index.set_dashboard_cleanup_size(dashboard_id, pin_id, span, span):
             raise HTTPException(status_code=404, detail=tr("Dashboard-Kachel nicht gefunden"))
         return HTMLResponse("", headers={"HX-Refresh": "true"})
-
-    @router.post("/housekeeping/counter-decreases/mark-returning", response_class=HTMLResponse)
-    async def housekeeping_counter_mark_returning(request: Request) -> HTMLResponse:
-        """Markiert alle zurückkehrenden Zählerrückgänge zur Löschung (counter_bulk.py)."""
-
-        def run() -> dict:
-            outcome = counter_bulk.mark_returning(deps.data_dir, deps.index, deps.tz, entity_lock=deps.coordinator.entity)
-            entity_ids = list(outcome["entities"])
-            if not entity_ids:
-                return {"message": tr("Nichts zu markieren: es kehrt kein Rückgang mehr zurück.")}
-            one = len(entity_ids) == 1
-            items = []
-            for entity_id in entity_ids:
-                entity = deps.index.get_entity(entity_id)
-                items.append({
-                    "name": (entity is not None and (entity["custom_name"] or entity["friendly_name"])) or entity_id,
-                    "count_label": _values_label(outcome["entities"][entity_id]),
-                    "link": f"entities/{entity_id}/cleanup?tab=marked",
-                })
-            return {
-                "message": (
-                    tr("{values} markiert.", values=_values_label(outcome["values"]))
-                    if one else
-                    tr("{values} bei {entities} Entitäten markiert.", values=_values_label(outcome["values"]), entities=len(entity_ids))
-                ),
-                "entries": items,
-                "note": tr("Sie zählen in Charts, Tabellen und Statistik nicht mehr mit und werden erst bei der endgültigen Bereinigung gelöscht."),
-                "undo_vals": json.dumps({"batch_at": repr(outcome["batch_at"]), "entity_ids": ",".join(entity_ids)}),
-            }
-
-        result = await run_in_threadpool(run)
-        deps.invalidate_purge_preview()
-        return deps.templates.TemplateResponse(request, "_counter_decreases.html", _counter_decreases_context(result))
-
-    @router.post("/housekeeping/counter-decreases/undo", response_class=HTMLResponse)
-    async def housekeeping_counter_undo(request: Request) -> HTMLResponse:
-        """Nimmt eine Sammelmarkierung von oben wieder zurück (gleiche Charge, gleiche Entitäten)."""
-        form = await request.form()
-        try:
-            batch_at = float(form.get("batch_at", ""))
-        except ValueError:
-            raise HTTPException(status_code=400, detail=tr("Ungültige Eingabe")) from None
-        entity_ids = [e for e in str(form.get("entity_ids", "")).split(",") if e]
-        restored = await run_in_threadpool(
-            counter_bulk.undo_batch, deps.data_dir, deps.index, deps.tz, batch_at, entity_ids, deps.coordinator.entity
-        )
-        deps.invalidate_purge_preview()
-        result = {"message": tr("{values} wieder aktiv.", values=_values_label(restored))}
-        return deps.templates.TemplateResponse(request, "_counter_decreases.html", _counter_decreases_context(result))
 
     @router.post("/housekeeping/demo-data/append-now", response_class=HTMLResponse)
     def housekeeping_demo_data_append_now(request: Request) -> HTMLResponse:

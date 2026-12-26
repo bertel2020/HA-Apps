@@ -1,0 +1,7 @@
+{# Reiter der Datenqualität: zwei Seiten mit derselben Überschrift. ``quality_tab`` = "check" (incidents.html) oder "all"
+   (data_quality.html). Die Zahl tauschen die Aktionen in „Zu prüfen“ per hx-swap-oob mit aus (_incidents.html). #}
+{% set open_count = incident_summary().counts.open %}
+<nav class="entity-tabs" aria-label="{{ _('Ansichten der Datenqualität') }}">
+  <a class="entity-tab{% if quality_tab == 'check' %} is-active{% endif %}" href="{{ app_root }}/housekeeping/auffaellige-werte"{% if quality_tab == 'check' %} aria-current="page"{% endif %}>{{ _("Zu prüfen") }}<span class="entity-tab-count" id="inc-open-count"{% if not open_count %} hidden{% endif %}>{{ open_count | format_int }}</span></a>
+  <a class="entity-tab{% if quality_tab == 'all' %} is-active{% endif %}" href="{{ app_root }}/housekeeping/datenqualitaet"{% if quality_tab == 'all' %} aria-current="page"{% endif %}>{{ _("Alle Befunde") }}</a>
+</nav>

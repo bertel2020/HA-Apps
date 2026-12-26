@@ -320,3 +320,22 @@ def test_archived_months_are_named(store) -> None:
     assert incidents.detail(data_dir, index, TZ, ENTITY, event["id"], NOW)["archived"] is False
     january = datetime(2027, 1, 3, 12, 0, tzinfo=TZ)
     assert incidents.detail(data_dir, index, TZ, ENTITY, event["id"], january)["archived"] is True
+
+
+def test_allowing_decreases_hides_the_counter_and_reporting_again_brings_it_back(store) -> None:
+    data_dir, index = store
+    cycle = _up(0, .4, 9)
+    _fill(store, [*cycle, *cycle, *_up(0, .4, 40)])
+    event = _events(store)[0]
+    done = incidents.allow_restarts(data_dir, index, TZ, ENTITY, event["id"], NOW, mode="allow")
+    assert index.get_entity(ENTITY)["counter_decreases"] == "allow"
+    assert incidents.overview(index, NOW)["open"] == []
+    assert incidents.undo(data_dir, index, TZ, ENTITY, done["done"]["id"], NOW)
+    assert index.get_entity(ENTITY)["counter_decreases"] == "report"
+
+    incidents.allow_restarts(data_dir, index, TZ, ENTITY, event["id"], NOW, mode="allow")
+    incidents.report_again(data_dir, index, TZ, ENTITY, NOW)
+    view = incidents.overview(index, NOW)
+    assert index.get_entity(ENTITY)["counter_decreases"] == "report"
+    # Wieder offen, und kein „erledigt“, dessen „Rückgängig“ nichts mehr zurückzunehmen hätte.
+    assert len(view["open"]) == 1 and view["done"] == []
