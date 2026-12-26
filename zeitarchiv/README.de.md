@@ -74,6 +74,30 @@ Zeitarchiv besteht aus zwei getrennten, unabhängig versionierten Teilen:
 Du kommst von InfluxDB, VictoriaMetrics oder Grafana? Siehe
 [Warum nicht InfluxDB, VictoriaMetrics und Grafana?](#warum-nicht-influxdb-victoriametrics-und-grafana).
 
+## Videos
+
+Zwei unabhängige Kanäle zeigen Zeitarchiv von der Installation bis zu den
+Auswertungen:
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="https://www.youtube.com/watch?v=_zp80wayg1Q"><img src="https://i.ytimg.com/vi/_zp80wayg1Q/mqdefault.jpg" alt="Video von T-Flow Smart Home: Zeitarchiv ausprobiert" width="320"></a>
+      <br><strong>Zeitarchiv ausprobiert</strong>
+      <br><sub>T-Flow Smart Home · 25 min · September 2026</sub>
+      <br><sub>Schritt für Schritt von der Installation bis zum Energiedashboard, mit Auswahl über Labels, Tabellen mit Formeln, Anwesenheit als Zeitstrahl und Backups.</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="https://www.youtube.com/watch?v=BHqTi_HnoaA"><img src="https://i.ytimg.com/vi/BHqTi_HnoaA/mqdefault.jpg" alt="Video von Alles Automatisch: Langzeitdaten ohne InfluxDB und Grafana" width="320"></a>
+      <br><strong>Langzeitdaten ohne InfluxDB und Grafana</strong>
+      <br><sub>Alles Automatisch · 17 min · Dezember 2026</sub>
+      <br><sub>Erklärt zuerst, was Home Assistant selbst dauerhaft aufbewahrt und wo Lücken bleiben. Danach folgen Einrichtung, Charts, Vergleichstabellen und Beispiel-Dashboards.</sub>
+    </td>
+  </tr>
+</table>
+
+<sub>Die Videos zeigen den Stand ihres Erscheinens; einzelne Ansichten können heute anders aussehen.</sub>
+
 ## Zusammenspiel
 
 ```text

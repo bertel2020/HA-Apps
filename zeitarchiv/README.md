@@ -71,6 +71,30 @@ Zeitarchiv consists of two separate, independently versioned parts:
 Coming from InfluxDB, VictoriaMetrics or Grafana? See
 [Why not InfluxDB, VictoriaMetrics and Grafana?](#why-not-influxdb-victoriametrics-and-grafana).
 
+## Videos
+
+Two independent channels walk through Zeitarchiv, from installation to analysis
+(videos in German):
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="https://www.youtube.com/watch?v=_zp80wayg1Q"><img src="https://i.ytimg.com/vi/_zp80wayg1Q/mqdefault.jpg" alt="Video by T-Flow Smart Home: trying out Zeitarchiv" width="320"></a>
+      <br><strong>Trying out Zeitarchiv</strong>
+      <br><sub>T-Flow Smart Home · 25 min · September 2026</sub>
+      <br><sub>Step by step from installation to the energy dashboard, including selection via labels, tables with formulas, presence as a timeline and backups.</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="https://www.youtube.com/watch?v=BHqTi_HnoaA"><img src="https://i.ytimg.com/vi/BHqTi_HnoaA/mqdefault.jpg" alt="Video by Alles Automatisch: long-term data without InfluxDB and Grafana" width="320"></a>
+      <br><strong>Long-term data without InfluxDB and Grafana</strong>
+      <br><sub>Alles Automatisch · 17 min · December 2026</sub>
+      <br><sub>First explains what Home Assistant keeps permanently on its own and where gaps remain. Then covers setup, charts, comparison tables and example dashboards.</sub>
+    </td>
+  </tr>
+</table>
+
+<sub>The videos show the version current at their release; some views may look different today.</sub>
+
 ## How the pieces fit together
 
 ```text
