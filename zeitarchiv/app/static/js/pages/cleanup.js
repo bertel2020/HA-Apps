@@ -486,7 +486,8 @@
       setOffset(offset, true);
     }
     function updateSelectedCount() {
-      const count = document.querySelectorAll('[name=ts]:checked').length;
+      // #rows-picked: im Verlauf gewählte Werte, die auf einer anderen Seite stehen (cleanup-course.js).
+      const count = document.querySelectorAll('[name=ts]:checked, #rows-picked [name=ts]').length;
       const el = document.getElementById('selected-count');
       if (el) el.textContent = count;
       document.querySelectorAll('.needs-selection').forEach(btn => btn.disabled = count === 0);
@@ -501,7 +502,7 @@
     // nur die Zeilen der aktuellen Seite, "alle" und "alle dieser Seite" sind
     // hier also dasselbe).
     function toggleAllRows(headerCheckbox) {
-      document.querySelectorAll('[name=ts]').forEach(cb => { cb.checked = headerCheckbox.checked; });
+      document.querySelectorAll('#rows-table [name=ts]').forEach(cb => { cb.checked = headerCheckbox.checked; });
       updateSelectedCount();
     }
     document.body.addEventListener('change', e => { if (e.target.name === 'ts') updateSelectedCount(); });

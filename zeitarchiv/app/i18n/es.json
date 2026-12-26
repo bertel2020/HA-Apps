@@ -5000,7 +5000,10 @@
       "source_other": "{count} Ereignisse blieben unverändert.",
       "one": "{count} suceso quedó sin cambios.",
       "other": "{count} sucesos quedaron sin cambios."
-    }
+    },
+    "Gehört dazu": "Forma parte",
+    "Gehört zum selben Aussetzer oder zur selben Spitze.": "Pertenece a la misma caída o al mismo pico.",
+    "Verlauf der Werte": "Evolución de los valores"
   },
   "js": {
     "Anzahl": "Cantidad",
@@ -6379,6 +6382,78 @@
     "Für einen Teil der Serien sind es zu viele Rohwerte, sie bleiben grob.": "Para una parte de las series hay demasiados valores brutos; siguen siendo gruesas.",
     "{punkte} — {geste}; beim Hineinzoomen werden feinere Werte nachgeladen.": "{punkte} — {geste}; al acercar se cargan valores más finos.",
     "Zu viele Rohwerte für diesen Zeitraum. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": "Demasiados valores brutos para este periodo. Elige un periodo más corto o desactiva «Valores brutos».",
-    "Klick: ein- oder ausblenden. Doppelklick: nur diese Serie zeigen, noch einmal: wieder alle.": "Clic: mostrar u ocultar. Doble clic: mostrar solo esta serie; otra vez: mostrar todas."
+    "Klick: ein- oder ausblenden. Doppelklick: nur diese Serie zeigen, noch einmal: wieder alle.": "Clic: mostrar u ocultar. Doble clic: mostrar solo esta serie; otra vez: mostrar todas.",
+    "Alle anderen Werte bleiben unberührt.": "Todos los demás valores quedan intactos.",
+    "Alle anderen Werte und Resets bleiben unberührt.": "Todos los demás valores y los reinicios quedan intactos.",
+    "Balken anklicken öffnet den Monat": "Haz clic en una barra para abrir el mes",
+    "Balken anklicken öffnet den Tag": "Haz clic en una barra para abrir el día",
+    "Balken anklicken öffnet die Stunde": "Haz clic en una barra para abrir la hora",
+    "Bei so vielen Treffern passt die Ausreißer-Erkennung vermutlich nicht zu diesem Sensor.": "Con tantos resultados, la detección de valores atípicos probablemente no se ajusta a este sensor.",
+    "Bereich auswählen": "Seleccionar un intervalo",
+    "Das sieht nicht nach Messfehlern aus.": "Esto no parece deberse a errores de medición.",
+    "Die letzten Treffer, {date}": "Los últimos resultados, {date}",
+    "Einen markierten Wert anklicken zeigt ihn in der Liste.": "Haz clic en un valor destacado para verlo en la lista.",
+    "Einen markierten Wert anklicken zeigt ihn in der Liste. Einen Bereich aufziehen wählt die auffälligen Werte darin aus.": "Haz clic en un valor destacado para verlo en la lista. Arrastra sobre un intervalo para seleccionar los valores llamativos que contiene.",
+    "Erkennung anpassen": "Ajustar la detección",
+    "Falscher Wert": "Valor erróneo",
+    "Fehlwert oder Spitze": "Valor erróneo o pico",
+    "In diesem Bereich gibt es keine auffälligen Werte.": "No hay valores llamativos en este intervalo.",
+    "Letzter Fehlwert, {date}": "Último valor erróneo, {date}",
+    "Messwert": "Valor medido",
+    "Pfeiltasten wählen einen Balken, Eingabe öffnet ihn.": "Las teclas de flecha eligen una barra, Intro la abre.",
+    "Reset oder noch offen": "Reinicio o aún sin decidir",
+    "Richtiger Wert nach der Spitze": "Valor correcto después del pico",
+    "Rückgang, noch offen": "Retroceso, aún sin decidir",
+    "Treffer je Monat": "Resultados por mes",
+    "Treffer je Stunde": "Resultados por hora",
+    "Treffer je Tag": "Resultados por día",
+    "Verlauf der Werte. Pfeiltasten springen zu den auffälligen Werten, Eingabe zeigt sie in der Liste.": "Evolución de los valores. Las teclas de flecha saltan a los valores llamativos, Intro los muestra en la lista.",
+    "Verlauf wird geladen …": "Cargando la evolución …",
+    "{findings} in {total} Werten, etwa jeder {nth}. Wert": "{findings} en {total} valores, aproximadamente 1 de cada {nth}",
+    "Über den Verlauf ziehen …": "Arrastra sobre el gráfico …",
+    "{count} Ausreißer": {
+      "source_other": "{count} Ausreißer",
+      "one": "{count} valor atípico",
+      "other": "{count} valores atípicos"
+    },
+    "{count} Zählerrückgang": {
+      "source_other": "{count} Zählerrückgänge",
+      "one": "{count} retroceso del contador",
+      "other": "{count} retrocesos del contador"
+    },
+    "{count} Fehlwert oder Spitze": {
+      "source_other": "{count} Fehlwerte oder Spitzen",
+      "one": "{count} valor erróneo o pico",
+      "other": "{count} valores erróneos o picos"
+    },
+    "{count} Reset oder offen": {
+      "source_other": "{count} Resets oder offen",
+      "one": "{count} reinicio o sin decidir",
+      "other": "{count} reinicios o sin decidir"
+    },
+    "{count} auffälliger Wert ausgewählt": {
+      "source_other": "{count} auffällige Werte ausgewählt",
+      "one": "{count} valor llamativo seleccionado",
+      "other": "{count} valores llamativos seleccionados"
+    },
+    "{findings} in {count} Wert": {
+      "source_other": "{findings} in {count} Werten",
+      "one": "{findings} en {count} valor",
+      "other": "{findings} en {count} valores"
+    },
+    "Diesen Wert auswählen": {
+      "source_other": "Diese {count} Werte auswählen",
+      "one": "Seleccionar este valor",
+      "other": "Seleccionar estos {count} valores"
+    },
+    "Ausreißer": "Valores atípicos",
+    "Auswahl aufheben": "Borrar selección",
+    "Erneut versuchen": "Reintentar",
+    "Vermutlich Reset": "Probable reinicio",
+    "{count} Wert": {
+      "source_other": "{count} Werte",
+      "one": "{count} valor",
+      "other": "{count} valores"
+    }
   }
 }

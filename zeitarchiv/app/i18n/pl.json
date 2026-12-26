@@ -5144,7 +5144,10 @@
       "few": "{count} zdarzenia pozostały bez zmian.",
       "many": "{count} zdarzeń pozostało bez zmian.",
       "other": "{count} zdarzenia pozostało bez zmian."
-    }
+    },
+    "Gehört dazu": "Należy do tego",
+    "Gehört zum selben Aussetzer oder zur selben Spitze.": "Należy do tej samej przerwy lub tego samego skoku.",
+    "Verlauf der Werte": "Przebieg wartości"
   },
   "js": {
     "Anzahl": "Liczba",
@@ -6585,6 +6588,94 @@
     "Für einen Teil der Serien sind es zu viele Rohwerte, sie bleiben grob.": "Dla części serii jest zbyt wiele wartości surowych; pozostają zgrubne.",
     "{punkte} — {geste}; beim Hineinzoomen werden feinere Werte nachgeladen.": "{punkte} — {geste}; po powiększeniu doładowywane są dokładniejsze wartości.",
     "Zu viele Rohwerte für diesen Zeitraum. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": "Zbyt wiele wartości surowych dla tego okresu. Wybierz krótszy okres lub wyłącz „Wartości surowe”.",
-    "Klick: ein- oder ausblenden. Doppelklick: nur diese Serie zeigen, noch einmal: wieder alle.": "Kliknięcie: pokaż lub ukryj. Dwukrotne kliknięcie: pokaż tylko tę serię, ponownie: pokaż wszystkie."
+    "Klick: ein- oder ausblenden. Doppelklick: nur diese Serie zeigen, noch einmal: wieder alle.": "Kliknięcie: pokaż lub ukryj. Dwukrotne kliknięcie: pokaż tylko tę serię, ponownie: pokaż wszystkie.",
+    "Alle anderen Werte bleiben unberührt.": "Wszystkie inne wartości pozostają bez zmian.",
+    "Alle anderen Werte und Resets bleiben unberührt.": "Wszystkie inne wartości i resety pozostają bez zmian.",
+    "Balken anklicken öffnet den Monat": "Kliknij słupek, aby otworzyć miesiąc",
+    "Balken anklicken öffnet den Tag": "Kliknij słupek, aby otworzyć dzień",
+    "Balken anklicken öffnet die Stunde": "Kliknij słupek, aby otworzyć godzinę",
+    "Bei so vielen Treffern passt die Ausreißer-Erkennung vermutlich nicht zu diesem Sensor.": "Przy tylu trafieniach wykrywanie wartości odstających prawdopodobnie nie pasuje do tego czujnika.",
+    "Bereich auswählen": "Zaznacz zakres",
+    "Das sieht nicht nach Messfehlern aus.": "To nie wygląda na błędy pomiaru.",
+    "Die letzten Treffer, {date}": "Ostatnie trafienia, {date}",
+    "Einen markierten Wert anklicken zeigt ihn in der Liste.": "Kliknij wyróżnioną wartość, aby zobaczyć ją na liście.",
+    "Einen markierten Wert anklicken zeigt ihn in der Liste. Einen Bereich aufziehen wählt die auffälligen Werte darin aus.": "Kliknij wyróżnioną wartość, aby zobaczyć ją na liście. Przeciągnij po zakresie, aby zaznaczyć w nim podejrzane wartości.",
+    "Erkennung anpassen": "Dostosuj wykrywanie",
+    "Falscher Wert": "Błędna wartość",
+    "Fehlwert oder Spitze": "Błędna wartość lub skok",
+    "In diesem Bereich gibt es keine auffälligen Werte.": "W tym zakresie nie ma podejrzanych wartości.",
+    "Letzter Fehlwert, {date}": "Ostatnia błędna wartość, {date}",
+    "Messwert": "Wartość zmierzona",
+    "Pfeiltasten wählen einen Balken, Eingabe öffnet ihn.": "Klawisze strzałek wybierają słupek, Enter go otwiera.",
+    "Reset oder noch offen": "Reset lub jeszcze nierozstrzygnięte",
+    "Richtiger Wert nach der Spitze": "Prawidłowa wartość po skoku",
+    "Rückgang, noch offen": "Spadek, jeszcze nierozstrzygnięty",
+    "Treffer je Monat": "Trafienia na miesiąc",
+    "Treffer je Stunde": "Trafienia na godzinę",
+    "Treffer je Tag": "Trafienia na dzień",
+    "Verlauf der Werte. Pfeiltasten springen zu den auffälligen Werten, Eingabe zeigt sie in der Liste.": "Przebieg wartości. Klawisze strzałek przechodzą do podejrzanych wartości, Enter pokazuje je na liście.",
+    "Verlauf wird geladen …": "Wczytywanie przebiegu …",
+    "{findings} in {total} Werten, etwa jeder {nth}. Wert": "{findings} na {total} wartości, około 1 na {nth}",
+    "Über den Verlauf ziehen …": "Przeciągnij po wykresie …",
+    "{count} Ausreißer": {
+      "source_other": "{count} Ausreißer",
+      "one": "{count} wartość odstająca",
+      "few": "{count} wartości odstające",
+      "many": "{count} wartości odstających",
+      "other": "{count} wartości odstającej"
+    },
+    "{count} Zählerrückgang": {
+      "source_other": "{count} Zählerrückgänge",
+      "one": "{count} spadek licznika",
+      "few": "{count} spadki licznika",
+      "many": "{count} spadków licznika",
+      "other": "{count} spadku licznika"
+    },
+    "{count} Fehlwert oder Spitze": {
+      "source_other": "{count} Fehlwerte oder Spitzen",
+      "one": "{count} błędna wartość lub skok",
+      "few": "{count} błędne wartości lub skoki",
+      "many": "{count} błędnych wartości lub skoków",
+      "other": "{count} błędnej wartości lub skoku"
+    },
+    "{count} Reset oder offen": {
+      "source_other": "{count} Resets oder offen",
+      "one": "{count} reset lub nierozstrzygnięty",
+      "few": "{count} resety lub nierozstrzygnięte",
+      "many": "{count} resetów lub nierozstrzygniętych",
+      "other": "{count} resetu lub nierozstrzygniętego"
+    },
+    "{count} auffälliger Wert ausgewählt": {
+      "source_other": "{count} auffällige Werte ausgewählt",
+      "one": "Zaznaczono {count} podejrzaną wartość",
+      "few": "Zaznaczono {count} podejrzane wartości",
+      "many": "Zaznaczono {count} podejrzanych wartości",
+      "other": "Zaznaczono {count} podejrzanej wartości"
+    },
+    "{findings} in {count} Wert": {
+      "source_other": "{findings} in {count} Werten",
+      "one": "{findings} na {count} wartość",
+      "few": "{findings} na {count} wartości",
+      "many": "{findings} na {count} wartości",
+      "other": "{findings} na {count} wartości"
+    },
+    "Diesen Wert auswählen": {
+      "source_other": "Diese {count} Werte auswählen",
+      "one": "Zaznacz tę wartość",
+      "few": "Zaznacz te {count} wartości",
+      "many": "Zaznacz te {count} wartości",
+      "other": "Zaznacz te {count} wartości"
+    },
+    "Ausreißer": "Wartości odstające",
+    "Auswahl aufheben": "Wyczyść zaznaczenie",
+    "Erneut versuchen": "Spróbuj ponownie",
+    "Vermutlich Reset": "Prawdopodobnie reset",
+    "{count} Wert": {
+      "source_other": "{count} Werte",
+      "one": "{count} wartość",
+      "few": "{count} wartości",
+      "many": "{count} wartości",
+      "other": "{count} wartości"
+    }
   }
 }

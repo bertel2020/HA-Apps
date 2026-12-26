@@ -5000,7 +5000,10 @@
       "source_other": "{count} Ereignisse blieben unverändert.",
       "one": "{count} evento è rimasto invariato.",
       "other": "{count} eventi sono rimasti invariati."
-    }
+    },
+    "Gehört dazu": "Ne fa parte",
+    "Gehört zum selben Aussetzer oder zur selben Spitze.": "Fa parte della stessa interruzione o dello stesso picco.",
+    "Verlauf der Werte": "Andamento dei valori"
   },
   "js": {
     "Anzahl": "Numero",
@@ -6379,6 +6382,78 @@
     "Für einen Teil der Serien sind es zu viele Rohwerte, sie bleiben grob.": "Per una parte delle serie i valori grezzi sono troppi; restano grossolane.",
     "{punkte} — {geste}; beim Hineinzoomen werden feinere Werte nachgeladen.": "{punkte} — {geste}; con lo zoom avanti vengono caricati valori più fini.",
     "Zu viele Rohwerte für diesen Zeitraum. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": "Troppi valori grezzi per questo periodo. Scegli un periodo più breve o disattiva «Valori grezzi».",
-    "Klick: ein- oder ausblenden. Doppelklick: nur diese Serie zeigen, noch einmal: wieder alle.": "Clic: mostra o nascondi. Doppio clic: mostra solo questa serie; di nuovo: mostra tutte."
+    "Klick: ein- oder ausblenden. Doppelklick: nur diese Serie zeigen, noch einmal: wieder alle.": "Clic: mostra o nascondi. Doppio clic: mostra solo questa serie; di nuovo: mostra tutte.",
+    "Alle anderen Werte bleiben unberührt.": "Tutti gli altri valori restano invariati.",
+    "Alle anderen Werte und Resets bleiben unberührt.": "Tutti gli altri valori e gli azzeramenti restano invariati.",
+    "Balken anklicken öffnet den Monat": "Clicca su una barra per aprire il mese",
+    "Balken anklicken öffnet den Tag": "Clicca su una barra per aprire il giorno",
+    "Balken anklicken öffnet die Stunde": "Clicca su una barra per aprire l'ora",
+    "Bei so vielen Treffern passt die Ausreißer-Erkennung vermutlich nicht zu diesem Sensor.": "Con così tanti risultati, il rilevamento dei valori anomali probabilmente non è adatto a questo sensore.",
+    "Bereich auswählen": "Seleziona un intervallo",
+    "Das sieht nicht nach Messfehlern aus.": "Non sembrano errori di misura.",
+    "Die letzten Treffer, {date}": "Gli ultimi risultati, {date}",
+    "Einen markierten Wert anklicken zeigt ihn in der Liste.": "Clicca su un valore evidenziato per vederlo nell'elenco.",
+    "Einen markierten Wert anklicken zeigt ihn in der Liste. Einen Bereich aufziehen wählt die auffälligen Werte darin aus.": "Clicca su un valore evidenziato per vederlo nell'elenco. Trascina su un intervallo per selezionare i valori sospetti al suo interno.",
+    "Erkennung anpassen": "Adatta il rilevamento",
+    "Falscher Wert": "Valore errato",
+    "Fehlwert oder Spitze": "Valore errato o picco",
+    "In diesem Bereich gibt es keine auffälligen Werte.": "In questo intervallo non ci sono valori sospetti.",
+    "Letzter Fehlwert, {date}": "Ultimo valore errato, {date}",
+    "Messwert": "Valore misurato",
+    "Pfeiltasten wählen einen Balken, Eingabe öffnet ihn.": "I tasti freccia scelgono una barra, Invio la apre.",
+    "Reset oder noch offen": "Reset o ancora aperto",
+    "Richtiger Wert nach der Spitze": "Valore corretto dopo il picco",
+    "Rückgang, noch offen": "Calo, ancora aperto",
+    "Treffer je Monat": "Risultati per mese",
+    "Treffer je Stunde": "Risultati per ora",
+    "Treffer je Tag": "Risultati per giorno",
+    "Verlauf der Werte. Pfeiltasten springen zu den auffälligen Werten, Eingabe zeigt sie in der Liste.": "Andamento dei valori. I tasti freccia passano ai valori sospetti, Invio li mostra nell'elenco.",
+    "Verlauf wird geladen …": "Caricamento dell'andamento …",
+    "{findings} in {total} Werten, etwa jeder {nth}. Wert": "{findings} su {total} valori, circa 1 su {nth}",
+    "Über den Verlauf ziehen …": "Trascina sul grafico …",
+    "{count} Ausreißer": {
+      "source_other": "{count} Ausreißer",
+      "one": "{count} valore anomalo",
+      "other": "{count} valori anomali"
+    },
+    "{count} Zählerrückgang": {
+      "source_other": "{count} Zählerrückgänge",
+      "one": "{count} calo del contatore",
+      "other": "{count} cali del contatore"
+    },
+    "{count} Fehlwert oder Spitze": {
+      "source_other": "{count} Fehlwerte oder Spitzen",
+      "one": "{count} valore errato o picco",
+      "other": "{count} valori errati o picchi"
+    },
+    "{count} Reset oder offen": {
+      "source_other": "{count} Resets oder offen",
+      "one": "{count} reset o aperto",
+      "other": "{count} reset o aperti"
+    },
+    "{count} auffälliger Wert ausgewählt": {
+      "source_other": "{count} auffällige Werte ausgewählt",
+      "one": "{count} valore sospetto selezionato",
+      "other": "{count} valori sospetti selezionati"
+    },
+    "{findings} in {count} Wert": {
+      "source_other": "{findings} in {count} Werten",
+      "one": "{findings} su {count} valore",
+      "other": "{findings} su {count} valori"
+    },
+    "Diesen Wert auswählen": {
+      "source_other": "Diese {count} Werte auswählen",
+      "one": "Seleziona questo valore",
+      "other": "Seleziona questi {count} valori"
+    },
+    "Ausreißer": "Valori anomali",
+    "Auswahl aufheben": "Deseleziona",
+    "Erneut versuchen": "Riprova",
+    "Vermutlich Reset": "Probabile reset",
+    "{count} Wert": {
+      "source_other": "{count} Werte",
+      "one": "{count} valore",
+      "other": "{count} valori"
+    }
   }
 }

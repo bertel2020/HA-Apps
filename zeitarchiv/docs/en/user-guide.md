@@ -2399,6 +2399,26 @@ immediately preceding value with its time:
 The reason names the previous and the next value, so you can see whether the
 reading returns to normal afterwards (bad value) or stays high (real jump).
 
+**Course above the list.** With the markings **All**, **Outliers** and **Counter
+decreases**, a chart shows where the conspicuous values are. It follows the selected
+period, also when you page back:
+
+- **All and Year:** bars show the hits per month, next to a detail of the latest hits in
+  this period. Clicking a bar opens the month.
+- **Month to hour:** the chart shows the individual values. If a month has very many
+  values, it shows bars per day; a click opens the day.
+- **Clicking a highlighted value** shows it in the list, together with the values of the
+  same dropout or spike (“Belongs to it”). **Select these … values** ticks them, **Open
+  day** shows the day in more detail.
+- **Dragging across a range** selects all conspicuous values in it, also across several
+  pages of the list. Other values and resets stay untouched. On the phone, tap **Select a
+  range** first.
+- **With the keyboard:** arrow keys jump from hit to hit, Enter opens it.
+
+If more than 5 % of the values are outliers, a note says “This doesn't look like
+measurement errors.” Then the detection usually doesn't suit the sensor, for example a
+fridge that keeps switching on and off. **Adjust detection** leads to the setting.
+
 **Sorting.** The columns **Value**, **Timestamp** and **Status** of the list
 can be sorted by a click on the heading:
 

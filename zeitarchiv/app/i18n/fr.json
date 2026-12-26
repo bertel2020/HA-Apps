@@ -5000,7 +5000,10 @@
       "source_other": "{count} Ereignisse blieben unverändert.",
       "one": "{count} événement est resté inchangé.",
       "other": "{count} événements sont restés inchangés."
-    }
+    },
+    "Gehört dazu": "En fait partie",
+    "Gehört zum selben Aussetzer oder zur selben Spitze.": "Fait partie de la même coupure ou du même pic.",
+    "Verlauf der Werte": "Évolution des valeurs"
   },
   "js": {
     "Anzahl": "Nombre",
@@ -6379,6 +6382,78 @@
     "Für einen Teil der Serien sind es zu viele Rohwerte, sie bleiben grob.": "Pour une partie des séries, il y a trop de valeurs brutes ; elles restent grossières.",
     "{punkte} — {geste}; beim Hineinzoomen werden feinere Werte nachgeladen.": "{punkte} — {geste} ; des valeurs plus fines sont chargées lors du zoom avant.",
     "Zu viele Rohwerte für diesen Zeitraum. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": "Trop de valeurs brutes pour cette période. Choisissez une période plus courte ou désactivez « Valeurs brutes ».",
-    "Klick: ein- oder ausblenden. Doppelklick: nur diese Serie zeigen, noch einmal: wieder alle.": "Clic : afficher ou masquer. Double-clic : n’afficher que cette série, une nouvelle fois : tout réafficher."
+    "Klick: ein- oder ausblenden. Doppelklick: nur diese Serie zeigen, noch einmal: wieder alle.": "Clic : afficher ou masquer. Double-clic : n’afficher que cette série, une nouvelle fois : tout réafficher.",
+    "Alle anderen Werte bleiben unberührt.": "Toutes les autres valeurs restent inchangées.",
+    "Alle anderen Werte und Resets bleiben unberührt.": "Toutes les autres valeurs et les remises à zéro restent inchangées.",
+    "Balken anklicken öffnet den Monat": "Cliquer sur une barre ouvre le mois",
+    "Balken anklicken öffnet den Tag": "Cliquer sur une barre ouvre le jour",
+    "Balken anklicken öffnet die Stunde": "Cliquer sur une barre ouvre l'heure",
+    "Bei so vielen Treffern passt die Ausreißer-Erkennung vermutlich nicht zu diesem Sensor.": "Avec autant de résultats, la détection des valeurs aberrantes ne convient probablement pas à ce capteur.",
+    "Bereich auswählen": "Sélectionner une plage",
+    "Das sieht nicht nach Messfehlern aus.": "Cela ne ressemble pas à des erreurs de mesure.",
+    "Die letzten Treffer, {date}": "Les derniers résultats, {date}",
+    "Einen markierten Wert anklicken zeigt ihn in der Liste.": "Cliquer sur une valeur mise en évidence l'affiche dans la liste.",
+    "Einen markierten Wert anklicken zeigt ihn in der Liste. Einen Bereich aufziehen wählt die auffälligen Werte darin aus.": "Cliquer sur une valeur mise en évidence l'affiche dans la liste. Faire glisser sur une plage sélectionne les valeurs suspectes qu'elle contient.",
+    "Erkennung anpassen": "Ajuster la détection",
+    "Falscher Wert": "Valeur erronée",
+    "Fehlwert oder Spitze": "Valeur erronée ou pic",
+    "In diesem Bereich gibt es keine auffälligen Werte.": "Il n'y a aucune valeur suspecte dans cette plage.",
+    "Letzter Fehlwert, {date}": "Dernière valeur erronée, {date}",
+    "Messwert": "Valeur mesurée",
+    "Pfeiltasten wählen einen Balken, Eingabe öffnet ihn.": "Les flèches choisissent une barre, Entrée l'ouvre.",
+    "Reset oder noch offen": "Remise à zéro ou encore indéterminé",
+    "Richtiger Wert nach der Spitze": "Valeur correcte après le pic",
+    "Rückgang, noch offen": "Baisse, encore indéterminée",
+    "Treffer je Monat": "Résultats par mois",
+    "Treffer je Stunde": "Résultats par heure",
+    "Treffer je Tag": "Résultats par jour",
+    "Verlauf der Werte. Pfeiltasten springen zu den auffälligen Werten, Eingabe zeigt sie in der Liste.": "Évolution des valeurs. Les flèches passent d'une valeur suspecte à l'autre, Entrée l'affiche dans la liste.",
+    "Verlauf wird geladen …": "Chargement de l'évolution …",
+    "{findings} in {total} Werten, etwa jeder {nth}. Wert": "{findings} sur {total} valeurs, environ 1 sur {nth}",
+    "Über den Verlauf ziehen …": "Faire glisser sur le graphique …",
+    "{count} Ausreißer": {
+      "source_other": "{count} Ausreißer",
+      "one": "{count} valeur aberrante",
+      "other": "{count} valeurs aberrantes"
+    },
+    "{count} Zählerrückgang": {
+      "source_other": "{count} Zählerrückgänge",
+      "one": "{count} baisse du compteur",
+      "other": "{count} baisses du compteur"
+    },
+    "{count} Fehlwert oder Spitze": {
+      "source_other": "{count} Fehlwerte oder Spitzen",
+      "one": "{count} valeur erronée ou pic",
+      "other": "{count} valeurs erronées ou pics"
+    },
+    "{count} Reset oder offen": {
+      "source_other": "{count} Resets oder offen",
+      "one": "{count} remise à zéro ou indéterminée",
+      "other": "{count} remises à zéro ou indéterminées"
+    },
+    "{count} auffälliger Wert ausgewählt": {
+      "source_other": "{count} auffällige Werte ausgewählt",
+      "one": "{count} valeur suspecte sélectionnée",
+      "other": "{count} valeurs suspectes sélectionnées"
+    },
+    "{findings} in {count} Wert": {
+      "source_other": "{findings} in {count} Werten",
+      "one": "{findings} sur {count} valeur",
+      "other": "{findings} sur {count} valeurs"
+    },
+    "Diesen Wert auswählen": {
+      "source_other": "Diese {count} Werte auswählen",
+      "one": "Sélectionner cette valeur",
+      "other": "Sélectionner ces {count} valeurs"
+    },
+    "Ausreißer": "Valeurs aberrantes",
+    "Auswahl aufheben": "Effacer la sélection",
+    "Erneut versuchen": "Réessayer",
+    "Vermutlich Reset": "Remise à zéro probable",
+    "{count} Wert": {
+      "source_other": "{count} Werte",
+      "one": "{count} valeur",
+      "other": "{count} valeurs"
+    }
   }
 }

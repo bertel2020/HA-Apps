@@ -157,7 +157,14 @@
            Filter-Navigation vollständig, nur diese eine Weiche unterscheidet
            die Zeilen-Aktion. setTab() unten hält es synchron zu "tab". -->
       <input type="hidden" name="mode" id="mode-field" value="cleanup">
+      {# Im Verlauf gewählte Werte ("von:bis:Wert"), damit die Liste ihre Seite aufschlägt (cleanup-course.js). #}
+      <input type="hidden" name="pick" id="pick-field" value="">
     </div>
+
+    {# Verlauf zum Zeitraum und Filter der Liste, gezeichnet von cleanup-course.js. #rows-picked hält gewählte Werte,
+       die nicht auf der gezeigten Seite stehen; „Löschen“ schickt sie mit. #}
+    <section id="rows-course" class="vl" x-show="tab === 'cleanup'" aria-label="{{ _('Verlauf der Werte') }}" hidden></section>
+    <div id="rows-picked" hidden></div>
 
     <div id="rows-table"></div>
     </div>
@@ -178,4 +185,5 @@
     const ENTITY_ID = {{ entity_id | tojson }};
   </script>
   <script src="{{ asset('js/pages/cleanup.js') }}"></script>
+  <script src="{{ asset('js/cleanup-course.js') }}"></script>
 {% endblock %}

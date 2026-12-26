@@ -5000,7 +5000,10 @@
       "source_other": "{count} Ereignisse blieben unverändert.",
       "one": "{count} event was left unchanged.",
       "other": "{count} events were left unchanged."
-    }
+    },
+    "Gehört dazu": "Belongs to it",
+    "Gehört zum selben Aussetzer oder zur selben Spitze.": "Belongs to the same dropout or spike.",
+    "Verlauf der Werte": "Course of the values"
   },
   "js": {
     "Anzahl": "Count",
@@ -6379,6 +6382,78 @@
     "Für einen Teil der Serien sind es zu viele Rohwerte, sie bleiben grob.": "For some series there are too many raw values; they stay coarse.",
     "{punkte} — {geste}; beim Hineinzoomen werden feinere Werte nachgeladen.": "{punkte} — {geste}; finer values are loaded when you zoom in.",
     "Zu viele Rohwerte für diesen Zeitraum. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": "Too many raw values for this period. Choose a shorter period or switch off \"Raw values\".",
-    "Klick: ein- oder ausblenden. Doppelklick: nur diese Serie zeigen, noch einmal: wieder alle.": "Click: show or hide. Double-click: show only this series, again: show all."
+    "Klick: ein- oder ausblenden. Doppelklick: nur diese Serie zeigen, noch einmal: wieder alle.": "Click: show or hide. Double-click: show only this series, again: show all.",
+    "Alle anderen Werte bleiben unberührt.": "All other values stay untouched.",
+    "Alle anderen Werte und Resets bleiben unberührt.": "All other values and resets stay untouched.",
+    "Balken anklicken öffnet den Monat": "Click a bar to open the month",
+    "Balken anklicken öffnet den Tag": "Click a bar to open the day",
+    "Balken anklicken öffnet die Stunde": "Click a bar to open the hour",
+    "Bei so vielen Treffern passt die Ausreißer-Erkennung vermutlich nicht zu diesem Sensor.": "With this many hits, the outlier detection probably doesn't suit this sensor.",
+    "Bereich auswählen": "Select a range",
+    "Das sieht nicht nach Messfehlern aus.": "This doesn't look like measurement errors.",
+    "Die letzten Treffer, {date}": "The latest hits, {date}",
+    "Einen markierten Wert anklicken zeigt ihn in der Liste.": "Click a highlighted value to see it in the list.",
+    "Einen markierten Wert anklicken zeigt ihn in der Liste. Einen Bereich aufziehen wählt die auffälligen Werte darin aus.": "Click a highlighted value to see it in the list. Drag across a range to select the conspicuous values in it.",
+    "Erkennung anpassen": "Adjust detection",
+    "Falscher Wert": "Wrong value",
+    "Fehlwert oder Spitze": "Bad value or spike",
+    "In diesem Bereich gibt es keine auffälligen Werte.": "There are no conspicuous values in this range.",
+    "Letzter Fehlwert, {date}": "Latest bad value, {date}",
+    "Messwert": "Measured value",
+    "Pfeiltasten wählen einen Balken, Eingabe öffnet ihn.": "Arrow keys choose a bar, Enter opens it.",
+    "Reset oder noch offen": "Reset or still open",
+    "Richtiger Wert nach der Spitze": "Correct value after the spike",
+    "Rückgang, noch offen": "Decrease, still open",
+    "Treffer je Monat": "Hits per month",
+    "Treffer je Stunde": "Hits per hour",
+    "Treffer je Tag": "Hits per day",
+    "Verlauf der Werte. Pfeiltasten springen zu den auffälligen Werten, Eingabe zeigt sie in der Liste.": "Course of the values. Arrow keys jump to the conspicuous values, Enter shows them in the list.",
+    "Verlauf wird geladen …": "Loading the course …",
+    "{findings} in {total} Werten, etwa jeder {nth}. Wert": "{findings} in {total} values, about 1 in {nth}",
+    "Über den Verlauf ziehen …": "Drag across the chart …",
+    "{count} Ausreißer": {
+      "source_other": "{count} Ausreißer",
+      "one": "{count} outlier",
+      "other": "{count} outliers"
+    },
+    "{count} Zählerrückgang": {
+      "source_other": "{count} Zählerrückgänge",
+      "one": "{count} counter decrease",
+      "other": "{count} counter decreases"
+    },
+    "{count} Fehlwert oder Spitze": {
+      "source_other": "{count} Fehlwerte oder Spitzen",
+      "one": "{count} bad value or spike",
+      "other": "{count} bad values or spikes"
+    },
+    "{count} Reset oder offen": {
+      "source_other": "{count} Resets oder offen",
+      "one": "{count} reset or open",
+      "other": "{count} resets or open"
+    },
+    "{count} auffälliger Wert ausgewählt": {
+      "source_other": "{count} auffällige Werte ausgewählt",
+      "one": "{count} conspicuous value selected",
+      "other": "{count} conspicuous values selected"
+    },
+    "{findings} in {count} Wert": {
+      "source_other": "{findings} in {count} Werten",
+      "one": "{findings} in {count} value",
+      "other": "{findings} in {count} values"
+    },
+    "Diesen Wert auswählen": {
+      "source_other": "Diese {count} Werte auswählen",
+      "one": "Select this value",
+      "other": "Select these {count} values"
+    },
+    "Ausreißer": "Outliers",
+    "Auswahl aufheben": "Clear selection",
+    "Erneut versuchen": "Try again",
+    "Vermutlich Reset": "Probably a reset",
+    "{count} Wert": {
+      "source_other": "{count} Werte",
+      "one": "{count} value",
+      "other": "{count} values"
+    }
   }
 }

@@ -2582,6 +2582,26 @@ Werte verschwinden sofort aus jeder Anzeige (Charts, Tabellen, Rohwerte),
 sind aber über "Rückgängig (letzte Löschung)" wiederherstellbar, solange
 noch keine endgültige Bereinigung stattgefunden hat (siehe unten).
 
+**Verlauf über der Liste.** Bei den Markierungen **Alle**, **Ausreißer** und
+**Zählerrückgänge** zeigt ein Verlauf, wo die auffälligen Werte liegen. Er folgt dem
+gewählten Zeitraum, auch beim Zurückblättern:
+
+- **Gesamt und Jahr:** Balken zeigen die Treffer je Monat, daneben steht ein Ausschnitt
+  mit den letzten Treffern dieses Zeitraums. Ein Klick auf einen Balken öffnet den Monat.
+- **Monat bis Stunde:** Der Verlauf zeigt die einzelnen Werte. Hat ein Monat sehr viele
+  Werte, stehen dort Balken je Tag; ein Klick öffnet den Tag.
+- **Klick auf einen markierten Wert** zeigt ihn in der Liste, zusammen mit den Werten
+  desselben Aussetzers oder derselben Spitze („Gehört dazu“). **Diese … Werte auswählen**
+  hakt sie an, **Tag öffnen** zeigt den Tag genauer.
+- **Bereich aufziehen** wählt alle auffälligen Werte darin aus, auch über mehrere Seiten
+  der Liste. Andere Werte und Resets bleiben unberührt. Am Telefon zuerst **Bereich
+  auswählen** antippen.
+- **Mit der Tastatur:** Pfeiltasten springen von Treffer zu Treffer, Eingabe öffnet ihn.
+
+Sind mehr als 5 % der Werte Ausreißer, steht darüber „Das sieht nicht nach Messfehlern
+aus.“ Dann passt meist die Erkennung nicht zum Sensor, etwa bei einem Kühlschrank, der
+ständig an- und ausgeht. **Erkennung anpassen** führt zur Einstellung.
+
 **Sortieren.** Die Spalten der Liste lassen sich per Klick auf die Überschrift sortieren.
 Die Sortierung gilt zusammen mit Filter und Zeitraum und bleibt nach dem Markieren erhalten.
 

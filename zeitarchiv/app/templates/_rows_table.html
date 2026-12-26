@@ -127,7 +127,7 @@
 {% if compacted_month_hint %}
 <p class="hint hint-status" style="margin:0 0 10px;">{{ compacted_month_hint }}</p>
 {% endif %}
-<div class="rows-actionbar">
+<div class="rows-actionbar" data-generation="{{ generation }}" data-page="{{ pagination.page }}">
   {% if mode == 'correct' %}
   <span id="correct-hint" class="correct-hint">{{ _("✎ auf eine Zeile klicken, um ihren Wert zu korrigieren.") }}</span>
   <span id="correct-bulk" class="correct-bulk" hidden>
@@ -139,7 +139,7 @@
   <strong><span id="selected-count">0</span> {{ _("ausgewählt") }}</strong>
   <button class="btn btn-danger needs-selection" disabled
           hx-post="{{ app_root }}/entities/{{ entity_id }}/rows/delete"
-          hx-include="[name=ts]:checked, #controls, [name=page_size]" hx-target="#rows-table" hx-swap="innerHTML"
+          hx-include="[name=ts]:checked, #rows-picked, #controls, [name=page_size]" hx-target="#rows-table" hx-swap="innerHTML"
           hx-disabled-elt="this"
           hx-confirm="{{ _('Ausgewählte Datensätze zur Löschung markieren? Sie werden noch nicht endgültig gelöscht und können mit „Letzte Löschung rückgängig“ oder im Reiter „Markiert“ wiederhergestellt werden.') }}">
     {{ _("Löschen") }}
@@ -247,7 +247,7 @@
     </tr>
     {% for row in rows %}
     {# Zeilenhintergrund nur, wenn sich etwas aufräumen lässt (Ausreißer, Duplikat, Wiederholung, Fehlwert); Lücke, „Noch offen“ und „Vermutlich Reset“ färben die Zeile nicht. #}
-    {% set act_labels = [_("Ausreißer"), _("Duplikat"), _("Wiederholung")] %}
+    {% set act_labels = [_("Ausreißer"), _("Duplikat"), _("Wiederholung"), _("Gehört dazu")] %}
     {% set zeile = namespace(act=false) %}
     {% for flag in row.flags %}{% set v = counter_verdicts_map.get(row.ts) if flag.label == _("Zählerrückgang") and counter_verdicts_map else none %}{% if flag.label in act_labels or (v and v.returns) %}{% set zeile.act = true %}{% endif %}{% endfor %}
     <tr class="{{ 'flag-act' if zeile.act else '' }}">

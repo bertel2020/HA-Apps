@@ -5000,7 +5000,10 @@
       "source_other": "{count} Ereignisse blieben unverändert.",
       "one": "{count} gebeurtenis bleef ongewijzigd.",
       "other": "{count} gebeurtenissen bleven ongewijzigd."
-    }
+    },
+    "Gehört dazu": "Hoort erbij",
+    "Gehört zum selben Aussetzer oder zur selben Spitze.": "Hoort bij dezelfde uitval of piek.",
+    "Verlauf der Werte": "Verloop van de waarden"
   },
   "js": {
     "Anzahl": "Aantal",
@@ -6379,6 +6382,78 @@
     "Für einen Teil der Serien sind es zu viele Rohwerte, sie bleiben grob.": "Voor een deel van de reeksen zijn er te veel ruwe waarden; ze blijven grof.",
     "{punkte} — {geste}; beim Hineinzoomen werden feinere Werte nachgeladen.": "{punkte} — {geste}; bij inzoomen worden fijnere waarden nageladen.",
     "Zu viele Rohwerte für diesen Zeitraum. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": "Te veel ruwe waarden voor deze periode. Kies een kortere periode of schakel \"Ruwe waarden\" uit.",
-    "Klick: ein- oder ausblenden. Doppelklick: nur diese Serie zeigen, noch einmal: wieder alle.": "Klik: tonen of verbergen. Dubbelklik: alleen deze reeks tonen, nogmaals: alles weer tonen."
+    "Klick: ein- oder ausblenden. Doppelklick: nur diese Serie zeigen, noch einmal: wieder alle.": "Klik: tonen of verbergen. Dubbelklik: alleen deze reeks tonen, nogmaals: alles weer tonen.",
+    "Alle anderen Werte bleiben unberührt.": "Alle andere waarden blijven ongemoeid.",
+    "Alle anderen Werte und Resets bleiben unberührt.": "Alle andere waarden en resets blijven ongemoeid.",
+    "Balken anklicken öffnet den Monat": "Klik op een balk om de maand te openen",
+    "Balken anklicken öffnet den Tag": "Klik op een balk om de dag te openen",
+    "Balken anklicken öffnet die Stunde": "Klik op een balk om het uur te openen",
+    "Bei so vielen Treffern passt die Ausreißer-Erkennung vermutlich nicht zu diesem Sensor.": "Bij zoveel treffers past de uitschieterdetectie waarschijnlijk niet bij deze sensor.",
+    "Bereich auswählen": "Bereik selecteren",
+    "Das sieht nicht nach Messfehlern aus.": "Dit lijkt niet op meetfouten.",
+    "Die letzten Treffer, {date}": "De laatste treffers, {date}",
+    "Einen markierten Wert anklicken zeigt ihn in der Liste.": "Klik op een gemarkeerde waarde om die in de lijst te zien.",
+    "Einen markierten Wert anklicken zeigt ihn in der Liste. Einen Bereich aufziehen wählt die auffälligen Werte darin aus.": "Klik op een gemarkeerde waarde om die in de lijst te zien. Sleep over een bereik om de opvallende waarden daarin te selecteren.",
+    "Erkennung anpassen": "Detectie aanpassen",
+    "Falscher Wert": "Foutieve waarde",
+    "Fehlwert oder Spitze": "Foutieve waarde of piek",
+    "In diesem Bereich gibt es keine auffälligen Werte.": "In dit bereik zijn er geen opvallende waarden.",
+    "Letzter Fehlwert, {date}": "Laatste foutieve waarde, {date}",
+    "Messwert": "Meetwaarde",
+    "Pfeiltasten wählen einen Balken, Eingabe öffnet ihn.": "Pijltoetsen kiezen een balk, Enter opent die.",
+    "Reset oder noch offen": "Reset of nog open",
+    "Richtiger Wert nach der Spitze": "Juiste waarde na de piek",
+    "Rückgang, noch offen": "Daling, nog open",
+    "Treffer je Monat": "Treffers per maand",
+    "Treffer je Stunde": "Treffers per uur",
+    "Treffer je Tag": "Treffers per dag",
+    "Verlauf der Werte. Pfeiltasten springen zu den auffälligen Werten, Eingabe zeigt sie in der Liste.": "Verloop van de waarden. Pijltoetsen springen naar de opvallende waarden, Enter toont ze in de lijst.",
+    "Verlauf wird geladen …": "Verloop wordt geladen …",
+    "{findings} in {total} Werten, etwa jeder {nth}. Wert": "{findings} in {total} waarden, ongeveer 1 op {nth}",
+    "Über den Verlauf ziehen …": "Sleep over de grafiek …",
+    "{count} Ausreißer": {
+      "source_other": "{count} Ausreißer",
+      "one": "{count} uitschieter",
+      "other": "{count} uitschieters"
+    },
+    "{count} Zählerrückgang": {
+      "source_other": "{count} Zählerrückgänge",
+      "one": "{count} tellerdaling",
+      "other": "{count} tellerdalingen"
+    },
+    "{count} Fehlwert oder Spitze": {
+      "source_other": "{count} Fehlwerte oder Spitzen",
+      "one": "{count} foutieve waarde of piek",
+      "other": "{count} foutieve waarden of pieken"
+    },
+    "{count} Reset oder offen": {
+      "source_other": "{count} Resets oder offen",
+      "one": "{count} reset of open",
+      "other": "{count} resets of open"
+    },
+    "{count} auffälliger Wert ausgewählt": {
+      "source_other": "{count} auffällige Werte ausgewählt",
+      "one": "{count} opvallende waarde geselecteerd",
+      "other": "{count} opvallende waarden geselecteerd"
+    },
+    "{findings} in {count} Wert": {
+      "source_other": "{findings} in {count} Werten",
+      "one": "{findings} in {count} waarde",
+      "other": "{findings} in {count} waarden"
+    },
+    "Diesen Wert auswählen": {
+      "source_other": "Diese {count} Werte auswählen",
+      "one": "Deze waarde selecteren",
+      "other": "Deze {count} waarden selecteren"
+    },
+    "Ausreißer": "Uitschieters",
+    "Auswahl aufheben": "Selectie opheffen",
+    "Erneut versuchen": "Opnieuw proberen",
+    "Vermutlich Reset": "Vermoedelijk reset",
+    "{count} Wert": {
+      "source_other": "{count} Werte",
+      "one": "{count} waarde",
+      "other": "{count} waarden"
+    }
   }
 }

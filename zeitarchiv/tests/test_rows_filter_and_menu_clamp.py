@@ -112,7 +112,7 @@ def test_the_action_bar_is_the_head_of_the_table() -> None:
     „Löschen"-Knopf bei y=1215 — 759px auseinander und damit außerhalb des
     Bildes, während man die oberen Zeilen ankreuzt. Jetzt 95px."""
     rows = template_text("_rows_table.html")
-    leiste = rows.index('<div class="rows-actionbar">')
+    leiste = rows.index('<div class="rows-actionbar"')
     tabelle = rows.index('class="dt compact rows-values-table"')
     pager = rows.index('<div class="pager"')
     assert leiste < tabelle < pager, "Leiste über der Tabelle, Pager darunter"

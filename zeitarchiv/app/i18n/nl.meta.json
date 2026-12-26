@@ -18848,6 +18848,18 @@
     "{count} Ereignis blieb unverändert.": {
       "status": "machine",
       "source": "ab3881f86a02"
+    },
+    "Gehört dazu": {
+      "status": "machine",
+      "source": "fa61e9022406"
+    },
+    "Gehört zum selben Aussetzer oder zur selben Spitze.": {
+      "status": "machine",
+      "source": "fb33a41228dc"
+    },
+    "Verlauf der Werte": {
+      "status": "machine",
+      "source": "713321bf5ad4"
     }
   },
   "js": {
@@ -23864,6 +23876,166 @@
     "Klick: ein- oder ausblenden. Doppelklick: nur diese Serie zeigen, noch einmal: wieder alle.": {
       "status": "machine",
       "source": "6c158eeb8002"
+    },
+    "Alle anderen Werte bleiben unberührt.": {
+      "status": "machine",
+      "source": "75930c67a19d"
+    },
+    "Alle anderen Werte und Resets bleiben unberührt.": {
+      "status": "machine",
+      "source": "a8f0f913ea83"
+    },
+    "Balken anklicken öffnet den Monat": {
+      "status": "machine",
+      "source": "29919249257e"
+    },
+    "Balken anklicken öffnet den Tag": {
+      "status": "machine",
+      "source": "98bb9e62bf50"
+    },
+    "Balken anklicken öffnet die Stunde": {
+      "status": "machine",
+      "source": "5da4fb0b83ed"
+    },
+    "Bei so vielen Treffern passt die Ausreißer-Erkennung vermutlich nicht zu diesem Sensor.": {
+      "status": "machine",
+      "source": "0001ba845bf9"
+    },
+    "Bereich auswählen": {
+      "status": "machine",
+      "source": "793c6ff02caf"
+    },
+    "Das sieht nicht nach Messfehlern aus.": {
+      "status": "machine",
+      "source": "886c6eeb7f2a"
+    },
+    "Die letzten Treffer, {date}": {
+      "status": "machine",
+      "source": "558b426db584"
+    },
+    "Einen markierten Wert anklicken zeigt ihn in der Liste.": {
+      "status": "machine",
+      "source": "1beeef5cff29"
+    },
+    "Einen markierten Wert anklicken zeigt ihn in der Liste. Einen Bereich aufziehen wählt die auffälligen Werte darin aus.": {
+      "status": "machine",
+      "source": "99ffc4e3aa2d"
+    },
+    "Erkennung anpassen": {
+      "status": "machine",
+      "source": "ac891066bdf2"
+    },
+    "Falscher Wert": {
+      "status": "machine",
+      "source": "cf757c936e56"
+    },
+    "Fehlwert oder Spitze": {
+      "status": "machine",
+      "source": "799db5555fa2"
+    },
+    "In diesem Bereich gibt es keine auffälligen Werte.": {
+      "status": "machine",
+      "source": "13f62ca6baf9"
+    },
+    "Letzter Fehlwert, {date}": {
+      "status": "machine",
+      "source": "208c7f6e59af"
+    },
+    "Messwert": {
+      "status": "machine",
+      "source": "6f445ff0b7d1"
+    },
+    "Pfeiltasten wählen einen Balken, Eingabe öffnet ihn.": {
+      "status": "machine",
+      "source": "0556a61ebc66"
+    },
+    "Reset oder noch offen": {
+      "status": "machine",
+      "source": "dd10a0e4a535"
+    },
+    "Richtiger Wert nach der Spitze": {
+      "status": "machine",
+      "source": "5d095d2e557c"
+    },
+    "Rückgang, noch offen": {
+      "status": "machine",
+      "source": "9766e6c9ce7d"
+    },
+    "Treffer je Monat": {
+      "status": "machine",
+      "source": "5f76119f075d"
+    },
+    "Treffer je Stunde": {
+      "status": "machine",
+      "source": "2bda42b619de"
+    },
+    "Treffer je Tag": {
+      "status": "machine",
+      "source": "1ce4eb5bc0d3"
+    },
+    "Verlauf der Werte. Pfeiltasten springen zu den auffälligen Werten, Eingabe zeigt sie in der Liste.": {
+      "status": "machine",
+      "source": "e3f43e4ee298"
+    },
+    "Verlauf wird geladen …": {
+      "status": "machine",
+      "source": "c0ea78864efb"
+    },
+    "{findings} in {total} Werten, etwa jeder {nth}. Wert": {
+      "status": "machine",
+      "source": "7a946be1dcac"
+    },
+    "Über den Verlauf ziehen …": {
+      "status": "machine",
+      "source": "435feaab8ec4"
+    },
+    "{count} Ausreißer": {
+      "status": "machine",
+      "source": "b72605b12cd1"
+    },
+    "{count} Zählerrückgang": {
+      "status": "machine",
+      "source": "371c2a038703"
+    },
+    "{count} Fehlwert oder Spitze": {
+      "status": "machine",
+      "source": "90c1e0e6d924"
+    },
+    "{count} Reset oder offen": {
+      "status": "machine",
+      "source": "585c54cf5128"
+    },
+    "{count} auffälliger Wert ausgewählt": {
+      "status": "machine",
+      "source": "616033a61578"
+    },
+    "{findings} in {count} Wert": {
+      "status": "machine",
+      "source": "e0894b19d8e2"
+    },
+    "Diesen Wert auswählen": {
+      "status": "machine",
+      "source": "27023dea6a4f"
+    },
+    "Ausreißer": {
+      "status": "machine",
+      "source": "43abfdc19620"
+    },
+    "Auswahl aufheben": {
+      "status": "machine",
+      "source": "da37dd0c7e19"
+    },
+    "Erneut versuchen": {
+      "status": "machine",
+      "source": "ac8092d3bf8d"
+    },
+    "Vermutlich Reset": {
+      "status": "machine",
+      "source": "115064f4dc56"
+    },
+    "{count} Wert": {
+      "status": "machine",
+      "source": "bc7bd3b2c72e"
     }
   }
 }

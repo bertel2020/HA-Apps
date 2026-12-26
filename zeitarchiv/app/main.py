@@ -179,7 +179,7 @@ from .energiedashboard_routes import (
     is_energiedashboard_configured,
 )
 from .wetter_routes import WetterDependencies, WetterService, back_wetter, is_wetter_configured, wetter_role_count
-from . import cleanup_stats, counter_bulk, data_quality, entity_usage, gap_recommendation, outlier_recommendation
+from . import cleanup_course, cleanup_stats, counter_bulk, data_quality, entity_usage, gap_recommendation, outlier_recommendation
 from . import backup_page, card_elements, dashboard_tiles, growth_history, overview_tiles, page_layout, page_refresh, top_entities
 from .dashboard_tiles import tile_metric_context as _tile_metric_context
 from .route_support import (
@@ -5177,7 +5177,7 @@ def _rows_period_label(range_key: str, offset: int, window_start: datetime, wind
 
 def _rows_fragment(
     request: Request, entity_id: str, filter_: str, range_key: str, offset: int = 0, page: int = 1, page_size: int = 20,
-    mode: str = "cleanup", sort: str = "", deleted_count: int | None = None,
+    mode: str = "cleanup", sort: str = "", deleted_count: int | None = None, pick: str = "",
 ) -> HTMLResponse:
     entity = index.get_entity(entity_id)
     sort = sort if sort in cleanup.ROW_SORTS else ""
@@ -5238,6 +5238,7 @@ def _rows_fragment(
         )
         counts = analysis["counts"]
         daily_counts = analysis["daily"]
+        cleanup_course.remember(index, entity, range_key, offset, analysis)  # der Verlauf darüber zählt dasselbe
         pagination = analysis["pagination"]
         display_rows = [
             {
@@ -5281,22 +5282,18 @@ def _rows_fragment(
             "repetitions": len(repetitions),
             "counter_decreases": len(counter_decreases),
         }
-        if filter_ == "outliers":
-            rows = [(ts, value) for ts, value in rows if ts in outliers]
-        elif filter_ == "gaps":
-            rows = [(ts, value) for ts, value in rows if ts in gaps]
-        elif filter_ == "duplicates":
-            rows = [(ts, value) for ts, value in rows if ts in duplicates]
-        elif filter_ == "repetitions":
-            rows = [(ts, value) for ts, value in rows if ts in repetitions]
-        elif filter_ == "counter_decreases":
-            rows = [(ts, value) for ts, value in rows if ts in counter_decreases]
+        # Im Verlauf gewählte Werte ohne eigenen Befund (die zweite 0 eines Aussetzers) stehen mit in der Liste.
+        picked = cleanup_course.picked(DATA_DIR, index, TZ, entity, rows, counter_decreases, pick, now)
+        found = {"outliers": outliers, "gaps": gaps, "duplicates": duplicates, "repetitions": repetitions,
+                 "counter_decreases": counter_decreases}.get(filter_)
+        if found is not None:
+            rows = [(ts, value) for ts, value in rows if ts in found or ts in picked]
 
         if sort:
             rows = cleanup.sort_rows(rows, sort, (outliers, gaps, duplicates, repetitions, counter_decreases))
         else:
             rows = list(reversed(rows))
-        page_rows, pagination = _paginate(rows, page, page_size)
+        page_rows, pagination = _paginate(rows, cleanup_course.page_for(rows, pick, page, page_size), page_size)
         display_rows = [
             {
                 "ts": ts,
@@ -5311,6 +5308,7 @@ def _rows_fragment(
                         (tr("Duplikat"), duplicates),
                         (tr("Wiederholung"), repetitions),
                         (tr("Zählerrückgang"), counter_decreases),
+                        (tr("Gehört dazu"), picked),
                     )
                     if ts in reasons
                 ],
@@ -5399,7 +5397,7 @@ def _rows_fragment(
             "marked_count": int(entity["deleted_count"] or 0),
             "first_date": first_date,
             "last_date": last_date,
-            "deleted_count": deleted_count,
+            "deleted_count": deleted_count, "generation": index.finding_generation(entity_id),
             "compacted_month_hint": compacted_month_hint,
             "pending_purge": notices_mod.pending_purge_for(entity, _background.load_purge_preview()["rows"]),
         },
@@ -5418,9 +5416,10 @@ def entity_rows(
     page_size: int = 20,
     mode: str = "cleanup",
     sort: str = "",
+    pick: str = "",
 ) -> HTMLResponse:
     _require_entity(entity_id)
-    return _rows_fragment(request, entity_id, filter, range_key, offset, page, page_size, mode, sort)
+    return _rows_fragment(request, entity_id, filter, range_key, offset, page, page_size, mode, sort, pick=pick)
 
 
 def _rows_form_common(form) -> tuple[str, str, int, int, int, str, str]:
@@ -5918,6 +5917,7 @@ app.include_router(create_marked_values_router(MarkedValuesDependencies(
     invalidate_purge_preview=_background.invalidate_purge_preview,
     load_purge_rows=lambda: _background.load_purge_preview()["rows"],
 )))
+app.include_router(cleanup_course.make_router(index, DATA_DIR, TZ, storage_coordinator))
 app.include_router(create_incident_router(IncidentDependencies(
     index=index, data_dir=DATA_DIR, tz=TZ, coordinator=storage_coordinator, templates=templates,
     invalidate_purge_preview=_background.invalidate_purge_preview,

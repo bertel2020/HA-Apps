@@ -22,6 +22,10 @@
   - Falsche Werte mit einem Klick markieren, wieder zurückholen oder als echt bestätigen
   - Alle sicher falschen Werte auf einmal markieren, mit Rückfrage und Rückgängig
   - Dazu die Auswirkung auf Verbrauch oder Mittelwert
+- **Werte bearbeiten → Bereinigen**: Verlauf über der Liste zeigt, wo Ausreißer und Zählerrückgänge liegen
+  - Für jeden Zeitraum: Balken je Monat bei „Gesamt“ und „Jahr“, sonst die einzelnen Werte; ein Klick führt näher heran
+  - Klick auf einen Wert zeigt ihn in der Liste, ein aufgezogener Bereich wählt alle auffälligen Werte darin aus
+  - Hinweis, wenn sehr viele Ausreißer auf eine unpassende Erkennung deuten
 - **Ausreißer-Erkennung**: Für mehrere Entitäten zugleich einstellen, unter Housekeeping → Ausreißer-Erkennung
   - „Eigene Schwelle“ für eine Auswahl oder alle Zeilen des Filters, auch um ausgeschaltete wieder einzuschalten
   - Mit Vorschau und Rückgängig
