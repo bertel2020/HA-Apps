@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
@@ -10,7 +11,7 @@ from functools import partial
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
@@ -23,6 +24,9 @@ from .route_support import STORAGE_LOCKED_TIMEOUT_SECONDS
 from .storage.coordinator import CoordinatorBusy, StorageCoordinator
 from .storage.index import Index
 
+logger = logging.getLogger(__name__)
+
+PERIOD_LABELS = {30: N_("Letzte 30 Tage"), 90: N_("Letzte 90 Tage"), 365: N_("Letzte 12 Monate")}
 #: Form des Verlaufs als kleines Zeichen (64 × 40).
 SHAPES = {
     "spike": "M2 30H22V6H40V28H62", "dropout": "M2 10H22V34H40V8H62",
@@ -232,6 +236,15 @@ def _near(points: list[dict]) -> list[dict]:
     return [points[i] for i in shown]
 
 
+def _period(raw) -> int:
+    """Gewählter Zeitraum in Tagen; Unbekanntes fällt auf die laufend gemessenen 30 Tage zurück."""
+    return next((days for days in incidents.PERIODS if str(days) == str(raw)), incidents.WINDOW_DAYS)
+
+
+def _measure_failed(entity_id: str, exc: Exception) -> None:
+    logger.warning("Auffällige Werte von %s ließen sich nicht messen: %s", entity_id, exc)
+
+
 def create_incident_router(deps: IncidentDependencies) -> APIRouter:
     router = APIRouter()
 
@@ -263,6 +276,7 @@ def create_incident_router(deps: IncidentDependencies) -> APIRouter:
             "event_count": format_int(len(chosen)), "count": format_int(values),
             "entries": [item for _event, item in chosen[:MAX_BULK_ENTRIES]],
             "more": max(0, len(chosen) - MAX_BULK_ENTRIES),
+            "archived": any(incidents.archived(event, now(), deps.tz) for event, _item in chosen),
         }
 
     def counters_context() -> dict:
@@ -279,8 +293,8 @@ def create_incident_router(deps: IncidentDependencies) -> APIRouter:
             ],
         }
 
-    def list_context(notice: dict | None = None, opened: str = "", active: str = "open") -> dict:
-        view = incidents.overview(deps.index, now())
+    def list_context(notice: dict | None = None, opened: str = "", active: str = "open", days: int = incidents.WINDOW_DAYS) -> dict:
+        view = incidents.overview(deps.index, now(), days)
         entities = {entity["entity_id"]: dict(entity) for entity in deps.index.list_entities()}
         items = [_describe(event, entities[event["entity_id"]], deps.tz) for event in [*view["open"], *view["done"]]]
         counts = {**count_kinds(view["open"]), "done": len(view["done"])}
@@ -291,7 +305,11 @@ def create_incident_router(deps: IncidentDependencies) -> APIRouter:
             "filters": [{"key": key, "label": tr(label), "count": counts[key]} for key, label in labels.items() if key != "done" or counts["done"]],
             "bulk": bulk_context(view["open"], items[:len(view["open"])]), "counters": counters_context(),
             "marked_total": deps.index.count_marked_values(),
-            "measured": view["measured"], "total": view["total"], "window_days": incidents.WINDOW_DAYS,
+            "measured": view["measured"], "total": view["total"], "window_days": days,
+            "measuring": days > incidents.WINDOW_DAYS and view["measured"] < view["total"], "unreadable": view["unreadable"],
+            "periods": [{"days": value, "label": tr(PERIOD_LABELS[value])} for value in incidents.PERIODS],
+            # Die Zahl am Reiter meint immer die laufend gemessenen 30 Tage
+            "tab_count": counts["open"] if days == incidents.WINDOW_DAYS else summary()["counts"]["open"],
         }
 
     def entity_or_404(entity_id: str) -> dict:
@@ -300,17 +318,33 @@ def create_incident_router(deps: IncidentDependencies) -> APIRouter:
             raise HTTPException(status_code=404, detail=tr("Unbekannte Entität"))
         return dict(entity)
 
-    def fragment(request: Request, notice: dict, opened: str = "") -> HTMLResponse:
-        return deps.templates.TemplateResponse(request, "_incidents.html", {**list_context(notice, opened), "swapped": True})
+    async def fragment(request: Request, notice: dict, opened: str = "") -> HTMLResponse:
+        days = _period((await request.form()).get("days"))
+        context = await run_in_threadpool(list_context, notice, opened, days=days)
+        return deps.templates.TemplateResponse(request, "_incidents.html", {**context, "swapped": True})
 
     @router.get("/housekeeping/auffaellige-werte", response_class=HTMLResponse)
-    def incidents_page(request: Request, filter: str = "open") -> HTMLResponse:
-        return deps.templates.TemplateResponse(request, "incidents.html", list_context(active=filter))
+    def incidents_page(request: Request, filter: str = "open", days: str = "") -> HTMLResponse:
+        return deps.templates.TemplateResponse(request, "incidents.html", list_context(active=filter, days=_period(days)))
+
+    @router.post("/housekeeping/auffaellige-werte/messen", response_class=HTMLResponse)
+    def measure_period(request: Request, days: str = Form("")) -> HTMLResponse:
+        """Misst ein Stück des gewählten Zeitraums. Die Fortschrittsanzeige ruft das wiederholt auf und wird dabei durch
+        ihren neuen Stand ersetzt; ist alles gemessen, kommt die ganze Liste."""
+        period = _period(days)
+        incidents.measure_history(deps.data_dir, deps.index, deps.tz, now(), period, on_error=_measure_failed)
+        context = list_context(days=period)
+        if context["measuring"]:
+            return deps.templates.TemplateResponse(request, "_incident_measure.html", context)
+        return deps.templates.TemplateResponse(
+            request, "_incidents.html", {**context, "swapped": True},
+            headers={"HX-Retarget": "#incidents", "HX-Reswap": "innerHTML"},
+        )
 
     @router.get("/housekeeping/auffaellige-werte/detail", response_class=HTMLResponse)
-    def incident_detail(request: Request, entity_id: str, event: str) -> HTMLResponse:
+    def incident_detail(request: Request, entity_id: str, event: str, days: str = "") -> HTMLResponse:
         entity = entity_or_404(entity_id)
-        found = incidents.detail(deps.data_dir, deps.index, deps.tz, entity_id, event, now())
+        found = incidents.detail(deps.data_dir, deps.index, deps.tz, entity_id, event, now(), _period(days))
         if found is None:
             return deps.templates.TemplateResponse(request, "_incident_detail.html", {"detail": None})
         return deps.templates.TemplateResponse(request, "_incident_detail.html", {"detail": _detail_context(found, entity)})
@@ -395,9 +429,10 @@ def create_incident_router(deps: IncidentDependencies) -> APIRouter:
         }.get(action)
         if run is None or (len(pairs) != 1 and action != "mark"):
             raise HTTPException(status_code=400, detail=tr("Ungültige Eingabe"))
-        done = await run_in_threadpool(run_locked, pairs, run)
+        days = _period((await request.form()).get("days"))
+        done = await run_in_threadpool(run_locked, pairs, partial(run, days=days))
         if not done:
-            return fragment(request, {"text": tr(changed)})
+            return await fragment(request, {"text": tr(changed)})
         if action == "mark":
             deps.invalidate_purge_preview()
             count = sum(len(event["bad"]) for event in done)
@@ -410,16 +445,16 @@ def create_incident_router(deps: IncidentDependencies) -> APIRouter:
         else:
             text = tr("Als erledigt vermerkt. Die Daten bleiben unverändert.")
         undo = json.dumps([[event["entity_id"], event["done"]["id"]] for event in done])
-        return fragment(request, {"text": text, "undo": undo}, opened=done[0]["done"]["id"] if len(done) == 1 else "")
+        return await fragment(request, {"text": text, "undo": undo}, opened=done[0]["done"]["id"] if len(done) == 1 else "")
 
     @router.post("/housekeeping/auffaellige-werte/zurueck", response_class=HTMLResponse)
     async def incident_undo(request: Request) -> HTMLResponse:
         pairs, _action = await read_form(request)
         done = await run_in_threadpool(run_locked, pairs, incidents.undo)
         if not done:
-            return fragment(request, {"text": tr(changed)})
+            return await fragment(request, {"text": tr(changed)})
         deps.invalidate_purge_preview()
-        return fragment(request, {"text": tr("Zurückgenommen.") + skipped_text(len(pairs) - len(done))})
+        return await fragment(request, {"text": tr("Zurückgenommen.") + skipped_text(len(pairs) - len(done))})
 
     @router.post("/housekeeping/auffaellige-werte/melden", response_class=HTMLResponse)
     async def incident_report_again(request: Request) -> HTMLResponse:
@@ -433,6 +468,6 @@ def create_incident_router(deps: IncidentDependencies) -> APIRouter:
             return True
 
         await run_in_threadpool(run_locked, [(entity_id, "")], run)
-        return fragment(request, {"text": tr("Rückgänge dieses Zählers werden wieder gemeldet.")})
+        return await fragment(request, {"text": tr("Rückgänge dieses Zählers werden wieder gemeldet.")})
 
     return router

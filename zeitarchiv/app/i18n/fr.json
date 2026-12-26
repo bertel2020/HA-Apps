@@ -5005,7 +5005,11 @@
     "Gehört zum selben Aussetzer oder zur selben Spitze.": "Fait partie de la même coupure ou du même pic.",
     "Verlauf der Werte": "Évolution des valeurs",
     "Zähler hinzufügen": "Ajouter un compteur",
-    "Die Werte aller Zähler werden addiert. Nur Zähler wählen, die nebeneinander messen: Ein Gesamtzähler enthält seine Tarifzähler schon.": "Les valeurs de tous les compteurs sont additionnées. Ne choisissez que des compteurs qui mesurent en parallèle : un compteur total comprend déjà ses compteurs tarifaires."
+    "Die Werte aller Zähler werden addiert. Nur Zähler wählen, die nebeneinander messen: Ein Gesamtzähler enthält seine Tarifzähler schon.": "Les valeurs de tous les compteurs sont additionnées. Ne choisissez que des compteurs qui mesurent en parallèle : un compteur total comprend déjà ses compteurs tarifaires.",
+    "Letzte 12 Monate": "12 derniers mois",
+    "Ältere Werte werden geprüft: {measured} von {total} Entitäten.": "Vérification des valeurs plus anciennes : {measured} entités sur {total}.",
+    "Nicht lesbare Entitäten: {count}. Einzelheiten stehen im Protokoll.": "Entités illisibles : {count}. Les détails figurent dans le journal.",
+    "Einige Monate sind schon archiviert: Tages- und Monatswerte ändern sich dort erst nach der endgültigen Bereinigung.": "Certains mois sont déjà archivés : leurs valeurs journalières et mensuelles ne changent qu’après le nettoyage définitif."
   },
   "js": {
     "Anzahl": "Nombre",

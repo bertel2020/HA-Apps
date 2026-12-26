@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -269,10 +269,10 @@ def test_one_unreadable_entity_does_not_stop_the_others(store, monkeypatch) -> N
     _fill(store, _up(1, .1, 5), entity_id="sensor.pytest_b")
     scan = incidents.scan_entity
 
-    def failing(data_dir, index, tz, entity, now):
+    def failing(data_dir, index, tz, entity, now, *days):
         if entity["entity_id"] == "sensor.pytest_a":
             raise OSError("kaputt")
-        return scan(data_dir, index, tz, entity, now)
+        return scan(data_dir, index, tz, entity, now, *days)
 
     monkeypatch.setattr(incidents, "scan_entity", failing)
     failed = []
@@ -339,3 +339,80 @@ def test_allowing_decreases_hides_the_counter_and_reporting_again_brings_it_back
     assert index.get_entity(ENTITY)["counter_decreases"] == "report"
     # Wieder offen, und kein „erledigt“, dessen „Rückgängig“ nichts mehr zurückzunehmen hätte.
     assert len(view["open"]) == 1 and view["done"] == []
+
+
+# --- Längerer Zeitraum auf Abruf ----------------------------------------------------
+
+
+def _old_and_new_outage(store) -> None:
+    """Je ein Aussetzer vor gut 100 und vor wenigen Stunden, dazwischen keine Werte."""
+    _fill(store, [*_up(4000, .5, 20), 0, 0, *_up(4011, .5, 7)], end=NOW - timedelta(days=100))
+    _fill(store, [*_up(4310, .5, 20), 0, 0, *_up(4321, .5, 7)])
+
+
+def _measure_history(store, days: int, now=NOW) -> None:
+    data_dir, index = store
+    incidents.measure_history(data_dir, index, TZ, now, days, on_error=lambda *_: pytest.fail("nicht lesbar"))
+
+
+def test_a_longer_period_adds_older_events_without_touching_the_30_days(store) -> None:
+    _data_dir, index = store
+    _old_and_new_outage(store)
+    recent = _events(store)
+    assert len([e for e in recent if e["type"] == "dropout"]) == 1
+
+    assert incidents.history_due(index, NOW, 365) == [ENTITY]
+    _measure_history(store, 365)
+    assert incidents.history_due(index, NOW, 365) == []
+    assert incidents.history_due(index, NOW, 90) == []  # ein Jahr enthält auch 90 Tage
+
+    view = incidents.overview(index, NOW, 365)
+    assert len([e for e in view["open"] if e["type"] == "dropout"]) == 2
+    assert len([e for e in incidents.overview(index, NOW, 90)["open"] if e["type"] == "dropout"]) == 1
+    assert incidents.overview(index, NOW)["open"] == recent
+
+
+def test_the_shorter_measurement_is_not_enough_for_the_year(store) -> None:
+    _data_dir, index = store
+    _old_and_new_outage(store)
+    _measure_history(store, 90)
+    assert incidents.history_due(index, NOW, 365) == [ENTITY]
+
+
+def test_an_old_event_can_be_marked_and_taken_back(store) -> None:
+    data_dir, index = store
+    _old_and_new_outage(store)
+    _events(store)
+    _measure_history(store, 365)
+    old = min((e for e in incidents.overview(index, NOW, 365)["open"] if e["type"] == "dropout"), key=lambda e: e["ts"])
+
+    done = incidents.mark(data_dir, index, TZ, ENTITY, old["id"], NOW, days=365)
+    assert done["bad"] == old["bad"] and index.count_marked_values() == 2
+    view = incidents.overview(index, NOW, 365)
+    assert old["ts"] not in [e["ts"] for e in view["open"]] and len(view["done"]) == 1
+    assert incidents.history_due(index, NOW, 365) == []  # schon neu gemessen, die Seite muss nicht noch einmal warten
+
+    assert incidents.undo(data_dir, index, TZ, ENTITY, done["done"]["id"], NOW) is True
+    assert old["ts"] in [e["ts"] for e in incidents.overview(index, NOW, 365)["open"]]
+
+
+def test_an_unreadable_entity_does_not_keep_the_measurement_going(store, monkeypatch) -> None:
+    data_dir, index = store
+    _old_and_new_outage(store)
+    failed = []
+
+    def broken(*_args, **_kwargs):
+        raise OSError("kaputt")
+
+    monkeypatch.setattr(incidents, "scan_entity", broken)
+    incidents.measure_history(data_dir, index, TZ, NOW, 365, on_error=lambda entity_id, _exc: failed.append(entity_id))
+    assert failed == [ENTITY] and incidents.history_due(index, NOW, 365) == []
+    assert incidents.overview(index, NOW, 365)["unreadable"] == 1
+
+
+def test_changed_settings_make_the_older_events_due_again(store) -> None:
+    _data_dir, index = store
+    _old_and_new_outage(store)
+    _measure_history(store, 365)
+    index.set_config(ENTITY, outlier_threshold="off")
+    assert incidents.history_due(index, NOW, 365) == [ENTITY]

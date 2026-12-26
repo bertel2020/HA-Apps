@@ -5149,7 +5149,11 @@
     "Gehört zum selben Aussetzer oder zur selben Spitze.": "Należy do tej samej przerwy lub tego samego skoku.",
     "Verlauf der Werte": "Przebieg wartości",
     "Zähler hinzufügen": "Dodaj licznik",
-    "Die Werte aller Zähler werden addiert. Nur Zähler wählen, die nebeneinander messen: Ein Gesamtzähler enthält seine Tarifzähler schon.": "Wartości wszystkich liczników są sumowane. Wybieraj tylko liczniki, które mierzą równolegle: licznik całkowity zawiera już swoje liczniki taryfowe."
+    "Die Werte aller Zähler werden addiert. Nur Zähler wählen, die nebeneinander messen: Ein Gesamtzähler enthält seine Tarifzähler schon.": "Wartości wszystkich liczników są sumowane. Wybieraj tylko liczniki, które mierzą równolegle: licznik całkowity zawiera już swoje liczniki taryfowe.",
+    "Letzte 12 Monate": "Ostatnie 12 miesięcy",
+    "Ältere Werte werden geprüft: {measured} von {total} Entitäten.": "Sprawdzanie starszych wartości: {measured} z {total} encji.",
+    "Nicht lesbare Entitäten: {count}. Einzelheiten stehen im Protokoll.": "Encje, których nie da się odczytać: {count}. Szczegóły są w dzienniku.",
+    "Einige Monate sind schon archiviert: Tages- und Monatswerte ändern sich dort erst nach der endgültigen Bereinigung.": "Niektóre miesiące są już zarchiwizowane: ich wartości dzienne i miesięczne zmienią się dopiero po ostatecznym czyszczeniu."
   },
   "js": {
     "Anzahl": "Liczba",

@@ -11,7 +11,7 @@
   {% call hint_body('sub') %}{{ _("Ausreißer und Zählerrückgänge der letzten {days} Tage, eine Zeile je Ereignis. Eine Zeile öffnet den Verlauf und zeigt, welche Werte falsch sind und welche nur die Folge davon. Es gelten die Schwellen und Einstellungen der Entität. Markierte Werte werden nicht gelöscht und lassen sich zurückholen.", days=window_days) }}{% endcall %}
   {% set quality_tab = "check" %}
   {% include "_quality_tabs.html" %}
-  <div id="incidents">{% include "_incidents.html" %}</div>
+  <div id="incidents" data-filter-start="{{ active }}" data-url="{{ app_root }}/housekeeping/auffaellige-werte" hx-vals='{"days": {{ window_days }}}'>{% include "_incidents.html" %}</div>
 </div>
 <script src="{{ asset('vendor/htmx.min.js') }}"></script>
 <script src="{{ asset('js/confirm-dialog.js') }}"></script>

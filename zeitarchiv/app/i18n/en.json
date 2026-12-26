@@ -5005,7 +5005,11 @@
     "Gehört zum selben Aussetzer oder zur selben Spitze.": "Belongs to the same dropout or spike.",
     "Verlauf der Werte": "Course of the values",
     "Zähler hinzufügen": "Add counter",
-    "Die Werte aller Zähler werden addiert. Nur Zähler wählen, die nebeneinander messen: Ein Gesamtzähler enthält seine Tarifzähler schon.": "The values of all counters are added up. Only choose counters that measure side by side: a total counter already includes its tariff counters."
+    "Die Werte aller Zähler werden addiert. Nur Zähler wählen, die nebeneinander messen: Ein Gesamtzähler enthält seine Tarifzähler schon.": "The values of all counters are added up. Only choose counters that measure side by side: a total counter already includes its tariff counters.",
+    "Letzte 12 Monate": "Last 12 months",
+    "Ältere Werte werden geprüft: {measured} von {total} Entitäten.": "Checking older values: {measured} of {total} entities.",
+    "Nicht lesbare Entitäten: {count}. Einzelheiten stehen im Protokoll.": "Unreadable entities: {count}. See the log for details.",
+    "Einige Monate sind schon archiviert: Tages- und Monatswerte ändern sich dort erst nach der endgültigen Bereinigung.": "Some months are already archived: daily and monthly values there change only after the final cleanup."
   },
   "js": {
     "Anzahl": "Count",

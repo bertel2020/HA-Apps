@@ -18867,6 +18867,22 @@
     "Die Werte aller Zähler werden addiert. Nur Zähler wählen, die nebeneinander messen: Ein Gesamtzähler enthält seine Tarifzähler schon.": {
       "status": "machine",
       "source": "72cd208fab9c"
+    },
+    "Letzte 12 Monate": {
+      "status": "machine",
+      "source": "7886a9958131"
+    },
+    "Ältere Werte werden geprüft: {measured} von {total} Entitäten.": {
+      "status": "machine",
+      "source": "8cd3824c83da"
+    },
+    "Nicht lesbare Entitäten: {count}. Einzelheiten stehen im Protokoll.": {
+      "status": "machine",
+      "source": "0f136111fa70"
+    },
+    "Einige Monate sind schon archiviert: Tages- und Monatswerte ändern sich dort erst nach der endgültigen Bereinigung.": {
+      "status": "machine",
+      "source": "803bb2397874"
     }
   },
   "js": {

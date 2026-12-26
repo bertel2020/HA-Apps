@@ -1,7 +1,7 @@
 {# Inhalt von <div id="incidents"> in incidents.html; die Aktionen (incident_routes.py) tauschen ihn als Ganzes aus.
    Filter und aufgeklappte Zeilen verwaltet js/pages/incidents.js. #}
 {% set url = app_root ~ '/housekeeping/auffaellige-werte' %}
-{% if swapped %}<span class="entity-tab-count" id="inc-open-count" hx-swap-oob="true"{% if not counts.open %} hidden{% endif %}>{{ counts.open | format_int }}</span>{% endif %}
+{% if swapped %}<span class="entity-tab-count" id="inc-open-count" hx-swap-oob="true"{% if not tab_count %} hidden{% endif %}>{{ tab_count | format_int }}</span>{% endif %}
 {% if notice %}
 <div class="inc-notice" role="status" tabindex="-1">
   <span>{{ notice.text }}</span>
@@ -11,10 +11,13 @@
   {% endif %}
 </div>
 {% endif %}
-{% if measured < total %}
+{% if measured < total and not measuring %}
 <p class="inc-progress" role="status">{{ _("{measured} von {total} Entitäten geprüft, der Rest folgt im Hintergrund.", measured=measured | format_int, total=total | format_int) }}</p>
 {% endif %}
-{% if bulk %}
+{% if unreadable and not measuring %}
+<p class="inc-progress">{{ _("Nicht lesbare Entitäten: {count}. Einzelheiten stehen im Protokoll.", count=unreadable | format_int) }}</p>
+{% endif %}
+{% if bulk and not measuring %}
 <div class="inc-bulk">
   <p><strong>{{ _("{events} Ereignisse mit zusammen {count} sicher falschen Werten.", events=bulk.event_count, count=bulk.count) }}</strong> {{ _("Sie lassen sich zusammen markieren. Gelöscht wird dabei nichts.") }}</p>
   <button type="button" class="btn primary" hx-post="{{ url }}/aktion" hx-target="#incidents" hx-swap="innerHTML" hx-disabled-elt="this"
@@ -34,16 +37,23 @@
     <ul class="cbc-effects">
       <li>{{ _("Nichts wird gelöscht, die Werte werden nur markiert.") }}</li>
       <li>{{ _("Markierte Werte zählen in Charts, Tabellen und Statistik nicht mehr mit.") }}</li>
+      {% if bulk.archived %}<li>{{ _("Einige Monate sind schon archiviert: Tages- und Monatswerte ändern sich dort erst nach der endgültigen Bereinigung.") }}</li>{% endif %}
       <li>{{ _("Du kannst sie jederzeit im Reiter „Markiert“ der Entität zurückholen. Gelöscht werden sie erst bei der endgültigen Bereinigung.") }}</li>
     </ul>
   </div>
 </template>
 {% endif %}
 <div class="inc-filters" role="group" aria-label="{{ _('Ereignisse filtern') }}">
-  {% for f in filters %}
+  {% for f in filters if not measuring %}
   <button type="button" class="chip{% if f.key == active %} active{% endif %}" data-filter="{{ f.key }}" aria-pressed="{{ 'true' if f.key == active else 'false' }}">{{ f.label }} {{ f.count | format_int }}</button>
   {% endfor %}
+  <select class="inc-period" data-period aria-label="{{ _('Zeitraum') }}">
+    {% for period in periods %}<option value="{{ period.days }}"{% if period.days == window_days %} selected{% endif %}>{{ period.label }}</option>{% endfor %}
+  </select>
 </div>
+{% if measuring %}
+{% include "_incident_measure.html" %}
+{% else %}
 {% for item in items %}
 <section class="inc-item" data-kind="{{ item.kind }}" data-entity="{{ item.entity_id }}" data-event="{{ item.event }}"{% if active != item.kind and not (active == 'open' and item.kind in ('bad', 'ask')) %} hidden{% endif %}>
   <button type="button" class="inc-head" aria-expanded="false" aria-controls="inc-body-{{ loop.index }}"
@@ -60,3 +70,4 @@
 <p class="empty inc-empty"{% if counts[active] %} hidden{% endif %}>{{ _("Nichts in dieser Gruppe.") if items else _("Keine auffälligen Werte in den letzten {days} Tagen.", days=window_days) }}</p>
 <template id="inc-error"><p class="inc-loading">{{ _("Der Verlauf ließ sich nicht laden.") }} <button type="button" class="btn btn-sm" data-retry>{{ _("Erneut versuchen") }}</button></p></template>
 {% include "_incident_counters.html" %}
+{% endif %}

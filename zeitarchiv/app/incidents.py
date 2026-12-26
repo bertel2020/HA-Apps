@@ -6,7 +6,7 @@ letzten 30 Tage zu Ereignissen zusammengefasst: was falsch ist, was nur die Folg
 
 Erkannt wird nichts neu, es gelten Regeln und Einstellungen der Entität (cleanup.OutlierDetector,
 cleanup.classify_counter_decreases). Der Wartungstakt misst die Entitäten der Reihe nach und legt die Ereignisse als
-Schnappschuss ab, die Seite liest nur diesen. Erledigte Ereignisse merkt sich eine zweite Liste: Markierte Werte liest
+Schnappschuss ab, die Seite liest nur diesen. Einen längeren Zeitraum (PERIODS) misst sie erst auf Auswahl. Erledigte Ereignisse merkt sich eine zweite Liste: Markierte Werte liest
 die Erkennung nicht mehr, ein als echt bestätigter Wert würde sonst beim nächsten Lauf wieder erscheinen.
 
 ``type``: spike (Spitze am Zähler), dropout (Aussetzer am Zähler), code (Sensor meldet einen bekannten Fehlercode),
@@ -25,6 +25,7 @@ from collections import deque
 from collections.abc import Callable, Iterable
 from datetime import datetime
 from pathlib import Path
+from weakref import WeakKeyDictionary
 from zoneinfo import ZoneInfo
 
 from . import cleanup_stats, counter_bulk
@@ -32,11 +33,17 @@ from .storage import cleanup, counter_rule
 from .storage.index import Index, effective_outlier_threshold, value_filter_decimals
 
 WINDOW_DAYS = 30
+#: Wählbare Zeiträume. Nur der erste wird laufend gemessen, die übrigen auf Abruf (measure_history).
+PERIODS = (WINDOW_DAYS, 90, 365)
 #: Hochzählen, wenn sich die Zusammenfassung ändert: gespeicherte Ereignisse gelten dann als veraltet.
 RULES = 1
 REFRESH_AGE_SECONDS = 3600
 #: Zeitbudget je Wartungstakt (30 s); mindestens eine Entität kommt immer dran.
 TICK_BUDGET_SECONDS = 5.0
+#: Zeitbudget je Anfrage beim Messen auf Abruf; danach meldet die Seite den Fortschritt und fragt weiter.
+HISTORY_BUDGET_SECONDS = 1.5
+#: Ältere Ereignisse ändern sich nur durch Markieren, Einstellungen oder Nachimport; Letzteren fängt die Frist auf.
+HISTORY_MAX_AGE_SECONDS = 86400
 
 KINDS = {
     "spike": "bad", "dropout": "bad", "code": "bad",
@@ -63,6 +70,8 @@ MAX_POINTS = 240
 _SNAPSHOT_KEY = "incidents_snapshot"
 _DONE_KEY = "incidents_done"
 _LOCK = threading.RLock()
+#: Auf Abruf Gemessenes je Entität, nur im Arbeitsspeicher: Es ist schnell neu gemessen und wäre als Einstellung groß.
+_HISTORY: WeakKeyDictionary[Index, dict[str, dict]] = WeakKeyDictionary()
 
 
 # --- Befunde zu Ereignissen zusammenfassen -------------------------------------
@@ -193,14 +202,16 @@ def group(events: list[dict]) -> list[dict]:
 # --- Messen und speichern ---------------------------------------------------------
 
 
-def _window_start(now: datetime) -> float:
-    return now.timestamp() - WINDOW_DAYS * 86400
+def _window_start(now: datetime, days: int = WINDOW_DAYS) -> float:
+    return now.timestamp() - days * 86400
 
 
-def scan_entity(data_dir: Path, index: Index, tz: ZoneInfo, entity, now: datetime) -> list[dict]:
-    """Ereignisse einer Entität in den letzten 30 Tagen. Gelesen wird ab drei Tagen davor, damit ein Befund am Anfang
+def scan_entity(
+    data_dir: Path, index: Index, tz: ZoneInfo, entity, now: datetime, days: int = WINDOW_DAYS
+) -> list[dict]:
+    """Ereignisse einer Entität in den letzten ``days`` Tagen. Gelesen wird ab drei Tagen davor, damit ein Befund am Anfang
     des Fensters seinen Bezug hat."""
-    start = _window_start(now)
+    start = _window_start(now, days)
 
     def rows():
         return cleanup.iter_raw_rows(
@@ -258,12 +269,14 @@ def due_entities(index: Index, now: float) -> list[str]:
     return [entity_id for _at, entity_id in sorted(due)]
 
 
-def _measure(data_dir: Path, index: Index, tz: ZoneInfo, entity, now: datetime) -> dict:
+def _measure(
+    data_dir: Path, index: Index, tz: ZoneInfo, entity, now: datetime, days: int = WINDOW_DAYS
+) -> dict:
     # Vor dem Lesen gemerkt: Wird währenddessen markiert, passt die Zahl nicht mehr, und der nächste Takt misst erneut.
     generation = index.finding_generation(entity["entity_id"])
     return {
         "at": now.timestamp(), "last_ts": entity["last_ts"], "config": _config_key(entity),
-        "generation": generation, "events": scan_entity(data_dir, index, tz, entity, now),
+        "generation": generation, "events": scan_entity(data_dir, index, tz, entity, now, days),
     }
 
 
@@ -275,9 +288,14 @@ def _store(index: Index, measured: dict[str, dict]) -> None:
 
 
 def refresh_entity(data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, now: datetime) -> None:
+    """Misst die letzten 30 Tage neu, und den längeren Zeitraum, falls er gemessen war und nicht mehr stimmt."""
     entity = index.get_entity(entity_id)
-    if entity is not None:
-        _store(index, {entity_id: _measure(data_dir, index, tz, entity, now)})
+    if entity is None:
+        return
+    _store(index, {entity_id: _measure(data_dir, index, tz, entity, now)})
+    entry = _history(index).get(entity_id)
+    if entry is not None and not _history_valid(index, entity, entry, now, entry["days"]):
+        _history(index)[entity_id] = {**_measure(data_dir, index, tz, entity, now, entry["days"]), "days": entry["days"]}
 
 
 def refresh_due(
@@ -300,13 +318,65 @@ def refresh_due(
     return len(measured)
 
 
+def _history(index: Index) -> dict[str, dict]:
+    return _HISTORY.setdefault(index, {})
+
+
+def _history_valid(index: Index, entity, entry: dict | None, now: datetime, days: int) -> bool:
+    return (
+        entry is not None and entry["days"] >= days and entry["config"] == _config_key(entity)
+        and entry["generation"] == index.finding_generation(entity["entity_id"])
+        and now.timestamp() - entry["at"] < HISTORY_MAX_AGE_SECONDS
+    )
+
+
+def history_due(index: Index, now: datetime, days: int) -> list[str]:
+    """Entitäten, die für einen Zeitraum über 30 Tage noch zu messen sind."""
+    if days <= WINDOW_DAYS:
+        return []
+    history = _history(index)
+    return [
+        entity["entity_id"] for entity in index.list_entities()
+        if entity["first_ts"] and not _history_valid(index, entity, history.get(entity["entity_id"]), now, days)
+    ]
+
+
+def measure_history(
+    data_dir: Path, index: Index, tz: ZoneInfo, now: datetime, days: int, *, on_error: Callable[[str, Exception], None]
+) -> None:
+    """Misst für den gewählten Zeitraum, bis das Zeitbudget einer Anfrage verbraucht ist. Eine Entität, die sich nicht
+    lesen lässt, gilt als gemessen (``unreadable``), sonst fragte die Seite endlos weiter."""
+    started = time.monotonic()
+    for entity_id in history_due(index, now, days):
+        entity = index.get_entity(entity_id)
+        if entity is None:
+            continue
+        try:
+            entry = _measure(data_dir, index, tz, entity, now, days)
+        except Exception as exc:  # noqa: BLE001 — gemeldet wird mit der Entität
+            on_error(entity_id, exc)
+            entry = {"at": now.timestamp(), "config": _config_key(entity), "events": [], "unreadable": True,
+                     "generation": index.finding_generation(entity_id)}
+        _history(index)[entity_id] = {**entry, "days": days}
+        if time.monotonic() - started >= HISTORY_BUDGET_SECONDS:
+            break
+
+
+def _entity_events(snapshot: dict | None, history: dict | None) -> list[dict]:
+    """Die letzten 30 Tage aus dem laufend gemessenen Schnappschuss, davor aus der Messung auf Abruf."""
+    if snapshot is None or history is None:
+        return (snapshot or history or {"events": []})["events"]
+    seam = snapshot["at"] - WINDOW_DAYS * 86400
+    return [*(event for event in history["events"] if event["ts"] < seam), *snapshot["events"]]
+
+
 # --- Übersicht -----------------------------------------------------------------------
 
 
-def _done_entries(index: Index, now: datetime) -> list[dict]:
+def _done_entries(index: Index, now: datetime, days: int = WINDOW_DAYS) -> list[dict]:
     """Erledigte Ereignisse, das jüngste zuerst. Wurden die Markierungen anderswo zurückgenommen (Reiter „Markiert“)
     oder endgültig entfernt, ist hier nichts mehr zurückzunehmen: Der Eintrag entfällt."""
-    start = _window_start(now)
+    start = _window_start(now, days)
     entries = []
     for entry in _load(index, _DONE_KEY, []):
         if entry["event"]["ts"] < start or index.get_entity(entry["entity_id"]) is None:
@@ -317,10 +387,11 @@ def _done_entries(index: Index, now: datetime) -> list[dict]:
     return sorted(entries, key=lambda entry: entry["at"], reverse=True)
 
 
-def overview(index: Index, now: datetime) -> dict:
-    """``open`` und ``done``: Ereignisse mit ``entity_id``; dazu, wie viele Entitäten schon gemessen sind."""
-    start = _window_start(now)
-    done = _done_entries(index, now)
+def overview(index: Index, now: datetime, days: int = WINDOW_DAYS) -> dict:
+    """``open`` und ``done``: Ereignisse mit ``entity_id``; dazu, wie viele Entitäten schon gemessen sind und wie viele
+    sich beim Messen auf Abruf nicht lesen ließen."""
+    start = _window_start(now, days)
+    done = _done_entries(index, now, days)
     kept = {
         (entry["entity_id"], entry["event"]["base_type"], ts)
         for entry in done if entry["how"] == "kept" for ts in entry["event"]["occurrences"]
@@ -328,10 +399,10 @@ def overview(index: Index, now: datetime) -> dict:
     known = {entity["entity_id"] for entity in index.list_entities() if entity["first_ts"]}
     measured = _snapshot(index)
     opened: list[dict] = []
-    for entity_id, entry in measured.items():
-        if entity_id not in known:
-            continue
-        events = [e for e in entry["events"] if e["ts"] >= start and (entity_id, e["type"], e["ts"]) not in kept]
+    history = _history(index) if days > WINDOW_DAYS else {}
+    for entity_id in [key for key in {**measured, **history} if key in known]:
+        found = _entity_events(measured.get(entity_id), history.get(entity_id))
+        events = [e for e in found if e["ts"] >= start and (entity_id, e["type"], e["ts"]) not in kept]
         opened += [{**event, "entity_id": entity_id, "done": None} for event in group(events)]
     opened.sort(key=lambda event: (_KIND_ORDER[event["kind"]], -event["ts"]))
     return {
@@ -340,14 +411,15 @@ def overview(index: Index, now: datetime) -> dict:
             {**entry["event"], "entity_id": entry["entity_id"], "done": {k: entry[k] for k in ("id", "how", "at")}}
             for entry in done
         ],
-        "measured": len(known & measured.keys()),
+        "measured": len(known) - len(history_due(index, now, days)) if days > WINDOW_DAYS else len(known & measured.keys()),
         "total": len(known),
+        "unreadable": sum(1 for key in known if history.get(key, {}).get("unreadable")),
     }
 
 
-def find(index: Index, entity_id: str, event_id: str, now: datetime) -> dict | None:
+def find(index: Index, entity_id: str, event_id: str, now: datetime, days: int = WINDOW_DAYS) -> dict | None:
     """Ein offenes (``id``) oder erledigtes (``done.id``) Ereignis."""
-    view = overview(index, now)
+    view = overview(index, now, days)
     for event in view["open"]:
         if event["entity_id"] == entity_id and event["id"] == event_id:
             return event
@@ -360,11 +432,13 @@ def find(index: Index, entity_id: str, event_id: str, now: datetime) -> dict | N
 # --- Aktionen (unter der Entitätssperre aufrufen) ---------------------------------------
 
 
-def _current(data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, event_id: str, now: datetime) -> dict | None:
+def _current(
+    data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, event_id: str, now: datetime, days: int
+) -> dict | None:
     """Das offene Ereignis nach frischer Messung. None, wenn es sich seit der Anzeige geändert hat: Kennung und Anzahl
     der Werte müssen noch stimmen, sonst träfe der Klick andere Werte als die gezeigten."""
     refresh_entity(data_dir, index, tz, entity_id, now)
-    event = find(index, entity_id, event_id, now)
+    event = find(index, entity_id, event_id, now, days)
     return event if event is not None and event["done"] is None else None
 
 
@@ -378,9 +452,11 @@ def _finish(index: Index, event: dict, how: str, **extra) -> dict:
     return {**event, "done": {"id": entry["id"], "how": how, "at": at}}
 
 
-def mark(data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, event_id: str, now: datetime) -> dict | None:
+def mark(
+    data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, event_id: str, now: datetime, days: int = WINDOW_DAYS
+) -> dict | None:
     """Markiert die falschen Werte des Ereignisses zur Löschung, nie den Folgewert."""
-    event = _current(data_dir, index, tz, entity_id, event_id, now)
+    event = _current(data_dir, index, tz, entity_id, event_id, now, days)
     if event is None or not event["bad"]:
         return None
     before = index.get_counter_decrease_snapshot()
@@ -391,9 +467,11 @@ def mark(data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, event_id: s
     return done
 
 
-def keep(data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, event_id: str, now: datetime) -> dict | None:
+def keep(
+    data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, event_id: str, now: datetime, days: int = WINDOW_DAYS
+) -> dict | None:
     """„Werte sind echt“ / „Zur Kenntnis genommen“: Das Ereignis verschwindet aus der Liste, die Daten bleiben."""
-    event = _current(data_dir, index, tz, entity_id, event_id, now)
+    event = _current(data_dir, index, tz, entity_id, event_id, now, days)
     if event is None:
         return None
     if event["bad"]:
@@ -402,10 +480,11 @@ def keep(data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, event_id: s
 
 
 def allow_restarts(
-    data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, event_id: str, now: datetime, mode: str = "resets"
+    data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, event_id: str, now: datetime, days: int = WINDOW_DAYS,
+    mode: str = "resets",
 ) -> dict | None:
     """Stellt den Zähler auf „Nur Fehlwerte melden“ (``resets``) oder „Erlauben“ (``allow``)."""
-    event = _current(data_dir, index, tz, entity_id, event_id, now)
+    event = _current(data_dir, index, tz, entity_id, event_id, now, days)
     if event is None or event["type"] != "restart":
         return None
     previous = index.get_entity(entity_id)["counter_decreases"] or "report"
@@ -515,9 +594,17 @@ def _effect(event: dict, points: list[dict], entity) -> dict:
     }
 
 
-def detail(data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, event_id: str, now: datetime) -> dict | None:
+def archived(event: dict, now: datetime, tz: ZoneInfo) -> bool:
+    """Ob falsche Werte in einem schon archivierten Monat liegen."""
+    month = now.astimezone(tz).strftime("%Y-%m")
+    return any(datetime.fromtimestamp(ts, tz).strftime("%Y-%m") < month for ts in event["bad"])
+
+
+def detail(
+    data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, event_id: str, now: datetime, days: int = WINDOW_DAYS
+) -> dict | None:
     """Ereignis mit Verlauf (``points``: Zeit, Wert, Rolle), Auswirkung und ob falsche Werte schon archiviert sind."""
-    event = find(index, entity_id, event_id, now)
+    event = find(index, entity_id, event_id, now, days)
     if event is None:
         return None
     bad = {round(ts, 3) for ts in event["bad"]}
@@ -528,8 +615,7 @@ def detail(data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, event_id:
         key = round(ts, 3)
         role = "bad" if key in bad else "follow" if key == follow else "mark" if key in marks else "good"
         points.append({"ts": ts, "value": value, "role": role})
-    month = now.astimezone(tz).strftime("%Y-%m")
     return {
         "event": event, "points": _thin(points), "effect": _effect(event, points, index.get_entity(entity_id)),
-        "archived": any(datetime.fromtimestamp(ts, tz).strftime("%Y-%m") < month for ts in event["bad"]),
+        "archived": archived(event, now, tz),
     }

@@ -188,3 +188,44 @@ def test_housekeeping_shows_three_numbers_that_lead_to_the_matching_filter(clien
     assert 'href="/housekeeping/datenqualitaet"' in page and "Gesamte Historie" in page
     assert "auffaellige-werte" not in page[page.index('class="settings-nav"'):page.index("</nav>", page.index('class="settings-nav"'))]
     assert 'id="zaehlerrueckgaenge"' not in page
+
+
+def test_the_period_stands_beside_the_filters(client, outage) -> None:
+    """Der Zeitraum stand nur im Hinweistext; ohne ihn wirkt die Liste wie die ganze Historie."""
+    from app import incidents
+
+    page = client.get(PAGE).text
+    filters = page[page.index('class="inc-filters"'):page.index("</div>", page.index('class="inc-filters"'))]
+    assert f"Letzte {incidents.WINDOW_DAYS} Tage" in filters
+
+
+def test_a_longer_period_is_measured_first_and_then_shown(client, two_outages) -> None:
+    page = client.get(f"{PAGE}?days=365").text
+    assert '<option value="365" selected' in page
+    assert "inc-measure" in page and "inc-item" not in page and "inc-bulk" not in page
+
+    for _attempt in range(200):
+        response = client.post(f"{PAGE}/messen", data={"days": 365})
+        assert response.status_code == 200
+        if response.headers.get("HX-Retarget"):
+            break
+    assert response.headers["HX-Retarget"] == "#incidents" and response.headers["HX-Reswap"] == "innerHTML"
+    assert f'data-entity="{ENTITY}"' in response.text and "inc-measure" not in response.text
+    # Die Aktionen bleiben im gewählten Zeitraum
+    result = _post(client, "aktion", _event_id(response.text), action="mark", days=365)
+    assert '<option value="365" selected' in result and "markiert." in result
+
+
+def test_an_unknown_period_falls_back_to_30_days(client, outage) -> None:
+    for days in ("7", "abc", "99999"):
+        assert '<option value="30" selected' in client.get(PAGE, params={"days": days}).text
+
+
+def test_the_collective_action_names_archived_months(client, two_outages, monkeypatch) -> None:
+    from app import incidents
+
+    text = "Einige Monate sind schon archiviert"
+    monkeypatch.setattr(incidents, "archived", lambda _event, _now, _tz: False)
+    assert text not in client.get(PAGE).text
+    monkeypatch.setattr(incidents, "archived", lambda _event, _now, _tz: True)
+    assert text in client.get(PAGE).text

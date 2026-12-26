@@ -5005,7 +5005,11 @@
     "Gehört zum selben Aussetzer oder zur selben Spitze.": "Pertence à mesma falha ou ao mesmo pico.",
     "Verlauf der Werte": "Evolução dos valores",
     "Zähler hinzufügen": "Adicionar contador",
-    "Die Werte aller Zähler werden addiert. Nur Zähler wählen, die nebeneinander messen: Ein Gesamtzähler enthält seine Tarifzähler schon.": "Os valores de todos os contadores são somados. Escolha apenas contadores que meçam em paralelo: um contador total já inclui os seus contadores por tarifa."
+    "Die Werte aller Zähler werden addiert. Nur Zähler wählen, die nebeneinander messen: Ein Gesamtzähler enthält seine Tarifzähler schon.": "Os valores de todos os contadores são somados. Escolha apenas contadores que meçam em paralelo: um contador total já inclui os seus contadores por tarifa.",
+    "Letzte 12 Monate": "Últimos 12 meses",
+    "Ältere Werte werden geprüft: {measured} von {total} Entitäten.": "A verificar valores mais antigos: {measured} de {total} entidades.",
+    "Nicht lesbare Entitäten: {count}. Einzelheiten stehen im Protokoll.": "Entidades ilegíveis: {count}. Os detalhes estão no registo.",
+    "Einige Monate sind schon archiviert: Tages- und Monatswerte ändern sich dort erst nach der endgültigen Bereinigung.": "Alguns meses já estão arquivados: os valores diários e mensais só mudam após a limpeza definitiva."
   },
   "js": {
     "Anzahl": "Quantidade",

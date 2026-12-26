@@ -1,0 +1,6 @@
+{# Fortschritt beim Messen eines längeren Zeitraums (incident_routes.measure_period): Jede Anfrage misst ein Stück und
+   ersetzt diese Anzeige, die letzte bringt die Liste. Nach einem Fehler versucht es js/pages/incidents.js erneut. #}
+<div class="inc-measure" hx-post="{{ app_root }}/housekeeping/auffaellige-werte/messen" hx-trigger="load delay:50ms, inc-again" hx-target="this" hx-swap="outerHTML">
+  <p class="job-progress-line" role="status">{{ _("Ältere Werte werden geprüft: {measured} von {total} Entitäten.", measured=measured | format_int, total=total | format_int) }}</p>
+  <div class="job-progress-track"><div class="job-progress-fill" style="width:{{ (100 * measured / total) | round(1) }}%"></div></div>
+</div>

@@ -5005,7 +5005,11 @@
     "Gehört zum selben Aussetzer oder zur selben Spitze.": "Fa parte della stessa interruzione o dello stesso picco.",
     "Verlauf der Werte": "Andamento dei valori",
     "Zähler hinzufügen": "Aggiungi contatore",
-    "Die Werte aller Zähler werden addiert. Nur Zähler wählen, die nebeneinander messen: Ein Gesamtzähler enthält seine Tarifzähler schon.": "I valori di tutti i contatori vengono sommati. Scegli solo contatori che misurano in parallelo: un contatore totale comprende già i suoi contatori per fascia."
+    "Die Werte aller Zähler werden addiert. Nur Zähler wählen, die nebeneinander messen: Ein Gesamtzähler enthält seine Tarifzähler schon.": "I valori di tutti i contatori vengono sommati. Scegli solo contatori che misurano in parallelo: un contatore totale comprende già i suoi contatori per fascia.",
+    "Letzte 12 Monate": "Ultimi 12 mesi",
+    "Ältere Werte werden geprüft: {measured} von {total} Entitäten.": "Controllo dei valori meno recenti: {measured} di {total} entità.",
+    "Nicht lesbare Entitäten: {count}. Einzelheiten stehen im Protokoll.": "Entità non leggibili: {count}. I dettagli sono nel registro.",
+    "Einige Monate sind schon archiviert: Tages- und Monatswerte ändern sich dort erst nach der endgültigen Bereinigung.": "Alcuni mesi sono già archiviati: i valori giornalieri e mensili cambiano solo dopo la pulizia definitiva."
   },
   "js": {
     "Anzahl": "Numero",

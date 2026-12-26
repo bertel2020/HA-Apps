@@ -4,11 +4,12 @@
   const root = document.getElementById('incidents');
   if (!root) return;
   const HEIGHT = 250;
-  let filter = root.querySelector('.chip.active').dataset.filter;
+  let filter = root.dataset.filterStart;
 
   function shown(kind) { return kind === filter || (filter === 'open' && (kind === 'bad' || kind === 'ask')); }
 
   function applyFilter() {
+    if (root.querySelector('.inc-measure')) return;  // ein längerer Zeitraum wird noch gemessen
     // „Erledigt“ gibt es nur, solange etwas erledigt ist
     if (!root.querySelector('[data-filter="' + filter + '"]')) filter = 'open';
     let visible = 0;
@@ -43,6 +44,10 @@
     delete head.dataset.loaded;
   }
 
+  root.addEventListener('change', function (event) {
+    if (!event.target.matches('[data-period]')) return;
+    window.location.href = root.dataset.url + '?days=' + event.target.value + '&filter=' + encodeURIComponent(filter);
+  });
   root.addEventListener('click', function (event) {
     const chip = event.target.closest('[data-filter]');
     if (chip) { filter = chip.dataset.filter; applyFilter(); return; }
@@ -54,10 +59,13 @@
   ['htmx:responseError', 'htmx:sendError', 'htmx:timeout'].forEach(function (name) {
     root.addEventListener(name, function (event) {
       if (event.target.classList.contains('inc-head')) showError(event.target);
+      const measuring = event.target;
+      if (measuring.classList.contains('inc-measure')) setTimeout(function () { htmx.trigger(measuring, 'inc-again'); }, 5000);
     });
   });
   root.addEventListener('htmx:afterSettle', function (event) {
     if (event.target !== root) { drawAll(); return; }
+    if (root.querySelector('.inc-measure')) return;
     applyFilter();
     const opened = root.querySelector('.inc-head[data-open]');
     if (opened && !opened.closest('.inc-item').hidden) setOpen(opened, true);

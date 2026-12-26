@@ -21,6 +21,7 @@
   - The history shows which values are wrong and which are only a consequence
   - Mark wrong values with one click, restore them or confirm them as real
   - Mark all values that are certainly wrong at once, with confirmation and undo
+  - Shows the last 30 days, optionally 90 days or 12 months
   - Also shows the effect on consumption or the mean
 - **Edit values → Clean up**: A chart above the list shows where outliers and counter decreases are
   - For every period: bars per month with "All" and "Year", otherwise the individual values

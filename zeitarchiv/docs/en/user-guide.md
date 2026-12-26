@@ -2727,6 +2727,12 @@ an outlier plus a decrease. The check runs in the background, for new values at
 most hourly. It opens with **Open** (wrong values and “Please check”); the number
 on the tab says how many there are.
 
+**Period.** To the right of the groups you can switch to **Last 90 days** or
+**Last 12 months**, e.g. to mark old errors of all entities in one go. The older
+values are only measured then, with a progress display; with many entities this
+takes a while. The next time you open the page it is back to 30 days, and the
+number on the tab always refers to the last 30 days.
+
 **Groups**
 
 - **Wrong values**: a spike or dropout of a counter, or a sensor reporting a

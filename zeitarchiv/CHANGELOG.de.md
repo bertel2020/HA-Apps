@@ -21,6 +21,7 @@
   - Der Verlauf zeigt, welche Werte falsch sind und welche nur die Folge davon
   - Falsche Werte mit einem Klick markieren, wieder zurückholen oder als echt bestätigen
   - Alle sicher falschen Werte auf einmal markieren, mit Rückfrage und Rückgängig
+  - Zeigt die letzten 30 Tage, auf Wunsch 90 Tage oder 12 Monate
   - Dazu die Auswirkung auf Verbrauch oder Mittelwert
 - **Werte bearbeiten → Bereinigen**: Verlauf über der Liste zeigt, wo Ausreißer und Zählerrückgänge liegen
   - Für jeden Zeitraum: Balken je Monat bei „Gesamt“ und „Jahr“, sonst die einzelnen Werte

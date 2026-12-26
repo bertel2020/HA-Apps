@@ -5005,7 +5005,11 @@
     "Gehört zum selben Aussetzer oder zur selben Spitze.": "Hoort bij dezelfde uitval of piek.",
     "Verlauf der Werte": "Verloop van de waarden",
     "Zähler hinzufügen": "Teller toevoegen",
-    "Die Werte aller Zähler werden addiert. Nur Zähler wählen, die nebeneinander messen: Ein Gesamtzähler enthält seine Tarifzähler schon.": "De waarden van alle tellers worden opgeteld. Kies alleen tellers die naast elkaar meten: een totaalteller bevat zijn tariefstellers al."
+    "Die Werte aller Zähler werden addiert. Nur Zähler wählen, die nebeneinander messen: Ein Gesamtzähler enthält seine Tarifzähler schon.": "De waarden van alle tellers worden opgeteld. Kies alleen tellers die naast elkaar meten: een totaalteller bevat zijn tariefstellers al.",
+    "Letzte 12 Monate": "Laatste 12 maanden",
+    "Ältere Werte werden geprüft: {measured} von {total} Entitäten.": "Oudere waarden worden gecontroleerd: {measured} van {total} entiteiten.",
+    "Nicht lesbare Entitäten: {count}. Einzelheiten stehen im Protokoll.": "Onleesbare entiteiten: {count}. Details staan in het logboek.",
+    "Einige Monate sind schon archiviert: Tages- und Monatswerte ändern sich dort erst nach der endgültigen Bereinigung.": "Sommige maanden zijn al gearchiveerd: dag- en maandwaarden veranderen daar pas na de definitieve opschoning."
   },
   "js": {
     "Anzahl": "Aantal",

@@ -2927,6 +2927,12 @@ Zeile, nicht ein Ausreißer und dazu ein Rückgang. Geprüft wird im Hintergrund
 neue Werte höchstens stündlich. Er öffnet mit **Offen** (falsche Werte und
 „Bitte ansehen“); die Zahl am Reiter nennt, wie viele das sind.
 
+**Zeitraum.** Rechts neben den Gruppen lässt er sich auf **Letzte 90 Tage** oder
+**Letzte 12 Monate** stellen, z. B. um Altlasten aller Entitäten in einem Zug zu
+markieren. Die älteren Werte werden erst dann gemessen, mit Fortschrittsanzeige;
+bei vielen Entitäten dauert das etwas. Beim nächsten Öffnen gelten wieder 30
+Tage, und auch die Zahl am Reiter meint immer die letzten 30 Tage.
+
 **Gruppen**
 
 - **Falsche Werte**: Spitze oder Aussetzer eines Zählers, oder ein Sensor, der
