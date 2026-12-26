@@ -10,6 +10,13 @@
 >
 > 🇬🇧 [English version](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.md)
 
+## Unreleased
+
+### Behoben
+
+- **Auswahl & Verlauf**: „Rückgängig“ erfasst jetzt alle Entitäten eines Auftrags statt nur der ersten 50
+  - Kennt der Verlauf bei einem älteren Eintrag nicht alle Entitäten, wird „Rückgängig“ dort nicht mehr angeboten
+
 ## 1.71.0 - 2026-12-26
 
 ### Das Wichtigste

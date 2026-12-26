@@ -39,7 +39,8 @@ FILENAME = "selection_catalog.json"
 MAX_ENTITIES = 20_000
 #: Verlaufseinträge, IDs je Eintrag und Wege je Entität, die die App übernimmt.
 MAX_LOG = 200
-MAX_LOG_IDS = 50
+#: So viele Entitäten wie ein Auftrag höchstens hat (selection_jobs.MAX_IDS): Das Rückgängig entsteht aus diesen IDs.
+MAX_LOG_IDS = 200
 MAX_WAYS = 20
 #: Include-Muster im Katalog, Muster je Verlaufseintrag (Phase 2).
 MAX_PATTERNS = 100

@@ -146,6 +146,29 @@ def test_undo_rules() -> None:
     assert items["u"]["undoable"] is False  # offen
 
 
+def test_undo_covers_every_entity_or_is_not_offered() -> None:
+    """Der Verlauf älterer Integrationen kennt höchstens 50 Entitäten je Eintrag; der Rest blieb ausgewählt."""
+    ids = [f"sensor.s{i}" for i in range(120)]
+    ok = {eid: {"result": "ok", "mode": "label"} for eid in ids}
+    short = {"entity_ids": ids[:50], "count": 120, "results": {eid: ok[eid] for eid in ids[:50]}}
+    catalog = {"received_ts": 500.0, "log": [_log("mit", **short), _log("ohne", **short), _log("offen", **short)]}
+    jobs = [_job("mit", status="applied", entity_ids=ids, results=ok, finished_ts=300.0),
+            _job("offen", entity_ids=ids)]
+    items = {item["id"]: item for item in selection_overview.timeline(catalog, jobs)}
+    assert items["mit"]["undoable"] and selection_overview.undo_plan(items["mit"])["entity_ids"] == ids
+    assert not items["ohne"]["undoable"] and not items["offen"]["undoable"]
+
+
+def test_the_catalog_keeps_every_entity_a_job_can_have() -> None:
+    from app import selection_catalog, selection_jobs
+
+    assert selection_catalog.MAX_LOG_IDS == selection_jobs.MAX_IDS
+    ids = [f"sensor.s{i}" for i in range(selection_jobs.MAX_IDS)]
+    raw = _log("l", entity_ids=ids, count=len(ids), results={eid: {"result": "ok", "mode": "ids"} for eid in ids})
+    entry = selection_catalog.clean_log([raw])[0]
+    assert entry["entity_ids"] == ids and len(entry["results"]) == len(ids)
+
+
 def test_undo_plan_reverses_the_action_on_the_same_way() -> None:
     add_plan = selection_overview.undo_plan(_log("a"))
     assert add_plan == {"action": "remove", "mode": "auto", "entity_ids": ["sensor.a"], "force_ids": [], "topic": "energie",

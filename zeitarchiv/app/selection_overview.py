@@ -331,8 +331,24 @@ def _undo_blocked(entry: dict[str, Any], undo_targets: set[str]) -> bool:
         or entry.get("status") not in {"applied", "partial"}
         or bool(entry.get("undone_by"))
         or entry["id"] in undo_targets
+        or _truncated(entry)
         or not undo_ids(entry)
     )
+
+
+def _truncated(entry: dict[str, Any]) -> bool:
+    """Ob der Verlauf nicht alle Entitäten kennt (Integration bis 1.14.0: höchstens 50 je Eintrag). Ein Rückgängig
+    träfe dann nur einen Teil, der Eintrag stünde aber als rückgängig gemacht da."""
+    return entry.get("action") not in PATTERN_ACTIONS and (entry.get("count") or 0) > len(entry.get("entity_ids") or ())
+
+
+def _completed(entry: dict[str, Any], job: dict[str, Any] | None) -> dict[str, Any]:
+    """Ergänzt einen gekürzten Verlaufseintrag aus dem Auftrag der App, der alle Entitäten samt Ergebnis kennt."""
+    if not _truncated(entry) or job is None or len(job.get("entity_ids") or ()) < entry["count"]:
+        return entry
+    if not job.get("results"):  # ohne Quittung ist offen, welche Entitäten geändert wurden
+        return entry
+    return {**entry, "entity_ids": list(job["entity_ids"]), "results": job["results"]}
 
 
 def undo_ids(entry: dict[str, Any]) -> list[str]:
@@ -355,7 +371,9 @@ def timeline(catalog: dict[str, Any] | None, jobs: list[dict[str, Any]]) -> list
                     and job.get("status") != "failed"}
     undo_targets |= {entry["undo_of"] for entry in log if entry.get("undo_of")}
     items: list[dict[str, Any]] = []
+    jobs_by_id = {job["id"]: job for job in jobs}
     for entry in log:
+        entry = _completed(entry, jobs_by_id.get(entry["id"]))
         items.append({**entry, "origin": "log", "undoable": not _undo_blocked(entry, undo_targets)})
     for job in jobs:
         if job["id"] in log_ids:
@@ -366,7 +384,7 @@ def timeline(catalog: dict[str, Any] | None, jobs: list[dict[str, Any]]) -> list
         entry = {
             "id": job["id"], "ts": job.get("created_ts") or 0, "source": job.get("source"),
             "action": job.get("action"), "mode": job.get("mode"), "topic": job.get("topic"),
-            "entity_ids": list(job.get("entity_ids") or [])[:50], "patterns": list(job.get("patterns") or []),
+            "entity_ids": list(job.get("entity_ids") or []), "patterns": list(job.get("patterns") or []),
             "count": len(job.get("entity_ids") or ()) or len(job.get("patterns") or ()),
             "status": status, "results": job.get("results") or {}, "undo_of": job.get("undo_of"),
             "undone_by": None, "ha_detail": None, "message": job.get("message"),

@@ -10,6 +10,13 @@
 >
 > 🇩🇪 [Änderungen auf Deutsch](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.de.md)
 
+## Unreleased
+
+### Fixed
+
+- **Selection & history**: “Undo” now covers all entities of a job instead of only the first 50
+  - If the history of an older entry does not know all its entities, “Undo” is no longer offered there
+
 ## 1.71.0 - 2026-12-26
 
 ### Highlights
