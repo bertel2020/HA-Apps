@@ -155,6 +155,33 @@ def test_days_and_hours_keep_the_plain_shift() -> None:
     assert _shifted([_ts(2025, 3)], _ts(2025), None) == [_ts(2025, 3) * 1000]
 
 
+@pytest.mark.parametrize(("current", "previous", "days"), [
+    ((2026, 4), (2026, 3), 30), ((2026, 3), (2025, 3), 31), ((2026, 11), (2026, 10), 30), ((2026, 10), (2026, 9), 30),
+])
+def test_days_stay_aligned_across_the_clock_change(current, previous, days) -> None:
+    """Der Tag der Zeitumstellung hat 23 oder 25 Stunden: fest verschoben lägen die Tage danach eine Stunde daneben."""
+    stamps = [_ts(*previous, d) for d in range(1, days + 1)]
+    expected = [_ts(*current, d) for d in range(1, days + 1)]
+    assert _shifted(stamps, _ts(*current), _ts(*previous)) == [ts * 1000 for ts in expected]
+    points = json.dumps([{"ts": ts} for ts in stamps])
+    back = f"{expected}.map(ts => ServerTime.compareShifter({points}, {expected[0]}, {stamps[0]}).toReal(ts * 1000))"
+    assert _js(back) == [ts * 1000 for ts in stamps]
+
+
+def test_rolling_days_stay_aligned_across_the_clock_change() -> None:
+    """Rollierend beginnt das Fenster mitten am Tag, die Tageswerte trotzdem um Mitternacht."""
+    stamps = [_ts(2026, 3, d) for d in (28, 29, 30, 31)]
+    assert _shifted(stamps, _ts(2026, 4, 26, 14), _ts(2026, 3, 27, 14)) == [
+        ts * 1000 for ts in (_ts(2026, 4, 27), _ts(2026, 4, 28), _ts(2026, 4, 29), _ts(2026, 4, 30))
+    ]
+
+
+def test_hours_keep_the_plain_shift() -> None:
+    hours = [_ts(2026, 3, 28) + h * 3600 for h in range(24)]
+    shift = _ts(2026, 3, 29) - _ts(2026, 3, 28)
+    assert _shifted(hours, _ts(2026, 3, 29), _ts(2026, 3, 28)) == [(ts + shift) * 1000 for ts in hours]
+
+
 def test_click_on_a_shifted_line_finds_the_real_month() -> None:
     points = json.dumps([{"ts": _ts(2024, m)} for m in range(1, 13)])
     body = f"""(() => {{

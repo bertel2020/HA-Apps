@@ -43,9 +43,10 @@
 - **Charts**: The resolutions “1 month”, “3 months”, “1 year” and “2 years” now follow the calendar
   - Until now February and March could end up in one bar, and the tooltip often named the month or year before
   - Individual bars therefore show different values than before; also applies to dashboards
-- **Comparison with the previous year**: The tooltip shows the right period and all values
+- **Comparison with an earlier period**: The tooltip shows the right period and all values
   - For bars, the heading names the period shown instead of the previous year
   - After a leap year, the previous year's value is no longer missing from March on; also applies to the history of an entity
+  - Daily values no longer lose their comparison on the days after a clock change
 
 ## 1.71.0 - 2026-12-26
 
