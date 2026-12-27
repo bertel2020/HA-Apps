@@ -162,7 +162,11 @@
       const label = bad.length ? arrow + named.label : named.note;
       const flip = px + 16 + label.length * 7.5 > width - right;
       const before = points[points.indexOf(named) - 1];
-      const labelY = bad.length ? py + 5 : before && before.value > named.value ? py + 22 : py - 14;
+      // Nach links gespiegelt stünde die Beschriftung auf den falschen Werten davor: dann über sie, am oberen Rand darunter.
+      const reach = px - 16 - label.length * 7.5;
+      const covers = flip && bad.some(function (p) { return p !== named && x(p.ts) + 7 > reach && Math.abs(y(p.value) - py) < 14; });
+      const beside = covers ? (py < 40 ? py + 24 : py - 14) : py + 5;
+      const labelY = bad.length ? beside : before && before.value > named.value ? py + 22 : py - 14;
       out += text(flip ? px - 16 : px + 16, labelY, label, 'class="inc-value" text-anchor="' + (flip ? 'end' : 'start') + '"');
     }
     if (last !== named) out += text(x(last.ts) + 12, y(last.value) + 5, last.label);

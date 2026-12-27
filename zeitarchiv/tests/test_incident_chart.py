@@ -1,0 +1,64 @@
+"""Verlauf eines Ereignisses (pages/incidents.js) in node: Lage der Beschriftung."""
+
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import subprocess
+
+import pytest
+from _paths import APP
+
+JS = APP / "static" / "js" / "pages" / "incidents.js"
+
+SCRIPT = """
+const fs = require('fs');
+const [file, width, chart] = [process.argv[1], Number(process.argv[2]), process.argv[3]];
+const svg = {clientWidth: width, innerHTML: ''};
+const plot = {offsetWidth: width, dataset: {chart}, classList: {toggle() {}}, querySelector: s => s === 'svg' ? svg : {}};
+const handlers = {};
+const root = {
+  dataset: {}, addEventListener: (name, fn) => { handlers[name] = fn; },
+  querySelector: () => ({hidden: false}), querySelectorAll: s => s === '.inc-plot' ? [plot] : [],
+};
+global.window = {addEventListener() {}, location: {}};
+global.document = {getElementById: () => root, querySelector: () => root};
+global.escapeHtml = s => s;
+global.htmx = {trigger() {}};
+(0, eval)(fs.readFileSync(file, 'utf8'));
+handlers['htmx:afterSettle']({target: {}});
+console.log(svg.innerHTML);
+"""
+
+
+def label_position(width: int, bad_value: float) -> tuple[float, float, str]:
+    """Lage der Beschriftung des letzten falschen Werts bei 15 richtigen, 31 falschen, 15 richtigen Werten."""
+    points = [
+        {
+            "ts": i * 1800, "value": bad_value if 15 <= i < 46 else 2.3 if i < 15 else 2.9,
+            "role": "bad" if 15 <= i < 46 else "good", "label": "0 kWh" if 15 <= i < 46 else "2,9 kWh", "note": "", "time": "07.12. 00:00",
+        }
+        for i in range(61)
+    ]
+    chart = json.dumps({"points": points, "counter": True, "done": False})
+    out = subprocess.run(["node", "-e", SCRIPT, str(JS), str(width), chart], capture_output=True, text=True, check=True, timeout=20).stdout
+    match = re.search(r'<text x="([\d.]+)" y="([\d.]+)" class="inc-value" text-anchor="(\w+)"', out)
+    assert match, out[:500]
+    return float(match[1]), float(match[2]), match[3]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node fehlt")
+@pytest.mark.parametrize(("bad_value", "marker_y"), [(0, 216), (9, 20)])
+def test_the_label_of_the_last_wrong_value_does_not_cover_the_others_on_a_phone(bad_value: float, marker_y: int) -> None:
+    _, y, anchor = label_position(330, bad_value)
+    assert anchor == "end"
+    # Textmitte liegt rund 5 px über der Grundlinie; Markierung und Schrift sind je etwa 7 px hoch zu beiden Seiten.
+    assert abs((y - 5) - marker_y) >= 14
+    assert 12 <= y <= 224
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node fehlt")
+def test_the_label_stays_beside_the_value_where_there_is_room() -> None:
+    _, y, anchor = label_position(1180, 0)
+    assert (anchor, y) == ("start", 221)
