@@ -35,6 +35,15 @@
   .cfg-row > .dd-picker-wrap,.cfg-row > input[type="text"],.cfg-row > .cfg-fixed,.cfg-row > .cfg-ctl{
     grid-column:2;grid-row:1 / span 2;justify-self:end;}
   .cfg-row > input[type="text"]{width:240px;max-width:100%;}
+  /* Eigener Link: Adresse, Platzhalter und Vorschau über die volle Breite unter der Kurzzeile. */
+  .cfg-row > input[type="text"].cfg-wide{grid-column:1/-1;grid-row:3;justify-self:stretch;width:100%;margin-top:6px;box-sizing:border-box;font-family:var(--font-mono);}
+  .cfg-row > input[aria-invalid="true"]{border-color:var(--danger);}
+  .cfg-tokens{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
+  .cfg-tokens .btn{font-family:var(--font-mono);}
+  .cfg-link-preview{display:block;margin-top:6px;padding:9px 12px;border-radius:8px;background:var(--surface-alt);font-family:var(--font-mono);
+    font-size:calc(12.5px * var(--font-scale, 1));line-height:1.5;overflow-wrap:anywhere;}
+  .cfg-link-preview.is-note{font-family:inherit;color:var(--ink-muted);}
+  .cfg-link-preview.is-bad{font-family:inherit;color:var(--danger);}
   .cfg-row .hint,.cfg-row .hint-status{margin:8px 0 0;}
   .cfg-ctl{display:inline-flex;align-items:center;gap:8px;}
   .cfg-fixed{color:var(--ink-muted);font-size:calc(13px * var(--font-scale, 1));white-space:nowrap;}

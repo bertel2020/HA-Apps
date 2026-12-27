@@ -422,6 +422,8 @@
         // Natürliches, NIE an "jetzt" gedeckeltes Periodenende (vom Server,
         // query._window()) — siehe derselbe Kommentar in chart_editor.html.
         periodEnd: null,
+        // Zeitraum, der im Chart steht, für den eigenen Link: range wechselt schon beim Klick, die Fenster erst mit der Antwort.
+        linkPeriod: null,
         isCurrent: true,
         loading: false,
         loadError: false,
@@ -580,6 +582,10 @@
         get compareButtonLabel() {
           if (!this.compare) return t('Vergleichen');
           return this.compareMode === 'year' ? this.compareYearLabel : this.comparePreviousLabel;
+        },
+        // Eigener Link der Entität (entity-link.js) für den gezeigten Zeitraum, null = kein Knopf.
+        get ownLink() {
+          return OWN_LINK && EntityLink.build(OWN_LINK.url, this.loadError ? null : this.linkPeriod, {entityId: ENTITY_ID, name: DISPLAY_NAME});
         },
         get periodLabel() {
           return formatPeriodLabel(this.range, this.continuous, this.windowStart, this.windowEnd, this.offset, this.isCurrent);
@@ -1219,6 +1225,7 @@
           this.windowEnd = meta.window_end;
           this.periodEnd = meta.period_end ?? meta.window_end;
           this.isCurrent = meta.is_current;
+          this.linkPeriod = {range: this.range, continuous: this.continuous, start: this.windowStart, end: this.periodEnd};
           this.markedRanges = data.marked_ranges || [];
           this.markedTotal = data.marked_total || 0;
           this.loading = false;

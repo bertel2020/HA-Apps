@@ -51,3 +51,56 @@
         appAlert(t('Die Entität konnte nicht entfernt werden.'));
       }
     }
+
+    // Eigener Link (ROADMAP 1.104): Vorschau für heute, Platzhalter einfügen, Meldung des Servers. Alles delegiert, weil
+    // htmx das Formular nach jedem Speichern austauscht.
+    (() => {
+      const form = document.getElementById('config-form');
+      const field = () => document.getElementById('link-url');
+
+      function show(text, kind = '') {
+        const box = document.getElementById('link-preview');
+        box.textContent = text;
+        box.className = `cfg-link-preview ${kind}`;
+      }
+
+      function preview() {
+        const url = field().value.trimEnd();
+        field().removeAttribute('aria-invalid');
+        if (!url) { show(t('Kein Link hinterlegt'), 'is-note'); return; }
+        const {entity, name} = document.getElementById('link-preview').dataset;
+        const now = ServerTime.parts(Date.now() / 1000);
+        const day = {start: ServerTime.toEpoch(now.year, now.month, now.day), end: ServerTime.toEpoch(now.year, now.month, now.day + 1)};
+        const href = EntityLink.fill(url, day, {entityId: entity, name});
+        if (href) show(href); else show(t('Die Adresse ist so noch nicht gültig.'), 'is-note');
+      }
+
+      // Eingefügter Text löst beim Verlassen des Felds kein change aus; gespeichert wird dann von Hand.
+      let inserted = false;
+      form.addEventListener('mousedown', e => { if (e.target.closest('[data-token]')) e.preventDefault(); });  // Fokus bleibt im Feld
+      form.addEventListener('click', e => {
+        const button = e.target.closest('[data-token]');
+        if (!button) return;
+        const input = field();
+        const at = document.activeElement === input ? [input.selectionStart, input.selectionEnd] : [input.value.length, input.value.length];
+        input.focus();
+        input.setRangeText(button.dataset.token, ...at, 'end');
+        inserted = true;
+        preview();
+      });
+      form.addEventListener('input', e => { if (e.target === field()) preview(); });
+      form.addEventListener('change', e => { if (e.target === field()) inserted = false; });
+      form.addEventListener('focusout', e => {
+        if (e.target === field() && inserted) e.target.dispatchEvent(new Event('change', {bubbles: true}));
+      });
+      // Nicht schon nach dem Tausch: htmx setzt bis zum Settle die Attribute gleichnamiger Elemente zurück.
+      form.addEventListener('htmx:afterSettle', () => { inserted = false; preview(); });
+      ['htmx:responseError', 'htmx:sendError'].forEach(name => form.addEventListener(name, e => {
+        if (!e.detail.elt.matches('[name="link_url"], [name="link_label"]')) return;
+        e.detail.elt.setAttribute('aria-invalid', 'true');
+        let detail = '';
+        try { detail = JSON.parse(e.detail.xhr.responseText).detail; } catch (error) { /* keine JSON-Antwort */ }
+        show(typeof detail === 'string' && detail ? detail : t('Speichern fehlgeschlagen.'), 'is-bad');
+      }));
+      preview();
+    })();

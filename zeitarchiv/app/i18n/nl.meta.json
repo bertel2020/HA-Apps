@@ -4613,6 +4613,82 @@
       "status": "machine",
       "source": "a6f0e166f257"
     },
+    "Eigener Link": {
+      "status": "machine",
+      "source": "a64f762f3ff4"
+    },
+    "Knopf im Verlauf, passend zum angezeigten Zeitraum": {
+      "status": "machine",
+      "source": "85ae8c140004"
+    },
+    "So heißt der Knopf": {
+      "status": "machine",
+      "source": "e8384889dcdd"
+    },
+    "Link öffnen": {
+      "status": "machine",
+      "source": "28604dfc52b2"
+    },
+    "Adresse": {
+      "status": "machine",
+      "source": "00c881c25b61"
+    },
+    "Seite in Home Assistant (beginnt mit /) oder http(s)://…": {
+      "status": "machine",
+      "source": "b375498eb147"
+    },
+    "Platzhalter einfügen": {
+      "status": "machine",
+      "source": "7c3ce1150f43"
+    },
+    "Ein Klick auf einen Platzhalter fügt ihn ein. „start“ ist der Beginn des angezeigten Zeitraums, „end“ der Beginn des nächsten, „unix“ die Zeit in Sekunden, „ms“ in Millisekunden. Ab der Woche und bei „Rollierend“ erscheint der Knopf nur, wenn die Adresse einen Platzhalter mit „end“ hat oder gar keinen Zeitraum nennt. Seiten in Home Assistant gibt es nur, wenn Zeitarchiv dort geöffnet ist. Ohne Adresse erscheint kein Knopf.": {
+      "status": "machine",
+      "source": "1dc3c34f8a2d"
+    },
+    "Beispiel für den heutigen Tag": {
+      "status": "machine",
+      "source": "37d9434abe1a"
+    },
+    "Die Beschriftung darf höchstens {max} Zeichen lang sein": {
+      "status": "machine",
+      "source": "7d10de31af8b"
+    },
+    "Die Adresse darf höchstens {max} Zeichen lang sein": {
+      "status": "machine",
+      "source": "71887d17af9c"
+    },
+    "Die Adresse muss mit http://, https:// oder genau einem / beginnen, ohne Leerzeichen davor.": {
+      "status": "machine",
+      "source": "5754fa1231f3"
+    },
+    "Rückwärtsschrägstriche und Steuerzeichen sind in der Adresse nicht erlaubt.": {
+      "status": "machine",
+      "source": "23bcc325f320"
+    },
+    "Unbekannter Platzhalter: {token}": {
+      "status": "machine",
+      "source": "265cd7e6d14c"
+    },
+    "Geschweifte Klammern sind nur für Platzhalter erlaubt.": {
+      "status": "machine",
+      "source": "fbf095963bec"
+    },
+    "Im Servernamen sind keine Platzhalter erlaubt. Sie gehören hinter den ersten / danach.": {
+      "status": "machine",
+      "source": "4d8b00aef885"
+    },
+    "Die Adresse hat keinen gültigen Servernamen.": {
+      "status": "machine",
+      "source": "91d33fdfa1af"
+    },
+    "Beschriftung des Links": {
+      "status": "machine",
+      "source": "3f19fc467c6a"
+    },
+    "Adresse des Links": {
+      "status": "machine",
+      "source": "64b3cefb8dbd"
+    },
     "Variable einfügen": {
       "status": "machine",
       "source": "e4c0f8a28f57"
@@ -19242,6 +19318,14 @@
     "Speichern fehlgeschlagen.": {
       "status": "machine",
       "source": "01c4a22dbd37"
+    },
+    "Kein Link hinterlegt": {
+      "status": "machine",
+      "source": "942a65755b05"
+    },
+    "Die Adresse ist so noch nicht gültig.": {
+      "status": "machine",
+      "source": "ddcb87e56869"
     },
     "Keine passenden Protokolleinträge.": {
       "status": "machine",

@@ -454,6 +454,8 @@ CREATE TABLE IF NOT EXISTS entities (
     state_class TEXT,
     friendly_name TEXT,
     custom_name TEXT,
+    link_label TEXT,
+    link_url TEXT,
     hourly_rollup INTEGER NOT NULL DEFAULT 0,
     compact_target TEXT NOT NULL DEFAULT 'off',
     first_ts REAL,
@@ -1243,6 +1245,10 @@ class Index:
             # Reimport unverändert. NULL/leer bedeutet "kein Override" — dann
             # gilt weiterhin friendly_name, siehe _DISPLAY_NAME_EXPR.
             self._conn.execute("ALTER TABLE entities ADD COLUMN custom_name TEXT")
+        # Eigener Link (ROADMAP 1.104): Beschriftung und Adresse des Knopfs im Verlauf. NULL = kein Link.
+        for column in ("link_label", "link_url"):
+            if column not in columns:
+                self._conn.execute(f"ALTER TABLE entities ADD COLUMN {column} TEXT")
         if "hourly_rollup" not in columns:
             # Zähler-Entitäten, die im Energiedashboard als Rolle (Netzbezug,
             # Einspeisung, Erzeuger, Verbraucher, Speicher) zugeordnet sind,
@@ -2295,6 +2301,8 @@ class Index:
         compact_target: str | None = None,
         ignore_values_enabled: bool | None = None,
         ignore_values: str | None = None,
+        link_label: str | None = None,
+        link_url: str | None = None,
     ) -> None:
         """Ändert Auflösung, Aufbewahrung, Nachkommastellen und/oder die Lücken-/
         Ausreißer-Schwellwerte einer Entität (Konzept Abschnitt 03/04). Alle
@@ -2342,6 +2350,12 @@ class Index:
             # keinen "leer aber gültig"-Wert.
             updates.append("custom_name = ?")
             params.append(custom_name or None)
+        if link_label is not None:
+            updates.append("link_label = ?")
+            params.append(link_label or None)
+        if link_url is not None:
+            updates.append("link_url = ?")
+            params.append(link_url or None)
         if not updates:
             return
         updates.append("updated_at = ?")

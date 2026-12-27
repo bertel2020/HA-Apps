@@ -129,6 +129,11 @@
            Platz, und der zweite bricht in die nächste Zeile — die Gruppe wäre
            auseinandergerissen statt zusammengerückt. #}
         <div class="toolbar-right">
+        {% if own_link %}
+        {# Eigener Link (Konfiguration): gilt immer für den gezeigten Zeitraum, siehe entity-link.js. #}
+        <a class="btn own-link" x-show="ownLink" x-cloak :href="ownLink?.href" :target="ownLink?.target" :rel="ownLink?.rel"
+           @click="EntityLink.jump($event, ownLink)"><span>{{ own_link.label }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+        {% endif %}
         {# Zustands-Entitäten (Typ "state"): kein Vergleichen — eine
            Vorperiode als zweiter Zeitstrahl ist in ROADMAP 1.29 nicht
            vorgesehen. #}
@@ -595,11 +600,14 @@
   <script src="{{ asset('js/state-entities.js') }}"></script>
   <script src="{{ asset('js/chart-zoom.js') }}"></script>
   <script src="{{ asset('js/zoom-refine.js') }}"></script>
+  <script src="{{ asset('js/entity-link.js') }}"></script>
   <script>
     const ENTITY_ID = {{ entity_id | tojson }};
     const DISPLAY_NAME = {{ display_name | tojson }};
     const BASE = {{ app_root | tojson }};
     const UNIT = {{ (unit or '') | tojson }};
+    // Eigener Link {label, url} mit Platzhaltern, null ohne Link (entity_link.py).
+    const OWN_LINK = {{ own_link | tojson }};
     // null = "Automatisch" (Konzept Abschnitt 03) — sonst feste Anzahl Nachkommastellen.
     // Ausgangswert ist bereits der effektive Stand (main.py, entity_detail()):
     // Konfigurationsbereich-Default ODER, sofern gesetzt, die Optionen-Menü-

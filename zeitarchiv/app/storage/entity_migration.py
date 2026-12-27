@@ -398,6 +398,13 @@ def _repoint_dashboard_pins(index: Index, source_entity_id: str, target_entity_i
     return repointed
 
 
+def _move_link(index: Index, source_entity_id: str, target_entity_id: str) -> None:
+    """Nimmt den eigenen Link der Quelle mit, wenn das Ziel noch keinen hat."""
+    source, target = index.get_entity(source_entity_id), index.get_entity(target_entity_id)
+    if source["link_url"] and not target["link_url"]:
+        index.set_config(target_entity_id, link_label=source["link_label"] or "", link_url=source["link_url"])
+
+
 def execute_migration(
     data_dir: Path,
     index: Index,
@@ -448,6 +455,7 @@ def execute_migration(
     repointed: list[str] = []
     if post_action != "keep":
         repointed = _repoint_dashboard_pins(index, source_entity_id, target_entity_id)
+        _move_link(index, source_entity_id, target_entity_id)
         if post_action == "delete":
             entity_removal.delete_entity(data_dir, index, source_entity_id)
         elif post_action == "clear":

@@ -149,7 +149,7 @@ from .storage.paths import ENTITY_ID_MAX_LENGTH, ENTITY_ID_PATTERN, InvalidEntit
 from .timezone_config import load_timezone
 from .version import APP_VERSION
 from . import ai_settings_routes, api_routes, dashboard_grid, entity_areas, entity_category_routes, ha_integration, selection_routes
-from . import capture_config, consumers, read_access_routes
+from . import capture_config, consumers, entity_link, read_access_routes
 from .import_routes import ImportDependencies, ImportService
 from .index_optimization import (
     build_index_detail_context,
@@ -2947,6 +2947,7 @@ def _entity_config_context(entity) -> dict:
 
     return {
         **capture_config.context(entity, now),
+        **entity_link.context(entity),
         "entity_id": entity_id,
         "friendly_name": entity["friendly_name"],
         "custom_name": entity["custom_name"] or "",
@@ -3082,6 +3083,7 @@ def update_entity_config(request: Request, entity_id: str, form: FormData = Depe
     if ignore_values_mode is not None and ignore_values_mode not in IGNORE_VALUES_LABELS:
         raise HTTPException(status_code=400, detail=tr("Ungültige Angabe bei „Werte ignorieren“"))
     capture_config.validate(form)
+    link = entity_link.validate(form)
     if gap_threshold is not None and gap_threshold not in GAP_THRESHOLD_LABELS:
         raise HTTPException(status_code=400, detail=tr("Ungültiger Lücken-Schwellwert"))
     if outlier_threshold is not None and outlier_threshold not in OUTLIER_THRESHOLD_LABELS:
@@ -3151,6 +3153,7 @@ def update_entity_config(request: Request, entity_id: str, form: FormData = Depe
                 compact_target=str(compact_target) if compact_target is not None else None,
                 ignore_values_enabled=ignore_values_enabled,
                 ignore_values=ignore_values_normalized,
+                **link,
             )
             capture_config.save(index, entity, form)
             if retention is not None:
@@ -5014,6 +5017,7 @@ def entity_detail(
             "initial_range": initial_range,
             "initial_offset": initial_offset,
             "initial_date": initial_date,
+            "own_link": entity_link.page(entity),
             # ?marked=1 schaltet die Markierungs-Anzeige NUR für diesen Besuch
             # ein — der Link aus der Purge-Vorschau (Housekeeping ->
             # Speicherplatz -> Endgültige Bereinigung) führt hierher, und wer von dort kommt,

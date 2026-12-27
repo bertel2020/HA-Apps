@@ -38,6 +38,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from .. import entity_link
 from ..i18n import N_, tr
 from . import duration_backfill, reconcile
 from .atomic import write_file_atomically
@@ -65,7 +66,7 @@ ENTITY_GROUPS: dict[str, tuple[str, ...]] = {
     "ret": ("retention", "resolution", "compact_target", "hourly_rollup"),
     "filter": ("value_filter", "value_filter_heartbeat", "ignore_values_enabled", "ignore_values", "gap_threshold", "outlier_threshold", "duplicates_auto"),
     "counter": ("counter_decreases", "counter_auto_mark", "capture_mode", "reading_days"),
-    "disp": ("decimals", "display_mode", "chart_options", "is_favorite"),
+    "disp": ("decimals", "display_mode", "chart_options", "is_favorite", "link_label", "link_url"),
     # Keine Spalte von entities, sondern die Zuordnung in entity_category (Name
     # statt ID, die IDs der Kategorien unterscheiden sich zwischen Installationen);
     # siehe _backup_categories() und apply_settings().
@@ -100,6 +101,8 @@ _COLUMN_LABELS = {
     "display_mode": N_("Anzeigeart"),
     "chart_options": N_("Chart-Optionen"),
     "is_favorite": N_("Favorit"),
+    "link_label": N_("Beschriftung des Links"),
+    "link_url": N_("Adresse des Links"),
 }
 # Reihenfolge der Aufbewahrungsstufen in Tagen; „unlimited“ ist am längsten.
 _RETENTION_DAYS = {"30d": 30, "90d": 90, "365d": 365, "2y": 730, "5y": 1825}
@@ -656,7 +659,7 @@ def _swap_entities(
                     # Zuletzt empfangen und Beginn der Empfangs-Pausen gehören zur laufenden Installation: Das Backup hat die Pausen
                     # nicht, und ein übernommener Beginn ließe den Zeitraum als „bewertet, 0 Lücken“ erscheinen.
                     _insert_row(
-                        conn, "entities", backup_rows[entity_id],
+                        conn, "entities", entity_link.without_invalid(backup_rows[entity_id]),
                         override={"updated_at": now, "last_seen_ts": None, "receive_gaps_since": None,
                                   "outages_since": None},
                     )
@@ -951,6 +954,7 @@ def load_settings_overview(source: BackupSource, index: Index, data_dir: Path) -
             crow = c_entities.get(brow["entity_id"])
             if crow is None:
                 continue
+            brow = entity_link.without_invalid(brow)
             groups: dict[str, dict] = {}
             for group, cols in ENTITY_GROUPS.items():
                 changed = [c for c in cols if c in brow and c in crow and brow[c] != crow[c]]
@@ -1198,7 +1202,7 @@ def apply_settings(
                               row.get("grid_columns", 3), cur["id"]))
                 skipped_pins += copy_pins(item["id"], cur["id"])
 
-            b_entities = {r["entity_id"]: r for r in _rows(bconn, "SELECT * FROM entities")}
+            b_entities = {r["entity_id"]: entity_link.without_invalid(r) for r in _rows(bconn, "SELECT * FROM entities")}
             b_cats = _category_assignments(bconn)
             created_categories: list[int] = []
             over_limit = 0
