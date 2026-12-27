@@ -6,6 +6,10 @@ window.EntityLink = (() => {
   const TOKENS = {
     '{start:YYYY-MM-DD}': v => isoDate(v.start),
     '{end:YYYY-MM-DD}': v => endDate(v.end),
+    // Einzeln und ohne führende Null, wie im Medienbrowser von Home Assistant (…|2026|9|5).
+    '{start:YYYY}': v => window.ServerTime.parts(v.start).year,
+    '{start:M}': v => window.ServerTime.parts(v.start).month,
+    '{start:D}': v => window.ServerTime.parts(v.start).day,
     '{start:unix}': v => Math.floor(v.start),
     '{end:unix}': v => Math.ceil(v.end),
     '{start:ms}': v => Math.floor(v.start * 1000),

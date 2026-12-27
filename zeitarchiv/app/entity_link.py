@@ -17,7 +17,8 @@ MAX_LABEL_LENGTH = 40
 MAX_URL_LENGTH = 1000
 
 TOKENS = (
-    "{start:YYYY-MM-DD}", "{end:YYYY-MM-DD}", "{start:unix}", "{end:unix}", "{start:ms}", "{end:ms}", "{entity_id}", "{name}",
+    "{start:YYYY-MM-DD}", "{end:YYYY-MM-DD}", "{start:YYYY}", "{start:M}", "{start:D}",
+    "{start:unix}", "{end:unix}", "{start:ms}", "{end:ms}", "{entity_id}", "{name}",
 )
 
 _TOKEN_RE = re.compile(r"\{[^{}]*\}")

@@ -260,6 +260,24 @@ def test_an_end_date_covers_the_whole_window_when_it_ends_within_a_day() -> None
     ]
 
 
+# Aufbau wie im Medienbrowser von Home Assistant für Reolink: Teile sind schon kodiert, Monat und Tag ohne führende Null.
+MEDIA = ("/media-browser/browser/app%2Cmedia-source%3A%2F%2Freolink/playlist%2Cmedia-source%3A%2F%2Freolink%2FDAY"
+         "|DEMOENTRY|4|main|{start:YYYY}|{start:M}|{start:D}")
+
+
+@needs_node
+@pytest.mark.parametrize("server", ["", "https://ha.example.org"])
+def test_year_month_and_day_without_leading_zero_leave_the_rest_untouched(server) -> None:
+    entity_link.check_url(server + MEDIA)
+    fixed = server + MEDIA.split("{")[0]
+    assert _hrefs([
+        [server + MEDIA, _period("day", datetime(2026, 9, 5, 12, tzinfo=TZ))],
+        # Kurz nach Mitternacht in Berlin ist es in UTC noch der Vortag.
+        [server + MEDIA, _period("day", datetime(2027, 1, 1, 0, 30, tzinfo=TZ))],
+        [server + MEDIA, _period("month", NOW)],
+    ]) == [fixed + "2026|9|5", fixed + "2027|1|1", None]
+
+
 @needs_node
 def test_names_are_encoded() -> None:
     assert _hrefs([["/x/{name}?e={entity_id}", None]]) == [
