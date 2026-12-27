@@ -1,4 +1,4 @@
-"""Auflösung „1 Monat“, „3 Monate“, „1 Jahr“, „2 Jahre“: echte Kalenderabschnitte.
+"""Auflösungen ab „1 Tag“ bis „2 Jahre“: echte Kalenderabschnitte.
 
 Feste 30-Tage-Abschnitte legten 2025 Februar und März in einen Balken und
 benannten die übrigen nach dem Vormonat. Die Funktionen stehen gleichlautend in
@@ -40,7 +40,7 @@ def _run(path: str, body: str, browser_tz: str = "Europe/Berlin"):
         "global.window = global; global.document = {documentElement: {dataset: {tz: 'Europe/Berlin'}}};",
         (APP / "static/js/server-time.js").read_text(encoding="utf-8"),
         *(_block(source, head) for head in (
-            "const RESOLUTION_SECONDS", "const CALENDAR_MONTHS", "function bucketAnchor",
+            "const RESOLUTION_SECONDS", "const CALENDAR_STEPS", "function bucketAnchor",
             "function resamplePoints",
         )),
         f"console.log(JSON.stringify({body}));",
@@ -99,6 +99,34 @@ def test_rolling_year_uses_calendar_months_too(path) -> None:
     assert [ts for ts, _ in _resample(path, points, "year", "medium", start)] == [
         _ts(2025, 11), _ts(2025, 12), _ts(2026, 1), _ts(2026, 2), _ts(2026, 3),
     ]
+
+
+@pytest.mark.parametrize("path", FILES)
+@pytest.mark.parametrize("month", [3, 10])
+@pytest.mark.parametrize("tz", ["Europe/Berlin", "America/New_York"])
+def test_one_day_follows_the_clock_change(path, month, tz) -> None:
+    """Feste 24 Stunden legten den 29. und 30. März 2026 zusammen, im Oktober hießen die Tage danach nach dem Vortag."""
+    days = [{"ts": _ts(2026, month, d), "value": d} for d in range(1, 32)]
+    assert _resample(path, days, "month", "medium", _ts(2026, month), tz=tz) == [(_ts(2026, month, d), d) for d in range(1, 32)]
+
+
+@pytest.mark.parametrize("path", FILES)
+def test_one_day_of_a_week_collects_its_hours(path) -> None:
+    start = _ts(2026, 10, 24, 14)  # rollierend, mitten am Tag
+    hours = [{"ts": start + h * 3600, "value": 1} for h in range(72)]
+    assert _resample(path, hours, "week", "coarse", start) == [
+        (_ts(2026, 10, 24), 10), (_ts(2026, 10, 25), 25), (_ts(2026, 10, 26), 24), (_ts(2026, 10, 27), 13),
+    ]
+
+
+@pytest.mark.parametrize("path", FILES)
+@pytest.mark.parametrize("month", [3, 10])
+def test_one_week_counts_seven_calendar_days_from_the_start(path, month) -> None:
+    days = [{"ts": _ts(2026, month, d), "value": 1} for d in range(1, 32)]
+    weeks = [(_ts(2026, month, 1), 7), (_ts(2026, month, 8), 7), (_ts(2026, month, 15), 7), (_ts(2026, month, 22), 7), (_ts(2026, month, 29), 3)]
+    assert _resample(path, days, "month", "coarse", _ts(2026, month)) == weeks
+    # Rollierend beginnt das Fenster mitten am ersten Tag: der gehört trotzdem in die erste Woche.
+    assert _resample(path, days, "month", "coarse", _ts(2026, month, 1, 14)) == weeks
 
 
 @pytest.mark.parametrize("path", FILES)

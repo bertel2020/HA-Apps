@@ -40,8 +40,9 @@
 - **Data quality**: Under “To check”, wrong values no longer cover the label in the chart on phones
 - **Dashboards**: Rolling periods such as “Last 7 days” show all values on an earlier date as well
 - **Charts**: The tooltip is no longer cut off at the left edge on phones, long names wrap
-- **Charts**: The resolutions “1 month”, “3 months”, “1 year” and “2 years” now follow the calendar
+- **Charts**: All resolutions from “1 day” to “2 years” now follow the calendar
   - Until now February and March could end up in one bar, and the tooltip often named the month or year before
+  - In the month of a clock change, two days could share a bar or be named after the day before
   - Individual bars therefore show different values than before; also applies to dashboards
 - **Comparison with an earlier period**: The tooltip shows the right period and all values
   - For bars, the heading names the period shown instead of the previous year

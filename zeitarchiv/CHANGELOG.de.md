@@ -40,8 +40,9 @@
 - **Datenqualität**: Unter „Zu prüfen“ überdecken falsche Werte am Handy nicht mehr die Beschriftung im Verlauf
 - **Dashboards**: Fortlaufende Zeiträume wie „Letzte 7 Tage“ zeigen auch an einem früheren Datum alle Werte
 - **Charts**: Der Tooltip wird am Handy nicht mehr am linken Rand abgeschnitten, lange Namen brechen um
-- **Charts**: Die Auflösungen „1 Monat“, „3 Monate“, „1 Jahr“ und „2 Jahre“ folgen jetzt dem Kalender
+- **Charts**: Alle Auflösungen von „1 Tag“ bis „2 Jahre“ folgen jetzt dem Kalender
   - Bisher konnten Februar und März in einem Balken landen, und der Tooltip nannte oft den Monat oder das Jahr davor
+  - Im Monat der Zeitumstellung konnten zwei Tage in einem Balken landen oder nach dem Vortag heißen
   - Einzelne Balken zeigen dadurch andere Werte als bisher; gilt auch für Dashboards
 - **Vergleich mit einem früheren Zeitraum**: Der Tooltip zeigt den richtigen Zeitraum und alle Werte
   - Bei Balken nennt die Überschrift den gezeigten Zeitraum statt des Vorjahres
