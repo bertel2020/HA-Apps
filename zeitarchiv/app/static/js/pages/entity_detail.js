@@ -272,6 +272,8 @@
       instance.setOption = (option, ...rest) => rawSetOption(quietRender ? {...option, animation: false} : option, ...rest);
       return instance;
     }
+    // Anklickbare Serien (chart-click.js), leer im Zeitstrahl. Zustände haben ihre eigenen Klicks.
+    let clickSeries = [];
     // Takt des automatischen Nachladens, wie die Dashboard-Kacheln (dashboard-tiles.js).
     const REFRESH_INTERVAL_MS = 60000;
     // Schichten der verdichteten Spalten des Zeitstrahls, je Element der Serie
@@ -417,6 +419,9 @@
         stateLogDays: {},
         // Zeile im Wechsel-Protokoll, deren Band gerade hervorgehoben ist.
         stateHot: null,
+        // Handy: angetippter Zeitraum mit seinen Werten (_chart_pick.html) und seine Stelle auf der Achse.
+        pick: null,
+        _pickAt: null,
         windowStart: null,
         windowEnd: null,
         // Natürliches, NIE an "jetzt" gedeckeltes Periodenende (vom Server,
@@ -1147,6 +1152,7 @@
           // (Achsen-Skalierung/Daten aus zwei verschiedenen Anfragen gemischt).
           const requestId = ++this._requestId;
           if (!silent) {
+            this.closePick();
             this.loading = true;
             this.loadError = false;
             this.loadErrorTooMany = false;
@@ -1345,6 +1351,57 @@
           }
         },
 
+        // Gezeigte Spanne: der gewählte Ausschnitt, sonst der ganze Zeitraum.
+        shownSpanMs() {
+          if (this.zoomRange) return this.zoomRange.end - this.zoomRange.start;
+          return (this.periodEnd - this.windowStart) * 1000;
+        },
+        // Hauptreihe, Vergleich und Anzahl-Linie sind anklickbar, der gleitende Durchschnitt nicht.
+        setClickSeries(series, text) {
+          const compare = this.compare && this.comparePoints.length ? 1 : -1;
+          clickSeries = [];
+          series.forEach((s, index) => {
+            const isCompare = index === compare;
+            if ((index && !isCompare && s.id !== 'count') || (s.lineStyle && s.lineStyle.opacity === 0)) return;
+            const line = s.type === 'line';
+            if (line) s.triggerLineEvent = true;
+            const startSeconds = isCompare ? (this.compareWindowStart ?? this.windowStart) : this.windowStart;
+            clickSeries.push({
+              index, id: s.id, line, data: s.data, text, entityId: ENTITY_ID, entityName: DISPLAY_NAME, name: s.name, color: s.itemStyle.color,
+              bucket: !line || s.id === 'count', seconds: PeriodJump.barSeconds(this.range),
+              end: (startSeconds + this.periodEnd - this.windowStart) * 1000, shift: (this.windowStart - startSeconds) * 1000,
+              // „Beides“: die Zeile der Balken nennt schon Dauer und Anzahl.
+              listed: s.id !== 'count', visible: () => true,
+            });
+          });
+        },
+        // Öffnet einen Zeitraum auf dieser Seite, ohne Neuladen. „Rollierend“ ist dafür aus, bleibt aber gespeichert (siehe
+        // storedContinuous).
+        openPeriod(period, newTab) {
+          if (newTab) { window.open(PeriodJump.href(BASE, ENTITY_ID, period), '_blank'); return; }
+          this.storedContinuous ??= this.continuous;
+          this._rangeAnchorMs = period.ms;
+          this.setRange(period.range);
+        },
+        updatePick() {
+          if (this._pickAt == null || !chartInstance) return;
+          const selection = this.isState || this.range === 'hour' ? null : ChartClick.select(clickSeries, this._pickAt, this.shownSpanMs());
+          if (!selection) { this.closePick(); return; }
+          this.pick = ChartClick.describe(selection, BASE);
+          ChartClick.mark(chartInstance, selection.band);
+        },
+        closePick() {
+          if (this.pick && chartInstance) ChartClick.mark(chartInstance, null);
+          this.pick = null;
+          this._pickAt = null;
+        },
+        // Zeile unter dem Diagramm: ein echter Link, mit Zusatztaste öffnet ihn der Browser selbst.
+        openPick(event, row) {
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          this.openPeriod(row.period, false);
+        },
+
         render() {
           // Bei Schaltern sind die Bucket-Werte (Balken/Linie ohne Rohwerte) Einschalt-
           // sekunden, gleich welcher Anzeigemodus gewählt ist — ohne Einheit wären es
@@ -1396,6 +1453,15 @@
 
             // Umschalt + Ziehen: Bereich aufziehen (chart-zoom.js).
             ChartZoom.attachGestures(chartInstance, () => this.zoomAvailable);
+            // Klick auf Balken und Punkte: die nächstfeinere Stufe (chart-click.js). Unter der Stunde gibt es keine.
+            ChartClick.attach(chartInstance, {
+              series: () => (this.isState ? null : clickSeries),
+              // Während des Ladens steht noch das alte Diagramm da, der Zeitraum ist schon der neue.
+              enabled: () => this.range !== 'hour' && !this.loading && !this.loadError,
+              span: () => this.shownSpanMs(),
+              open: (period, entry, newTab) => this.openPeriod(period, newTab),
+              pick: x => { this._pickAt = x; this.updatePick(); this.$nextTick(() => ChartClick.reveal(this.$refs.chartPick)); },
+            });
             // Feinere Werte beim Hineinzoomen (zoom-refine.js): die Seite sagt nur, wo was steht.
             this._refine = ZoomRefine.createController({
               ctx: () => this._refineCtx,
@@ -1416,6 +1482,7 @@
                 if (!chartInstance || !ctx) return;
                 // 0 = Rohwerte: der Tooltip nennt dann auch die Sekunde.
                 ctx.setBucket(refined ? 0 : ctx.baseBucket);
+                for (const u of updates) clickSeries.filter(c => c.id === u.series.id).forEach(c => { c.data = u.data; });
                 chartInstance.setOption({animationDurationUpdate: 0, series: updates.map(u => ({id: u.series.id, data: u.data}))});
               },
               setState: state => { this.refineState = state; },
@@ -1430,6 +1497,9 @@
           this._refineCtx = null;
           this.refineState = '';
           this._refine.cancel();
+          clickSeries = [];
+          // Neu gezeichnet: der angetippte Zeitraum bleibt gewählt, seine Werte kommen aus den neuen Serien.
+          if (this._pickAt != null) this.$nextTick(() => this.updatePick());
           const uiFontScale = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--font-scale')) || 1;
           // Kurze, zum Zeitraum passende Beschriftung statt immer Datum+Uhrzeit —
           // sonst überlappen sich die Achsenbeschriftungen bei vielen Punkten.
@@ -1830,6 +1900,7 @@
             option.brush = ChartZoom.brush();
             option.toolbox = {show: false};
           }
+          this.setClickSeries(series, row => this.isSwitchBuckets ? switchTip(row[3], row[4]) : (UNIT ? `${fmtV(row[1])} ${UNIT}` : fmtV(row[1])));
           chartInstance.setOption(option, true);
           chartInstance.resize();
           if (this.refineCapable) {

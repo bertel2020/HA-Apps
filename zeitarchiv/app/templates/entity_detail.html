@@ -432,6 +432,7 @@
           <span class="chip-zoom-x" aria-hidden="true">&times;</span>
         </button>
       </div>
+      {% include "_chart_pick.html" %}
       <div class="empty" x-show="!hasData" x-text="loading ? t('Lädt …') : (loadError ? loadErrorText : t('Keine Daten für diesen Zeitraum.'))"></div>
       <div class="empty" x-show="!hasData && loadError && !loading" x-cloak><button type="button" class="btn" @click="load()">{{ _("Erneut versuchen") }}</button></div>
       <p class="hint" x-show="countsMissing" x-cloak>{{ _("Für diesen Zeitraum wurde die Anzahl der Einschaltungen noch nicht erfasst.") }}</p>
@@ -600,6 +601,8 @@
   <script src="{{ asset('js/state-entities.js') }}"></script>
   <script src="{{ asset('js/chart-zoom.js') }}"></script>
   <script src="{{ asset('js/zoom-refine.js') }}"></script>
+  <script src="{{ asset('js/period-jump.js') }}"></script>
+  <script src="{{ asset('js/chart-click.js') }}"></script>
   <script src="{{ asset('js/entity-link.js') }}"></script>
   <script>
     const ENTITY_ID = {{ entity_id | tojson }};

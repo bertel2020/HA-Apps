@@ -1,0 +1,18 @@
+{# Handy: gewählter Zeitraum unter dem Diagramm, je Entität eine große Zeile (chart-click.js, ROADMAP 1.104). Die Seite
+   liefert pick, openPick() und closePick(). Der Ansagetext steht immer im Dokument, sonst liest ihn niemand vor. #}
+<p class="sr-only" role="status" x-text="pick ? pick.status : ''"></p>
+<section class="chart-pick" x-ref="chartPick" x-show="pick" x-cloak aria-labelledby="chart-pick-title">
+  <div class="chart-pick-head">
+    <h3 id="chart-pick-title" x-text="pick ? pick.title : ''"></h3>
+    <button type="button" class="btn chart-pick-close" @click="closePick()" aria-label="{{ _('Schließen') }}">✕</button>
+  </div>
+  <template x-for="row in (pick ? pick.rows : [])" :key="row.key">
+    <a class="chart-pick-row" :href="row.href" @click="openPick($event, row)">
+      <span class="dot" :style="{background: row.color}"></span>
+      <span class="chart-pick-name" x-text="row.name"></span>
+      <span class="chart-pick-value"><span x-text="row.value"></span><small x-show="row.note" x-text="row.note"></small></span>
+      <span class="chart-pick-go" aria-hidden="true">›</span>
+    </a>
+  </template>
+  <p class="hint" x-show="pick && !pick.rows.length" x-text="t('Keine Daten für diesen Zeitraum.')"></p>
+</section>

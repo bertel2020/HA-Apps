@@ -32,7 +32,7 @@ vm.runInContext('const component = {' + method + '};', ctx);
 const state = {
   _requestId: 0, loading: false, loadError: false, range: 'day', offset: 0, continuous: false, compare: false,
   compareMode: 'off', raw: false, chartType: 'line', showMarked: false, isState: false, stateMode: '',
-  points: [['alt', 1]], isCurrent: true, windowStart: 1, refreshFacts() {}, render() {}, $nextTick(fn) {},
+  points: [['alt', 1]], isCurrent: true, windowStart: 1, refreshFacts() {}, closePick() {}, render() {}, $nextTick(fn) {},
 };
 ctx.__state = state;
 vm.runInContext('component.load.call(__state, {silent: ' + (silent === 'true') + '})', ctx).then(() => {

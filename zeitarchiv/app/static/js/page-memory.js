@@ -28,5 +28,8 @@
   }
 
   window.zaPrevPage = state.prev ? state.prev.href : null;
-  try { sessionStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* s. o. */ }
+  const store = () => { try { sessionStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* s. o. */ } };
+  store();
+  // Die Seite hat ihren Zeitraum ohne Neuladen in die Adresse geschrieben (chart_editor.js): Der Rücklink soll ihn kennen.
+  window.zaPageMoved = () => { state.cur = {path: location.pathname, href: location.href}; store(); };
 })();

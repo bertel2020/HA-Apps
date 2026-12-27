@@ -1,6 +1,7 @@
 {# Verlaufs-Popup der Kacheln (tile-popup.js): nur lesend, „Bearbeiten“ führt auf die bisherige Seite. #}
-<dialog id="tile-popup" class="tile-popup" aria-labelledby="tile-popup-title">
+<dialog id="tile-popup" class="tile-popup" aria-labelledby="tile-popup-title" data-root="{{ app_root }}">
   <div class="tile-popup-head">
+    <button type="button" class="btn tile-popup-back" title="{{ _('Zurück zum Chart') }}" aria-label="{{ _('Zurück zum Chart') }}" hidden>‹</button>
     <h2 class="tile-popup-title" id="tile-popup-title"></h2>
     <a class="btn btn-primary tile-popup-edit" href="#">{{ _("Bearbeiten") }}</a>
     {# Chip „Aktuell“ der Seite im iframe, hier im Kopf statt in einer eigenen Zeile (tile-popup.js). #}

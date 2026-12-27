@@ -473,6 +473,27 @@
       instance.setOption = (option, ...rest) => rawSetOption(quietRender ? {...option, animation: false} : option, ...rest);
       return instance;
     }
+    // Anklickbare Serien des gezeichneten Diagramms (chart-click.js). Zeichenpfade ohne Sprung (Zeitstrahl, Donut, Heatmap,
+    // Anteile) lassen die Liste leer, Hilfsserien stehen nicht darin.
+    let clickSeries = [];
+
+    // Zeitraum aus der Adresse, den rememberPeriod() vor einem Sprung hineingeschrieben hat: der Rückweg zeigt wieder ihn.
+    // Eine Stunde steht als Uhrzeit darin, ein Versatz ab jetzt wäre nach der nächsten vollen Stunde ein anderer.
+    function periodFromUrl() {
+      const query = new URLSearchParams(location.search);
+      const range = query.get('range');
+      if (!CHART_ID || query.has('edit') || !['hour', 'day', 'week', 'month', 'year', 'decade'].includes(range)) return null;
+      if (query.get('continuous') === 'true') {
+        return {range, continuous: true, offset: Math.min(0, parseInt(query.get('offset'), 10) || 0)};
+      }
+      const date = query.get('date') || '';
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+      const [y, m, d] = date.split('-').map(Number);
+      const hour = /^\d{1,2}$/.test(query.get('hour') || '') ? Math.min(23, Number(query.get('hour'))) : 12;
+      const anchorMs = range === 'hour' ? ServerTime.toEpoch(y, m, d, hour, 30) * 1000 : PeriodNavigation.dayAnchor(y, m, d);
+      if (PeriodNavigation.anchorDate(anchorMs) !== date) return null;
+      return {range, continuous: false, anchorMs, offset: PeriodNavigation.offsetForRange(range, anchorMs)};
+    }
     // Takt des automatischen Nachladens, wie die Dashboard-Kacheln (dashboard-tiles.js).
     const REFRESH_INTERVAL_MS = 60000;
     // Legendenname der Hauptserie -> Namen ihrer Begleitserien (Vorjahr/Vorperiode,
@@ -802,6 +823,9 @@
         _navigating: false,
         savedMessage: '',
         _requestId: 0,
+        // Handy: angetippter Zeitraum mit den Werten darunter (_chart_pick.html) und seine Stelle auf der Achse.
+        pick: null,
+        _pickAt: null,
 
         get selectedCount() { return this.selectedEntityIds.length; },
         get legendMetricOptions() { return LEGEND_METRIC_OPTIONS; },
@@ -1531,6 +1555,11 @@
           );
           this._rangeAnchorMs = anchorMs;
           this.offset = PeriodNavigation.offsetForRange(key, anchorMs);
+          this.applyRange(key);
+          this.load();
+        },
+        // Was ein anderer Zeitraum an den übrigen Einstellungen nach sich zieht, ohne zu laden.
+        applyRange(key) {
           this.range = key;
           this.stateMode = stateModeFor(key, this.stateChosen ? (this.heatmapWanted ? 'heatmap' : this.stateMode) : null);
           // Anders als auf der Entitätsseite bleibt der Vergleich beim
@@ -1553,7 +1582,6 @@
           // Wechsel z. B. zu "Woche" auf einem Wert stehen, den die dortige
           // Auswahlliste gar nicht mehr anbietet.
           if (this.resolutionPreset === 'full' && !(RESOLUTION_LABELS[key] || {}).full) this.resolutionPreset = 'auto';
-          this.load();
         },
         toggleContinuous() { this.continuous = !this.continuous; this.load(); },
         // "Tag"-Auflösung (ein Balken je Entität, s. render()/singleBucket)
@@ -2128,6 +2156,7 @@
           if (this.compare && this.compareMode === 'longterm' && !this.longtermAvailable) this.compareMode = 'previous';
           const requestId = ++this._requestId;
           if (!silent) {
+            this.closePick();
             this.loading = true;
             this.loadError = false;
             this.loadErrorTooMany = false;
@@ -2326,7 +2355,11 @@
             setData: (updates, refined) => {
               const ctx = this._refineCtx;
               if (!chartInstance || !ctx) return;
-              for (const u of updates) u.series.holdEntry.data = u.data;
+              for (const u of updates) {
+                u.series.holdEntry.data = u.data;
+                const entry = clickSeries.find(c => c.id === u.series.id);
+                if (entry) entry.data = u.data;
+              }
               // 0 = Rohwerte: der Tooltip nennt dann auch die Sekunde.
               ctx.setBucket(refined ? 0 : ctx.baseBucket);
               chartInstance.setOption({animationDurationUpdate: 0, series: updates.map(u => ({id: u.series.id, data: u.data}))});
@@ -2382,6 +2415,58 @@
           }
         },
 
+        // Gezeigte Spanne: der gewählte Ausschnitt, sonst der ganze Zeitraum.
+        shownSpanMs() {
+          if (this.zoomRange) return this.zoomRange.end - this.zoomRange.start;
+          return ((this.periodEnd ?? this.windowEnd) - this.windowStart) * 1000;
+        },
+        updatePick() {
+          if (this._pickAt == null || !chartInstance) return;
+          const selection = this.editing ? null : ChartClick.select(clickSeries, this._pickAt, this.shownSpanMs());
+          if (!selection) { this.closePick(); return; }
+          this.pick = ChartClick.describe(selection, BASE);
+          ChartClick.mark(chartInstance, selection.band);
+        },
+        closePick() {
+          if (this.pick && chartInstance) ChartClick.mark(chartInstance, null);
+          this.pick = null;
+          this._pickAt = null;
+        },
+        // Zeile unter dem Diagramm: ein echter Link, mit Zusatztaste öffnet ihn der Browser selbst.
+        openPick(event, row) {
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          this.openEntity(row.period, row, false);
+        },
+        openEntity(period, {entityId, entityName}, newTab) {
+          const href = PeriodJump.href(BASE, entityId, period);
+          if (newTab) { window.open(href, '_blank'); return; }
+          this.rememberPeriod();
+          // Im Kachel-Popup wechselt der Rahmen die Seite, damit sein Kopf mitzieht (tile-popup.js).
+          if (this.popup && window.parent !== window) window.parent.postMessage({zaPopupOpen: {href, title: entityName}}, location.origin);
+          else window.location.href = href;
+        },
+        // Schreibt den gezeigten Zeitraum in die Adresse, wenn er vom gespeicherten abweicht (siehe periodFromUrl()).
+        rememberPeriod() {
+          const url = new URL(location.href);
+          ['range', 'date', 'hour', 'offset', 'continuous'].forEach(key => url.searchParams.delete(key));
+          const saved = PERIOD_ANCHOR ? PeriodNavigation.offsetForRange(RANGE_KEY, anchorDateToMs(PERIOD_ANCHOR)) : 0;
+          if (this.range !== RANGE_KEY || this.offset !== saved || this.continuous !== CONTINUOUS) {
+            url.searchParams.set('range', this.range);
+            if (this.continuous) {
+              url.searchParams.set('continuous', 'true');
+              url.searchParams.set('offset', String(this.offset));
+            } else {
+              const anchorMs = PeriodNavigation.anchorForWindow(this.windowStart, this.periodEnd ?? this.windowEnd, this.offset === 0);
+              url.searchParams.set('date', msToAnchorDate(anchorMs));
+              if (this.range === 'hour') url.searchParams.set('hour', String(ServerTime.parts(anchorMs / 1000).hour));
+            }
+          }
+          if (url.href === location.href) return;
+          history.replaceState(history.state, '', url);
+          if (!this.popup && window.zaPageMoved) window.zaPageMoved();
+        },
+
         render() {
           // Gilt nur für den Zeitverlauf; render-Pfade ohne Schwellen (Kreis, Zeitstrahl, …) lassen ihn leer.
           this.thresholdOutside = '';
@@ -2404,7 +2489,19 @@
             });
             // Umschalt + Ziehen: Bereich aufziehen (chart-zoom.js).
             ChartZoom.attachGestures(chartInstance, () => this.zoomAvailable);
+            // Klick auf Balken und Punkte (chart-click.js), beim Anpassen aus.
+            ChartClick.attach(chartInstance, {
+              series: () => clickSeries,
+              // Während des Ladens steht noch das alte Diagramm da, der Zeitraum ist schon der neue.
+              enabled: () => !this.editing && !this.loading && !this.loadError,
+              span: () => this.shownSpanMs(),
+              open: (period, entry, newTab) => this.openEntity(period, entry, newTab),
+              pick: x => { this._pickAt = x; this.updatePick(); this.$nextTick(() => ChartClick.reveal(this.$refs.chartPick)); },
+            });
           }
+          clickSeries = [];
+          // Neu gezeichnet: der angetippte Zeitraum bleibt gewählt, seine Werte kommen aus den neuen Serien.
+          if (this._pickAt != null) this.$nextTick(() => this.updatePick());
           // Der Ausschnitt gilt für das Fenster, das gerade gezeichnet wird; setOption(…, true) wirft die
           // dataZoom-Komponente ohnehin weg, hier zieht nur der Chip nach. Der Zeichenpfad setzt den Zoom,
           // wo er einen kennt (nur die allgemeine Zeitachse, s. u.).
@@ -2748,6 +2845,18 @@
           // Zähler zeigen Bucket-Summen, ein Schalter eine Einschaltdauer je
           // Bucket — beides liest sich als Balken natürlicher als als Linie.
           const echartsSeries = [];
+          // Klick öffnet den Zeitraum: Kennwerte je Haupt- und Vergleichsserie, die Daten kommen nach dem Auffüllen dazu.
+          const clickable = [];
+          const windowMs = (this.periodEnd ?? this.windowEnd) * 1000 - this.windowStart * 1000;
+          const barSeconds = Math.max(PeriodJump.barSeconds(this.range), (RESOLUTION_SECONDS[this.range] || {})[this.resolutionPreset] || 0);
+          const clickText = row => formatPointValue(row[6] != null ? [row[0], row[6], row[2], row[7], row[8], false] : row);
+          const clickEntry = (s, line, name, color, startSeconds) => ({
+            index: echartsSeries.length, entityId: s.entity_id, name, color, line, full: singleBucket,
+            entityName: this.entityNames[s.base_entity_id || s.entity_id] || s.base_name || s.friendly_name,
+            // Die Anzahl der Einschaltungen (source_type) gilt je Zeitfenster wie ein Balken.
+            bucket: !line || !!s.source_type || singleBucket, seconds: barSeconds, end: startSeconds * 1000 + windowMs,
+            text: clickText, visible: () => !this.legendHiddenIds.includes(s.entity_id),
+          });
           // Linien- und Balken-Serien, deren Tooltip-Zeile auch dann erscheint,
           // wenn die Serie am Cursor keinen eigenen Punkt hat (tooltip-hold.js).
           const holdSeries = [];
@@ -3009,6 +3118,11 @@
                 });
               }
             }
+            // „Nur gleitend“ zeichnet die Linie nicht, dort gibt es nichts zu treffen.
+            if (!rollingOnly) {
+              main.triggerLineEvent = chartType === 'line';
+              clickable.push({...clickEntry(s, chartType === 'line', displayName, color, this.windowStart), id: main.id});
+            }
             echartsSeries.push(main);
             if (showRollingAverage) {
               const windowPoints = movingAverageWindow(mainPoints.length);
@@ -3089,6 +3203,8 @@
                 cmp.compareLabel = true;
                 cmp.label = {...main.label, opacity: 0.75};
               }
+              cmp.triggerLineEvent = chartType === 'line';
+              clickable.push({...clickEntry(s, chartType === 'line', cmpName, withOpacity(color, 0.5), s.compare_window_start ?? this.windowStart), shift: shiftMs});
               echartsSeries.push(cmp);
             }
           });
@@ -3124,6 +3240,7 @@
             });
           });
           padStackedSeries(echartsSeries);
+          clickSeries = clickable.map(entry => ({...entry, data: echartsSeries[entry.index].data}));
           // Zoom (chart-zoom.js): nur auf der allgemeinen Zeitachse, nicht bei der Kategorieachse von „Voll“,
           // und nur, wo mehr Punkte als Pixel da sind. Gezählt werden die GEZEICHNETEN Punkte (nach dem
           // Resampling), bei mehreren Serien das Maximum. Die Grenzen sind die der x-Achse unten: das
@@ -3578,6 +3695,8 @@
           // Vorjahres-Schattenserie (render()), nur beide diesmal mit
           // eigenem Namen und eigener Legende.
           const echartsSeries = [];
+          // Rollierend mischen sich zwei Kalenderjahre in einem Monatsbalken, dort springt kein Klick.
+          const clickYear = start => (this.continuous || start == null ? null : ServerTime.parts(start).year);
           this.series.forEach(s => {
             if (!hasCompare(s)) return;
             const color = this.colorFor(s.entity_id);
@@ -3628,6 +3747,13 @@
               // und zeigte Vorjahr/aktuelles Jahr dadurch mit demselben
               // satten Farbpunkt an, obwohl der Balken im Chart sichtbar
               // blasser ist (gemessen).
+              const realYear = clickYear(points === s.points ? this.windowStart : s.compare_window_start);
+              if (realYear != null) {
+                clickSeries.push(this.monthClickEntry(s, realYear, monthly, {
+                  index: echartsSeries.length, name: `${displayName} (${year})`, entityName: displayName,
+                  color: withOpacity(color, opacity), text: row => valueFormatter(row[1]),
+                }));
+              }
               echartsSeries.push({
                 name: `${displayName} (${year})`,
                 type: 'bar',
@@ -3683,6 +3809,14 @@
           chartInstance.resize();
         },
 
+        // Serie über Jan–Dez für chart-click.js: jeder Punkt ist ein Kalendermonat eines festen Jahres.
+        monthClickEntry(s, year, monthly, rest) {
+          return {
+            entityId: s.entity_id, bucket: true, range: 'month', visible: () => true, ...rest,
+            data: monthly.map((v, m) => [m, v, ServerTime.toEpoch(year, m + 1, 15, 12) * 1000]),
+          };
+        },
+
         // Mehrjahresvergleich: eine Linie je Jahr über Jan–Dez (immer Linien,
         // auch für Zähler — zehn und mehr Balken je Monat wären nicht mehr
         // lesbar), das angezeigte Jahr kräftig, ältere blasser, dazu der Ø
@@ -3712,8 +3846,13 @@
               symbolSize: 5,
               z: y.isCurrent ? 4 : 2,
               emphasis: {focus: 'series'},
+              triggerLineEvent: true,
             };
           }).reverse();
+          clickSeries = my.years.map((y, i) => this.monthClickEntry(s, y.year, y.monthly, {
+            index: total - 1 - i, line: true, name: String(y.year), entityName: this.entityNames[s.entity_id] || s.friendly_name,
+            color: this.multiYearColor(i, total), text: row => format(row[1]),
+          }));
           if (my.average && this.multiYearAverage) {
             echartsSeries.push({
               name: t('Ø {from}–{to}', {from: my.averageFrom, to: my.averageTo}),
@@ -4195,7 +4334,17 @@
           // clientseitig verhindern) — hier einmalig vor dem ersten load()
           // bereinigen, statt das bei jedem Rendern erneut zu maskieren.
           if (this.resolutionPreset === 'full' && this.continuous) this.continuous = false;
+          const shown = periodFromUrl();
+          if (shown) {
+            this.continuous = shown.continuous;
+            this._rangeAnchorMs = shown.anchorMs ?? null;
+            this.offset = shown.offset;
+            if (shown.range !== this.range) this.applyRange(shown.range);
+          }
           this.load();
+          // Ausgeblendete Serien verschwinden auch aus der Liste unter dem Diagramm, beim Anpassen die ganze Liste.
+          this.$watch('legendHiddenIds', () => this.updatePick());
+          this.$watch('editing', () => this.updatePick());
           if (CHART_ID) {
             this._refreshTimer = setInterval(() => this.refreshTick(), 1000);
             document.addEventListener('visibilitychange', () => this.refreshTick());

@@ -168,7 +168,10 @@ def test_a_stale_year_mode_does_not_survive_a_range_switch() -> None:
     for name, js in (("entity_detail", DETAIL_JS), ("chart_editor", EDITOR_JS)):
         # Bis zum Ende der Methode, nicht auf gut Glück n Zeichen weit: die
         # beiden setRange() sind unterschiedlich lang kommentiert.
+        # Im Chart-Editor steht die Folge des Wechsels in applyRange(), das setRange() aufruft.
         zweig = js.split("setRange(key) {")[1].split("\n        },")[0]
+        if "this.applyRange(key);" in zweig:
+            zweig = js.split("        applyRange(key) {")[1].split("\n        },")[0]
         assert "if (!compareYearAvailable(key)) this.compareMode = 'previous';" in zweig, name
 
 

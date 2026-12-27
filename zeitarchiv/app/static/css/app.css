@@ -2399,6 +2399,22 @@ table.dt tbody tr.has-pending-purge:hover td{background:var(--warning-soft);}
 }
 .chip-zoom-x{opacity:.75;line-height:1;}
 .zoom-hint{margin-top:12px;}
+/* Angetippter Zeitraum unter dem Diagramm (_chart_pick.html, ROADMAP 1.104): große Zeilen statt eines Sprungs, den der
+   Finger nicht genau treffen kann. */
+.chart-pick{margin-top:14px;border-top:1px solid var(--border);padding-top:6px;}
+.chart-pick-head{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.chart-pick-head h3{margin:0;font:calc(12.5px * var(--font-scale, 1)) var(--font-mono);color:var(--ink-muted);}
+.btn.chart-pick-close{width:44px;height:44px;padding:0;border-color:transparent;background:none;line-height:1;flex:none;}
+.chart-pick-row{display:flex;align-items:center;gap:8px;min-height:48px;box-sizing:border-box;padding:6px 12px;border:1px solid var(--border-strong);
+  border-radius:10px;background:var(--surface);color:var(--ink);font-size:calc(14.5px * var(--font-scale, 1));text-decoration:none;}
+.chart-pick-row + .chart-pick-row{margin-top:8px;}
+.chart-pick-row:hover{background:var(--surface-alt);}
+.chart-pick-row:focus-visible,.chart-pick-close:focus-visible{outline:2px solid var(--accent-line);outline-offset:2px;}
+.chart-pick-row .dot{width:9px;height:9px;border-radius:999px;flex:none;}
+.chart-pick-name{flex:1;min-width:0;overflow-wrap:anywhere;}
+.chart-pick-value{text-align:right;color:var(--ink-muted);font-variant-numeric:tabular-nums;max-width:55%;}
+.chart-pick-value small{display:block;font-size:calc(11.5px * var(--font-scale, 1));color:var(--ink-faint);}
+.chart-pick-go{color:var(--ink-faint);}
 
 /* Der Info-Knopf, der einen erklärenden Hinweis aufklappt (siehe
    _hints.html). Er steht im Label und darf dessen Zeile nicht höher machen —
@@ -2963,6 +2979,8 @@ html[data-popup] .chart-title-row-end > .period-label{display:none !important;}
 .tile-popup-head{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border);flex:none;}
 .tile-popup-title{margin:0;flex:1;min-width:0;font-size:calc(16px * var(--font-scale, 1));font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .tile-popup-edit{text-decoration:none;padding:7px 18px;}
+.tile-popup-back{padding:0;width:30px;height:30px;line-height:1;flex:none;}
+.tile-popup-back[hidden]{display:none;}
 .tile-popup-close{padding:0;width:30px;height:30px;border-radius:50%;line-height:1;flex:none;}
 .tile-popup-frame{flex:1;width:100%;border:0;min-height:0;background:var(--surface);}
 .tile-popup-foot{flex:none;display:flex;justify-content:space-between;gap:12px;padding:8px 16px;border-top:1px solid var(--border);
@@ -2972,6 +2990,7 @@ html[data-popup] .chart-title-row-end > .period-label{display:none !important;}
   .tile-popup{width:100vw;max-width:100vw;height:calc(100dvh - 24px);margin:auto 0 0;border-radius:18px 18px 0 0;}
   .tile-popup-head{flex-wrap:wrap;padding:10px 14px;}
   .tile-popup-title{flex:1 1 0;}
+  .tile-popup-back{width:44px;height:44px;}
   .tile-popup-edit{order:3;flex:1 1 100%;text-align:center;}
   .tile-popup-foot span{display:none;}
 }
