@@ -1,5 +1,7 @@
 # Home Assistant Apps by bertel2020
 
+<p align="center"><a href="https://bertel2020.github.io/en/projects/zeitarchiv.html">Project page</a> · <a href="https://bertel2020.github.io/en/">All Home Assistant projects</a></p>
+
 *[Deutsche Version](README.de.md)*
 
 This repository provides various apps for Home Assistant. Each app lives in
