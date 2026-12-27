@@ -3,7 +3,8 @@
 //
 // Eine Serie: {index (in ECharts), id, entityId, entityName, name, color, data, text(row), visible(),
 //   line: gezeichnete Linie, bucket: Werte gelten je Balken der Breite seconds (sonst je Zeitpunkt),
-//   end: Ende ihres Zeitraums (ms), shift: Verschiebung einer Vergleichsserie auf der Achse (ms),
+//   end: Ende ihres Zeitraums (ms), shift: Verschiebung einer Vergleichsserie auf der Achse (ms), shifter: ihre Umrechnung
+//   (ServerTime.compareShifter(), bei Monaten nach dem Kalender),
 //   range: fester Zeitraum statt der Rechnung (Monatsvergleich), full: ein Wert für den ganzen Zeitraum,
 //   listed: false = keine Zeile auf dem Handy}.
 // data: Zeilen [Achsenwert, Wert, echter Zeitpunkt in ms, …].
@@ -118,6 +119,7 @@ window.ChartClick = (() => {
       return best;
     };
     const isMain = e => !e.shift;
+    const real = (e, ms) => (e.shift ? e.shifter.toReal(ms) : ms);
     let pick;
     let period;
     let band = null;
@@ -137,8 +139,8 @@ window.ChartClick = (() => {
       pick = nearest(shown.filter(isMain)) || nearest(shown);
       if (!pick) return null;
       upTo = pick.row[0];
-      period = window.PeriodJump.at(upTo - (pick.entry.shift || 0), window.PeriodJump.rangeForSpan(spanMs / 1000));
-      if (period) band = window.PeriodJump.bounds(period).map(ms => ms + (pick.entry.shift || 0));
+      period = window.PeriodJump.at(real(pick.entry, upTo), window.PeriodJump.rangeForSpan(spanMs / 1000));
+      if (period) band = window.PeriodJump.bounds(period).map(ms => (pick.entry.shift ? pick.entry.shifter.toAxis(ms / 1000) : ms));
     }
     if (!period) return null;
     const rows = [];
@@ -151,7 +153,7 @@ window.ChartClick = (() => {
       }
       const row = lastAtOrBefore(entry.data, upTo);
       // Eine Linie gehört zum gewählten Zeitraum, auch wenn ihr letzter Wert älter ist; der Vergleich zu seinem eigenen.
-      if (row) rows.push({entry, row, period: entry.shift ? window.PeriodJump.at(upTo - entry.shift, period.range) : period});
+      if (row) rows.push({entry, row, period: entry.shift ? window.PeriodJump.at(real(entry, upTo), period.range) : period});
     });
     return {period, rows: rows.filter(r => r.period), band};
   }

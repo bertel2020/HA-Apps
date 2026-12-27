@@ -43,6 +43,9 @@
 - **Charts**: Die Auflösungen „1 Monat“, „3 Monate“, „1 Jahr“ und „2 Jahre“ folgen jetzt dem Kalender
   - Bisher konnten Februar und März in einem Balken landen, und der Tooltip nannte oft den Monat oder das Jahr davor
   - Einzelne Balken zeigen dadurch andere Werte als bisher; gilt auch für Dashboards
+- **Vergleich mit dem Vorjahr**: Der Tooltip zeigt den richtigen Zeitraum und alle Werte
+  - Bei Balken nennt die Überschrift den gezeigten Zeitraum statt des Vorjahres
+  - Nach einem Schaltjahr fehlt der Vorjahreswert ab März nicht mehr; gilt auch im Verlauf einer Entität
 
 ## 1.71.0 - 2026-12-26
 

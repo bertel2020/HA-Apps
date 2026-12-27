@@ -430,16 +430,6 @@
       }).filter(point => Number.isFinite(point.value));
     }
 
-    // Zeitstempel (s) einer Vergleichsserie -> Stelle auf der Achse des angezeigten Zeitraums (ms). Sonst um die Differenz
-    // der Fenster; bei Kalenderabschnitten um ganze Monate, damit z. B. März 2024 genau auf März 2025 liegt (Schalttag).
-    // Gleiche Funktion in chart-tile-render.js.
-    function compareShifter(range, preset, windowStart, compareStart) {
-      const shift = windowStart != null && compareStart != null ? windowStart - compareStart : 0;
-      if (!shift || !(CALENDAR_MONTHS[range] && CALENDAR_MONTHS[range][preset])) return ts => (ts + shift) * 1000;
-      const months = Math.round(shift / (365.25 / 12 * 86400));
-      return ts => window.ServerTime.addMonths(ts, months) * 1000;
-    }
-
     // Gruppiert Punkte EINES Kalenderjahres nach tatsächlichem Kalendermonat
     // (0=Jan…11=Dez) statt nach fortlaufender Bucket-Breite wie
     // resamplePoints() — für renderYearsCompare() müssen aktuelles Jahr und
@@ -2902,7 +2892,6 @@
           // Anteilen (%) wird der Vergleichsstapel auf seine eigene Summe normiert.
           const compareShiftMs = s => ((s.compare_window_start != null && this.windowStart != null)
             ? (this.windowStart - s.compare_window_start) * 1000 : 0);
-          const compareToAxis = s => compareShifter(this.range, this.resolutionPreset, this.windowStart, s.compare_window_start);
           const compareResampled = s => resamplePoints(
             s.compare_points, this.range, this.resolutionPreset, s.aggregation_type, s.compare_window_start
           );
@@ -2917,8 +2906,9 @@
             if (!normalizeActive || !barOnlyAxis.has(axisKey(s))) return;
             if (!compareTotals.has(key)) compareTotals.set(key, new Map());
             const totals = compareTotals.get(key);
-            const toAxis = compareToAxis(s);
-            compareResampled(s).forEach(p => { const x = toAxis(p.ts); totals.set(x, (totals.get(x) || 0) + p.value); });
+            const points = compareResampled(s);
+            const {toAxis} = window.ServerTime.compareShifter(points, this.windowStart, s.compare_window_start);
+            points.forEach(p => { const x = toAxis(p.ts); totals.set(x, (totals.get(x) || 0) + p.value); });
           });
           chartSeries.forEach((s, i) => {
             const color = this.colorFor(s.entity_id);
@@ -3175,7 +3165,6 @@
               // Array-Index mappen — siehe derselbe Kommentar/Grund in
               // entity_detail.html (unterschiedlich lange Punktreihen).
               const shiftMs = compareShiftMs(s);
-              const toAxis = compareToAxis(s);
               const cmpStackKey = compareStackKey(s, i);
               const compareOffset = this.compareMode === 'year' ? 0 : -1;
               const compareLabel = formatPeriodLabel(
@@ -3183,9 +3172,10 @@
               );
               const seriesLabel = this.compareMode === 'year' ? t('Vorjahr') : t('Vorperiode');
               const comparePoints = compareResampled(s);
+              const shifter = window.ServerTime.compareShifter(comparePoints, this.windowStart, s.compare_window_start);
               const cmpNormalized = !!cmpStackKey && normalizeActive && barOnlyAxis.has(axisKey(s));
               const compareData = comparePoints.map(p => {
-                const x = toAxis(p.ts);
+                const x = shifter.toAxis(p.ts);
                 if (!cmpNormalized) return [x, p.value, p.ts * 1000, s.unit, seriesDecimals, isDurationSeries(s)];
                 const total = compareTotals.get(cmpStackKey).get(x) || 0;
                 return [x, total ? (p.value / total) * 100 : 0, p.ts * 1000, '%', 0, false, p.value, s.unit, seriesDecimals];
@@ -3226,7 +3216,7 @@
                 cmp.label = {...main.label, opacity: 0.75};
               }
               cmp.triggerLineEvent = chartType === 'line';
-              clickable.push({...clickEntry(s, chartType === 'line', cmpName, withOpacity(color, 0.5), s.compare_window_start ?? this.windowStart), shift: shiftMs});
+              clickable.push({...clickEntry(s, chartType === 'line', cmpName, withOpacity(color, 0.5), s.compare_window_start ?? this.windowStart), shift: shiftMs, shifter});
               echartsSeries.push(cmp);
             }
           });
@@ -3375,12 +3365,7 @@
                 );
                 if (!params.length) return '';
                 const times = params.map(p => fmtTooltipTimestamp(p.data[2], tooltipBucketSeconds));
-                // Veraltete Zeilen (holdAgeMs) tragen ihren Zeitpunkt selbst, Balken
-                // (holdBucket) liegen am Bucket-Anfang statt am Cursor — beide zählen
-                // für die gemeinsame Kopfzeile nicht mit, sie richtet sich nach den
-                // Linien (nur Balken: nach den Balken).
-                let freshIndexes = params.map((p, i) => i).filter(i => !params[i].holdAgeMs && !params[i].holdBucket);
-                if (!freshIndexes.length) freshIndexes = params.map((p, i) => i).filter(i => !params[i].holdAgeMs);
+                const freshIndexes = TooltipHold.headingRows(params);
                 const sameTime = freshIndexes.every(i => times[i] === times[freshIndexes[0]]);
                 // 100%-Normierung: zeigt IMMER beides — Anteil und
                 // Original-Absolutwert in Klammern (data[6]/[7]/[8], siehe

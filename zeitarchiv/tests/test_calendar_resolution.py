@@ -41,7 +41,7 @@ def _run(path: str, body: str, browser_tz: str = "Europe/Berlin"):
         (APP / "static/js/server-time.js").read_text(encoding="utf-8"),
         *(_block(source, head) for head in (
             "const RESOLUTION_SECONDS", "const CALENDAR_MONTHS", "function bucketAnchor",
-            "function resamplePoints", "function compareShifter",
+            "function resamplePoints",
         )),
         f"console.log(JSON.stringify({body}));",
     ])
@@ -113,35 +113,89 @@ def test_full_year_stays_one_bar() -> None:
     assert _resample(FILES[0], _months(2025), "year", "full", _ts(2025)) == [(_ts(2025), 78)]
 
 
-@pytest.mark.parametrize("path", FILES)
+def _js(body: str):
+    code = "\n".join([
+        "global.window = global; global.document = {documentElement: {dataset: {tz: 'Europe/Berlin'}}};",
+        "global.t = s => s; global.NumberFormat = {fmtDuration: String};",
+        *((APP / f"static/js/{name}.js").read_text(encoding="utf-8")
+          for name in ("server-time", "tooltip-hold", "period-navigation", "period-jump", "chart-click")),
+        f"console.log(JSON.stringify({body}));",
+    ])
+    result = subprocess.run(["node", "-e", code], check=True, capture_output=True, text=True)
+    return json.loads(result.stdout)
+
+
+def _shifted(stamps: list[int], start: int, before: int | None) -> list[float]:
+    points = [{"ts": ts} for ts in stamps]
+    before_js = "null" if before is None else before
+    return _js(f"{stamps}.map(ServerTime.compareShifter({json.dumps(points)}, {start}, {before_js}).toAxis)")
+
+
 @pytest.mark.parametrize(("current", "previous"), [(2025, 2024), (2024, 2023), (2026, 2025)])
-def test_comparison_lands_on_the_same_month(path, current, previous) -> None:
+def test_comparison_lands_on_the_same_month(current, previous) -> None:
     """Feste Tagesverschiebung läge nach einem Schaltjahr ab März einen Tag daneben."""
     stamps = [_ts(previous, m) for m in range(1, 13)]
-    body = f"{stamps}.map(compareShifter('year', 'medium', {_ts(current)}, {_ts(previous)}))"
-    assert _run(path, body) == [_ts(current, m) * 1000 for m in range(1, 13)]
+    assert _shifted(stamps, _ts(current), _ts(previous)) == [_ts(current, m) * 1000 for m in range(1, 13)]
 
 
-@pytest.mark.parametrize("path", FILES)
-def test_comparison_of_decades_and_rolling_years(path) -> None:
-    body = f"{[_ts(y) for y in (2007, 2009)]}.map(compareShifter('decade', 'coarse', {_ts(2017)}, {_ts(2007)}))"
-    assert _run(path, body) == [_ts(2017) * 1000, _ts(2019) * 1000]
+def test_comparison_of_quarters_decades_and_rolling_years() -> None:
+    assert _shifted([_ts(2025, 10), _ts(2025, 11)], _ts(2026), _ts(2025, 10)) == [_ts(2026) * 1000, _ts(2026, 2) * 1000]
+    assert _shifted([_ts(2007), _ts(2009)], _ts(2017), _ts(2007)) == [_ts(2017) * 1000, _ts(2019) * 1000]
     # 365 Tage zurück fällt nach dem 29. Februar in einen anderen Kalendermonat.
-    body = f"[{_ts(2024, 3)}].map(compareShifter('year', 'medium', {_ts(2025, 2, 28)}, {_ts(2024, 2, 29)}))"
-    assert _run(path, body) == [_ts(2025, 3) * 1000]
-    body = f"[{_ts(2024, 3)}].map(compareShifter('year', 'medium', {_ts(2025, 3, 1)}, {_ts(2024, 2, 29)}))"
-    assert _run(path, body) == [_ts(2025, 3) * 1000]
+    for start in (_ts(2025, 2, 28), _ts(2025, 3, 1)):
+        assert _shifted([_ts(2024, 3)], start, _ts(2024, 2, 29)) == [_ts(2025, 3) * 1000]
 
 
-@pytest.mark.parametrize("path", FILES)
-def test_comparison_shift_is_unchanged_otherwise(path) -> None:
-    start, before = _ts(2025), _ts(2024)
-    body = f"[{_ts(2024, 5)}].map(compareShifter('year', 'auto', {start}, {before}))"
-    assert _run(path, body) == [(_ts(2024, 5) + start - before) * 1000]
-    assert _run(path, f"[5].map(compareShifter('year', 'medium', {start}, null))") == [5000]
+def test_days_and_hours_keep_the_plain_shift() -> None:
+    """Nur Monate und Jahre wandern nach dem Kalender: bei Tagen fielen 29. Februar und 1. März zusammen."""
+    days = [_ts(2024, 2, 28), _ts(2024, 2, 29), _ts(2024, 3, 1)]
+    shift = _ts(2025) - _ts(2024)
+    assert _shifted(days, _ts(2025), _ts(2024)) == [(ts + shift) * 1000 for ts in days]
+    assert _shifted([_ts(2025, 6, 1)], _ts(2025, 6, 2), _ts(2025, 6, 1)) == [_ts(2025, 6, 2) * 1000]
+    assert _shifted([_ts(2025, 3)], _ts(2025), None) == [_ts(2025, 3) * 1000]
 
 
-@pytest.mark.parametrize("path", FILES)
+def test_click_on_a_shifted_line_finds_the_real_month() -> None:
+    points = json.dumps([{"ts": _ts(2024, m)} for m in range(1, 13)])
+    body = f"""(() => {{
+      const shift = ServerTime.compareShifter({points}, {_ts(2025)}, {_ts(2024)});
+      const entry = {{line: true, bucket: false, visible: () => true, shift: ({_ts(2025)} - {_ts(2024)}) * 1000, shifter: shift,
+        data: {points}.map(p => [shift.toAxis(p.ts), 1, p.ts * 1000])}};
+      const main = {{line: true, bucket: false, visible: () => true, data: entry.data.map(r => [r[0], 1, r[0]])}};
+      const at = entries => ChartClick.select(entries, {_ts(2025, 3)} * 1000, 365 * 86400e3);
+      const both = at([main, entry]);
+      const alone = at([entry]);
+      return [both.rows.map(r => PeriodJump.at(r.period.ms, 'month').date), alone.period.date, alone.band];
+    }})()"""
+    dates, alone, band = _js(body)
+    assert [d[:7] for d in dates] == ["2025-03", "2024-03"]
+    assert alone[:7] == "2024-03"
+    assert band == [_ts(2025, 3) * 1000, _ts(2025, 4) * 1000]
+
+
+@pytest.mark.parametrize("path", [*FILES, "static/js/pages/entity_detail.js"])
 def test_every_comparison_uses_the_shifter(path) -> None:
     source = (APP / path).read_text(encoding="utf-8")
+    assert "ServerTime.compareShifter(" in source
     assert "p.ts * 1000 + shift" not in source
+
+
+@pytest.mark.parametrize(("rows", "expected"), [
+    # Balken mit Vergleich (ohne holdBucket): die Überschrift nennt den gezeigten Zeitraum, nicht das Vorjahr.
+    ([{"holdBucket": True, "holdAgeMs": 0}, {}], [0]),
+    ([{"holdBucket": True, "holdAgeMs": 0}, {}, {"holdBucket": True, "holdAgeMs": 0}, {}], [0, 2]),
+    # Hauptbalken veraltet (laufendes Jahr): es bleibt der Vergleich.
+    ([{"holdBucket": True, "holdAgeMs": 9}, {}], [1]),
+    # Linien richten sich wie bisher nach den Linien, auch neben Balken.
+    ([{"holdBucket": False, "holdAgeMs": 0}, {}], [0, 1]),
+    ([{"holdBucket": True, "holdAgeMs": 0}, {"holdBucket": False, "holdAgeMs": 0}], [1]),
+    ([{"holdBucket": True, "holdAgeMs": 0}, {"holdBucket": True, "holdAgeMs": 0}], [0, 1]),
+    ([{"holdBucket": True, "holdAgeMs": 9}], []),
+    ([{}, {}], [0, 1]),
+])
+def test_tooltip_heading_names_the_shown_period(rows, expected) -> None:
+    assert _js(f"TooltipHold.headingRows({json.dumps(rows)})") == expected
+
+
+def test_chart_page_uses_the_heading_rule() -> None:
+    assert "TooltipHold.headingRows(params)" in (APP / FILES[0]).read_text(encoding="utf-8")

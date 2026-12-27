@@ -1370,6 +1370,7 @@
               index, id: s.id, line, data: s.data, text, entityId: ENTITY_ID, entityName: DISPLAY_NAME, name: s.name, color: s.itemStyle.color,
               bucket: !line || s.id === 'count', seconds: PeriodJump.barSeconds(this.range),
               end: (startSeconds + this.periodEnd - this.windowStart) * 1000, shift: (this.windowStart - startSeconds) * 1000,
+              shifter: isCompare ? window.ServerTime.compareShifter(this.comparePoints, this.windowStart, this.compareWindowStart) : null,
               // „Beides“: die Zeile der Balken nennt schon Dauer und Anzahl.
               listed: s.id !== 'count', visible: () => true,
             });
@@ -1599,9 +1600,8 @@
             // rückwärts auf der Zeitachse sprang — sichtbar als eine einzelne lange,
             // quer durchs Diagramm laufende Gerade. Ein fester Zeit-Offset bleibt
             // dagegen für beliebig unterschiedlich lange Punktreihen korrekt.
-            const shiftMs = (this.compareWindowStart != null && this.windowStart != null)
-              ? (this.windowStart - this.compareWindowStart) * 1000
-              : 0;
+            // Monate und Jahre wandern dabei nach dem Kalender (compareShifter()).
+            const {toAxis} = window.ServerTime.compareShifter(this.comparePoints, this.windowStart, this.compareWindowStart);
             // Label der Vorperiode aus ihrem eigenen, vom Server gelieferten Fenster
             // — NICHT aus der (evtl. noch unvollständigen) Dauer der aktuellen
             // Periode abgeleitet, sonst zeigt das Label bei einer gerade erst
@@ -1617,7 +1617,7 @@
               compareOffset, false, this.compareMode === 'year'
             );
             const seriesLabel = this.compareMode === 'year' ? previousYearPeriodLabel(this.range) : previousPeriodLabel(this.range);
-            const compareData = this.comparePoints.map(p => [p.ts * 1000 + shiftMs, yOf(p), p.ts * 1000, p.value, p.count]);
+            const compareData = this.comparePoints.map(p => [toAxis(p.ts), yOf(p), p.ts * 1000, p.value, p.count]);
             if (this.chartType === 'line' && compareData.length && this.windowEnd != null
                 && compareData[compareData.length - 1][0] < this.windowEnd * 1000) {
               const last = compareData[compareData.length - 1];
@@ -1836,7 +1836,7 @@
               // Eigener Formatter statt valueFormatter: bei aktivem Vergleich teilen
               // sich beide Serien sonst einen gemeinsamen Zeit-Header (den x-Wert der
               // Achsenposition) — für die Vorperiode ist das aber der VERSCHOBENE,
-              // nicht der tatsächliche Zeitpunkt (siehe Kommentar bei shiftMs oben).
+              // nicht der tatsächliche Zeitpunkt (siehe Kommentar bei toAxis oben).
               // Jede Zeile bekommt hier stattdessen ihre eigene echte Zeit aus dem
               // dritten Datenfeld — nur wenn sie tatsächlich auseinanderfällt
               // (aktiver Vergleich, der Normalfall ohne Vergleich hat ohnehin nur
