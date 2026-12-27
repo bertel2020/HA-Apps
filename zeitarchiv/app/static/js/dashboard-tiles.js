@@ -405,6 +405,7 @@
     if (!chart) {
       chartEl.innerHTML = '';
       chart = echarts.init(chartEl);
+      TooltipHold.attach(chart);
       const rawSetOption = chart.setOption.bind(chart);
       chart.setOption = (option, ...rest) => rawSetOption(quietDraw ? {...option, animation: false} : option, ...rest);
       instances.set(chartId, chart);
@@ -732,6 +733,7 @@
     const style = getComputedStyle(document.body);
     const pattern = StateEntities.unavailablePattern();
     const chart = echarts.init(chartEl);
+    TooltipHold.attach(chart);
     donutCharts.add(chart);
     observeChart(chart, chartEl);
     chart.setOption({

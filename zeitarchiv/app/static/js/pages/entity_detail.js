@@ -260,6 +260,7 @@
     let quietRender = false;
     function newChartInstance() {
       const instance = echarts.init(document.getElementById('chart'));
+      TooltipHold.attach(instance);
       const rawSetOption = instance.setOption.bind(instance);
       instance.setOption = (option, ...rest) => rawSetOption(quietRender ? {...option, animation: false} : option, ...rest);
       return instance;

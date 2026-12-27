@@ -468,6 +468,7 @@
     let quietRender = false;
     function newChartInstance() {
       const instance = echarts.init(document.getElementById('chart'));
+      TooltipHold.attach(instance);
       const rawSetOption = instance.setOption.bind(instance);
       instance.setOption = (option, ...rest) => rawSetOption(quietRender ? {...option, animation: false} : option, ...rest);
       return instance;
@@ -3255,7 +3256,7 @@
                     : (p.data[9] != null ? ` <span style="color:${faint};">(${fmtNum(p.data[9], 0)} %)</span>` : '');
                   return `<div style="display:flex;justify-content:space-between;gap:18px;margin-bottom:4px;">`
                        + `<span>${p.marker}${escapeHtml(p.seriesName)}</span>`
-                       + `<span style="margin-left:8px;text-align:right;"><strong>${escapeHtml(formatPointValue(p.data))}${extra}</strong>`
+                       + `<span style="margin-left:8px;text-align:right;white-space:nowrap;"><strong>${escapeHtml(formatPointValue(p.data))}${extra}</strong>`
                        + `${TooltipHold.note(p, faint, withStamp ? ms => fmtTooltipTimestamp(ms, tooltipBucketSeconds) : null)}</span></div>`;
                 };
                 // Summe je Stapel (nur mit eigenen Stapeln): bei Anteilen (%) die Summe der Absolutwerte.
@@ -3274,7 +3275,7 @@
                 const sumRowFor = (key, e, last) => {
                   const value = e.duration ? NumberFormat.fmtDuration(e.sum) : `${fmtNum(e.sum, e.decimals)}${e.unit ? ' ' + e.unit : ''}`;
                   return `<div style="display:flex;justify-content:space-between;gap:18px;margin-top:4px;padding-top:4px;border-top:1px solid var(--border);${last ? '' : 'margin-bottom:6px;'}">`
-                       + `<span>Σ ${escapeHtml(stackNameByKey.get(key) || '')}</span><span style="margin-left:8px;text-align:right;"><strong>${escapeHtml(value)}</strong></span></div>`;
+                       + `<span>Σ ${escapeHtml(stackNameByKey.get(key) || '')}</span><span style="margin-left:8px;text-align:right;white-space:nowrap;"><strong>${escapeHtml(value)}</strong></span></div>`;
                 };
                 const sumRows = [...sums.entries()].filter(([, e]) => e.n >= 2).map(([key, e]) => sumRowFor(key, e, true)).join('');
                 // Mitglieder eines Stapels stehen eingerückt beisammen (an der Stelle des ersten) mit der Summe darunter,

@@ -25,6 +25,7 @@
   - If the history of an older entry does not know all its entities, “Undo” is no longer offered there
 - **Charts**: Numbers on the Y axis are no longer cut off when series are shown or hidden via the legend
 - **Data quality**: Under “To check”, wrong values no longer cover the label in the chart on phones
+- **Charts**: The tooltip is no longer cut off at the left edge on phones, long names wrap
 
 ## 1.71.0 - 2026-12-26
 

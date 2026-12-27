@@ -25,6 +25,7 @@
   - Kennt der Verlauf bei einem älteren Eintrag nicht alle Entitäten, wird „Rückgängig“ dort nicht mehr angeboten
 - **Charts**: Zahlen an der Y-Achse werden nicht mehr abgeschnitten, wenn Serien über die Legende ein- oder ausgeblendet werden
 - **Datenqualität**: Unter „Zu prüfen“ überdecken falsche Werte am Handy nicht mehr die Beschriftung im Verlauf
+- **Charts**: Der Tooltip wird am Handy nicht mehr am linken Rand abgeschnitten, lange Namen brechen um
 
 ## 1.71.0 - 2026-12-26
 
