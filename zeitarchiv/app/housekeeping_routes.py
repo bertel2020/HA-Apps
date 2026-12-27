@@ -1130,13 +1130,24 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
     @_form_in_threadpool
     def gap_overview_preview(request: Request, form) -> HTMLResponse:
         targets, threshold = _gap_overview_targets(form)
+        finer = {
+            t["entity_id"] for t in targets
+            if gap_recommendation.finer_than_recommended(threshold, t["recommended"], t["method"])
+        }
+        targets.sort(key=lambda t: t["entity_id"] not in finer)  # abweichende zuerst, sonst in der Reihenfolge der Tabelle
+        everything = bool(form.get("all"))
         confirm = {
+            "finer_count": len(finer),
+            # Der Wechsel zur Empfehlung lohnt nur, wenn sie bei einer der Entitäten etwas ändert.
+            "switch": ("all" if everything else "selection") if finer and any(
+                _gap_switchable(t, everything) for t in targets) else None,
             "status": _gap_status(form.get("status")),
             "entity_ids": [t["entity_id"] for t in targets], "count": len(targets),
             "threshold": threshold, "threshold_label": GAP_THRESHOLD_LABELS[threshold], "groups": _gap_groups(targets),
             "energy_names": [t["friendly_name"] for t in targets if t["energy"]] if threshold == "off" else [],
             "entities": [
-                {"name": t["friendly_name"], "id": t["entity_id"], "old": t["threshold_label"], "new": GAP_THRESHOLD_LABELS[threshold]}
+                {"name": t["friendly_name"], "id": t["entity_id"], "old": t["threshold_label"], "new": GAP_THRESHOLD_LABELS[threshold],
+                 "recommended": t["recommended_label"] if t["recommended"] is not None else None, "finer": t["entity_id"] in finer}
                 for t in targets
             ],
         }
@@ -1180,11 +1191,19 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
         targets, threshold = _gap_overview_targets(form)
         return _gap_set(request, [(row, threshold) for row in targets], _gap_status(form.get("status")))
 
+    def _gap_switchable(row: dict, everything: bool) -> bool:
+        """Ob der Wechsel von der eigenen Schwelle zur Empfehlung diese Zeile ändert. Bei „alle“ gilt derselbe Schutz wie bei
+        „Empfehlungen übernehmen“: „Aus“ im Energiedashboard nur einzeln und bewusst."""
+        return row["differs"] and not (everything and row["recommended"] == "off" and row["energy"])
+
     def _gap_recommendation_targets(form) -> list[dict]:
         """Entitäten, bei denen die Empfehlung etwas ändert: für „alle“ nur die gestörten (zu empfindlich, nicht
         geeignet) im gewählten Filter, bei einer Auswahl jede gewählte mit abweichender Empfehlung. Die Empfehlung wird hier neu berechnet,
         nicht aus dem Browser übernommen. ``from_all`` kommt aus dem Popup von „alle“: Es nennt die gezeigten Entitäten, die
-        Einschränkung (kein „Aus“ im Energiedashboard) gilt weiter, falls sich die Empfehlung inzwischen geändert hat."""
+        Einschränkung (kein „Aus“ im Energiedashboard) gilt weiter, falls sich die Empfehlung inzwischen geändert hat. ``from_own`` („selection“ oder „all“) kommt vom
+        Wechsel aus dem Popup der eigenen Schwelle, siehe _gap_switchable."""
+        if form.get("from_own"):
+            return [row for row in _gap_chosen_rows(form) if _gap_switchable(row, form.get("from_own") == "all")]
         needed = "actionable" if form.get("all") or form.get("from_all") else "differs"
         return [row for row in _gap_chosen_rows(form) if row[needed]]
 
@@ -1192,12 +1211,15 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
     @_form_in_threadpool
     def gap_recommend_preview(request: Request, form) -> HTMLResponse:
         targets = _gap_recommendation_targets(form)
+        from_own = form.get("from_own") if form.get("from_own") in ("selection", "all") else None
         groups: dict[tuple[str, str], int] = {}
         for row in targets:
             key = (str(row["threshold_label"]), row["recommended_label"])
             groups[key] = groups.get(key, 0) + 1
         confirm = {
             "mode": "recommend", "from_all": bool(form.get("all")), "status": _gap_status(form.get("status")),
+            "from_own": from_own,
+            "unchanged": len(_gap_chosen_rows(form)) - len(targets) if from_own else 0,
             "entity_ids": [t["entity_id"] for t in targets],
             "count": len(targets),
             "groups": [{"old": o, "new": n, "count": c} for (o, n), c in sorted(groups.items(), key=lambda kv: -kv[1])],

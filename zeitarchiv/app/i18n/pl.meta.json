@@ -18883,6 +18883,26 @@
     "Einige Monate sind schon archiviert: Tages- und Monatswerte ändern sich dort erst nach der endgültigen Bereinigung.": {
       "status": "machine",
       "source": "803bb2397874"
+    },
+    "Bei {finer} von {count} Entität(en) ist das feiner als empfohlen. Dort werden wahrscheinlich viele normale Pausen als Lücke markiert.": {
+      "status": "machine",
+      "source": "f6d1ccbe649b"
+    },
+    "Mit „Empfehlung übernehmen“ bekommt jede Entität ihren eigenen Wert.": {
+      "status": "machine",
+      "source": "d2d1baba9f85"
+    },
+    "{count} Entität(en) bleiben unverändert, z. B. weil die Empfehlung schon eingestellt ist oder noch fehlt.": {
+      "status": "machine",
+      "source": "afd913f252cd"
+    },
+    "empfohlen: {value}": {
+      "status": "machine",
+      "source": "e5eb446ad829"
+    },
+    "{value} setzen": {
+      "status": "machine",
+      "source": "2bae1aa664c2"
     }
   },
   "js": {

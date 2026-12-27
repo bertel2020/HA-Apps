@@ -2217,7 +2217,10 @@ If the entity is used in the **energy dashboard** and the recommendation is “O
 
 The recommendation never changes anything by itself. It appears in
 **Housekeeping → Gap detection** and on the entity's configuration page and is
-applied with one click.
+applied with one click. If you set an **Own threshold** there for several
+entities and it is finer than recommended, the pop-up says for how many that is
+the case and offers **Apply recommendation** for the same selection. Your own
+threshold can still be set.
 
 ### Outlier detection
 

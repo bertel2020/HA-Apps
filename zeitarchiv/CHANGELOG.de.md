@@ -16,6 +16,8 @@
 
 - **Charts**: „Werte anzeigen“ beschriftet beim Vergleich auch die Balken von Vorperiode oder Vorjahr
   - Nur wenn alle Zahlen nebeneinander passen, sonst wie bisher nur über den aktuellen Balken
+- **Lücken-Erkennung**: Das Popup warnt, wenn eine eigene Schwelle feiner ist als empfohlen
+  - „Empfehlung übernehmen“ geht von dort direkt für dieselbe Auswahl
 
 ### Behoben
 

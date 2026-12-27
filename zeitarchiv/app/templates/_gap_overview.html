@@ -32,6 +32,12 @@
   <ul class="gc-groups">
     {% for group in go.confirm.groups %}<li>{{ group.count }} &times; {{ _("von {old}", old=group.label) }}</li>{% endfor %}
   </ul>
+  {% if go.confirm.finer_count %}
+  <p class="gc-text gc-warn">{{ _("Bei {finer} von {count} Entität(en) ist das feiner als empfohlen. Dort werden wahrscheinlich viele normale Pausen als Lücke markiert.", finer=go.confirm.finer_count, count=go.confirm.count) }}{% if go.confirm.switch %} {{ _("Mit „Empfehlung übernehmen“ bekommt jede Entität ihren eigenen Wert.") }}{% endif %}</p>
+  {% endif %}
+  {% endif %}
+  {% if go.confirm.unchanged %}
+  <p class="gc-text">{{ _("{count} Entität(en) bleiben unverändert, z. B. weil die Empfehlung schon eingestellt ist oder noch fehlt.", count=go.confirm.unchanged) }}</p>
   {% endif %}
   {% if go.confirm.energy_names %}
   <p class="gc-text gc-warn">{{ _("Wird im Energiedashboard verwendet: {names}. Bei „Aus“ wird der letzte Wert dort unbegrenzt fortgeschrieben und eine veraltete Reihe nicht gemeldet. Das ist für einen Tarif-Helfer richtig, der nur bei Änderung sendet, für einen sonst regelmäßigen Preis-Sensor nicht.", names=go.confirm.energy_names | join(", ")) }}</p>
@@ -40,7 +46,7 @@
     <summary>{{ _("Betroffene Entitäten ({count})", count=go.confirm.count) }}</summary>
     <ul class="gc-entity-list">
       {% for item in go.confirm.entities %}
-      <li><span class="gc-entity-name">{{ item.name }}{% if item.name != item.id %} <span class="gc-entity-id">{{ item.id }}</span>{% endif %}</span><span class="gc-entity-change">{{ item.old }} &rarr; {{ item.new }}</span></li>
+      <li><span class="gc-entity-name">{{ item.name }}{% if item.name != item.id %} <span class="gc-entity-id">{{ item.id }}</span>{% endif %}</span><span class="gc-entity-change">{{ item.old }} &rarr; {{ item.new }}{% if go.confirm.finer_count %}<span class="gc-entity-rec{% if item.finer %} gc-warn{% endif %}">{{ _("empfohlen: {value}", value=item.recommended) if item.recommended else _("Noch keine Empfehlung") }}</span>{% endif %}</span></li>
       {% endfor %}
     </ul>
   </details>
@@ -48,13 +54,25 @@
     {% if not recommend_mode %}<input type="hidden" name="threshold" value="{{ go.confirm.threshold }}">{% endif %}
     <input type="hidden" name="status" value="{{ go.confirm.status }}">
     {% if go.confirm.from_all %}<input type="hidden" name="from_all" value="1">{% endif %}
+    {% if go.confirm.from_own %}<input type="hidden" name="from_own" value="{{ go.confirm.from_own }}">{% endif %}
     {# Immer die Entitäten der Vorschau, auch bei „alle“: Der Filter kann sich bis zum Klick verschoben haben. #}
     {% for entity_id in go.confirm.entity_ids %}<input type="hidden" name="entity_id" value="{{ entity_id }}">{% endfor %}
   </form>
+  {% if go.confirm.switch %}
+  <form id="gc-switch-form">
+    <input type="hidden" name="from_own" value="{{ go.confirm.switch }}">
+    <input type="hidden" name="status" value="{{ go.confirm.status }}">
+    {% for entity_id in go.confirm.entity_ids %}<input type="hidden" name="entity_id" value="{{ entity_id }}">{% endfor %}
+  </form>
+  {% endif %}
   <div class="gc-modal-actions">
     <button type="button" class="btn btn-sm" data-gc-cancel hx-get="{{ go_url }}?status={{ go.status }}" hx-target="#gap-conflicts" hx-swap="innerHTML">{{ _("Abbrechen") }}</button>
-    <button type="button" class="btn btn-sm primary" hx-post="{{ go_url }}{{ '/recommend' if recommend_mode else '' }}/apply" hx-include="#gc-confirm-form"
-            hx-target="#gap-conflicts" hx-swap="innerHTML" hx-disabled-elt="this">{{ _("Übernehmen") }}</button>
+    <button type="button" class="btn btn-sm{% if not go.confirm.switch %} primary{% endif %}" hx-post="{{ go_url }}{{ '/recommend' if recommend_mode else '' }}/apply" hx-include="#gc-confirm-form"
+            hx-target="#gap-conflicts" hx-swap="innerHTML" hx-disabled-elt="this">{{ _("{value} setzen", value=go.confirm.threshold_label) if go.confirm.switch else _("Übernehmen") }}</button>
+    {% if go.confirm.switch %}
+    <button type="button" class="btn btn-sm primary" hx-post="{{ go_url }}/recommend/preview" hx-include="#gc-switch-form"
+            hx-target="#gap-conflicts" hx-swap="innerHTML" hx-disabled-elt="this">{{ _("Empfehlung übernehmen") }}</button>
+    {% endif %}
   </div>
   {% else %}
   <p class="gc-text">{{ _("Nichts zu ändern.") }}</p>

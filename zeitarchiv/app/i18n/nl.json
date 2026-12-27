@@ -5009,7 +5009,12 @@
     "Letzte 12 Monate": "Laatste 12 maanden",
     "Ältere Werte werden geprüft: {measured} von {total} Entitäten.": "Oudere waarden worden gecontroleerd: {measured} van {total} entiteiten.",
     "Nicht lesbare Entitäten: {count}. Einzelheiten stehen im Protokoll.": "Onleesbare entiteiten: {count}. Details staan in het logboek.",
-    "Einige Monate sind schon archiviert: Tages- und Monatswerte ändern sich dort erst nach der endgültigen Bereinigung.": "Sommige maanden zijn al gearchiveerd: dag- en maandwaarden veranderen daar pas na de definitieve opschoning."
+    "Einige Monate sind schon archiviert: Tages- und Monatswerte ändern sich dort erst nach der endgültigen Bereinigung.": "Sommige maanden zijn al gearchiveerd: dag- en maandwaarden veranderen daar pas na de definitieve opschoning.",
+    "Bei {finer} von {count} Entität(en) ist das feiner als empfohlen. Dort werden wahrscheinlich viele normale Pausen als Lücke markiert.": "Bij {finer} van {count} entiteit(en) is dit fijner dan aanbevolen. Daar worden waarschijnlijk veel normale pauzes als hiaat gemarkeerd.",
+    "Mit „Empfehlung übernehmen“ bekommt jede Entität ihren eigenen Wert.": "Met “Aanbeveling overnemen” krijgt elke entiteit haar eigen waarde.",
+    "{count} Entität(en) bleiben unverändert, z. B. weil die Empfehlung schon eingestellt ist oder noch fehlt.": "{count} entiteit(en) blijven ongewijzigd, bijv. omdat de aanbeveling al is ingesteld of nog ontbreekt.",
+    "empfohlen: {value}": "aanbevolen: {value}",
+    "{value} setzen": "{value} instellen"
   },
   "js": {
     "Anzahl": "Aantal",

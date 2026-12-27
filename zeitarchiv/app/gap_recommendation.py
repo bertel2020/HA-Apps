@@ -149,6 +149,17 @@ def differs(entity, result: dict) -> bool:
     return str(TIERS[tier_index(current)]) != recommended
 
 
+def finer_than_recommended(threshold: str, recommended: str | None, method: str) -> bool:
+    """Ob ``threshold`` feiner ist als die Empfehlung und deshalb voraussichtlich normale Pausen markiert. Ist „Aus“
+    empfohlen, gilt das für jede Stufe; ohne Empfehlung gibt es keinen Vergleich."""
+    if recommended is None or threshold == "off":
+        return False
+    if recommended == "off":
+        return True
+    tiers = tiers_for(method)
+    return tier_index(threshold, tiers) < tier_index(recommended, tiers)
+
+
 def receive_profile(entity, counts: dict[int, int] | None, now: float) -> dict | None:
     """Profil einer Entität mit Empfangs-Methode aus den Pausen-Zählern der Tabelle ``receive_gaps``; ``None``, solange
     die Aufzeichnung nicht begonnen hat."""

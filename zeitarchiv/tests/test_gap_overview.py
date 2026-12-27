@@ -378,3 +378,106 @@ def test_a_backup_lets_the_bulk_action_wait_only_once(client, entities, remeasur
     monkeypatch.setattr(StorageCoordinator, "entity", busy)
     assert client.post(f"/housekeeping/luecken-erkennung/{path}", data=data).status_code == 200
     assert waits[0] > 0 and waits[1:] == [0, 0] and remeasured == []
+
+
+# --- Eigene Schwelle feiner als die Empfehlung ---------------------------------------------------------------------
+
+_PREVIEW = "/housekeeping/luecken-erkennung/preview"
+_FINER = "feiner als empfohlen"
+
+
+def _switch(html: str) -> dict[str, list[str]]:
+    """Felder, die der Knopf „Empfehlung übernehmen“ im Popup der eigenen Schwelle sendet."""
+    form = html[html.index('<form id="gc-switch-form">'):]
+    data: dict[str, list[str]] = {}
+    for name, value in re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)">', form[:form.index("</form>")]):
+        data.setdefault(name, []).append(value)
+    return data
+
+
+def _never_quiet(index, entity_id: str) -> None:
+    """Profil, bei dem selbst 24 Stunden zu oft anschlagen: empfohlen wird „Aus“."""
+    index.set_cleanup_alltime_stats(
+        entity_id, {"gaps": 900, "all": 5000}, "off", 1, gap_threshold="15",
+        gap_profile={"method": "stored", "days": 30.0, "events": 4000,
+                     "tiers": {"1": 950, "5": 900, "15": 800, "30": 700, "60": 600, "180": 500, "360": 400, "720": 300, "1440": 200}},
+    )
+
+
+@pytest.mark.parametrize("threshold, recommended, method, finer", [
+    ("15", "60", "receive", True), ("60", "60", "receive", False), ("180", "60", "receive", False),
+    ("15", "off", "receive", True), ("off", "60", "receive", False), ("off", "off", "receive", False),
+    ("15", None, "receive", False),
+    ("1", "5", "receive", False),  # Empfangs-Methode: „1 Minute“ gilt wie „5 Minuten“
+    ("1", "5", "stored", True),
+])
+def test_when_a_threshold_is_finer_than_recommended(threshold, recommended, method, finer) -> None:
+    from app import gap_recommendation as gr
+
+    assert gr.finer_than_recommended(threshold, recommended, method) is finer
+
+
+def test_the_popup_warns_if_the_own_threshold_is_finer_and_offers_the_recommendation(client, profiled) -> None:
+    index, ids = profiled
+    for entity_id in ids:
+        index.set_config(entity_id, gap_threshold="off")
+    html = client.post(_PREVIEW, data={"threshold": "15", "entity_id": list(ids), "status": "disabled"}).text
+    assert f"Bei 2 von 3 Entität(en) ist das {_FINER}." in html
+    assert "15 Minuten setzen" in html  # die eigene Schwelle bleibt möglich
+    details = html.split("<details")[1].split("</details>")[0]
+    assert details.count("empfohlen: 30 Minuten") == 2 and details.count("Noch keine Empfehlung") == 1
+    assert details.index(ids[2]) < details.index(ids[1])  # abweichende zuerst
+    assert all(index.get_entity(i)["gap_threshold"] == "off" for i in ids)
+
+
+def test_the_popup_stays_as_it_was_if_nothing_is_finer(client, profiled) -> None:
+    _index, ids = profiled
+    for threshold in ("60", "off"):
+        html = client.post(_PREVIEW, data={"threshold": threshold, "entity_id": list(ids)}).text
+        assert _FINER not in html and "gc-switch-form" not in html and "empfohlen:" not in html
+
+
+def test_the_button_leads_to_the_recommendation_for_the_same_selection(client, profiled, remeasured) -> None:
+    index, ids = profiled
+    for entity_id in ids:
+        index.set_config(entity_id, gap_threshold="off")
+    sent = _switch(client.post(_PREVIEW, data={"threshold": "15", "entity_id": list(ids), "status": "disabled"}).text)
+    assert sorted(sent["entity_id"]) == sorted(ids) and sent["status"] == ["disabled"]
+    html = client.post("/housekeeping/luecken-erkennung/recommend/preview", data=sent).text
+    assert "2 &times; Aus &rarr; 30 Minuten" in html and "1 Entität(en) bleiben unverändert" in html
+    apply = _confirm_form(html)
+    assert apply.pop("url") == ["/housekeeping/luecken-erkennung/recommend/apply"]
+    client.post("/housekeeping/luecken-erkennung/recommend/apply", data=apply)
+    assert [index.get_entity(i)["gap_threshold"] for i in ids] == ["30", "off", "30"]
+
+
+def test_no_button_if_the_recommendation_would_change_nothing(client, profiled) -> None:
+    index, ids = profiled
+    index.set_config(ids[0], gap_threshold="30")  # steht schon auf der Empfehlung
+    html = client.post(_PREVIEW, data={"threshold": "15", "entity_id": [ids[0]]}).text
+    assert _FINER in html and "gc-switch-form" not in html
+
+
+def test_from_all_the_button_never_switches_off_an_energy_entity(client, profiled, remeasured, monkeypatch) -> None:
+    index, ids = profiled
+    index._conn.execute("UPDATE entities SET resolution = 'raw' WHERE entity_id = ?", (ids[0],))
+    _never_quiet(index, ids[0])
+    _energy_uses(monkeypatch, ids[0])
+    html = client.post(_PREVIEW, data={"threshold": "5", "all": "1", "status": "enabled"}).text
+    html = client.post("/housekeeping/luecken-erkennung/recommend/preview", data=_switch(html)).text
+    apply = _confirm_form(html)
+    del apply["url"]
+    assert ids[0] not in apply["entity_id"] and ids[2] in apply["entity_id"]
+    # auch dann nicht, wenn sich die Empfehlung erst nach dem Popup auf „Aus“ geändert hat
+    client.post("/housekeeping/luecken-erkennung/recommend/apply", data={**apply, "entity_id": [ids[0], ids[2]]})
+    assert index.get_entity(ids[0])["gap_threshold"] == "15" and index.get_entity(ids[2])["gap_threshold"] == "30"
+
+
+def test_a_selected_energy_entity_can_be_switched_off_with_the_warning(client, profiled, monkeypatch) -> None:
+    index, ids = profiled
+    _never_quiet(index, ids[0])
+    _energy_uses(monkeypatch, ids[0])
+    html = client.post(_PREVIEW, data={"threshold": "5", "entity_id": [ids[0]]}).text
+    assert "empfohlen: Aus" in html
+    html = client.post("/housekeeping/luecken-erkennung/recommend/preview", data=_switch(html)).text
+    assert "15 Minuten &rarr; Aus" in html and "Wird im Energiedashboard verwendet: sensor.go_test_a" in html

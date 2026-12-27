@@ -5153,7 +5153,12 @@
     "Letzte 12 Monate": "Ostatnie 12 miesięcy",
     "Ältere Werte werden geprüft: {measured} von {total} Entitäten.": "Sprawdzanie starszych wartości: {measured} z {total} encji.",
     "Nicht lesbare Entitäten: {count}. Einzelheiten stehen im Protokoll.": "Encje, których nie da się odczytać: {count}. Szczegóły są w dzienniku.",
-    "Einige Monate sind schon archiviert: Tages- und Monatswerte ändern sich dort erst nach der endgültigen Bereinigung.": "Niektóre miesiące są już zarchiwizowane: ich wartości dzienne i miesięczne zmienią się dopiero po ostatecznym czyszczeniu."
+    "Einige Monate sind schon archiviert: Tages- und Monatswerte ändern sich dort erst nach der endgültigen Bereinigung.": "Niektóre miesiące są już zarchiwizowane: ich wartości dzienne i miesięczne zmienią się dopiero po ostatecznym czyszczeniu.",
+    "Bei {finer} von {count} Entität(en) ist das feiner als empfohlen. Dort werden wahrscheinlich viele normale Pausen als Lücke markiert.": "Dla {finer} z {count} encji to próg dokładniejszy niż zalecany. Wiele normalnych przerw zostanie tam prawdopodobnie oznaczonych jako luki.",
+    "Mit „Empfehlung übernehmen“ bekommt jede Entität ihren eigenen Wert.": "Po wybraniu „Zastosuj zalecenie” każda encja otrzyma własną wartość.",
+    "{count} Entität(en) bleiben unverändert, z. B. weil die Empfehlung schon eingestellt ist oder noch fehlt.": "Encje bez zmian: {count}, np. dlatego, że zalecenie jest już ustawione lub jeszcze go brak.",
+    "empfohlen: {value}": "zalecane: {value}",
+    "{value} setzen": "Ustaw {value}"
   },
   "js": {
     "Anzahl": "Liczba",

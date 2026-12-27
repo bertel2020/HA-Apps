@@ -2397,7 +2397,10 @@ Wird die Entität im **Energiedashboard** verwendet und lautet die Empfehlung �
 
 Die Empfehlung ändert nie von selbst etwas. Sie steht in **Housekeeping →
 Lücken-Erkennung** und auf der Konfigurationsseite der Entität und wird mit
-einem Klick übernommen.
+einem Klick übernommen. Setzt man dort für mehrere Entitäten eine **Eigene
+Schwelle**, die feiner ist als empfohlen, sagt das Popup, bei wie vielen das so
+ist, und bietet für dieselbe Auswahl **Empfehlung übernehmen** an. Die eigene
+Schwelle lässt sich trotzdem setzen.
 
 ### Ausreißer-Erkennung
 

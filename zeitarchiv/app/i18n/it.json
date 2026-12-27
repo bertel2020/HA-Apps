@@ -5009,7 +5009,12 @@
     "Letzte 12 Monate": "Ultimi 12 mesi",
     "Ältere Werte werden geprüft: {measured} von {total} Entitäten.": "Controllo dei valori meno recenti: {measured} di {total} entità.",
     "Nicht lesbare Entitäten: {count}. Einzelheiten stehen im Protokoll.": "Entità non leggibili: {count}. I dettagli sono nel registro.",
-    "Einige Monate sind schon archiviert: Tages- und Monatswerte ändern sich dort erst nach der endgültigen Bereinigung.": "Alcuni mesi sono già archiviati: i valori giornalieri e mensili cambiano solo dopo la pulizia definitiva."
+    "Einige Monate sind schon archiviert: Tages- und Monatswerte ändern sich dort erst nach der endgültigen Bereinigung.": "Alcuni mesi sono già archiviati: i valori giornalieri e mensili cambiano solo dopo la pulizia definitiva.",
+    "Bei {finer} von {count} Entität(en) ist das feiner als empfohlen. Dort werden wahrscheinlich viele normale Pausen als Lücke markiert.": "Per {finer} entità su {count} è più fine di quanto raccomandato. Lì probabilmente molte pause normali verranno contrassegnate come lacune.",
+    "Mit „Empfehlung übernehmen“ bekommt jede Entität ihren eigenen Wert.": "Con «Applica raccomandazione» ogni entità riceve il proprio valore.",
+    "{count} Entität(en) bleiben unverändert, z. B. weil die Empfehlung schon eingestellt ist oder noch fehlt.": "{count} entità restano invariate, ad es. perché la raccomandazione è già impostata o manca ancora.",
+    "empfohlen: {value}": "consigliato: {value}",
+    "{value} setzen": "Imposta {value}"
   },
   "js": {
     "Anzahl": "Numero",

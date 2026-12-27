@@ -5009,7 +5009,12 @@
     "Letzte 12 Monate": "Últimos 12 meses",
     "Ältere Werte werden geprüft: {measured} von {total} Entitäten.": "Comprobando valores anteriores: {measured} de {total} entidades.",
     "Nicht lesbare Entitäten: {count}. Einzelheiten stehen im Protokoll.": "Entidades ilegibles: {count}. Los detalles están en el registro.",
-    "Einige Monate sind schon archiviert: Tages- und Monatswerte ändern sich dort erst nach der endgültigen Bereinigung.": "Algunos meses ya están archivados: sus valores diarios y mensuales solo cambian tras la limpieza definitiva."
+    "Einige Monate sind schon archiviert: Tages- und Monatswerte ändern sich dort erst nach der endgültigen Bereinigung.": "Algunos meses ya están archivados: sus valores diarios y mensuales solo cambian tras la limpieza definitiva.",
+    "Bei {finer} von {count} Entität(en) ist das feiner als empfohlen. Dort werden wahrscheinlich viele normale Pausen als Lücke markiert.": "En {finer} de {count} entidad(es), esto es más fino de lo recomendado. Allí probablemente se marcarán muchas pausas normales como huecos.",
+    "Mit „Empfehlung übernehmen“ bekommt jede Entität ihren eigenen Wert.": "Con «Aplicar recomendación», cada entidad recibe su propio valor.",
+    "{count} Entität(en) bleiben unverändert, z. B. weil die Empfehlung schon eingestellt ist oder noch fehlt.": "{count} entidad(es) no cambian, p. ej. porque la recomendación ya está ajustada o aún falta.",
+    "empfohlen: {value}": "recomendado: {value}",
+    "{value} setzen": "Fijar {value}"
   },
   "js": {
     "Anzahl": "Cantidad",

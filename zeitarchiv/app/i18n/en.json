@@ -5009,7 +5009,12 @@
     "Letzte 12 Monate": "Last 12 months",
     "Ältere Werte werden geprüft: {measured} von {total} Entitäten.": "Checking older values: {measured} of {total} entities.",
     "Nicht lesbare Entitäten: {count}. Einzelheiten stehen im Protokoll.": "Unreadable entities: {count}. See the log for details.",
-    "Einige Monate sind schon archiviert: Tages- und Monatswerte ändern sich dort erst nach der endgültigen Bereinigung.": "Some months are already archived: daily and monthly values there change only after the final cleanup."
+    "Einige Monate sind schon archiviert: Tages- und Monatswerte ändern sich dort erst nach der endgültigen Bereinigung.": "Some months are already archived: daily and monthly values there change only after the final cleanup.",
+    "Bei {finer} von {count} Entität(en) ist das feiner als empfohlen. Dort werden wahrscheinlich viele normale Pausen als Lücke markiert.": "For {finer} of {count} entity(ies) this is finer than recommended. Many normal pauses will probably be marked as gaps there.",
+    "Mit „Empfehlung übernehmen“ bekommt jede Entität ihren eigenen Wert.": "With “Apply recommendation” each entity gets its own value.",
+    "{count} Entität(en) bleiben unverändert, z. B. weil die Empfehlung schon eingestellt ist oder noch fehlt.": "{count} entity(ies) stay unchanged, e.g. because the recommendation is already set or not available yet.",
+    "empfohlen: {value}": "recommended: {value}",
+    "{value} setzen": "Set {value}"
   },
   "js": {
     "Anzahl": "Count",
