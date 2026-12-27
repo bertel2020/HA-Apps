@@ -16,6 +16,7 @@
 
 - **Selection & history**: “Undo” now covers all entities of a job instead of only the first 50
   - If the history of an older entry does not know all its entities, “Undo” is no longer offered there
+- **Charts**: Numbers on the Y axis are no longer cut off when series are shown or hidden via the legend
 
 ## 1.71.0 - 2026-12-26
 

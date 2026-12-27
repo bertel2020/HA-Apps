@@ -77,6 +77,9 @@ window.AxisFit = (() => {
       fit(chart);
       return result;
     };
+    // Die Legende schaltet Serien über dispatchAction() um, also an setOption() vorbei. Die Skala richtet sich danach
+    // nach den übrigen Serien und kann breitere Beschriftungen brauchen („23,5 °C“ statt „24 °C“).
+    ['legendselected', 'legendunselected', 'legendselectchanged'].forEach(type => chart.on(type, () => fit(chart)));
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fit(chart));
   }
 

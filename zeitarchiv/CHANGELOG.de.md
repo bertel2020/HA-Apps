@@ -16,6 +16,7 @@
 
 - **Auswahl & Verlauf**: „Rückgängig“ erfasst jetzt alle Entitäten eines Auftrags statt nur der ersten 50
   - Kennt der Verlauf bei einem älteren Eintrag nicht alle Entitäten, wird „Rückgängig“ dort nicht mehr angeboten
+- **Charts**: Zahlen an der Y-Achse werden nicht mehr abgeschnitten, wenn Serien über die Legende ein- oder ausgeblendet werden
 
 ## 1.71.0 - 2026-12-26
 
