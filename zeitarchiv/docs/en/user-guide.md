@@ -81,6 +81,7 @@ internals for developers are in the other documents of this folder (see
   - [Gap detection](#gap-detection)
   - [Outlier detection](#outlier-detection)
   - [Display mode](#display-mode)
+  - [Custom link](#custom-link)
   - [What applies retroactively — and what does not](#what-applies-retroactively--and-what-does-not)
   - [Data management](#data-management)
 - [Cleanup](#cleanup)
@@ -375,6 +376,11 @@ something to scroll.
   anew via "+ New chart"/"+ New table" (ends up on this dashboard
   automatically after saving); value tiles are selected via the entity search.
   A chart or table can be pinned to several dashboards at the same time.
+- **Clicking a tile:** A value, chart or table tile opens a popup for viewing
+  without leaving the dashboard. Clicking a bar, a line or a table value in it
+  opens the entity in the matching period (see [Period and
+  comparison](#period-and-comparison) and [Tables](#tables)). The **‹** button in
+  the header leads back to the chart or table.
 - In the opened view of a saved chart or table, **Used in** shows on which
   dashboards the entry is placed. One dashboard is linked directly; with
   several, the counter opens a compact list with links. The assignment is still
@@ -1224,6 +1230,10 @@ locally together with it, for existing entities as its own field group
   relative to now, e.g. "last 24 hours" or "last 30 days", independent of
   calendar boundaries. For "Month" this is exactly 30 days, not a calendar
   month — "one month before January 31" would be ambiguous.
+- **Clicking the diagram:** Clicking a bar or the line opens that period one level
+  finer: from the year the month, from the month or week the day, from the day the
+  hour. "Rolling" is then off on the open page, the saved setting stays. On the
+  phone, tapping selects the period and the link below opens it.
 
 ### Presentation
 
@@ -1640,6 +1650,18 @@ average, either as values or as deviation per month. The current year is
 compared with the average up to the same day. Long-term is not available with
 "Rolling".
 
+**Clicking opens the period:** Clicking a bar opens the entity in exactly that
+period, so from a month chart the day. With a line, it opens the period one level
+finer than the one shown; a value of the previous period or previous year opens its
+own.
+
+- With Ctrl or ⌘, the click opens a new tab.
+- **On the phone**, tapping selects the period. Below it there is one row per
+  entity with its value; the row is the link.
+- Bars without a matching period (such as 15 minutes) open the next larger one.
+- Donut, timeline, heatmap and diagrams with states have no such click, nor does
+  the moving average. While you **Customize**, it is off.
+
 **Comparison on the dashboard:** A chart's tile shows the comparison saved
 with it, like the chart page, without a setting of its own. For long-term, the
 year × month table is left out, and the legend names only the current year and
@@ -1854,6 +1876,12 @@ Purely visual settings, they never affect the calculated values:
 The **CSV** button exports the currently visible rows/columns (including
 % share/unit settings) as a semicolon-separated file.
 
+**Clicking a value** opens the entity in the period of the column, also in a
+table with swapped axes. A quarter column opens the year. Groups, shares (%),
+formulas and totals have no link, and while you **Customize** it is off. On
+dashboard tiles and in the Lovelace card the values are not links either; in the
+popup of a table tile they are.
+
 Saved tables always show current values when viewed — like charts, not a
 frozen snapshot from the time of saving. Under **Used in**, the dashboards on
 which the table lies as a tile are directly reachable. Tables that are pinned
@@ -1923,8 +1951,9 @@ opened entity. Every setting applies **only to this one entity** and
 overrides the global default from **Settings → Archiving**. New global
 defaults never apply retroactively to entities that already exist.
 
-The page is divided into five sections: **General**, **Recording**,
-**Retention**, **Display** and **Checks**, with a jump line at the top. Each
+The page is divided into six sections: **General**, **Recording**,
+**Retention**, **Display**, **Checks** and **Custom link**, with a jump line at the
+top. Each
 field is one row with a short line; the detailed text is behind the info button
 (i). The **customised** badge shows that a value differs from the current
 global default (the default is in the tooltip), a click on it resets the field to the
@@ -1942,7 +1971,7 @@ more when configuring than the order in the form:
 | --- | --- | --- |
 | **What is stored at all** | Resolution, value change filter | No — what was not stored is gone |
 | **How long it stays** | Retention | Yes, until the next deletion |
-| **What is shown** | Display name, decimal places, display mode | At any time |
+| **What is shown** | Display name, decimal places, display mode, custom link | At any time |
 | **What cleanup marks** | Gap detection, outlier detection, historic | At any time |
 
 The first two fields discard measurements on arrival. Everything below can be
@@ -2383,6 +2412,78 @@ The domains `binary_sensor`, `switch`, `input_boolean`, `light`, `fan`,
 as switches — for the last two, `home` counts as "on", any other state
 (`not_home` or a named zone) as "off". For `automation`, "on" means enabled,
 not "currently running"; for `update`, "on" means an update is available.
+
+### Custom link
+
+A button in the **history** of the entity, also in the popup of a value tile. It
+opens an address of your choice matching the period shown, such as a camera's
+recordings of the same day.
+
+- **Label:** The name of the button, up to 40 characters. If empty, it is called
+  "Open link".
+- **Address:** A page in Home Assistant (starts with exactly one `/`) or an address
+  with `http://` or `https://`, up to 1000 characters. Without an address there is
+  no button.
+- **Preview** shows the finished address for today. If an address is rejected, the
+  reason is shown there.
+
+Clicking a placeholder inserts it into the address. The examples apply to the day
+view of September 5, 2026:
+
+| Placeholder | Meaning | Example |
+| --- | --- | --- |
+| `{start:YYYY-MM-DD}` | First day of the period | `2026-09-05` |
+| `{end:YYYY-MM-DD}` | Day after the end of the period | `2026-09-06` |
+| `{start:YYYY}` | Year of the start | `2026` |
+| `{start:M}` | Month of the start, without a leading zero | `9` |
+| `{start:D}` | Day of the start, without a leading zero | `5` |
+| `{start:unix}` | Start in seconds (Unix time) | `1788559200` |
+| `{end:unix}` | End in seconds | `1788645600` |
+| `{start:ms}` | Start in milliseconds | `1788559200000` |
+| `{end:ms}` | End in milliseconds | `1788645600000` |
+| `{entity_id}` | Entity ID | `sensor.strom` |
+| `{name}` | Name of the entity in Zeitarchiv | `Strom` |
+
+- **The end is exclusive:** It is the beginning of the next period, even if the one
+  shown is still running. With "Rolling" it is the end of the window shown. If the
+  period ends in the middle of a day (hour, "Rolling"), `{end:YYYY-MM-DD}` gives the
+  following day.
+- The time zone of the app applies (option `timezone`). Inserted values are encoded
+  for addresses, the rest stays as you entered it.
+- Placeholders are not allowed in the server name.
+
+**When the button appears** depends on the placeholders in the address:
+
+| Address contains | Button appears for |
+| --- | --- |
+| a placeholder with `end` | every period, including "Rolling" |
+| only placeholders with `start` | hour and day, not with "Rolling" |
+| no period | every period, including "Rolling" |
+
+**Pages in Home Assistant** are only available when Zeitarchiv is opened there; with
+direct access the button is missing. If you return to Zeitarchiv within 30 minutes,
+it opens the page you came from again, after a jump from the popup the dashboard.
+This works from Home Assistant 2026.2. Other addresses open in a new tab.
+
+**Example Grafana:** Grafana expects the period in milliseconds. Because of
+`{end:ms}`, the button appears for every period.
+
+```
+https://grafana.example.org/d/abc123/strom?from={start:ms}&to={end:ms}
+```
+
+**Example camera recordings (Reolink):** In the media browser of Home Assistant,
+open the camera's recordings for any day and copy the address from
+`/media-browser/` on. It ends with year, month and day without leading zeros.
+Replace only these three numbers with placeholders and leave the rest unchanged, it
+contains the ID of your camera:
+
+```
+/media-browser/browser/app%2Cmedia-source%3A%2F%2Freolink/playlist%2Cmedia-source%3A%2F%2Freolink%2FDAY|EXAMPLE-ID|0|main|{start:YYYY}|{start:M}|{start:D}
+```
+
+Here the button appears for hour and day, because the media browser always shows
+exactly one day.
 
 ### What applies retroactively — and what does not
 

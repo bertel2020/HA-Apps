@@ -12,6 +12,18 @@
 
 ## Unreleased
 
+### New
+
+- **Custom link per entity**: A button in the history opens an address of your choice, matching the period shown
+  - Label and address are in the entity's configuration, placeholders insert the period, entity ID and name
+  - Works for websites such as Grafana and for pages in Home Assistant, such as a camera's recordings of the same day
+  - When you return from Home Assistant, Zeitarchiv opens the previous page again
+- **Charts**: Clicking a bar or a line opens the entity in the matching period
+  - In the history of an entity it goes one level finer, for example from the month to the day
+  - On phones, tapping selects the period, with one link per entity below
+- **Tables**: Clicking a value opens the entity in the period of the column
+- **Dashboards**: Both also work in the popup of a tile, the “‹” button leads back to the chart or table
+
 ### Changed
 
 - **Charts**: With a comparison, “Show values” now also labels the bars of the previous period or previous year
@@ -21,6 +33,7 @@
 
 ### Fixed
 
+- **Weather and energy dashboard**: Clicking a period now opens the entity correctly even if “Rolling” is set there
 - **Selection & history**: “Undo” now covers all entities of a job instead of only the first 50
   - If the history of an older entry does not know all its entities, “Undo” is no longer offered there
 - **Charts**: Numbers on the Y axis are no longer cut off when series are shown or hidden via the legend

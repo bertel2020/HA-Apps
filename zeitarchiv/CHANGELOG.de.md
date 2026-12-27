@@ -12,6 +12,18 @@
 
 ## Unreleased
 
+### Neu
+
+- **Eigener Link je Entität**: Ein Knopf im Verlauf öffnet eine Adresse deiner Wahl, passend zum angezeigten Zeitraum
+  - Beschriftung und Adresse stehen in der Konfiguration der Entität, Platzhalter setzen Zeitraum, Entity-ID und Namen ein
+  - Geht für Webseiten wie Grafana und für Seiten in Home Assistant, etwa die Aufnahmen einer Kamera vom selben Tag
+  - Kommst du aus Home Assistant zurück, öffnet Zeitarchiv wieder die Seite von vorher
+- **Charts**: Ein Klick auf einen Balken oder eine Linie öffnet die Entität im passenden Zeitraum
+  - Im Verlauf einer Entität geht es eine Stufe feiner, zum Beispiel vom Monat zum Tag
+  - Auf dem Handy wählt Antippen den Zeitraum, darunter steht je Entität ein Link
+- **Tabellen**: Ein Klick auf einen Wert öffnet die Entität im Zeitraum der Spalte
+- **Dashboards**: Beides geht auch im Popup einer Kachel, der Knopf „‹“ führt zurück zum Chart oder zur Tabelle
+
 ### Geändert
 
 - **Charts**: „Werte anzeigen“ beschriftet beim Vergleich auch die Balken von Vorperiode oder Vorjahr
@@ -21,6 +33,7 @@
 
 ### Behoben
 
+- **Wetter- und Energiedashboard**: Ein Klick auf einen Zeitraum öffnet die Entität auch dann richtig, wenn dort „Rollierend“ eingestellt ist
 - **Auswahl & Verlauf**: „Rückgängig“ erfasst jetzt alle Entitäten eines Auftrags statt nur der ersten 50
   - Kennt der Verlauf bei einem älteren Eintrag nicht alle Entitäten, wird „Rückgängig“ dort nicht mehr angeboten
 - **Charts**: Zahlen an der Y-Achse werden nicht mehr abgeschnitten, wenn Serien über die Legende ein- oder ausgeblendet werden

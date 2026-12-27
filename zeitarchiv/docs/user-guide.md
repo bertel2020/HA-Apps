@@ -81,6 +81,7 @@ für Schritt, aufgabenorientiert, jede Seite im Detail. Für einen kurzen
   - [Lücken-Erkennung](#lücken-erkennung)
   - [Ausreißer-Erkennung](#ausreißer-erkennung)
   - [Anzeigemodus](#anzeigemodus)
+  - [Eigener Link](#eigener-link)
   - [Was rückwirkend wirkt — und was nicht](#was-rückwirkend-wirkt--und-was-nicht)
   - [Datenverwaltung](#datenverwaltung)
 - [Bereinigung](#bereinigung)
@@ -410,6 +411,12 @@ etwas kommt; er erscheint nur, wenn es tatsächlich etwas zu scrollen gibt.
   automatisch auf diesem Dashboard); Werte-Kacheln werden über die
   Entitäten-Suche ausgewählt. Ein Chart oder eine Tabelle kann gleichzeitig
   auf mehreren Dashboards angeheftet sein.
+- **Kachel anklicken:** Eine Werte-, Chart- oder Tabellen-Kachel öffnet ein
+  Popup zum Ansehen, ohne das Dashboard zu verlassen. Ein Klick auf einen Balken,
+  eine Linie oder einen Tabellenwert darin öffnet die Entität im passenden
+  Zeitraum (siehe [Zeitraum und Vergleich](#zeitraum-und-vergleich) und
+  [Tabellen](#tabellen)). Der Knopf **‹** im Kopf führt zurück zum Chart bzw. zur
+  Tabelle.
 - In der geöffneten Ansicht eines gespeicherten Charts oder einer Tabelle
   zeigt **Verwendet in**, auf welchen Dashboards der Eintrag liegt. Ein
   Dashboard ist direkt verlinkt; bei mehreren öffnet der Zähler eine kompakte
@@ -1309,6 +1316,11 @@ bei vorhandenen Entitäten als eigene Feldgruppe **Kategorie** unter
   30 Tage", unabhängig von Kalendergrenzen. Bei "Monat" sind das genau
   30 Tage, kein Kalendermonat — "ein Monat vor dem 31. Januar" wäre
   nicht eindeutig.
+- **Klick ins Diagramm:** Ein Klick auf einen Balken oder die Linie öffnet diesen
+  Zeitraum eine Stufe feiner: aus dem Jahr den Monat, aus dem Monat oder der Woche
+  den Tag, aus dem Tag die Stunde. „Rollierend“ ist danach auf der offenen Seite
+  aus, die gespeicherte Einstellung bleibt. Auf dem Handy wählt Antippen den
+  Zeitraum, der Link darunter öffnet ihn.
 
 ### Darstellung
 
@@ -1778,6 +1790,19 @@ und Abweichung zum Durchschnitt, wahlweise als Werte oder als Abweichung je
 Monat. Das laufende Jahr wird dabei mit dem Durchschnitt bis zum gleichen
 Tag verglichen. Bei „Rollierend" gibt es Langzeit nicht.
 
+**Klick öffnet den Zeitraum:** Ein Klick auf einen Balken öffnet die Entität in
+genau diesem Zeitraum, vom Monatsdiagramm aus also den Tag. Bei einer Linie öffnet
+er den Zeitraum eine Stufe feiner als der gezeigte, ein Wert der Vorperiode oder
+des Vorjahres öffnet seinen eigenen.
+
+- Mit Strg oder ⌘ öffnet der Klick einen neuen Tab.
+- **Auf dem Handy** wählt Antippen den Zeitraum. Darunter steht je Entität eine
+  Zeile mit ihrem Wert, sie ist der Link.
+- Balken, für die es keinen passenden Zeitraum gibt (etwa 15 Minuten), öffnen den
+  nächstgrößeren.
+- Donut, Zeitstrahl, Heatmap und Diagramme mit Zuständen haben keinen solchen
+  Klick, ebenso der gleitende Durchschnitt. Beim **Anpassen** ist er aus.
+
 **Vergleich auf dem Dashboard:** Die Kachel eines Charts zeigt den mit ihm
 gespeicherten Vergleich wie die Chart-Seite, ohne eigene Einstellung. Bei
 Langzeit fehlt die Tabelle Jahr × Monat, und die Legende nennt nur das
@@ -2011,6 +2036,12 @@ Rein optische Einstellungen, wirken sich nie auf die berechneten Werte aus:
 Der Button **CSV** exportiert die aktuell sichtbaren Zeilen/Spalten (inkl.
 % Anteil-/Einheiten-Einstellungen) als Semikolon-getrennte Datei.
 
+**Klick auf einen Wert** öffnet die Entität im Zeitraum der Spalte, auch in der
+getauschten Tabelle. Eine Quartalsspalte öffnet das Jahr. Keinen Link haben
+Gruppen, Anteile (%), Formeln und Summen, und beim **Anpassen** ist er aus. Auf
+Dashboard-Kacheln und in der Lovelace-Karte sind die Werte ebenfalls keine Links;
+im Popup einer Tabellen-Kachel schon.
+
 Gespeicherte Tabellen zeigen beim Ansehen immer aktuelle Werte — wie
 Charts, kein eingefrorener Schnappschuss zum Speicherzeitpunkt.
 Unter **Verwendet in** sind die Dashboards, auf denen die Tabelle als Kachel
@@ -2086,8 +2117,9 @@ diese eine Entität** und
 überschreibt den globalen Standard aus **Einstellungen → Archivierung**. Neue
 globale Standards wirken nie rückwirkend auf bereits angelegte Entitäten.
 
-Die Seite ist in fünf Abschnitte gegliedert: **Allgemein**, **Erfassung**,
-**Aufbewahrung**, **Darstellung** und **Prüfung**, mit einer Sprungzeile oben.
+Die Seite ist in sechs Abschnitte gegliedert: **Allgemein**, **Erfassung**,
+**Aufbewahrung**, **Darstellung**, **Prüfung** und **Eigener Link**, mit einer
+Sprungzeile oben.
 Jedes Feld ist eine Zeile mit einer Kurzzeile; der ausführliche Text steht
 hinter dem Info-Knopf (i). Das Abzeichen **angepasst** zeigt, dass ein Wert vom
 aktuellen globalen Standard abweicht (der Standard steht im Tooltip), ein Klick darauf setzt das Feld nach einer Rückfrage auf den
@@ -2104,7 +2136,7 @@ ist beim Einstellen wichtiger als die Reihenfolge im Formular:
 | --- | --- | --- |
 | **Was überhaupt gespeichert wird** | Art der Erfassung, Auflösung, Wertänderungsfilter | Nein — was nicht gespeichert wurde, ist weg |
 | **Wie lange es bleibt** | Aufbewahrung | Bis zur nächsten Löschung ja |
-| **Was gezeigt wird** | Anzeigename, Nachkommastellen, Anzeigemodus | Jederzeit |
+| **Was gezeigt wird** | Anzeigename, Nachkommastellen, Anzeigemodus, Eigener Link | Jederzeit |
 | **Was die Bereinigung markiert** | Lücken-Erkennung, Ausreißer-Erkennung, Historisch | Jederzeit |
 
 Die Felder der ersten Zeile verwerfen Messwerte beim Eintreffen. Alles darunter
@@ -2559,6 +2591,78 @@ Als Schalter gelten die Domains `binary_sensor`, `switch`, `input_boolean`,
 (`not_home` oder eine benannte Zone) als „aus". Bei `automation` bedeutet
 „an" aktiviert, nicht „läuft gerade"; bei `update` steht „an" für ein
 verfügbares Update.
+
+### Eigener Link
+
+Ein Knopf im **Verlauf** der Entität, auch im Popup einer Werte-Kachel. Er öffnet
+eine Adresse deiner Wahl passend zum angezeigten Zeitraum, etwa die Aufnahmen einer
+Kamera vom selben Tag.
+
+- **Beschriftung:** So heißt der Knopf, bis 40 Zeichen. Leer heißt er „Link öffnen“.
+- **Adresse:** Eine Seite in Home Assistant (beginnt mit genau einem `/`) oder eine
+  Adresse mit `http://` oder `https://`, bis 1000 Zeichen. Ohne Adresse gibt es
+  keinen Knopf.
+- **Vorschau** zeigt die fertige Adresse für den heutigen Tag. Wird eine Adresse
+  abgelehnt, steht dort der Grund.
+
+Ein Klick auf einen Platzhalter fügt ihn in die Adresse ein. Die Beispiele gelten
+für die Tagesansicht des 5. September 2026:
+
+| Platzhalter | Bedeutung | Beispiel |
+| --- | --- | --- |
+| `{start:YYYY-MM-DD}` | Erster Tag des Zeitraums | `2026-09-05` |
+| `{end:YYYY-MM-DD}` | Tag nach dem Ende des Zeitraums | `2026-09-06` |
+| `{start:YYYY}` | Jahr des Beginns | `2026` |
+| `{start:M}` | Monat des Beginns, ohne führende Null | `9` |
+| `{start:D}` | Tag des Beginns, ohne führende Null | `5` |
+| `{start:unix}` | Beginn in Sekunden (Unix-Zeit) | `1788559200` |
+| `{end:unix}` | Ende in Sekunden | `1788645600` |
+| `{start:ms}` | Beginn in Millisekunden | `1788559200000` |
+| `{end:ms}` | Ende in Millisekunden | `1788645600000` |
+| `{entity_id}` | Entity-ID | `sensor.strom` |
+| `{name}` | Name der Entität in Zeitarchiv | `Strom` |
+
+- **Das Ende ist ausschließlich gemeint:** Es ist der Beginn des nächsten Zeitraums,
+  auch wenn der angezeigte noch läuft. Bei „Rollierend“ ist es das Ende des gezeigten
+  Fensters. Endet der Zeitraum mitten am Tag (Stunde, „Rollierend“), nennt
+  `{end:YYYY-MM-DD}` den folgenden Tag.
+- Es gilt die Zeitzone der App (Option `timezone`). Eingesetzte Werte werden für
+  Adressen kodiert, der Rest bleibt, wie du ihn eingetragen hast.
+- Im Servernamen sind keine Platzhalter erlaubt.
+
+**Wann der Knopf erscheint**, hängt von den Platzhaltern in der Adresse ab:
+
+| Adresse enthält | Knopf erscheint bei |
+| --- | --- |
+| einen Platzhalter mit `end` | jedem Zeitraum, auch „Rollierend“ |
+| nur Platzhalter mit `start` | Stunde und Tag, nicht bei „Rollierend“ |
+| keinen Zeitraum | jedem Zeitraum, auch „Rollierend“ |
+
+**Seiten in Home Assistant** gibt es nur, wenn Zeitarchiv dort geöffnet ist, im
+Direktzugriff fehlt der Knopf. Kommst du innerhalb von 30 Minuten zu Zeitarchiv
+zurück, öffnet es wieder die Seite, von der du kamst, nach einem Sprung aus dem
+Popup das Dashboard. Das geht ab Home Assistant 2026.2. Andere Adressen öffnen in
+einem neuen Tab.
+
+**Beispiel Grafana:** Grafana erwartet den Zeitraum in Millisekunden. Wegen
+`{end:ms}` erscheint der Knopf bei jedem Zeitraum.
+
+```
+https://grafana.example.org/d/abc123/strom?from={start:ms}&to={end:ms}
+```
+
+**Beispiel Kamera-Aufnahmen (Reolink):** Öffne im Medienbrowser von Home Assistant
+die Aufnahmen der Kamera für einen beliebigen Tag und kopiere die Adresse ab
+`/media-browser/`. Am Ende stehen Jahr, Monat und Tag ohne führende Nullen. Ersetze
+nur diese drei Zahlen durch Platzhalter und lass den Rest unverändert, er enthält
+die Kennung deiner Kamera:
+
+```
+/media-browser/browser/app%2Cmedia-source%3A%2F%2Freolink/playlist%2Cmedia-source%3A%2F%2Freolink%2FDAY|BEISPIEL-ID|0|main|{start:YYYY}|{start:M}|{start:D}
+```
+
+Der Knopf erscheint hier bei Stunde und Tag, weil der Medienbrowser immer genau
+einen Tag zeigt.
 
 ### Was rückwirkend wirkt — und was nicht
 
