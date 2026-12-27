@@ -398,7 +398,7 @@ def _tile_aggregates(result: dict) -> dict[str, float | None]:
 
 
 def _tile_state(
-    deps: "ApiDependencies", entity_id: str, range_key: str, continuous: bool, now: datetime, offset: int,
+    deps: "ApiDependencies", entity_id: str, range_key: str, continuous: bool, now: datetime, anchor: datetime, offset: int,
     read_cache: query_mod.QueryReadCache,
 ) -> dict | None:
     """Alles, was eine Zustands-Kachel zeigt (ROADMAP 1.29): aktueller Zustand
@@ -407,23 +407,26 @@ def _tile_state(
     gewählten Zeitraum (Donut). Alles in einer Runde, damit eine Kachel
     keinen zweiten Request braucht."""
     strip = query_mod.query_raw_series(
-        deps.data_dir, deps.index, entity_id, "day", deps.tz, now, continuous=True,
+        deps.data_dir, deps.index, entity_id, "day", deps.tz, now, continuous=True, anchor=anchor,
     )
     points = [p for p in strip["points"] if p["value"] is not None]
     if not points:
         return None
     days = query_mod.query_state_shares(
         deps.data_dir, deps.index, entity_id, "week", deps.tz, now, continuous=True, read_cache=read_cache,
+        anchor=anchor,
     )
     period = query_mod.query_series(
         deps.data_dir, deps.index, entity_id, range_key, deps.tz, now,
-        offset=offset, continuous=continuous, read_cache=read_cache,
+        offset=offset, continuous=continuous, read_cache=read_cache, anchor=anchor,
     )
     durations = query_mod.state_durations(period)
     return {
         "idx": int(round(points[-1]["value"])),
         "last_ts": points[-1]["ts"],
-        "since": query_mod.state_since(deps.data_dir, deps.index, entity_id, deps.tz, now) if offset == 0 else None,
+        "since": (
+            query_mod.state_since(deps.data_dir, deps.index, entity_id, deps.tz, now, anchor) if offset == 0 else None
+        ),
         "states": strip.get("states") or query_mod.state_legend(deps.index, entity_id),
         "strip": [{"ts": p["ts"], "value": p["value"]} for p in points],
         "strip_start": strip["window_start"],
@@ -904,7 +907,9 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
         # at: Stichtag der Zeitraum-Navigation eines Dashboards — verschiebt
         # Bezugszeitpunkt bzw. Versatz, alles Weitere (Vergleich, Langzeit)
         # rechnet unverändert relativ dazu.
-        now, shift = stichtag_window(range, continuous, stichtag_or_400(at), datetime.now(deps.tz))
+        # now bleibt die echte Uhrzeit (Archiv oder Hot Buffer?), anchor legt nur das Fenster fest.
+        now = datetime.now(deps.tz)
+        anchor, shift = stichtag_window(range, continuous, stichtag_or_400(at), now)
         offset += shift
         ids = limited_multi_entity_ids({"entity_ids": entity_ids})
         for entity_id in ids:
@@ -948,12 +953,12 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
                 # Zeitstrahl in Jahr/Dekade: Spalten statt Rohwechseln, die über der Grenze abbrächen.
                 result = query_mod.query_state_columns(
                     deps.data_dir, deps.index, entity_id, range, deps.tz, now, px,
-                    offset=offset, continuous=continuous,
+                    offset=offset, continuous=continuous, anchor=anchor,
                 )
             elif heatmap and entity is not None and entity["aggregation_type"] == query_mod.STATE_TYPE:
                 result = query_mod.query_state_heatmap(
                     deps.data_dir, deps.index, entity_id, range, deps.tz, now,
-                    offset=offset, continuous=continuous,
+                    offset=offset, continuous=continuous, anchor=anchor,
                 )
             elif raw and free_window:
                 result = query_mod.query_raw_window(
@@ -963,12 +968,12 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
             elif raw:
                 result = query_mod.query_raw_series(
                     deps.data_dir, deps.index, entity_id, range, deps.tz, now,
-                    offset=offset, continuous=continuous,
+                    offset=offset, continuous=continuous, anchor=anchor,
                 )
             else:
                 result = query_mod.query_series(
                     deps.data_dir, deps.index, entity_id, range, deps.tz, now,
-                    offset=offset, continuous=continuous, year_over_year=year_over_year,
+                    offset=offset, continuous=continuous, year_over_year=year_over_year, anchor=anchor,
                     chart_type=series_kind(entity, kind_of.get(entity_id)), read_cache=entity_cache,
                 )
             entry = {
@@ -1003,7 +1008,7 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
                 compare_result = query_mod.query_series(
                     deps.data_dir, deps.index, entity_id, range, deps.tz, now,
                     offset=offset if compare_mode == "year" else offset - 1,
-                    continuous=continuous,
+                    continuous=continuous, anchor=anchor,
                     year_over_year=compare_mode == "year", full_period=True,
                     chart_type=series_kind(entity, kind_of.get(entity_id)), read_cache=entity_cache,
                 )
@@ -1078,7 +1083,8 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
             _validate_entity_id_or_400(entity_id)
 
         # at: Stichtag der Zeitraum-Navigation, siehe api_query_multi().
-        now, offset = stichtag_window(range, continuous, stichtag_or_400(at), datetime.now(deps.tz))
+        now = datetime.now(deps.tz)
+        anchor, offset = stichtag_window(range, continuous, stichtag_or_400(at), now)
         read_cache = query_mod.QueryReadCache()
         # Rohwerte liefern zwei Dinge auf einmal: die Sparkline-Punkte und den
         # aktuellen Wert samt Alter. Jenseits einer Woche gibt es sie nicht,
@@ -1096,7 +1102,7 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
             if raw_capable:
                 raw = query_mod.query_raw_series(
                     deps.data_dir, deps.index, entity_id, range, deps.tz, now,
-                    offset=offset, continuous=continuous,
+                    offset=offset, continuous=continuous, anchor=anchor,
                 )
                 points = _resample_sparkline(
                     [p for p in raw["points"] if p["value"] is not None], resolution
@@ -1108,7 +1114,7 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
             if stats or not raw_capable:
                 bucketed = query_mod.query_series(
                     deps.data_dir, deps.index, entity_id, range, deps.tz, now,
-                    offset=offset, continuous=continuous, read_cache=read_cache,
+                    offset=offset, continuous=continuous, read_cache=read_cache, anchor=anchor,
                 )
                 if stats:
                     aggregates = _tile_aggregates(bucketed)
@@ -1126,16 +1132,16 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
                 # damit die Kachel nicht kurz nach Mitternacht ohne Wert
                 # dasteht, nur weil der Kalendertag noch fast leer ist.
                 # Mit Stichtag: der Stand am Ende des gezeigten Zeitraums.
-                recent_now = now if offset == 0 else datetime.fromtimestamp(window_end, deps.tz)
+                recent_anchor = anchor if offset == 0 else datetime.fromtimestamp(window_end, deps.tz)
                 recent = query_mod.query_raw_series(
-                    deps.data_dir, deps.index, entity_id, "day", deps.tz, recent_now, continuous=True,
+                    deps.data_dir, deps.index, entity_id, "day", deps.tz, now, continuous=True, anchor=recent_anchor,
                 )
                 fresh = [p for p in recent["points"] if p["value"] is not None]
                 if fresh:
                     last_value, last_ts = fresh[-1]["value"], fresh[-1]["ts"]
 
             state = (
-                _tile_state(deps, entity_id, range, continuous, now, offset, read_cache)
+                _tile_state(deps, entity_id, range, continuous, now, anchor, offset, read_cache)
                 if aggregation_type == "state" else None
             )
             if state is not None:

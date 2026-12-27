@@ -1525,12 +1525,13 @@ def _missing_entity_result(
     continuous: bool,
     year_over_year: bool = False,
     cap_to: timedelta | None = None,
+    anchor: datetime | None = None,
 ) -> dict:
     """Antwort für eine Entität, die es nicht (mehr) gibt — z. B. weil sie gelöscht wurde, das
     gespeicherte Diagramm sie aber noch nennt. Gleiche Form wie eine normale Antwort (inkl.
     Zeitfenster), nur ohne Punkte: Aufrufer lesen ``window_start`` & Co. unbedingt, ein
     verkürztes Ergebnis endete dort als KeyError (HTTP 500) und das Diagramm hing auf „Lädt …"."""
-    window_start, window_end, period_end = _window(range_key, now.astimezone(tz), offset, continuous, elapsed=cap_to)
+    window_start, window_end, period_end = _window(range_key, (anchor or now).astimezone(tz), offset, continuous, elapsed=cap_to)
     if year_over_year:
         window_start = _shift_year(window_start, -1)
         window_end = _shift_year(window_end, -1)
@@ -1563,8 +1564,13 @@ def query_series(
     same_elapsed: bool = False,
     cap_to: timedelta | None = None,
     full_period: bool = False,
+    anchor: datetime | None = None,
 ) -> dict:
-    """full_period: nur mit year_over_year — das Vorjahresfenster läuft bis zum Ende
+    """anchor: Bezugszeitpunkt des Fensters, wenn er nicht "jetzt" ist (rollierendes Fenster mit Stichtag, siehe
+    chart_period.stichtag_window()). ``now`` bleibt immer die tatsächliche Uhrzeit: aus ihr folgt, welcher Monat noch im
+    Hot Buffer liegt. Ein vergangenes ``now`` suchte die Werte eines längst archivierten Monats dort und fand nichts.
+
+    full_period: nur mit year_over_year — das Vorjahresfenster läuft bis zum Ende
     der Vorjahresperiode statt nur bis zum Abstand, den die laufende Periode gerade
     hat. Für die Vergleichsreihe im Chart (zeigt den ganzen Vergleichszeitraum); der
     faire Vergleichswert der Tabellen bleibt beim gekappten Fenster.
@@ -1577,7 +1583,9 @@ def query_series(
 
     entity = index.get_entity(entity_id)
     if entity is None:
-        return _missing_entity_result(entity_id, range_key, tz, now, offset, continuous, year_over_year, cap_to)
+        return _missing_entity_result(
+            entity_id, range_key, tz, now, offset, continuous, year_over_year, cap_to, anchor=anchor,
+        )
 
     aggregation_type = entity["aggregation_type"]
     if aggregation_type == STATE_TYPE:
@@ -1586,9 +1594,9 @@ def query_series(
         # Zeitstrahl, ab dem Monat die Dauer je Zustand als Anteile
         # (ROADMAP 1.29: ein Jahr Zeitstrahl wären zehntausende Rechtecke).
         if range_key in STATE_TIMELINE_RANGES:
-            return query_raw_series(data_dir, index, entity_id, range_key, tz, now, offset, continuous)
+            return query_raw_series(data_dir, index, entity_id, range_key, tz, now, offset, continuous, anchor)
         return query_state_shares(
-            data_dir, index, entity_id, range_key, tz, now, offset, continuous, read_cache
+            data_dir, index, entity_id, range_key, tz, now, offset, continuous, read_cache, anchor
         )
     resolved_chart_type = _resolved_chart_type(aggregation_type, chart_type)
     now_local = now.astimezone(tz)
@@ -1609,7 +1617,7 @@ def query_series(
     if same_elapsed and offset < 0 and not year_over_year:
         current_start, _current_end, _current_natural = _window(range_key, now_local, 0, continuous)
         elapsed = now_local - current_start
-    window_start, window_end, period_end = _window(range_key, now_local, offset, continuous, elapsed=cap_to)
+    window_start, window_end, period_end = _window(range_key, (anchor or now).astimezone(tz), offset, continuous, elapsed=cap_to)
     if year_over_year:
         # Vorjahresvergleich verschiebt nur das Fenster um ein Jahr zurück, NICHT
         # now_local — der Rollup/Live-Split (Datei-Modulgrenze in diesem Modul,
@@ -1844,6 +1852,7 @@ def query_state_shares(
     offset: int = 0,
     continuous: bool = False,
     read_cache: QueryReadCache | None = None,
+    anchor: datetime | None = None,
 ) -> dict:
     """Dauer je Zustand und Bucket für die Anteils-Balken einer Zustands-Entität.
 
@@ -1861,9 +1870,11 @@ def query_state_shares(
         raise ValueError(tr("Unbekannter Zeitraum: {range_key}", range_key=range_key))
     entity = index.get_entity(entity_id)
     if entity is None:
-        return _missing_entity_result(entity_id, range_key, tz, now, offset, continuous)
+        return _missing_entity_result(
+            entity_id, range_key, tz, now, offset, continuous, anchor=anchor,
+        )
     now_local = now.astimezone(tz)
-    window_start, window_end, period_end = _window(range_key, now_local, offset, continuous)
+    window_start, window_end, period_end = _window(range_key, (anchor or now).astimezone(tz), offset, continuous)
     level = STATE_SHARE_LEVEL[range_key]
     key_fn = rollup.named_bucket_key(tz, level)
     next_fn = rollup.named_bucket_next(tz, level)
@@ -2048,6 +2059,7 @@ def query_state_heatmap(
     offset: int = 0,
     continuous: bool = False,
     read_cache: QueryReadCache | None = None,
+    anchor: datetime | None = None,
 ) -> dict:
     """Zeit je Zustand nach Wochentag und Stunde (Ortszeit) für die Heatmap
     einer Zustands-Entität (ROADMAP 1.29, Phase 3).
@@ -2069,9 +2081,11 @@ def query_state_heatmap(
         raise ValueError(tr("Unbekannter Zeitraum: {range_key}", range_key=range_key))
     entity = index.get_entity(entity_id)
     if entity is None:
-        return _missing_entity_result(entity_id, range_key, tz, now, offset, continuous)
+        return _missing_entity_result(
+            entity_id, range_key, tz, now, offset, continuous, anchor=anchor,
+        )
     now_local = now.astimezone(tz)
-    window_start, window_end, period_end = _window(range_key, now_local, offset, continuous)
+    window_start, window_end, period_end = _window(range_key, (anchor or now).astimezone(tz), offset, continuous)
     rows = _state_hour_rows(
         data_dir, index, entity["first_ts"], entity_id, tz, now_local, window_start, window_end, read_cache
     )
@@ -2135,6 +2149,7 @@ def query_state_columns(
     offset: int = 0,
     continuous: bool = False,
     read_cache: QueryReadCache | None = None,
+    anchor: datetime | None = None,
 ) -> dict:
     """Spalten für den Zeitstrahl einer Zustands-Entität über ein Jahr oder eine
     Dekade: das Fenster ``[window_start, period_end)`` in ``px`` gleich breite
@@ -2154,10 +2169,12 @@ def query_state_columns(
         raise ValueError(tr("Unbekannter Zeitraum: {range_key}", range_key=range_key))
     entity = index.get_entity(entity_id)
     if entity is None:
-        return _missing_entity_result(entity_id, range_key, tz, now, offset, continuous)
+        return _missing_entity_result(
+            entity_id, range_key, tz, now, offset, continuous, anchor=anchor,
+        )
     px = max(STATE_COLUMNS_MIN, min(STATE_COLUMNS_MAX, int(px)))
     now_local = now.astimezone(tz)
-    window_start, window_end, period_end = _window(range_key, now_local, offset, continuous)
+    window_start, window_end, period_end = _window(range_key, (anchor or now).astimezone(tz), offset, continuous)
     rows = _state_hour_rows(
         data_dir, index, entity["first_ts"], entity_id, tz, now_local, window_start, window_end, read_cache
     )
@@ -2231,7 +2248,9 @@ def state_durations(result: dict) -> dict[int, float]:
     return totals
 
 
-def state_since(data_dir: Path, index: Index, entity_id: str, tz: ZoneInfo, now: datetime) -> float | None:
+def state_since(
+    data_dir: Path, index: Index, entity_id: str, tz: ZoneInfo, now: datetime, anchor: datetime | None = None,
+) -> float | None:
     """Seit wann der aktuelle Zustand gilt — für "seit 2 h 14 min" auf der
     Kachel. Gesucht wird in wachsenden Fenstern rückwärts, weil der letzte
     Wechsel meist Minuten, manchmal aber Wochen zurückliegt; ohne Wechsel im
@@ -2239,7 +2258,7 @@ def state_since(data_dir: Path, index: Index, entity_id: str, tz: ZoneInfo, now:
     entity = index.get_entity(entity_id)
     if entity is None or entity["first_ts"] is None:
         return None
-    now_ts = now.timestamp()
+    now_ts = (anchor or now).timestamp()
     earliest = None
     for days in (1, 7, 31, 366):
         start_ts = max(now_ts - days * 86400, entity["first_ts"])
@@ -2268,6 +2287,7 @@ def query_raw_series(
     now: datetime,
     offset: int = 0,
     continuous: bool = False,
+    anchor: datetime | None = None,
 ) -> dict:
     """Ungebucketes Gegenstück zu query_series() — "Hohe Dichte (raw)" (Konzept
     Abschnitt 06/10): liefert jeden einzelnen Rohwert im Fenster statt ihn in
@@ -2280,11 +2300,13 @@ def query_raw_series(
 
     entity = index.get_entity(entity_id)
     if entity is None:
-        return _missing_entity_result(entity_id, range_key, tz, now, offset, continuous)
+        return _missing_entity_result(
+            entity_id, range_key, tz, now, offset, continuous, anchor=anchor,
+        )
 
     aggregation_type = entity["aggregation_type"]
     now_local = now.astimezone(tz)
-    window_start, window_end, period_end = _window(range_key, now_local, offset, continuous)
+    window_start, window_end, period_end = _window(range_key, (anchor or now).astimezone(tz), offset, continuous)
 
     points, _thinned = _raw_window_points(
         data_dir, index, entity_id, window_start.timestamp(), window_end.timestamp(), tz, now_local,

@@ -34,7 +34,7 @@ ALL_METRICS = tuple(dict.fromkeys(METRICS + MATRIX_METRICS))
 #: des Rings. offset zählt in Perioden zurück (0 = laufende, -1 = die davor), wie in den Dashboards.
 RANGES = ("day", "week", "month", "year")
 SIDES = ("verbrauch", "versorgung")
-MAX_OFFSET = 60
+MAX_OFFSET = 5000
 #: Kennzahlen der Energie-Kachelreihe (Schlüssel der KPIs in compute_flow) und wie viele eine Karte zeigt.
 KPI_VALUES = ("erzeugung", "verbrauch", "netzbezug", "einspeisung", "autarkie", "eigenverbrauch", "speicher")
 #: Was eine Karte ohne Auswahl zeigt: die vier Energiemengen; Quoten und Speicher wählt man dazu.

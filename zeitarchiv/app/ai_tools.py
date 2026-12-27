@@ -384,8 +384,8 @@ def _query_window(
 ) -> _Window:
     ctx.check_deadline()
     series = query_mod.query_series(
-        ctx.data_dir, ctx.index, row["entity_id"], period, ctx.tz, now,
-        offset=offset, continuous=rolling, chart_type="bar", read_cache=read_cache,
+        ctx.data_dir, ctx.index, row["entity_id"], period, ctx.tz, real_now,
+        offset=offset, continuous=rolling, anchor=now, chart_type="bar", read_cache=read_cache,
         year_over_year=year_over_year, same_elapsed=same_elapsed,
     )
     start = datetime.fromtimestamp(series["window_start"], ctx.tz)

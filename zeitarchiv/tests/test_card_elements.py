@@ -301,6 +301,9 @@ def test_the_load_profile_uses_the_cache_for_the_running_period_only(energie: _E
     # Woche mit Versatz: die gewählte Kalenderwoche wie im Dashboard, nicht immer die aktuelle.
     client.get("/api/card/element", headers=AUTH, params={"key": "energie.heatmap", "range": "week", "offset": -3})
     assert energie.heatmaps[-1] == ("week", -3)
+    # Ein Tag aus einem früheren Jahr (Datumsauswahl von Home Assistant) liegt weiter als 60 Perioden zurück.
+    client.get("/api/card/element", headers=AUTH, params={"key": "energie.heatmap", "range": "week", "offset": -150})
+    assert energie.heatmaps[-1] == ("week", -150)
     assert client.get("/api/card/element", headers=AUTH, params={"key": "energie.heatmap", "range": "decade"}).status_code == 400
 
 

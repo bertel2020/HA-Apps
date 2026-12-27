@@ -384,12 +384,15 @@ def create_card_router(
         chart = index.get_saved_chart(id)
         if chart is None:
             raise HTTPException(status_code=404, detail=tr("Chart nicht gefunden"))
+        # Fester Zeitraum des gespeicherten Charts, auch wenn ``period`` ihn hier überschreibt: Die Karte folgt damit
+        # keiner Datumsauswahl.
+        fixed = bool(chart["period_anchor"])
         if period:
             if period not in PERIODS:
                 raise HTTPException(status_code=400, detail=tr("Ungültiger Zeitraum"))
             range_key, continuous = PERIODS[period]
             chart = {**chart, "range_key": range_key, "continuous": continuous, "period_anchor": None}
-        return answer(chart, at, px)
+        return {**answer(chart, at, px), "fixed": fixed}
 
     @router.get("/api/card/table")
     def card_table(

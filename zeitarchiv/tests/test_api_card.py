@@ -694,6 +694,12 @@ def test_an_unknown_table_is_a_404_and_the_token_is_needed() -> None:
     assert calls == []
 
 
+def test_the_answer_names_a_saved_fixed_period_even_when_it_is_replaced() -> None:
+    client, _ = _client([_chart(1, ["sensor.a"], period_anchor="2025-03-01", range_key="year"), _chart(2, ["sensor.a"])])
+    fixed = [client.get("/api/card/chart", headers=AUTH, params=params).json()["fixed"] for params in ({"id": 1}, {"id": 1, "period": "month"}, {"id": 2})]
+    assert fixed == [True, True, False]
+
+
 def test_a_chosen_period_replaces_the_saved_one_even_a_fixed_period() -> None:
     client, calls = _client([_chart(1, ["sensor.a"], period_anchor="2025-03-01", range_key="year")])
     client.get("/api/card/chart", params={"id": 1, "period": "7d"}, headers=AUTH)
