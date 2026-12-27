@@ -5,7 +5,9 @@
 // - Gleicher Pfad wie zuletzt (Neuladen, Filter per Formular): die Herkunft bleibt, nur die URL wird nachgeführt.
 // - Zurück/Vor im Browser: Herkunft unbekannt, nichts erfinden (sonst zeigte der Link auf die Seite, die man verlässt).
 // - Sonst wird die zuletzt gemerkte Seite zur Herkunft.
+// - Startseite auf dem Rückweg aus Home Assistant (ha-link.js): nur Durchgangsstation, nichts merken.
 (() => {
+  if (window.zaReturning) return;
   const KEY = 'za-pages';
   let state = {cur: null, prev: null};
   try {

@@ -132,7 +132,7 @@
         {% if own_link %}
         {# Eigener Link (Konfiguration): gilt immer für den gezeigten Zeitraum, siehe entity-link.js. #}
         <a class="btn own-link" x-show="ownLink" x-cloak :href="ownLink?.href" :target="ownLink?.target" :rel="ownLink?.rel"
-           @click="EntityLink.jump($event, ownLink)"><span>{{ own_link.label }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
+           @click="EntityLink.jump($event, ownLink, returnUrl())"><span>{{ own_link.label }}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg></a>
         {% endif %}
         {# Zustands-Entitäten (Typ "state"): kein Vergleichen — eine
            Vorperiode als zweiter Zeitstrahl ist in ROADMAP 1.29 nicht

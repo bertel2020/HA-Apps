@@ -301,11 +301,11 @@ def test_the_browser_never_builds_another_kind_of_address() -> None:
 @needs_node
 def test_the_page_passes_the_loaded_calendar_period() -> None:
     source = (APP_JS / "pages" / "entity_detail.js").read_text(encoding="utf-8")
-    assert "this.linkPeriod = {range: this.range, continuous: this.continuous, start: this.windowStart, end: this.periodEnd};" in source
+    assert "this.linkPeriod = {range: this.range, continuous: this.continuous, start: this.windowStart, end: this.periodEnd, offset: this.offset};" in source
     template = (TEMPLATES / "entity_detail.html").read_text(encoding="utf-8")
     assert template.index("js/entity-link.js") < template.index("js/pages/entity_detail.js")
     link = re.search(r'<a class="btn own-link".*?</a>', template, re.S).group(0)
-    for part in (':href="ownLink?.href"', ':target="ownLink?.target"', ':rel="ownLink?.rel"', "EntityLink.jump($event, ownLink)"):
+    for part in (':href="ownLink?.href"', ':target="ownLink?.target"', ':rel="ownLink?.rel"', "EntityLink.jump($event, ownLink, returnUrl())"):
         assert part in link
     css = (PAGE_CSS / "entity_detail.css").read_text(encoding="utf-8")
     assert ".own-link{" in css and "max-width:100%" in css.split(".own-link{")[1].split("}")[0]

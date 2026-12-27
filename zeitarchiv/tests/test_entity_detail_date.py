@@ -104,10 +104,10 @@ def entity(client):
 
 _PAGE = r"""
 const vm = require('vm'), fs = require('fs');
-const [files, inline, steps] = JSON.parse(fs.readFileSync(0, 'utf8'));
+const [files, inline, steps, href] = JSON.parse(fs.readFileSync(0, 'utf8'));
 const sent = {saved: [], queries: []};
 const ctx = {
-  console, URLSearchParams, URL, Intl, setInterval: () => 0, t: (s) => s, appAlert: async () => true,
+  console, URLSearchParams, URL, Intl, location: {href}, setInterval: () => 0, t: (s) => s, appAlert: async () => true,
   document: {documentElement: {dataset: {tz: 'Europe/Berlin'}}, addEventListener() {}, querySelector: () => null,
              getElementById: () => null},
   fetch: async (url, init) => {
@@ -124,6 +124,7 @@ vm.runInContext(fs.readFileSync(files[files.length - 1], 'utf8'), ctx);
 (async () => {
   const chart = vm.runInContext('entityChart()', ctx);
   chart.render = () => {}; chart.$nextTick = () => {};
+  chart.$return = (shown) => { chart.linkPeriod = shown; sent.back = chart.returnUrl().replace('http://x', ''); };
   const seen = {range: chart.range, offset: chart.offset, continuous: chart.continuous, custom: chart.hasCustomOptions()};
   chart.load();
   for (const [name, ...args] of steps) await chart[name](...args);
@@ -140,7 +141,7 @@ def _page(client, query: str, *steps: list) -> tuple[str, dict]:
     inline = next(s for s in re.findall(r"<script>(.*?)</script>", response.text, re.S) if "const INITIAL_RANGE" in s)
     files = [str(APP_JS / name) for name in
              ("server-time.js", "number-format.js", "period-navigation.js", "state-entities.js", "pages/entity_detail.js")]
-    run = subprocess.run(["node", "-e", _PAGE], input=json.dumps([files, inline, steps]), capture_output=True, text=True, timeout=30)
+    run = subprocess.run(["node", "-e", _PAGE], input=json.dumps([files, inline, steps, f"http://x/entities/{ENTITY}{query}"]), capture_output=True, text=True, timeout=30)
     assert run.returncode == 0, run.stderr[-1500:]
     return response.text, json.loads(run.stdout)
 
@@ -204,6 +205,26 @@ def test_the_date_stays_the_anchor_when_the_range_changes(client, entity) -> Non
     # Heute bleibt "jetzt" der Anker, sonst spränge der Wechsel auf die Stunde zum Mittag.
     _, page = _page(client, f"?range=day&date={_today()}", ["setRange", "hour"])
     assert page["after"]["offset"] == 0
+
+
+@needs_node
+def test_the_way_back_from_home_assistant_names_the_shown_period(client, entity) -> None:
+    """ROADMAP 1.104, P2: nicht die Adresse, mit der die Seite geöffnet wurde."""
+    entity()
+    noon = datetime.combine(_today(), datetime.min.time(), TZ).replace(hour=12)
+    start, _, end = _window("week", noon, -2)
+    past = {"range": "week", "continuous": False, "start": start.timestamp(), "end": end.timestamp(), "offset": -2}
+    now = {"range": "day", "continuous": False, "start": noon.timestamp() - 43200, "end": noon.timestamp() + 43200, "offset": 0}
+    opened = "?range=day&date=2025-01-10&from_dashboard=3"
+    for shown, query in [
+        (past, f"range=week&date={(start + timedelta(days=3)).date()}&from_dashboard=3"),
+        (now, f"range=day&date={_today()}&from_dashboard=3"),
+        ({**past, "continuous": True}, "range=week&from_dashboard=3&offset=-2"),
+        ({**now, "range": "hour", "offset": -5, "start": noon.timestamp(), "end": noon.timestamp() + 3600},
+         f"range=hour&date={_today()}&from_dashboard=3&offset=-5"),
+        (None, opened[1:]),
+    ]:
+        assert _page(client, opened, ["$return", shown])[1]["back"] == f"/entities/{ENTITY}?{query}"
 
 
 def test_the_back_link_leads_to_the_same_period(client, entity, monkeypatch) -> None:

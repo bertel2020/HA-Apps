@@ -80,12 +80,16 @@ window.EntityLink = (() => {
     return appWindow() ? {href, external: false, target: '_top', rel: null} : null;
   }
 
-  // Sprung zu einer Seite in Home Assistant. P2 (ROADMAP 1.104) tauscht nur diese Funktion aus: Nachricht
-  // home-assistant/navigate aus appWindow(). Fremde Seiten und Klicks mit Zusatztaste macht der Browser selbst.
-  function jump(event, link) {
+  // Sprung zu einer Seite in Home Assistant über das Fenster der App (ha-link.js), ohne Neuladen. page: Adresse für die
+  // Rückkehr; aus dem Kachel-Popup zählt stattdessen die Seite darunter. Fremde Seiten und Klicks mit Zusatztaste macht
+  // der Browser selbst.
+  function jump(event, link, page) {
     if (link.external || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    window.top.location.href = link.href;
+    const app = appWindow();
+    // Bis Home Assistant 2026.1 liegt noch ein fremder Rahmen dazwischen, der die Nachricht nicht kennt.
+    if (app && app.HaLink) app.HaLink.go(link.href, app === window ? page : undefined);
+    else window.top.location.href = link.href;
   }
 
   return {build, fill, jump, appWindow};

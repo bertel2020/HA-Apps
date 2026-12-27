@@ -587,6 +587,19 @@
         get ownLink() {
           return OWN_LINK && EntityLink.build(OWN_LINK.url, this.loadError ? null : this.linkPeriod, {entityId: ENTITY_ID, name: DISPLAY_NAME});
         },
+        // Diese Seite mit dem gezeigten Zeitraum, für die Rückkehr aus Home Assistant (ha-link.js). Ohne „Rollierend“ als Datum
+        // wie bei den Sprüngen aus Wetter und Energie; eine Stunde nennt erst der Versatz.
+        returnUrl() {
+          const url = new URL(location.href);
+          const p = this.linkPeriod;
+          if (!p) return url.href;
+          const set = (key, value) => value == null ? url.searchParams.delete(key) : url.searchParams.set(key, value);
+          const middle = PeriodNavigation.anchorForWindow(p.start, p.end, p.offset === 0);
+          set('range', p.range);
+          set('date', p.continuous ? null : PeriodNavigation.anchorDate(middle));
+          set('offset', p.continuous || p.range === 'hour' ? p.offset : null);
+          return url.href;
+        },
         get periodLabel() {
           return formatPeriodLabel(this.range, this.continuous, this.windowStart, this.windowEnd, this.offset, this.isCurrent);
         },
@@ -1225,7 +1238,7 @@
           this.windowEnd = meta.window_end;
           this.periodEnd = meta.period_end ?? meta.window_end;
           this.isCurrent = meta.is_current;
-          this.linkPeriod = {range: this.range, continuous: this.continuous, start: this.windowStart, end: this.periodEnd};
+          this.linkPeriod = {range: this.range, continuous: this.continuous, start: this.windowStart, end: this.periodEnd, offset: this.offset};
           this.markedRanges = data.marked_ranges || [];
           this.markedTotal = data.marked_total || 0;
           this.loading = false;
