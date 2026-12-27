@@ -105,6 +105,7 @@ internals for developers are in the other documents of this folder (see
   - [Reports](#reports)
   - [Duplicate protection](#duplicate-protection)
   - [CSV export](#csv-export)
+  - [Monthly report by email](#monthly-report-by-email)
 - [Backup / Restore](#backup--restore)
 - [Demo mode](#demo-mode)
 
@@ -828,6 +829,8 @@ library runs in the background — the **"Print / Save as PDF"** button merely
 calls the browser's print dialog, where you can choose "Save as PDF" instead of
 a real printer as usual. There is no automatic dispatch by e-mail — the
 report, like everything in Zeitarchiv, stays exclusively local.
+Home Assistant can send an overview of the monthly values, see
+[Monthly report by email](#monthly-report-by-email).
 
 ### Link to a period
 
@@ -3269,6 +3272,75 @@ covered month is calculated proportionally by time.
 
 The **Download CSV** button in a row of the list still downloads the complete
 history of that entity as raw values immediately.
+
+### Monthly report by email
+
+Zeitarchiv does not send emails itself. Home Assistant can, however, fetch the
+values through the [export API](api-reference.md#export-api-for-scripts-and-grafana-port-8127)
+and send them with its own mail service. The API does not provide the finished
+energy report as a PDF, costs or self-sufficiency, only the values of the shared
+entities.
+
+1. In Zeitarchiv, under **Settings → Connection → API access (read-only)**,
+   allow read access, create a read token and share the entities you want.
+2. In Home Assistant, set up the **SMTP** integration and add a recipient
+   there.
+3. Add the token to `secrets.yaml`: `zeitarchiv_auth: "Bearer zr_…"`
+4. Add the query to `configuration.yaml` and restart Home Assistant:
+
+```yaml
+rest_command:
+  zeitarchiv_month:
+    url: "http://c1c17729-zeitarchiv:8127/api/v1/export/query?entity_ids={{ ids }}&start={{ start }}&end={{ end }}&resolution=1M&format=wide"
+    headers:
+      Authorization: !secret zeitarchiv_auth
+    timeout: 60
+```
+
+5. Create an automation that sends the previous month on the first of the month:
+
+```yaml
+alias: Monthly report by email
+triggers:
+  - trigger: time
+    at: "07:00:00"
+conditions:
+  - condition: template
+    value_template: "{{ now().day == 1 }}"
+actions:
+  - variables:
+      end: "{{ today_at('00:00').replace(day=1) | as_timestamp | int }}"
+      start: "{{ (today_at('00:00').replace(day=1) - timedelta(days=1)).replace(day=1) | as_timestamp | int }}"
+  - action: rest_command.zeitarchiv_month
+    data:
+      ids: sensor.grid_import,sensor.solar_yield
+      start: "{{ start }}"
+      end: "{{ end }}"
+    response_variable: response
+  - condition: template
+    value_template: "{{ response.status == 200 and response.content.data | count > 0 }}"
+  - action: notify.send_message
+    target:
+      entity_id: notify.my_email
+    data:
+      title: "Monthly report {{ start | timestamp_custom('%m/%Y') }}"
+      message: |
+        {%- set row = response.content.data[0] %}
+        {%- for s in response.content.columns %}
+        {%- set w = row[s.key] %}
+        {{ s.name }}{{ ' (' ~ s.agg ~ ')' if s.agg in ['min', 'max'] }}: {{ w | round(1) if w is not none else '–' }} {{ s.unit }}
+        {%- endfor %}
+```
+
+Adjust the entities after `ids` (at most 16, separated by commas, without
+spaces) and the entity of the recipient (`notify.my_email`). If Zeitarchiv does
+not run as an app in this Home Assistant, use the host name or IP address of the
+device in the address.
+
+Counters give the consumption of the month, measurements the average with minimum
+and maximum, switches the on-time in seconds. "–" means there is no value for
+that month. If Zeitarchiv does not answer or returns an error, no email is sent;
+the trace of the automation shows the reason.
 
 ## Backup / Restore
 

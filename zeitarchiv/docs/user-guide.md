@@ -105,6 +105,7 @@ für Schritt, aufgabenorientiert, jede Seite im Detail. Für einen kurzen
   - [Reports](#reports)
   - [Duplikatschutz](#duplikatschutz)
   - [CSV-Export](#csv-export)
+  - [Monatsbericht per E-Mail](#monatsbericht-per-e-mail)
 - [Backup / Restore](#backup--restore)
 - [Demo-Modus](#demo-modus)
 
@@ -885,6 +886,8 @@ Button **„Drucken / Als PDF speichern"** ruft lediglich den Druckdialog des
 Browsers auf, dort lässt sich wie gewohnt „Als PDF speichern“ statt eines
 echten Druckers wählen. Es gibt keinen automatischen Versand per E-Mail —
 der Bericht bleibt, wie alles in Zeitarchiv, ausschließlich lokal.
+Eine Übersicht der Monatswerte kann Home Assistant verschicken, siehe
+[Monatsbericht per E-Mail](#monatsbericht-per-e-mail).
 
 ### Link auf einen Zeitraum
 
@@ -3508,6 +3511,76 @@ angeschnittener Monat wird anteilig nach Zeit gerechnet.
 
 Der Button **CSV herunterladen** in einer Zeile der Liste lädt weiterhin sofort
 die komplette Historie dieser Entität als Rohwerte.
+
+### Monatsbericht per E-Mail
+
+Zeitarchiv verschickt selbst keine E-Mails. Home Assistant kann die Werte aber
+über die [Export-API](api-reference.md#export-api-für-skripte-und-grafana-port-8127)
+abholen und mit seinem eigenen Maildienst verschicken. Den fertigen
+Energiebericht als PDF, Kosten und Autarkie liefert die API nicht, nur die Werte
+der freigegebenen Entitäten.
+
+1. In Zeitarchiv unter **Einstellungen → Verbindung → API-Zugriff (nur lesen)**
+   den Lesezugriff erlauben, einen Lese-Token erzeugen und die gewünschten
+   Entitäten freigeben.
+2. In Home Assistant die Integration **SMTP** einrichten und dort einen
+   Empfänger hinzufügen.
+3. Den Token in `secrets.yaml` eintragen: `zeitarchiv_auth: "Bearer zr_…"`
+4. Die Abfrage in `configuration.yaml` anlegen und Home Assistant neu starten:
+
+```yaml
+rest_command:
+  zeitarchiv_monat:
+    url: "http://c1c17729-zeitarchiv:8127/api/v1/export/query?entity_ids={{ ids }}&start={{ start }}&end={{ end }}&resolution=1M&format=wide"
+    headers:
+      Authorization: !secret zeitarchiv_auth
+    timeout: 60
+```
+
+5. Eine Automation anlegen, die am Monatsersten den Vormonat verschickt:
+
+```yaml
+alias: Monatsbericht per E-Mail
+triggers:
+  - trigger: time
+    at: "07:00:00"
+conditions:
+  - condition: template
+    value_template: "{{ now().day == 1 }}"
+actions:
+  - variables:
+      ende: "{{ today_at('00:00').replace(day=1) | as_timestamp | int }}"
+      start: "{{ (today_at('00:00').replace(day=1) - timedelta(days=1)).replace(day=1) | as_timestamp | int }}"
+  - action: rest_command.zeitarchiv_monat
+    data:
+      ids: sensor.netzbezug,sensor.pv_ertrag
+      start: "{{ start }}"
+      end: "{{ ende }}"
+    response_variable: antwort
+  - condition: template
+    value_template: "{{ antwort.status == 200 and antwort.content.data | count > 0 }}"
+  - action: notify.send_message
+    target:
+      entity_id: notify.meine_email
+    data:
+      title: "Monatsbericht {{ start | timestamp_custom('%m/%Y') }}"
+      message: |
+        {%- set zeile = antwort.content.data[0] %}
+        {%- for s in antwort.content.columns %}
+        {%- set w = zeile[s.key] %}
+        {{ s.name }}{{ ' (' ~ s.agg ~ ')' if s.agg in ['min', 'max'] }}: {{ w | round(1) if w is not none else '–' }} {{ s.unit }}
+        {%- endfor %}
+```
+
+Anzupassen sind die Entitäten hinter `ids` (höchstens 16, durch Komma getrennt,
+ohne Leerzeichen) und die Entität des Empfängers (`notify.meine_email`). Läuft
+Zeitarchiv nicht als App in diesem Home Assistant, gehört in die Adresse der
+Hostname oder die IP-Adresse des Geräts.
+
+Zähler ergeben den Verbrauch im Monat, Messwerte den Mittelwert mit Minimum und
+Maximum, Schalter die Einschaltdauer in Sekunden. „–“ heißt: für diesen Monat
+gibt es keinen Wert. Antwortet Zeitarchiv nicht oder mit einem Fehler, kommt
+keine E-Mail; den Grund zeigt der Ablauf (Trace) der Automation.
 
 ## Backup / Restore
 
