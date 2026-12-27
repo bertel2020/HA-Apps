@@ -13,6 +13,9 @@ window.PeriodJump = (() => {
   // Balkenbreite ohne eigene Auflösung, wie der Server sie liefert (BAR_RESOLUTION in query.py).
   const BAR_SECONDS = {hour: 300, day: HOUR, week: DAY, month: DAY, quarter: 30 * DAY, year: 30 * DAY, decade: 365 * DAY};
 
+  // Länge der Spalten einer Tabelle, gerundet: es zählt nur, dass die Mitte im Zeitraum liegt.
+  const PERIOD_SECONDS = {hour: HOUR, day: DAY, week: 7 * DAY, month: 30 * DAY, quarter: 90 * DAY, year: 365 * DAY, decade: 3650 * DAY};
+
   // Zeitraum, der einen Balken dieser Breite (Sekunden) aufnimmt.
   function rangeForBar(seconds) {
     const hit = LIMITS.find(([, limit]) => seconds <= limit);
@@ -42,6 +45,13 @@ window.PeriodJump = (() => {
     let end = startMs + seconds * 1000;
     if (endMs != null && endMs > startMs) end = Math.min(end, endMs);
     return at(Math.min(now, startMs + (end - startMs) / 2), rangeForBar(seconds), now);
+  }
+
+  // Tabellenspalte dieser Art ab startMs. Nur der Beginn zählt, das Ende ist im laufenden Zeitraum gekappt. Die Vorjahreswoche
+  // beginnt nicht an einem Montag, ihre Mitte trifft trotzdem die Kalenderwoche, in der die meisten ihrer Tage liegen.
+  function forPeriod(key, startMs, now = Date.now()) {
+    if (!Object.hasOwn(PERIOD_SECONDS, key) || !Number.isFinite(startMs)) return null;
+    return forBar(startMs, PERIOD_SECONDS[key], {now});
   }
 
   // Adresse der Entitätsseite. Virtuelle Serien ("sensor.x#count") führen zu ihrer Entität.
@@ -96,5 +106,5 @@ window.PeriodJump = (() => {
     }
   }
 
-  return {rangeForBar, rangeForSpan, barSeconds: range => BAR_SECONDS[range], at, forBar, href, bounds, label, spanLabel, fmtDate, fmtTime};
+  return {rangeForBar, rangeForSpan, barSeconds: range => BAR_SECONDS[range], at, forBar, forPeriod, href, bounds, label, spanLabel, fmtDate, fmtTime};
 })();

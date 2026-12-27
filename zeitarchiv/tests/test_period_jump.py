@@ -601,7 +601,7 @@ _POPUP = r"""
 const vm = require('vm'), fs = require('fs');
 const [file, steps] = JSON.parse(fs.readFileSync(0, 'utf8'));
 const log = [], handlers = {}, node = (name) => ({
-  name, hidden: name === 'back', textContent: '', attrs: {}, listeners: {}, classList: {toggle() {}},
+  name, hidden: name === 'back', textContent: '', attrs: {}, listeners: {}, classList: {toggle() {}}, dataset: {chart: 'Zurück zum Chart', table: 'Zurück zur Tabelle'},
   addEventListener(k, f) { this.listeners[k] = f; }, setAttribute(k, v) { this.attrs[k] = v; }, getAttribute(k) { return this.attrs[k]; },
   set href(v) { this.attrs.href = v; }, contains: () => false, querySelector: () => node('x'), focus() { log.push(['focus', name]); },
 });
@@ -616,12 +616,13 @@ const ctx = {console, URL, setInterval: () => 0, location: {href: 'http://x/ing/
   document: {getElementById: () => dialog, addEventListener(k, f) { (handlers[k] ||= []).push(f); }}, addEventListener(k, f) { handlers['w:' + k] = f; }};
 ctx.window = ctx; vm.createContext(ctx); vm.runInContext(fs.readFileSync(file, 'utf8'), ctx);
 const act = {
-  open() {
-    const anchor = {dataset: {}, getAttribute: () => '/ing/charts/5?from_dashboard=3', closest: () => ({dataset: {itemType: 'chart'}}), querySelector: () => ({textContent: 'Kachel'})};
+  open(itemType = 'chart') {
+    const anchor = {dataset: {}, getAttribute: () => '/ing/charts/5?from_dashboard=3', closest: () => ({dataset: {itemType}}), querySelector: () => ({textContent: 'Kachel'})};
     handlers.click.forEach((f) => f({button: 0, target: {closest: () => anchor}, preventDefault() {}}));
   },
   message(data, origin = 'http://x', source = 'frame') { handlers['w:message']({data, origin, source: source === 'frame' ? win : {}}); },
   loaded() { parts.frame.listeners.load(); }, back() { parts.back.listeners.click(); }, close() { dialog.close(); },
+  label() { log.push(['label', parts.back.title, parts.back.attrs['aria-label']]); },
   head() { log.push(['head', parts.title.textContent, parts.edit.attrs.href, parts.page.attrs.href, parts.back.hidden]); },
 };
 for (const [name, ...args] of steps) act[name](...args);

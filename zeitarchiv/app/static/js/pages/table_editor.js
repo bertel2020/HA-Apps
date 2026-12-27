@@ -294,6 +294,7 @@
         // ?edit=1 hierher, um direkt im Bearbeiten-Modus zu starten statt
         // erst über "Anpassen" umschalten zu müssen.
         editing: !TABLE_ID || new URLSearchParams(location.search).has('edit'),
+        popup: new URLSearchParams(location.search).get('popup') === '1',
         columns: INITIAL_COLUMNS.map(c => ({decimals: 'auto', year_over_year: false, hidden: false, group_label: '', heatmap: false, width: null, in_sum: true, ...c, uid: uid(), offset: Math.min(c.offset || 0, 0)})),
         // Entitäten der zuletzt gespeicherten Zeilen (wie table_entity_ids() in entity_usage.py): der Hinweis auf
         // fehlende Entitäten (_missing_entities.html, note live) richtet sich danach, denn Speichern lädt nicht neu.
@@ -312,6 +313,7 @@
         windowStarts: {},  // col.uid -> tatsächlich aufgelöster Fensterbeginn (Sekunden) | null
         windowEnds: {},  // col.uid -> tatsächlich aufgelöstes (ggf. gedecktes) Fensterende (Sekunden) | null
         isCurrent: {},  // col.uid -> offset===0 (siehe currentPeriodNote() in table-compute.js)
+        jumpPeriods: {},  // col.uid -> fester Zeitraum für die Links der Werte (PeriodJump) | null
         elapsedSeconds: {},  // col.uid -> same_elapsed-Kappung ab windowStarts[uid] (Sekunden) | null
         loading: false,
         loadError: false,
@@ -487,8 +489,50 @@
               letters: this.editing ? TableCompute.rowLetters(this.rows) : null,
               numbers: this.editing ? cols.map(c => this.columns.indexOf(c) + 1) : null,
               linkBase: BASE,
+              valueLink: (row, col) => this.valueLink(row, col),
             },
           };
+        },
+        // Setzt die getauschte Tabelle ein. Das Nachladen im Hintergrund baut sie neu auf, der Tastaturfokus bleibt dabei
+        // auf seinem Wert.
+        renderTransposed(el) {
+          const focused = el.contains(document.activeElement) ? document.activeElement.dataset.jump : null;
+          el.innerHTML = this.transposedHtml();
+          const link = focused && Array.from(el.querySelectorAll('[data-jump]')).find(a => a.dataset.jump === focused);
+          if (link) link.focus({preventScroll: true});
+        },
+        // Link eines Werts zu seiner Entität im Zeitraum der Spalte (ROADMAP 1.104): {href, key} oder null. Nur Zeilen mit
+        // einer Entität; Anteile, Gruppen, Formeln und Summen gehören zu keinem einzelnen Verlauf.
+        valueLink(row, col) {
+          if (this.editing || row.row_type !== 'entity' || row.entity_ids.length !== 1 || row.percent_of_total) return null;
+          const cell = this.values[col.uid] && this.values[col.uid][row.uid];
+          const period = this.jumpPeriods[col.uid];
+          if (!cell || cell.error || cell.value == null || !period) return null;
+          return {href: PeriodJump.href(BASE, row.entity_ids[0], period), key: `${col.uid}:${row.uid}`};
+        },
+        jumpPeriod(col) {
+          const start = this.windowStarts[col.uid];
+          return start == null ? null : PeriodJump.forPeriod(col.range_key, start * 1000);
+        },
+        // Klick, mittlere Taste und Kontextmenü auf einem Wert. Den Weg geht der Browser selbst, nur im Kachel-Popup
+        // wechselt der Rahmen die Seite, damit sein Kopf mitzieht (tile-popup.js).
+        openValue(event) {
+          const link = event.target.closest('a[data-jump]');
+          if (!link) return;
+          const [colUid, rowUid] = link.dataset.jump.split(':');
+          const row = this.rows.find(r => r.uid === rowUid);
+          const col = this.columns.find(c => c.uid === colUid);
+          const period = row && col && this.jumpPeriod(col);
+          if (!period) return;
+          // Der Versatz einer Stunde zählt ab jetzt, auf einer länger offenen Seite wäre er veraltet.
+          const href = PeriodJump.href(BASE, row.entity_ids[0], period);
+          link.setAttribute('href', href);
+          if (event.type !== 'click' || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          if (!this.popup || window.parent === window) return;
+          event.preventDefault();
+          // Der Name der Entität, nicht der Zeile: die heißt oft nur „Max“.
+          const title = ENTITY_LABEL_BY_ID[row.entity_ids[0]] || this.resolvedRowLabel(row);
+          window.parent.postMessage({zaPopupOpen: {href, title}}, location.origin);
         },
         // Misst die Kopfzellen mit data-t-letter und die Zeilen mit data-t-number der getauschten Tabelle und
         // legt die Kreise genauso außerhalb der Tabelle ab wie syncLetterPositions()/syncColumnNumberPositions()
@@ -893,7 +937,7 @@
         // alten Werte stehen, geänderte Zellen leuchten kurz auf.
         async load({silent = false} = {}) {
           if (!this.columns.length || !this.rows.length) {
-            this.values = {}; this.windowStarts = {}; this.windowEnds = {}; this.isCurrent = {}; this.elapsedSeconds = {};
+            this.values = {}; this.windowStarts = {}; this.windowEnds = {}; this.isCurrent = {}; this.elapsedSeconds = {}; this.jumpPeriods = {};
             return;
           }
           const requestId = ++this._loadSeq;
@@ -944,6 +988,7 @@
           this.windowEnds = newWindowEnds;
           this.isCurrent = newIsCurrent;
           this.elapsedSeconds = newElapsedSeconds;
+          this.jumpPeriods = Object.fromEntries(this.columns.map(col => [col.uid, this.jumpPeriod(col)]));
           this.recomputeRowSums();
           this.loading = false;
           this._lastRefresh = Date.now();

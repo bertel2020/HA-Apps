@@ -15,7 +15,7 @@
   const chipText = chip.querySelector('.tile-popup-refresh-text');
   const menu = chipWrap.querySelector('.tile-popup-refresh-menu');
   let pushed = false;
-  let trail = [];       // im Popup verlassene Seiten, für den Weg zurück zum Chart
+  let trail = [];       // im Popup verlassene Seiten, für den Weg zurück zum Chart oder zur Tabelle
   let leaving = false;  // die nächste Seite lädt schon
 
   // Alpine-Daten der Seite im iframe (gleiche Herkunft): dort steckt der Zustand des Chips „Aktuell“.
@@ -83,6 +83,8 @@
     if (type === 'entity' && anchor.dataset.range) params.range = anchor.dataset.range;
     const base = anchor.getAttribute('href');
     resetTrail();
+    backButton.title = (type === 'table' ? backButton.dataset.table : backButton.dataset.chart) || '';
+    backButton.setAttribute('aria-label', backButton.title);
     title.textContent = (anchor.querySelector('.dtile-title') || {}).textContent || '';
     frame.src = withParams(base, { ...params, popup: '1' });
     // Chart und Tabelle haben einen eigenen Bearbeiten-Modus (?edit=1); die Entität nur ihre Seite.
@@ -92,7 +94,7 @@
     if (!pushed) { history.pushState({ zaTilePopup: true }, ''); pushed = true; }
   }
 
-  // Klick in einem Diagramm im Popup (chart_editor.js): die Entität hier öffnen, Titel und Links ziehen mit. Nur Seiten
+  // Klick in einem Diagramm oder auf einen Tabellenwert im Popup (chart_editor.js, table_editor.js): die Entität hier öffnen, Titel und Links ziehen mit. Nur Seiten
   // einer Entität dieser App. replace(), damit der Zurück-Knopf des Browsers weiter das Popup schließt.
   function follow({href, title: name}) {
     if (leaving || typeof href !== 'string') return;
@@ -148,7 +150,7 @@
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
   // Zurück-Knopf des Browsers schließt das Popup (statt die Dashboard-Seite zu verlassen).
   window.addEventListener('popstate', () => { if (dialog.open) { pushed = false; dialog.close(); } });
-  // Esc im iframe (siehe base.html) und der Sprung aus einem Diagramm erreichen das Elternfenster nur als Nachricht.
+  // Esc im iframe (siehe base.html) und der Sprung aus Diagramm oder Tabelle erreichen das Elternfenster nur als Nachricht.
   window.addEventListener('message', (e) => {
     if (e.origin !== location.origin || !e.data || !dialog.open) return;
     if (e.data.zaPopupClose) dialog.close();

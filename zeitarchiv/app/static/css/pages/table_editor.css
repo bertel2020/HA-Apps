@@ -387,6 +387,18 @@
   .tbl-preview td.tbl-label-col,.tbl-preview th.tbl-label-col{background:var(--surface);}
   .tbl-preview td.tbl-label-col a{color:inherit;text-decoration:none;}
   .tbl-preview td.tbl-label-col a:hover{color:var(--accent-line);text-decoration:underline;}
+  /* Wert mit Link zur Entität (valueLink()): sieht aus wie jede andere Zahl. Mit dem Finger ist die ganze Zelle Trefferfläche,
+     die Abweichung darunter behält ihren Tooltip. Mit der Maus nur die Zahl, damit sich daneben beginnend weiter Text
+     markieren lässt. Ohne Tabellenklasse im Selektor, sonst landete die Regel in der Lovelace-Karte
+     (scripts/build_card_table_css.py). */
+  .value-jump{color:inherit;text-decoration:none;}
+  @media (pointer:coarse){
+    td:has(> .value-jump[href]){position:relative;}
+    .value-jump[href]::after{content:"";position:absolute;inset:0;}
+    .value-jump[href] + [data-tooltip-fixed]{position:relative;}
+  }
+  .value-jump[href]:focus-visible{color:var(--accent-line);text-decoration:underline;}
+  @media (hover:hover){.value-jump[href]:hover{color:var(--accent-line);text-decoration:underline;}}
   .tbl-group-header{text-align:center;font-size:calc(11px * var(--font-scale, 1));color:var(--ink-muted);border-bottom:1px solid var(--border);}
   table.dt.compact tr.tbl-separator-row td{
     padding:4px 8px;border:0;background:transparent !important;box-shadow:none !important;

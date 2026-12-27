@@ -463,7 +463,7 @@
             </div>
           </div>
         </div>
-        <div class="tbl-preview-row">
+        <div class="tbl-preview-row" @click="openValue($event)" @auxclick="openValue($event)" @contextmenu="openValue($event)">
           <!-- Nur beim Bearbeiten sichtbar, bewusst außerhalb von .tbl-wrap
                — siehe Kommentar bei .tbl-letters-gutter oben im CSS. Position
                (top/height) je Badge kommt aus den tatsächlich gerenderten
@@ -487,7 +487,7 @@
           <!-- Getauscht (Achsen tauschen, ROADMAP 1.86): dieselbe Tabelle wie Kachel und Karte, siehe transposedHtml(). -->
           <div class="tbl-wrap tbl-preview" :class="{'tbl-preview-scroll': style.sticky_header}" x-show="style.transpose" x-cloak
                x-ref="transposedWrap" @scroll="onTransposedScroll()"
-               x-effect="$el.innerHTML = transposedHtml(); $nextTick(() => { TableTileRender.afterInsert($el); syncTransposedMarks(); })"></div>
+               x-effect="renderTransposed($el); $nextTick(() => { TableTileRender.afterInsert($el); syncTransposedMarks(); })"></div>
           <div class="tbl-wrap tbl-preview" :class="{'tbl-preview-scroll': style.sticky_header}" x-show="!style.transpose" x-ref="previewWrap" @scroll="onPreviewScroll()">
             <table class="dt compact" :class="TableCompute.styleClasses(style)" x-ref="previewTable">
               <!-- Nur für "Spalten gleichmäßig" (table-layout:fixed) relevant
@@ -546,7 +546,8 @@
                   </td>
                   <template x-for="col in columns" :key="col.uid">
                     <td x-show="row.row_type !== 'separator' && !col.hidden" class="tbl-num" :class="{'tbl-error': cellError(row, col), 'tbl-comparison-col': isComparisonColumn(col), 'tbl-flash': flashed[col.uid + ':' + row.uid]}" :style="colWidthStyle(col) + heatmapStyleFor(row, col)">
-                      <span class="tbl-cell"><span class="tbl-cell-number"><span class="tbl-number-whole" x-text="cellNumberParts(row, col).whole"></span><span class="tbl-number-separator" x-text="cellNumberParts(row, col).separator"></span><span class="tbl-number-fraction" x-text="cellNumberParts(row, col).fraction"></span></span><span class="tbl-cell-unit" x-show="style.show_units && cellUnit(row, col)" x-text="cellUnit(row, col)"></span></span>
+                      <!-- Ohne Ziel fehlt href, das Element ist dann nur Text (valueLink()). -->
+                      <a class="tbl-cell value-jump" :href="valueLink(row, col)?.href ?? null" :data-jump="valueLink(row, col)?.key ?? null"><span class="tbl-cell-number"><span class="tbl-number-whole" x-text="cellNumberParts(row, col).whole"></span><span class="tbl-number-separator" x-text="cellNumberParts(row, col).separator"></span><span class="tbl-number-fraction" x-text="cellNumberParts(row, col).fraction"></span></span><span class="tbl-cell-unit" x-show="style.show_units && cellUnit(row, col)" x-text="cellUnit(row, col)"></span></a>
                       <span class="tbl-cell-deviation" x-show="style.show_deviation && !row.percent_of_total && deviationText(row, col)" :data-tooltip-fixed="deviationTitle(row, col)" x-text="deviationText(row, col)"></span>
                     </td>
                   </template>
@@ -585,6 +586,8 @@
   <script src="{{ asset('js/confirm-dialog.js') }}"></script>
   <script src="{{ asset('js/entity-picker.js') }}"></script>
   <script src="{{ asset('js/number-format.js') }}"></script>
+  <script src="{{ asset('js/period-navigation.js') }}"></script>
+  <script src="{{ asset('js/period-jump.js') }}"></script>
   <script src="{{ asset('js/table-compute.js') }}"></script>
   <script src="{{ asset('js/table-tile-render.js') }}"></script>
   <script src="{{ asset('js/fixed-tooltip.js') }}"></script>
