@@ -12,6 +12,11 @@
 
 ## Unreleased
 
+### Changed
+
+- **Charts**: With a comparison, “Show values” now also labels the bars of the previous period or previous year
+  - Only if all numbers fit next to each other, otherwise only above the current bars as before
+
 ### Fixed
 
 - **Selection & history**: “Undo” now covers all entities of a job instead of only the first 50

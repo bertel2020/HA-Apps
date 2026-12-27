@@ -2886,9 +2886,9 @@
               lineStyle: {width: 1.5, color, opacity: rollingOnly ? 0 : (showRollingAverage ? 0.45 : 1)},
               itemStyle: {color},
               // "Werte anzeigen" (Optionen-Menü) — Zahl direkt über jedem Balken/
-              // Punkt, zusätzlich zum Tooltip. Nur die Hauptserie, nicht die
-              // Vergleichs-Nebenserie (siehe cmp weiter unten) — sonst überlagern
-              // sich bei aktivem Vergleich zwei Beschriftungen je Zeitpunkt.
+              // Punkt, zusätzlich zum Tooltip. Die Vergleichs-Nebenserie (siehe
+              // cmp weiter unten) bekommt sie nur bei Balken und nur, wenn die
+              // Zahlen nebeneinander passen (NumberFormat.fitCompareLabels()).
               // Gestapelt liegt das Label INNERHALB des Segments (weiß) statt
               // darüber — "darüber" wäre bei gestapelten Segmenten meist ein
               // fremdes Segment oder Whitespace, nicht das eigene.
@@ -3084,9 +3084,14 @@
                 // gleicher Stärke würden sich sonst gegenseitig zumatschen.
                 if (this.areaFill) cmp.areaStyle = {color, opacity: 0.05};
               }
+              if (this.showValues && chartType === 'bar' && !cmpStackKey) {
+                cmp.compareLabel = true;
+                cmp.label = {...main.label, opacity: 0.75};
+              }
               echartsSeries.push(cmp);
             }
           });
+          NumberFormat.fitCompareLabels(echartsSeries);
           // Summe über jedem Stapel einer absoluten Achse: ein unsichtbares, leeres Segment obenauf, dessen
           // Beschriftung die Summe zeigt. Es liegt im selben Stapel und sitzt deshalb genau über dem Balken.
           shareTotals.forEach((totals, key) => {

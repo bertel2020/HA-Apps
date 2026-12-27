@@ -12,6 +12,11 @@
 
 ## Unreleased
 
+### Geändert
+
+- **Charts**: „Werte anzeigen“ beschriftet beim Vergleich auch die Balken von Vorperiode oder Vorjahr
+  - Nur wenn alle Zahlen nebeneinander passen, sonst wie bisher nur über den aktuellen Balken
+
 ### Behoben
 
 - **Auswahl & Verlauf**: „Rückgängig“ erfasst jetzt alle Entitäten eines Auftrags statt nur der ersten 50

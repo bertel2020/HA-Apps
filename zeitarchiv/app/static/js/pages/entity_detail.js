@@ -1537,7 +1537,12 @@
               compareSeries.symbol = 'none';
             }
             if (this.chartType === 'line') compareSeries.smooth = true;
+            if (this.showValues && this.chartType === 'bar') {
+              compareSeries.compareLabel = true;
+              compareSeries.label = {...series[0].label, opacity: 0.75};
+            }
             series.push(compareSeries);
+            NumberFormat.fitCompareLabels(series);
           }
           // "Beides": die Anzahl als Linie auf einer zweiten Achse rechts, die Dauer bleibt Balken (siehe yAxis unten).
           if (metric === 'both') {
