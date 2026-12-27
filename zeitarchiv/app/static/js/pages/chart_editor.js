@@ -236,6 +236,12 @@
       year: {medium: 30 * 24 * 60 * 60, coarse: 90 * 24 * 60 * 60, full: 366 * 24 * 60 * 60},
       decade: {medium: 365 * 24 * 60 * 60, coarse: 2 * 365 * 24 * 60 * 60},
     };
+    // Ab einem Monat zählt der Kalender statt fester Sekunden: 30-Tage-Abschnitte legten Februar und März in einen Balken.
+    // RESOLUTION_SECONDS gibt dort nur noch die ungefähre Breite an. Gleiche Tabelle in chart-tile-render.js.
+    const CALENDAR_MONTHS = {
+      year: {medium: 1, coarse: 3},
+      decade: {medium: 12, coarse: 24},
+    };
     const RESOLUTION_LABELS = {
       hour: {medium: t('5 Minuten'), coarse: t('15 Minuten')},
       day: {medium: t('30 Minuten'), coarse: t('1 Stunde'), full: t('Tag')},
@@ -393,10 +399,18 @@
     function resamplePoints(points, range, preset, aggregationType, windowStart) {
       const seconds = RESOLUTION_SECONDS[range] && RESOLUTION_SECONDS[range][preset];
       if (!seconds || !points.length || windowStart == null) return points;
-      const anchor = bucketAnchor(windowStart, seconds, preset);
+      const months = CALENDAR_MONTHS[range] && CALENDAR_MONTHS[range][preset];
+      const anchor = months ? 0 : bucketAnchor(windowStart, seconds, preset);
+      const originYear = months ? window.ServerTime.parts(windowStart).year : 0;
+      let span = [0, 0];  // letzter Kalenderabschnitt: die Punkte sind sortiert, das spart je Punkt eine Datumsrechnung
+      const bucketStart = ts => {
+        if (!months) return anchor + Math.floor((ts - anchor) / seconds) * seconds;
+        if (ts < span[0] || ts >= span[1]) span = window.ServerTime.calendarSpan(ts, months, originYear);
+        return span[0];
+      };
       const groups = new Map();
       points.forEach(point => {
-        const bucket = Math.floor((point.ts - anchor) / seconds);
+        const bucket = bucketStart(point.ts);
         const entry = groups.get(bucket) || {values: [], minima: [], maxima: []};
         if (Number.isFinite(point.value)) entry.values.push(point.value);
         if (Number.isFinite(point.min)) entry.minima.push(point.min);
@@ -408,7 +422,7 @@
           ? entry.values.reduce((sum, v) => sum + v, 0) / entry.values.length
           : entry.values.reduce((sum, v) => sum + v, 0);
         return {
-          ts: anchor + bucket * seconds,
+          ts: bucket,
           value,
           min: entry.minima.length ? Math.min(...entry.minima) : value,
           max: entry.maxima.length ? Math.max(...entry.maxima) : value,
@@ -416,15 +430,21 @@
       }).filter(point => Number.isFinite(point.value));
     }
 
+    // Zeitstempel (s) einer Vergleichsserie -> Stelle auf der Achse des angezeigten Zeitraums (ms). Sonst um die Differenz
+    // der Fenster; bei Kalenderabschnitten um ganze Monate, damit z. B. März 2024 genau auf März 2025 liegt (Schalttag).
+    // Gleiche Funktion in chart-tile-render.js.
+    function compareShifter(range, preset, windowStart, compareStart) {
+      const shift = windowStart != null && compareStart != null ? windowStart - compareStart : 0;
+      if (!shift || !(CALENDAR_MONTHS[range] && CALENDAR_MONTHS[range][preset])) return ts => (ts + shift) * 1000;
+      const months = Math.round(shift / (365.25 / 12 * 86400));
+      return ts => window.ServerTime.addMonths(ts, months) * 1000;
+    }
+
     // Gruppiert Punkte EINES Kalenderjahres nach tatsächlichem Kalendermonat
     // (0=Jan…11=Dez) statt nach fortlaufender Bucket-Breite wie
     // resamplePoints() — für renderYearsCompare() müssen aktuelles Jahr und
     // Vorjahr je Monat an DERSELBEN Kategorie-Position landen, damit Balken
-    // nebeneinander stehen. resamplePoints()s Bucket-Sekunden sind dafür
-    // ungeeignet: RESOLUTION_SECONDS.year.medium ist ein grob gerundetes
-    // 30-Tage-Fenster (siehe Kommentar dort), das über ein volles Jahr
-    // gegenüber echten Kalendermonatsgrenzen zunehmend abdriftet. Dieselbe
-    // Aggregation wie dort (Durchschnitt bei "standard", sonst Summe).
+    // nebeneinander stehen. Dieselbe Aggregation wie dort (Durchschnitt bei "standard", sonst Summe).
     function monthlyBuckets(points, aggregationType) {
       const groups = Array.from({length: 12}, () => []);
       points.forEach(point => {
@@ -2882,6 +2902,7 @@
           // Anteilen (%) wird der Vergleichsstapel auf seine eigene Summe normiert.
           const compareShiftMs = s => ((s.compare_window_start != null && this.windowStart != null)
             ? (this.windowStart - s.compare_window_start) * 1000 : 0);
+          const compareToAxis = s => compareShifter(this.range, this.resolutionPreset, this.windowStart, s.compare_window_start);
           const compareResampled = s => resamplePoints(
             s.compare_points, this.range, this.resolutionPreset, s.aggregation_type, s.compare_window_start
           );
@@ -2896,8 +2917,8 @@
             if (!normalizeActive || !barOnlyAxis.has(axisKey(s))) return;
             if (!compareTotals.has(key)) compareTotals.set(key, new Map());
             const totals = compareTotals.get(key);
-            const shift = compareShiftMs(s);
-            compareResampled(s).forEach(p => { const x = p.ts * 1000 + shift; totals.set(x, (totals.get(x) || 0) + p.value); });
+            const toAxis = compareToAxis(s);
+            compareResampled(s).forEach(p => { const x = toAxis(p.ts); totals.set(x, (totals.get(x) || 0) + p.value); });
           });
           chartSeries.forEach((s, i) => {
             const color = this.colorFor(s.entity_id);
@@ -3154,6 +3175,7 @@
               // Array-Index mappen — siehe derselbe Kommentar/Grund in
               // entity_detail.html (unterschiedlich lange Punktreihen).
               const shiftMs = compareShiftMs(s);
+              const toAxis = compareToAxis(s);
               const cmpStackKey = compareStackKey(s, i);
               const compareOffset = this.compareMode === 'year' ? 0 : -1;
               const compareLabel = formatPeriodLabel(
@@ -3163,7 +3185,7 @@
               const comparePoints = compareResampled(s);
               const cmpNormalized = !!cmpStackKey && normalizeActive && barOnlyAxis.has(axisKey(s));
               const compareData = comparePoints.map(p => {
-                const x = p.ts * 1000 + shiftMs;
+                const x = toAxis(p.ts);
                 if (!cmpNormalized) return [x, p.value, p.ts * 1000, s.unit, seriesDecimals, isDurationSeries(s)];
                 const total = compareTotals.get(cmpStackKey).get(x) || 0;
                 return [x, total ? (p.value / total) * 100 : 0, p.ts * 1000, '%', 0, false, p.value, s.unit, seriesDecimals];

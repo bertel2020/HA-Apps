@@ -38,8 +38,8 @@ window.PeriodJump = (() => {
     return period;
   }
 
-  // Balken ab startMs mit dieser Breite. Es zählt seine Mitte: Balken fester Breite (30 Tage, 90 Tage) beginnen oft kurz
-  // vor dem Monat, den sie zeigen. endMs: Ende des gezeigten Zeitraums, über das der letzte Balken hinausragt.
+  // Balken ab startMs mit dieser Breite. Es zählt seine Mitte, denn die Breite ist bei Monat, Quartal und
+  // Jahr nur ungefähr (30, 90, 365 Tage). endMs: Ende des gezeigten Zeitraums, über das der letzte Balken hinausragt.
   function forBar(startMs, seconds, {endMs = null, now = Date.now()} = {}) {
     if (startMs > now + SKEW_MS) return null;
     let end = startMs + seconds * 1000;
