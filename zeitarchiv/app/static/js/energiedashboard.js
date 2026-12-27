@@ -945,7 +945,24 @@
       // Relativ wie die fetch()-Aufrufe in dieser Datei (energiedashboard/tile, /trends): unter Ingress lösen
       // beide gegen denselben Präfix auf; app_root steht nur serverseitig in den Vorlagen zur Verfügung.
       entityHref(entityId) {
-        return `entities/${encodeURIComponent(entityId)}?range=${this.range}&offset=${this.offset}`;
+        return `entities/${encodeURIComponent(entityId)}?${this.entityPeriod()}`;
+      },
+
+      // Der angezeigte Zeitraum als Adresse der Entitätsseite: mit einem Datum, weil er hier immer ein
+      // Kalenderzeitraum ist und ein Versatz bei "Rollierend" ein anderes Fenster träfe. Laufende Periode: heute;
+      // vergangene: ihre Mitte. Ein Datum nennt keine Stunde, dort reist der Versatz mit.
+      entityPeriod() {
+        const range = this.range, offset = this.offset;
+        const now = window.ServerTime.parts(Date.now() / 1000 + (range === 'hour' ? offset * 3600 : 0));
+        let {year, month, day} = now;
+        if (offset < 0) {
+          if (range === 'day') day += offset;
+          else if (range === 'week') day += 7 * offset - (now.weekday + 6) % 7 + 3;
+          else if (range === 'month') { month += offset; day = 15; }
+          else if (range === 'year') { year += offset; month = 7; day = 1; }
+        }
+        const date = new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);
+        return `range=${range}&date=${date}` + (range === 'hour' ? `&offset=${offset}` : '');
       },
 
       // Dieselben Farben wie Tabelle und Donut der Anteile: Verbrauch über die Blätter der Verbraucheranteile

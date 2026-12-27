@@ -17,6 +17,7 @@ from fastapi import HTTPException
 from .i18n import tr
 from .limits import MAX_EVENT_TS, MIN_EVENT_TS
 from .storage.paths import validate_entity_id
+from .storage.query import RANGE_KEYS
 
 # Vergleich eines gespeicherten Charts (saved_charts.compare_settings, JSON):
 # an/aus, Art ("previous" = Vorperiode/Vorjahr, "year" = Vorjahres…,
@@ -114,3 +115,29 @@ def stichtag_window(range_key: str, continuous: bool, stichtag: date | None, now
     else:
         raise HTTPException(status_code=400, detail=tr("Ungültiger Zeitraum"))
     return now, min(shift, 0)
+
+
+def entity_start_period(
+    range_key: str | None, day: str | None, offset: int | None, now: datetime,
+) -> tuple[str | None, int, str | None]:
+    """Zeitraum, mit dem die Entitätsseite öffnet: (range, offset, date).
+
+    ``day`` (JJJJ-MM-TT) meint den Kalenderzeitraum, der den Tag enthält; die Seite schaltet dafür
+    "Rollierend" für diesen Besuch ab. Zukunft wird heute, Ungültiges gilt als nicht angegeben (ein
+    alter Link soll die Seite öffnen, nicht einen Fehler). Das Quartal kennt die Seite nicht: es öffnet das
+    Jahr. Eine Stunde lässt sich mit einem Datum nicht benennen, dort zählt ein mitgegebener Versatz."""
+    if range_key not in RANGE_KEYS:
+        return None, 0, None
+    try:
+        # fromisoformat() nähme auch 20260105; vor 1970 läge der Versatz teils außerhalb dessen, was die Abfrage zulässt.
+        target = datetime.strptime(day or "", "%Y-%m-%d").date()
+    except ValueError:
+        target = None
+    if target is None or target.year < 1970:
+        return range_key, offset or 0, None
+    target = min(target, now.date())
+    if range_key == "quarter":
+        range_key = "year"
+    if range_key != "hour" or offset is None:
+        offset = stichtag_window(range_key, False, target, now)[1]
+    return range_key, offset, target.isoformat()

@@ -1,6 +1,6 @@
 """Tests für die KPI-Kacheln im Energiedashboard: alle fünf öffnen ein Diagramm-Popup
 (openTile() in energiedashboard.js, ROADMAP 1.41), dessen Zeilen und „Entität öffnen“
-im Skript zur Entität verlinken (aktueller Zeitraum/Offset)."""
+im Skript zur Entität verlinken (aktueller Zeitraum)."""
 
 from __future__ import annotations
 
@@ -87,12 +87,13 @@ def test_die_alten_auswahlfenster_und_ihre_kontextwerte_sind_weg() -> None:
     assert "edash-entity-picker" not in page_text("energiedashboard.html")
 
 
-def test_popup_zeilen_verlinken_mit_aktuellem_zeitraum_und_offset() -> None:
-    """Die Zeilen und „Entität öffnen“ entstehen im Skript (entityHref) und tragen Zeitraum/Offset der Seite."""
-    assert "range=${this.range}&offset=${this.offset}" in JS
+def test_popup_zeilen_verlinken_mit_aktuellem_zeitraum() -> None:
+    """Die Zeilen und „Entität öffnen“ entstehen im Skript (entityHref) und tragen den Zeitraum der Seite als Datum
+    (entityPeriod, ROADMAP 1.104; ausgeführt in test_entity_detail_date.py)."""
+    assert "entities/${encodeURIComponent(entityId)}?${this.entityPeriod()}" in JS
     assert "entityHref(tile.data.entity_id)" in _VIEW_TEMPLATE
     # Im Qualitätsdialog bleiben die Entitätslinks der Zählerrücksetzungen und der Auffälligkeiten.
-    assert _VIEW_TEMPLATE.count("?range=${range}&offset=${offset}`") == 2
+    assert _VIEW_TEMPLATE.count("?${entityPeriod()}`") == 2
 
 
 def test_popup_renders_correctly_with_real_config() -> None:

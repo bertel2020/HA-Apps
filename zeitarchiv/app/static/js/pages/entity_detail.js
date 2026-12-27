@@ -18,6 +18,13 @@
       root.load();
     }
 
+    // Anker eines Besuchs mit ?date=…, wie nach dem Kalender-Sprung oben: ein Wechsel der Auflösung bleibt bei
+    // diesem Tag. Heute und die Stunde brauchen keinen, dort zählt "jetzt" bzw. das geladene Fenster.
+    function initialAnchorMs() {
+      if (!INITIAL_DATE || INITIAL_RANGE === 'hour' || INITIAL_DATE === PeriodNavigation.anchorDate(Date.now())) return null;
+      return PeriodNavigation.dayAnchor(...INITIAL_DATE.split('-').map(Number));
+    }
+
     // Jede Datumsformatierung in dieser Datei läuft über Intl mit dieser einen Konstante;
     // das Format kommt aus der Einstellung (window.ZA_FORMAT, siehe i18n.js).
     const LOCALE = window.ZA_FORMAT;
@@ -346,7 +353,12 @@
         compareMenuOpen: false,
         raw: CHART_OPTIONS.raw,
         offset: INITIAL_OFFSET,
-        continuous: CHART_OPTIONS.continuous,
+        // Ein Besuch mit ?date=… meint den Kalenderzeitraum, "Rollierend" ist
+        // dafür aus. storedContinuous hält so lange die gespeicherte Einstellung,
+        // bis der Nutzer den Schalter selbst bedient: saveChartOptions() schickt
+        // immer den ganzen Stand und schaltete sie sonst mit jeder Option ab.
+        continuous: INITIAL_DATE ? false : CHART_OPTIONS.continuous,
+        storedContinuous: INITIAL_DATE ? CHART_OPTIONS.continuous : null,
         points: [],
         // Sichtbarer Ausschnitt innerhalb des geladenen Zeitraums ({start, end}
         // in ms) oder null für "ganzer Zeitraum". Bewusst NICHT in der URL und
@@ -426,7 +438,7 @@
         // diesen separaten Anker würde z. B. der 22. eines laufenden Monats
         // beim Zwischenschritt t("Monat") zu offset=0 werden und beim Zurück-
         // wechseln auf t("Tag") fälschlich auf heute springen.
-        _rangeAnchorMs: null,
+        _rangeAnchorMs: initialAnchorMs(),
         get total() { return this.points.reduce((sum, p) => sum + (p.value || 0), 0); },
         get legendMetricOptions() { return LEGEND_METRIC_OPTIONS; },
         // Min, Max und Ø sagen bei Schalter-Rohwerten (0/1) nichts: im Menü sperren.
@@ -983,7 +995,7 @@
               method: 'POST',
               headers: {'Content-Type': 'application/json'},
               body: JSON.stringify({
-                continuous: this.continuous, raw: this.raw, chart_type: this.chartType,
+                continuous: this.storedContinuous ?? this.continuous, raw: this.raw, chart_type: this.chartType,
                 show_points: this.showPoints, show_values: this.showValues,
                 dynamic_y_axis: this.dynamicYAxis, chart_stats: this.chartStats,
                 show_marked: this.showMarked,
@@ -1028,7 +1040,7 @@
         hasCustomOptions() {
           const defaultChartType = CHART_DEFAULTS.chart_type === 'auto' ? DEFAULT_CHART_TYPE : CHART_DEFAULTS.chart_type;
           return (
-            this.continuous !== CHART_DEFAULTS.continuous ||
+            (this.storedContinuous ?? this.continuous) !== CHART_DEFAULTS.continuous ||
             this.raw !== (defaultChartType === 'timeline' && this.chartType === 'timeline' ? true : CHART_DEFAULTS.raw) ||
             this.chartType !== defaultChartType ||
             this.showPoints !== CHART_DEFAULTS.show_points ||
@@ -1057,7 +1069,13 @@
           this.render();
           this.saveChartOptions();
         },
-        toggleContinuous() { this._rangeAnchorMs = null; this.continuous = !this.continuous; this.load(); this.saveChartOptions(); },
+        toggleContinuous() {
+          this._rangeAnchorMs = null;
+          this.storedContinuous = null;
+          this.continuous = !this.continuous;
+          this.load();
+          this.saveChartOptions();
+        },
         setCompareMode(mode) {
           this.compare = true;
           this.compareMode = mode;

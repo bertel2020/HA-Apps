@@ -196,7 +196,7 @@ from .route_support import (
 from . import notices as notices_mod
 from . import version_check
 from .notices import collect_notices
-from .chart_period import calendar_bounds, compare_settings_or_400, period_anchor_or_400
+from .chart_period import calendar_bounds, compare_settings_or_400, entity_start_period, period_anchor_or_400
 from .chart_types import CHART_EDITOR_CHART_TYPES, ENTITY_CHART_TYPES, chart_type_label, chart_type_key, editor_display_prefill, effective_chart_type, heatmap_states_clean, series_colors_clean, series_style_clean, stack_groups_clean, thresholds_clean
 from .progress import activity_snapshot, register_source
 
@@ -4962,7 +4962,8 @@ def entity_detail(
     request: Request,
     entity_id: str,
     range_key: str | None = Query(None, alias="range"),
-    offset: int = 0,
+    offset: int | None = None,
+    date: str | None = None,
     marked: bool = False,
     from_dashboard: str | None = None,
     from_wetter: str | None = None,
@@ -4973,11 +4974,11 @@ def entity_detail(
     # relativer Rückweg je Verschachtelungstiefe; app_root ist tiefenunabhängig
     # und muss deshalb beim Anlegen einer Route nicht mitgedacht werden.
     entity = _require_entity(entity_id)
-    # range/offset optional per Query-Parameter — z. B. vom Energiedashboard
-    # aus verlinkt, mit dem dort gerade gewählten Zeitraum. Ungültiger/
-    # fehlender range-Wert fällt auf das Alpine-eigene Standardverhalten
-    # zurück ('day'/0, siehe entityChart()), statt eine Fehlerseite zu zeigen.
-    initial_range = range_key if range_key in query_mod.RANGE_KEYS else None
+    # range mit offset oder date optional per Query-Parameter — z. B. vom
+    # Energiedashboard aus verlinkt, mit dem dort gerade gewählten Zeitraum.
+    # Ungültiger/fehlender range-Wert fällt auf das Alpine-eigene Standard-
+    # verhalten zurück ('day'/0, siehe entityChart()), statt eine Fehlerseite zu zeigen.
+    initial_range, initial_offset, initial_date = entity_start_period(range_key, date, offset, datetime.now(TZ))
     # first_date/last_date grenzen den Kalender-Sprung (Periode-Label anklicken)
     # auf den Zeitraum ein, in dem die Entität überhaupt Daten hat — dieselbe
     # Konvention wie bei entity_cleanup() unten.
@@ -5011,7 +5012,8 @@ def entity_detail(
             "chart_options": chart_options,
             "entity_chart_defaults": _get_entity_chart_defaults(),
             "initial_range": initial_range,
-            "initial_offset": offset if initial_range else 0,
+            "initial_offset": initial_offset,
+            "initial_date": initial_date,
             # ?marked=1 schaltet die Markierungs-Anzeige NUR für diesen Besuch
             # ein — der Link aus der Purge-Vorschau (Housekeeping ->
             # Speicherplatz -> Endgültige Bereinigung) führt hierher, und wer von dort kommt,

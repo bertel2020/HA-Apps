@@ -620,6 +620,10 @@
     // bisherigen Standard ('day'/0).
     const INITIAL_RANGE = {{ initial_range | tojson }};
     const INITIAL_OFFSET = {{ initial_offset | tojson }};
+    // ?date=JJJJ-MM-TT: ein Tag im festen Kalenderzeitraum, INITIAL_OFFSET ist
+    // schon daraus gerechnet (entity_start_period() in chart_period.py). null
+    // ohne oder mit ungültigem Datum.
+    const INITIAL_DATE = {{ (initial_date or none) | tojson }};
     // ?marked=1 (Link aus der Purge-Vorschau, Housekeeping -> Speicherplatz
     // -> Endgültige Bereinigung) schaltet die Markierungs-Anzeige für diesen Besuch ein,
     // ohne sie zu speichern — siehe entity_detail() in main.py.

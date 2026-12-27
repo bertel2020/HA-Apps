@@ -29,6 +29,14 @@
     }
   }
 
+  // Datum JJJJ-MM-TT für den Link auf einen Monat der Entitätsseite: im laufenden Monat (und ohne Angabe) heute, sonst die Mitte.
+  function linkDate(year, month) {
+    const now = ZT.parts(Date.now() / 1000);
+    const running = year == null || (year === now.year && month === now.month);
+    const [y, m, d] = running ? [now.year, now.month, now.day] : [year, month, 15];
+    return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  }
+
   // ---- Monatsvergleich und Matrix „Jahre × Monate“ ----------------------------------------------
   // ECharts-Instanzen liegen außerhalb des Alpine-Objekts: ECharts verlässt sich intern auf Objekt-Identität,
   // ein Alpine-Proxy bricht das lautlos (wie bei den anderen Seiten).
@@ -472,7 +480,7 @@
       for (const item of [...list, ...rows.filter((row) => row.rest)]) {
         const key = `c:${item.key}`;
         const name = item.entity_id
-          ? `<a href="entities/${encodeURIComponent(item.entity_id)}?range=year&offset=0">${escapeHtml(item.name)}</a>`
+          ? `<a href="entities/${encodeURIComponent(item.entity_id)}?range=year&date=${linkDate()}">${escapeHtml(item.name)}</a>`
           : `<span>${escapeHtml(item.name)}</span>`;
         const from = item.late && item.first_ts != null && ZT.parts(item.first_ts).year >= oldestYear
           ? `<span class="wt-vr-from">${escapeHtml(t('ab {date}', {date: monthYear(item.first_ts)}))}</span>` : '';
@@ -1749,11 +1757,9 @@
           if (item && item.values) {
             const years = YearRange.filter(this.cons.years, this.shownYearSel());
             const role = {label: item.name, values: item.values, flags: item.flags || {}, partial_start: item.partial_start, better: 'down', unchecked: item.unchecked || 0};
-            const data = this.cons;
             const href = (year, month) => {
               if (!item.entity_id) return '';
-              const back = (data.current.year - year) * 12 + (data.current.month - month);
-              return `entities/${encodeURIComponent(item.entity_id)}?range=month&offset=${-back}`;
+              return `entities/${encodeURIComponent(item.entity_id)}?range=month&date=${linkDate(year, month)}`;
             };
             return {m: {years, current: this.cons.current}, role, href, consumer: true};
           }
@@ -2059,8 +2065,7 @@
       // Link auf den Monat der Entität (nur wenn die Rolle genau eine hat); sonst kein Link.
       matrixLink(role, year, month) {
         if (!role.entity_id) return '';
-        const back = (this.months.current.year - year) * 12 + (this.months.current.month - month);
-        return `entities/${encodeURIComponent(role.entity_id)}?range=month&offset=${-back}`;
+        return `entities/${encodeURIComponent(role.entity_id)}?range=month&date=${linkDate(year, month)}`;
       },
 
       drawMatrix() {

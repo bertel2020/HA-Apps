@@ -3339,10 +3339,8 @@
       },
 
       matrixLink(m, year, slot) {
-        const day = this.matrixDate(year, slot);
-        const [ty, tm, td] = m.today.split('-').map(Number);
-        const offset = Math.round((day.getTime() - Date.UTC(ty, tm - 1, td)) / 86400000);
-        return `entities/${encodeURIComponent(m.entity_id)}?range=day&offset=${offset}`;
+        const day = this.matrixDate(year, slot).toISOString().slice(0, 10);
+        return `entities/${encodeURIComponent(m.entity_id)}?range=day&date=${day}`;
       },
 
       // ---- Heizen (Phase 3) ------------------------------------------------------------------
@@ -4016,7 +4014,7 @@
       },
 
       recordLink(record) {
-        return `entities/${encodeURIComponent(record.entity_id)}?range=day&offset=${record.offset_days}`;
+        return `entities/${encodeURIComponent(record.entity_id)}?range=day&date=${record.date}`;
       },
 
       // Kurzer Zusatz zum Titel „Rekorde“: ab wann gezählt wird (hängt an der Jahresauswahl).

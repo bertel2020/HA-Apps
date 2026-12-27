@@ -6,6 +6,9 @@ einen Fehler oder ungültigen Zeitraum."""
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
+from app.chart_period import entity_start_period
 
 from _paths import APP, page_text
 
@@ -18,14 +21,18 @@ ENTITY_DETAIL_SOURCE = (
 
 def test_entity_detail_route_accepts_range_and_offset_query_params() -> None:
     assert 'range_key: str | None = Query(None, alias="range")' in MAIN_SOURCE
-    assert "initial_range = range_key if range_key in query_mod.RANGE_KEYS else None" in MAIN_SOURCE
+    assert "entity_start_period(range_key, date, offset, datetime.now(TZ))" in MAIN_SOURCE
+    now = datetime(2026, 12, 27, 14, 0, tzinfo=timezone.utc)
+    assert entity_start_period("month", None, -2, now) == ("month", -2, None)
+    assert entity_start_period("month", None, None, now) == ("month", 0, None)
 
 
 def test_entity_detail_route_ignores_offset_without_a_valid_range() -> None:
     """Ein offset ohne gültigen range wäre bedeutungslos (kein Zeitraum, auf
     den er sich bezöge) — main.py muss ihn dann verwerfen, nicht ungeprüft
     an den Client durchreichen."""
-    assert '"initial_offset": offset if initial_range else 0' in MAIN_SOURCE
+    assert entity_start_period("quatsch", None, -2, datetime(2026, 12, 27, tzinfo=timezone.utc)) == (None, 0, None)
+    assert '"initial_offset": initial_offset' in MAIN_SOURCE
 
 
 def test_entity_chart_seeds_range_and_offset_from_the_query_params() -> None:
