@@ -1,6 +1,6 @@
 {# Dialog „Sprung ausgleichen“ für alle Einstiege (incidents.html, cleanup.html); Ablauf in js/counter-jump.js. #}
 <dialog class="detail-dialog jump-dialog" id="jump-dialog" aria-labelledby="jump-title" data-root="{{ app_root }}">
-  <div class="detail-dialog-header"><div><h2 id="jump-title">{{ _("Sprung ausgleichen") }}</h2><p class="hint" data-jump="about"></p></div></div>
+  <div class="detail-dialog-header"><div><h2 id="jump-title">{{ _("Sprung ausgleichen") }}</h2><p class="hint hint-status" data-jump="about"></p></div></div>
   <form novalidate>
     <dl class="jump-steps">
       <dt data-jump="previous-when"></dt><dd data-jump="previous"></dd>

@@ -65,6 +65,23 @@ def test_the_label_stays_beside_the_value_where_there_is_room() -> None:
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node fehlt")
+@pytest.mark.parametrize(("after", "below"), [(0.0, False), (3.0, True)])
+def test_the_name_of_a_step_is_not_drawn_on_a_rising_line(after: float, below: bool) -> None:
+    """Steigt der Zähler nach dem Sprung weiter, liefe die Linie durch eine Beschriftung über dem Punkt."""
+    points = [
+        {"ts": i * 3600, "value": 100 + (20 if i >= 10 else 0) + max(0, min(i - 10, 2)) * after,
+         "role": "mark" if i == 10 else "good", "label": "1 kWh", "note": "Sprung ausgeglichen", "time": "07.01. 12:00"}
+        for i in range(24)
+    ]
+    chart = json.dumps({"points": points, "counter": True, "done": True})
+    out = subprocess.run(["node", "-e", SCRIPT, str(JS), "900", chart], capture_output=True, text=True, check=True, timeout=20).stdout
+    label = re.search(r'<text x="[\d.]+" y="([\d.]+)" class="inc-value"[^>]*>Sprung ausgeglichen', out)
+    ring = re.search(r'class="inc-ring" cx="[\d.]+" cy="([\d.]+)"', out)
+    assert label and ring, out[-600:]
+    assert (float(label[1]) > float(ring[1])) is below
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node fehlt")
 @pytest.mark.parametrize("width", [280, 317, 900])
 def test_the_last_value_has_room_beside_the_line(width: int) -> None:
     points = [

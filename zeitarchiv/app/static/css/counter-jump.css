@@ -25,4 +25,6 @@
   .jump-actions .btn{width:100%;min-height:44px;justify-content:center;}
   .jump-dialog .jump-input input{font-size:16px;min-height:44px;}
   .jump-preview{font-size:calc(13px * var(--font-scale, 1));}
+  .jump-preview th,.jump-preview td{padding-left:8px;}
+  .jump-preview td{white-space:normal;}
 }

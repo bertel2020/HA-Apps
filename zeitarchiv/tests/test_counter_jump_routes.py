@@ -251,3 +251,11 @@ def test_history_and_activity_name_the_balance(client, jump) -> None:
         assert "jump_" not in page
     activity = client.get("/housekeeping/activity").text
     assert "Zählersprung ausgleichen" in activity and "Sprungausgleich zurücknehmen" in activity
+
+
+def test_the_dialog_names_the_counter_even_with_hints_hidden() -> None:
+    """Zähler und Datum sind Angaben, keine Hilfe: „Hinweistexte ausblenden“ darf sie nicht mitnehmen."""
+    from _paths import TEMPLATES
+
+    dialog = (TEMPLATES / "_counter_jump_dialog.html").read_text(encoding="utf-8")
+    assert '<p class="hint hint-status" data-jump="about">' in dialog

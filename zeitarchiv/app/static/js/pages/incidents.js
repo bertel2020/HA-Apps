@@ -181,7 +181,21 @@
       const reach = px - 16 - label.length * 7.5;
       const covers = flip && bad.some(function (p) { return p !== named && x(p.ts) + 7 > reach && Math.abs(y(p.value) - py) < 14; });
       const beside = covers ? (py < 40 ? py + 24 : py - 14) : py + 5;
-      const labelY = bad.length ? beside : before && before.value > named.value ? py + 22 : py - 14;
+      // Über oder unter dem Punkt: Läuft die Linie dort durch die Beschriftung, kommt sie auf die andere Seite.
+      const above = py - 14, below = py + 22;
+      const from = flip ? reach : px + 16, to = flip ? px - 16 : px + 16 + label.length * 7.5;
+      const crossed = function (textY) {
+        return points.some(function (p, i) {
+          if (!i) return false;
+          const q = points[i - 1], x1 = x(q.ts), x2 = x(p.ts), y1 = y(q.value), y2 = y(p.value);
+          const a = Math.max(from, x1), b = Math.min(to, x2);
+          if (a > b) return false;
+          const at = function (v) { return x2 === x1 ? y2 : y1 + (y2 - y1) * (v - x1) / (x2 - x1); };
+          return Math.min(at(a), at(b)) < textY + 6 && Math.max(at(a), at(b)) > textY - 14;
+        });
+      };
+      const usual = before && before.value > named.value ? below : above, other = usual === above ? below : above;
+      const labelY = bad.length ? beside : crossed(usual) && !crossed(other) ? other : usual;
       out += text(flip ? px - 16 : px + 16, labelY, label, 'class="inc-value" text-anchor="' + (flip ? 'end' : 'start') + '"');
     }
     if (last !== named) out += text(x(last.ts) + 12, y(last.value) + 5, last.label);
