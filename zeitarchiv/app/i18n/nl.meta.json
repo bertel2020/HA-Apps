@@ -18977,6 +18977,14 @@
       "status": "machine",
       "source": "d2d1baba9f85"
     },
+    "{count} Entität(en) stehen schon auf {value}.": {
+      "status": "machine",
+      "source": "a2f94ae777ee"
+    },
+    "Bleibt unverändert, weil im Energiedashboard verwendet: {names}. „Aus“ lässt sich dort nur für ausgewählte Entitäten übernehmen.": {
+      "status": "machine",
+      "source": "1089b3e97915"
+    },
     "{count} Entität(en) bleiben unverändert, z. B. weil die Empfehlung schon eingestellt ist oder noch fehlt.": {
       "status": "machine",
       "source": "afd913f252cd"

@@ -5177,6 +5177,8 @@
     "Einige Monate sind schon archiviert: Tages- und Monatswerte ändern sich dort erst nach der endgültigen Bereinigung.": "Niektóre miesiące są już zarchiwizowane: ich wartości dzienne i miesięczne zmienią się dopiero po ostatecznym czyszczeniu.",
     "Bei {finer} von {count} Entität(en) ist das feiner als empfohlen. Dort werden wahrscheinlich viele normale Pausen als Lücke markiert.": "Dla {finer} z {count} encji to próg dokładniejszy niż zalecany. Wiele normalnych przerw zostanie tam prawdopodobnie oznaczonych jako luki.",
     "Mit „Empfehlung übernehmen“ bekommt jede Entität ihren eigenen Wert.": "Po wybraniu „Zastosuj zalecenie” każda encja otrzyma własną wartość.",
+    "{count} Entität(en) stehen schon auf {value}.": "Encje ustawione już na {value}: {count}.",
+    "Bleibt unverändert, weil im Energiedashboard verwendet: {names}. „Aus“ lässt sich dort nur für ausgewählte Entitäten übernehmen.": "Bez zmian, ponieważ używane w dashboardzie energii: {names}. „Wył.” można tam zastosować tylko dla wybranych encji.",
     "{count} Entität(en) bleiben unverändert, z. B. weil die Empfehlung schon eingestellt ist oder noch fehlt.": "Encje bez zmian: {count}, np. dlatego, że zalecenie jest już ustawione lub jeszcze go brak.",
     "empfohlen: {value}": "zalecane: {value}",
     "{value} setzen": "Ustaw {value}"

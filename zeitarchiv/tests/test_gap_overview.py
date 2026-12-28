@@ -291,7 +291,7 @@ def test_the_confirmation_is_a_modal_dialog_with_the_affected_entities(client, p
     assert "15 Minuten &rarr; 30 Minuten" in r.text
     own = client.post("/housekeeping/luecken-erkennung/preview", data={"threshold": "60", "entity_id": ["sensor.go_test_a"]})
     assert "<dialog" in own.text and "15 Minuten &rarr; 1 Stunde" in own.text
-    empty = client.post("/housekeeping/luecken-erkennung/preview", data={"threshold": "15", "entity_id": ["sensor.go_test_a"]})
+    empty = client.post("/housekeeping/luecken-erkennung/preview", data={"threshold": "15", "entity_id": ["sensor.go_test_b"]})
     assert "<dialog" in empty.text and "Nichts zu ändern." in empty.text and "data-gc-cancel" in empty.text
 
 
@@ -316,7 +316,7 @@ def _confirm_form(html: str) -> dict[str, list[str]]:
     """Felder und Ziel des Popups, so wie der Browser sie beim Klick auf „Übernehmen“ sendet."""
     form = html[html.index('<form id="gc-confirm-form">'):html.index("</dialog>")]
     data: dict[str, list[str]] = {}
-    for name, value in re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)">', form):
+    for name, value in re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)">', form[:form.index("</form>")]):
         data.setdefault(name, []).append(value)
     data["url"] = re.findall(r'hx-post="([^"]*)"', form)
     return data
@@ -481,3 +481,51 @@ def test_a_selected_energy_entity_can_be_switched_off_with_the_warning(client, p
     assert "empfohlen: Aus" in html
     html = client.post("/housekeeping/luecken-erkennung/recommend/preview", data=_switch(html)).text
     assert "15 Minuten &rarr; Aus" in html and "Wird im Energiedashboard verwendet: sensor.go_test_a" in html
+
+
+_RECOMMEND_PREVIEW = "/housekeeping/luecken-erkennung/recommend/preview"
+
+
+def _dialog(html: str) -> str:
+    return html[html.index("<dialog"):html.index("</dialog>")]
+
+
+def test_the_popup_warns_even_if_all_entities_already_have_the_finer_threshold(client, profiled, remeasured) -> None:
+    index, ids = profiled
+    html = _dialog(client.post(_PREVIEW, data={"threshold": "15", "entity_id": list(ids)}).text)
+    assert f"Bei 2 von 3 Entität(en) ist das {_FINER}." in html and "3 Entität(en) stehen schon auf 15 Minuten." in html
+    assert "Nichts zu ändern." not in html and "15 Minuten setzen" not in html  # nichts zu setzen, nur der Wechsel
+    assert "gc-confirm-form" not in html
+    apply = _confirm_form(client.post(_RECOMMEND_PREVIEW, data=_switch(html)).text)
+    client.post(apply.pop("url")[0], data=apply)
+    assert [index.get_entity(i)["gap_threshold"] for i in ids] == ["30", "15", "30"]
+
+
+def test_the_warning_and_the_button_include_entities_that_already_have_the_threshold(client, profiled) -> None:
+    index, ids = profiled
+    index.set_config(ids[2], gap_threshold="off")
+    html = client.post(_PREVIEW, data={"threshold": "15", "entity_id": list(ids)}).text
+    assert "Bei 1 Entität(en) wird die Lücken-Erkennung auf 15 Minuten gesetzt." in html
+    assert f"Bei 2 von 3 Entität(en) ist das {_FINER}." in html and "2 Entität(en) stehen schon auf 15 Minuten." in html
+    assert _confirm_form(html)["entity_id"] == [ids[2]]  # gesetzt wird nur, was sich ändert
+    assert sorted(_switch(html)["entity_id"]) == sorted(ids)
+    details = html.split("<details")[1].split("</details>")[0]
+    assert ids[0] in details and ids[2] in details and ids[1] not in details
+
+
+def test_from_all_no_button_if_only_a_protected_energy_entity_is_too_fine(client, profiled, monkeypatch) -> None:
+    index, ids = profiled
+    _never_quiet(index, ids[0])
+    _energy_uses(monkeypatch, ids[0])
+    index.set_config(ids[2], gap_threshold="1440")  # weicht ab, ist bei 1 Stunde aber nicht zu fein
+    html = _dialog(client.post(_PREVIEW, data={"threshold": "60", "all": "1", "status": "enabled"}).text)
+    assert _FINER in html and "gc-switch-form" not in html and "ihren eigenen Wert" not in html
+
+
+def test_from_all_the_recommendation_popup_names_the_protected_energy_entities(client, profiled, monkeypatch) -> None:
+    index, ids = profiled
+    _never_quiet(index, ids[0])
+    _energy_uses(monkeypatch, ids[0])
+    html = client.post(_PREVIEW, data={"threshold": "5", "all": "1", "status": "enabled"}).text
+    html = _dialog(client.post(_RECOMMEND_PREVIEW, data=_switch(html)).text)
+    assert "Bleibt unverändert, weil im Energiedashboard verwendet: sensor.go_test_a." in html

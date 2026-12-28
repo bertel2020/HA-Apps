@@ -5033,6 +5033,8 @@
     "Einige Monate sind schon archiviert: Tages- und Monatswerte ändern sich dort erst nach der endgültigen Bereinigung.": "Certains mois sont déjà archivés : leurs valeurs journalières et mensuelles ne changent qu’après le nettoyage définitif.",
     "Bei {finer} von {count} Entität(en) ist das feiner als empfohlen. Dort werden wahrscheinlich viele normale Pausen als Lücke markiert.": "Pour {finer} entité(s) sur {count}, c'est plus fin que recommandé. De nombreuses pauses normales y seront probablement marquées comme lacunes.",
     "Mit „Empfehlung übernehmen“ bekommt jede Entität ihren eigenen Wert.": "Avec « Appliquer la recommandation », chaque entité reçoit sa propre valeur.",
+    "{count} Entität(en) stehen schon auf {value}.": "{count} entité(s) sont déjà réglées sur {value}.",
+    "Bleibt unverändert, weil im Energiedashboard verwendet: {names}. „Aus“ lässt sich dort nur für ausgewählte Entitäten übernehmen.": "Reste inchangé, car utilisé dans le tableau de bord énergie : {names}. « Désactivé » ne peut y être appliqué qu'à des entités sélectionnées.",
     "{count} Entität(en) bleiben unverändert, z. B. weil die Empfehlung schon eingestellt ist oder noch fehlt.": "{count} entité(s) restent inchangées, par exemple parce que la recommandation est déjà réglée ou manque encore.",
     "empfohlen: {value}": "recommandé : {value}",
     "{value} setzen": "Définir {value}"

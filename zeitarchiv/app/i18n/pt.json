@@ -5033,6 +5033,8 @@
     "Einige Monate sind schon archiviert: Tages- und Monatswerte ändern sich dort erst nach der endgültigen Bereinigung.": "Alguns meses já estão arquivados: os valores diários e mensais só mudam após a limpeza definitiva.",
     "Bei {finer} von {count} Entität(en) ist das feiner als empfohlen. Dort werden wahrscheinlich viele normale Pausen als Lücke markiert.": "Em {finer} de {count} entidade(s), isto é mais fino do que o recomendado. Aí, muitas pausas normais serão provavelmente marcadas como lacunas.",
     "Mit „Empfehlung übernehmen“ bekommt jede Entität ihren eigenen Wert.": "Com «Aplicar recomendação», cada entidade recebe o seu próprio valor.",
+    "{count} Entität(en) stehen schon auf {value}.": "{count} entidade(s) já estão definidas para {value}.",
+    "Bleibt unverändert, weil im Energiedashboard verwendet: {names}. „Aus“ lässt sich dort nur für ausgewählte Entitäten übernehmen.": "Mantém-se inalterado porque é utilizado no painel de energia: {names}. Aí, “Desligado” só pode ser aplicado a entidades selecionadas.",
     "{count} Entität(en) bleiben unverändert, z. B. weil die Empfehlung schon eingestellt ist oder noch fehlt.": "{count} entidade(s) mantêm-se inalteradas, p. ex. porque a recomendação já está definida ou ainda falta.",
     "empfohlen: {value}": "recomendado: {value}",
     "{value} setzen": "Definir {value}"

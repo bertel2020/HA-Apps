@@ -21,35 +21,44 @@
    zur Tabelle gescrollt hat. Schließen ohne Entscheidung (Escape, Klick daneben, „Abbrechen“) lädt den Abschnitt neu. #}
 <dialog class="detail-dialog gc-modal" data-gc-modal aria-labelledby="gc-modal-title">
   <h3 class="gc-modal-title" id="gc-modal-title">{{ _("Empfehlung übernehmen") if recommend_mode else _("Schwelle setzen") }}</h3>
-  {% if go.confirm.count %}
+  {% if go.confirm.count or go.confirm.switch %}
   {% if recommend_mode %}
   <p class="gc-text">{{ _("Bei {count} Entität(en) wird die Lücken-Erkennung auf die Empfehlung gesetzt. Daten bleiben unverändert, und du kannst es danach rückgängig machen.", count=go.confirm.count) }}</p>
   <ul class="gc-groups">
     {% for group in go.confirm.groups %}<li>{{ group.count }} &times; {{ group.old }} &rarr; {{ group.new }}</li>{% endfor %}
   </ul>
   {% else %}
+  {% if go.confirm.count %}
   <p class="gc-text">{{ _("Bei {count} Entität(en) wird die Lücken-Erkennung auf {new} gesetzt. Daten bleiben unverändert, und du kannst es danach rückgängig machen.", count=go.confirm.count, new=go.confirm.threshold_label) }}</p>
   <ul class="gc-groups">
     {% for group in go.confirm.groups %}<li>{{ group.count }} &times; {{ _("von {old}", old=group.label) }}</li>{% endfor %}
   </ul>
+  {% endif %}
+  {% if go.confirm.already_count %}
+  <p class="gc-text">{{ _("{count} Entität(en) stehen schon auf {value}.", count=go.confirm.already_count, value=go.confirm.threshold_label) }}</p>
+  {% endif %}
   {% if go.confirm.finer_count %}
-  <p class="gc-text gc-warn">{{ _("Bei {finer} von {count} Entität(en) ist das feiner als empfohlen. Dort werden wahrscheinlich viele normale Pausen als Lücke markiert.", finer=go.confirm.finer_count, count=go.confirm.count) }}{% if go.confirm.switch %} {{ _("Mit „Empfehlung übernehmen“ bekommt jede Entität ihren eigenen Wert.") }}{% endif %}</p>
+  <p class="gc-text gc-warn">{{ _("Bei {finer} von {count} Entität(en) ist das feiner als empfohlen. Dort werden wahrscheinlich viele normale Pausen als Lücke markiert.", finer=go.confirm.finer_count, count=go.confirm.chosen_count) }}{% if go.confirm.switch %} {{ _("Mit „Empfehlung übernehmen“ bekommt jede Entität ihren eigenen Wert.") }}{% endif %}</p>
   {% endif %}
   {% endif %}
   {% if go.confirm.unchanged %}
   <p class="gc-text">{{ _("{count} Entität(en) bleiben unverändert, z. B. weil die Empfehlung schon eingestellt ist oder noch fehlt.", count=go.confirm.unchanged) }}</p>
   {% endif %}
+  {% if go.confirm.kept_energy_names %}
+  <p class="gc-text">{{ _("Bleibt unverändert, weil im Energiedashboard verwendet: {names}. „Aus“ lässt sich dort nur für ausgewählte Entitäten übernehmen.", names=go.confirm.kept_energy_names | join(", ")) }}</p>
+  {% endif %}
   {% if go.confirm.energy_names %}
   <p class="gc-text gc-warn">{{ _("Wird im Energiedashboard verwendet: {names}. Bei „Aus“ wird der letzte Wert dort unbegrenzt fortgeschrieben und eine veraltete Reihe nicht gemeldet. Das ist für einen Tarif-Helfer richtig, der nur bei Änderung sendet, für einen sonst regelmäßigen Preis-Sensor nicht.", names=go.confirm.energy_names | join(", ")) }}</p>
   {% endif %}
   <details class="gc-entities">
-    <summary>{{ _("Betroffene Entitäten ({count})", count=go.confirm.count) }}</summary>
+    <summary>{{ _("Betroffene Entitäten ({count})", count=go.confirm.entities | length) }}</summary>
     <ul class="gc-entity-list">
       {% for item in go.confirm.entities %}
-      <li><span class="gc-entity-name">{{ item.name }}{% if item.name != item.id %} <span class="gc-entity-id">{{ item.id }}</span>{% endif %}</span><span class="gc-entity-change">{{ item.old }} &rarr; {{ item.new }}{% if go.confirm.finer_count %}<span class="gc-entity-rec{% if item.finer %} gc-warn{% endif %}">{{ _("empfohlen: {value}", value=item.recommended) if item.recommended else _("Noch keine Empfehlung") }}</span>{% endif %}</span></li>
+      <li><span class="gc-entity-name">{{ item.name }}{% if item.name != item.id %} <span class="gc-entity-id">{{ item.id }}</span>{% endif %}</span><span class="gc-entity-change">{% if not item.same %}{{ item.old }} &rarr; {% endif %}{{ item.new }}{% if go.confirm.finer_count %}<span class="gc-entity-rec{% if item.finer %} gc-warn{% endif %}">{{ _("empfohlen: {value}", value=item.recommended) if item.recommended else _("Noch keine Empfehlung") }}</span>{% endif %}</span></li>
       {% endfor %}
     </ul>
   </details>
+  {% if go.confirm.count %}
   <form id="gc-confirm-form">
     {% if not recommend_mode %}<input type="hidden" name="threshold" value="{{ go.confirm.threshold }}">{% endif %}
     <input type="hidden" name="status" value="{{ go.confirm.status }}">
@@ -58,17 +67,20 @@
     {# Immer die Entitäten der Vorschau, auch bei „alle“: Der Filter kann sich bis zum Klick verschoben haben. #}
     {% for entity_id in go.confirm.entity_ids %}<input type="hidden" name="entity_id" value="{{ entity_id }}">{% endfor %}
   </form>
+  {% endif %}
   {% if go.confirm.switch %}
   <form id="gc-switch-form">
     <input type="hidden" name="from_own" value="{{ go.confirm.switch }}">
     <input type="hidden" name="status" value="{{ go.confirm.status }}">
-    {% for entity_id in go.confirm.entity_ids %}<input type="hidden" name="entity_id" value="{{ entity_id }}">{% endfor %}
+    {% for entity_id in go.confirm.switch_ids %}<input type="hidden" name="entity_id" value="{{ entity_id }}">{% endfor %}
   </form>
   {% endif %}
   <div class="gc-modal-actions">
     <button type="button" class="btn btn-sm" data-gc-cancel hx-get="{{ go_url }}?status={{ go.status }}" hx-target="#gap-conflicts" hx-swap="innerHTML">{{ _("Abbrechen") }}</button>
+    {% if go.confirm.count %}
     <button type="button" class="btn btn-sm{% if not go.confirm.switch %} primary{% endif %}" hx-post="{{ go_url }}{{ '/recommend' if recommend_mode else '' }}/apply" hx-include="#gc-confirm-form"
             hx-target="#gap-conflicts" hx-swap="innerHTML" hx-disabled-elt="this">{{ _("{value} setzen", value=go.confirm.threshold_label) if go.confirm.switch else _("Übernehmen") }}</button>
+    {% endif %}
     {% if go.confirm.switch %}
     <button type="button" class="btn btn-sm primary" hx-post="{{ go_url }}/recommend/preview" hx-include="#gc-switch-form"
             hx-target="#gap-conflicts" hx-swap="innerHTML" hx-disabled-elt="this">{{ _("Empfehlung übernehmen") }}</button>

@@ -1104,14 +1104,14 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
         chosen = dict.fromkeys(str(v) for k, v in form.multi_items() if k == "entity_id")
         return [listed[i] for i in chosen if i in listed]
 
-    def _gap_overview_targets(form) -> tuple[list[dict], str | None]:
-        """Zu ändernde Entitäten (alle oder die gewählten) und die gewünschte Schwelle. Entitäten, die schon darauf
-        stehen oder nicht in der Übersicht vorkommen, fallen heraus; ungültige Schwellen werden abgelehnt."""
+    def _gap_overview_request(form) -> tuple[list[dict], str | None]:
+        """Alle betroffenen Entitäten (Filter oder Auswahl) und die gewünschte Schwelle, auch solche, die schon darauf
+        stehen. Entitäten außerhalb der Übersicht fallen heraus; ungültige Schwellen werden abgelehnt."""
         threshold = form.get("threshold")
         if threshold is None or str(threshold) not in GAP_THRESHOLD_LABELS:
             raise HTTPException(status_code=400, detail=tr("Ungültiger Lücken-Schwellwert"))
         threshold = str(threshold)
-        return [row for row in _gap_chosen_rows(form) if row["threshold"] != threshold], threshold
+        return _gap_chosen_rows(form), threshold
 
     def _gap_groups(targets: list[dict]) -> list[dict]:
         groups: dict[str, dict] = {}
@@ -1129,26 +1129,32 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
     @router.post("/housekeeping/luecken-erkennung/preview", response_class=HTMLResponse)
     @_form_in_threadpool
     def gap_overview_preview(request: Request, form) -> HTMLResponse:
-        targets, threshold = _gap_overview_targets(form)
+        chosen, threshold = _gap_overview_request(form)
+        # Warnung und Wechsel gelten für die ganze Auswahl, auch für Entitäten, die schon auf der Schwelle stehen.
+        # Gesetzt werden nur die übrigen.
+        targets = [row for row in chosen if row["threshold"] != threshold]
         finer = {
-            t["entity_id"] for t in targets
-            if gap_recommendation.finer_than_recommended(threshold, t["recommended"], t["method"])
+            row["entity_id"] for row in chosen
+            if gap_recommendation.finer_than_recommended(threshold, row["recommended"], row["method"])
         }
-        targets.sort(key=lambda t: t["entity_id"] not in finer)  # abweichende zuerst, sonst in der Reihenfolge der Tabelle
         everything = bool(form.get("all"))
+        listed = [row for row in chosen if row["threshold"] != threshold or row["entity_id"] in finer]
+        listed.sort(key=lambda row: row["entity_id"] not in finer)  # abweichende zuerst, sonst in der Reihenfolge der Tabelle
         confirm = {
-            "finer_count": len(finer),
-            # Der Wechsel zur Empfehlung lohnt nur, wenn sie bei einer der Entitäten etwas ändert.
-            "switch": ("all" if everything else "selection") if finer and any(
-                _gap_switchable(t, everything) for t in targets) else None,
+            "finer_count": len(finer), "chosen_count": len(chosen), "already_count": len(chosen) - len(targets) if finer else 0,
+            # Der Wechsel lohnt nur, wenn die Empfehlung bei einer der zu feinen Entitäten etwas ändert.
+            "switch": ("all" if everything else "selection") if any(
+                _gap_switchable(row, everything) for row in chosen if row["entity_id"] in finer) else None,
+            "switch_ids": [row["entity_id"] for row in chosen],
             "status": _gap_status(form.get("status")),
             "entity_ids": [t["entity_id"] for t in targets], "count": len(targets),
             "threshold": threshold, "threshold_label": GAP_THRESHOLD_LABELS[threshold], "groups": _gap_groups(targets),
             "energy_names": [t["friendly_name"] for t in targets if t["energy"]] if threshold == "off" else [],
             "entities": [
-                {"name": t["friendly_name"], "id": t["entity_id"], "old": t["threshold_label"], "new": GAP_THRESHOLD_LABELS[threshold],
-                 "recommended": t["recommended_label"] if t["recommended"] is not None else None, "finer": t["entity_id"] in finer}
-                for t in targets
+                {"name": row["friendly_name"], "id": row["entity_id"], "old": row["threshold_label"], "new": GAP_THRESHOLD_LABELS[threshold],
+                 "same": row["threshold"] == threshold,
+                 "recommended": row["recommended_label"] if row["recommended"] is not None else None, "finer": row["entity_id"] in finer}
+                for row in listed
             ],
         }
         return _gap_overview_response(request, confirm=confirm, status=confirm["status"])
@@ -1188,8 +1194,8 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
     @router.post("/housekeeping/luecken-erkennung/apply", response_class=HTMLResponse)
     @_form_in_threadpool
     def gap_overview_apply(request: Request, form) -> HTMLResponse:
-        targets, threshold = _gap_overview_targets(form)
-        return _gap_set(request, [(row, threshold) for row in targets], _gap_status(form.get("status")))
+        chosen, threshold = _gap_overview_request(form)
+        return _gap_set(request, [(row, threshold) for row in chosen if row["threshold"] != threshold], _gap_status(form.get("status")))
 
     def _gap_switchable(row: dict, everything: bool) -> bool:
         """Ob der Wechsel von der eigenen Schwelle zur Empfehlung diese Zeile ändert. Bei „alle“ gilt derselbe Schutz wie bei
@@ -1212,6 +1218,12 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
     def gap_recommend_preview(request: Request, form) -> HTMLResponse:
         targets = _gap_recommendation_targets(form)
         from_own = form.get("from_own") if form.get("from_own") in ("selection", "all") else None
+        unchanged = []
+        if from_own:
+            changing = {row["entity_id"] for row in targets}
+            unchanged = [row for row in _gap_chosen_rows(form) if row["entity_id"] not in changing]
+        # Bleiben stehen, obwohl die Empfehlung abweicht: „Aus“ im Energiedashboard, siehe _gap_switchable.
+        kept = [row["friendly_name"] for row in unchanged if row["differs"]]
         groups: dict[tuple[str, str], int] = {}
         for row in targets:
             key = (str(row["threshold_label"]), row["recommended_label"])
@@ -1219,7 +1231,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
         confirm = {
             "mode": "recommend", "from_all": bool(form.get("all")), "status": _gap_status(form.get("status")),
             "from_own": from_own,
-            "unchanged": len(_gap_chosen_rows(form)) - len(targets) if from_own else 0,
+            "unchanged": len(unchanged) - len(kept), "kept_energy_names": kept,
             "entity_ids": [t["entity_id"] for t in targets],
             "count": len(targets),
             "groups": [{"old": o, "new": n, "count": c} for (o, n), c in sorted(groups.items(), key=lambda kv: -kv[1])],
