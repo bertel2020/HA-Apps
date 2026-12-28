@@ -88,6 +88,22 @@
   .stack-chip button:disabled{opacity:.3;cursor:default;}
   .stack-chip button{background:none;border:0;padding:0 2px;cursor:pointer;color:var(--ink-muted);}
   .stack-empty{font-size:calc(12.5px * var(--font-scale, 1));color:var(--ink-faint);padding:4px 2px;}
+  /* Bereiche: Karten wie die Stapel, alle Bedienflächen mindestens 40px hoch. */
+  .area-block .stack-card-head{flex-wrap:wrap;}
+  .area-block .stack-card-head input{flex:1 1 200px;min-height:40px;box-sizing:border-box;}
+  .area-block .seg{flex:none;background:var(--surface);}
+  .area-block .seg button,.area-block .stack-dissolve,.area-block .area-add .btn{min-height:40px;}
+  .area-block .entity-name-move button{min-width:40px;min-height:40px;}
+  .area-block .stack-dissolve{padding:2px 6px;}
+  .area-block .stack-chip{padding-right:10px;overflow-wrap:anywhere;}
+  .area-add{display:flex;align-items:center;gap:10px;}
+  @media(max-width:480px){
+    /* Titel und Pfeile in der ersten Zeile, der Rest in der zweiten. */
+    .area-block .stack-card-head input{flex:1 1 calc(100% - 98px);}
+    .area-block .stack-card-head > :not(input){order:2;}
+    .area-block .stack-card-head > .entity-name-move{order:1;}
+    .area-block .stack-dissolve{margin-left:auto;}
+  }
   .entity-names-list{display:flex;flex-direction:column;gap:8px;margin-top:8px;}
   .entity-name-row{
     display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:10px;
@@ -146,6 +162,11 @@
     .entity-name-row{flex-wrap:wrap;row-gap:8px;}
     .entity-name-default{flex:1 1 0;}
     .entity-name-row input{order:3;flex:1 1 100%;max-width:none;min-width:0;}
+  }
+  /* Telefon: die Zusatzfelder einer Serie untereinander und groß genug für den Finger. */
+  @media(max-width:480px){
+    .entity-name-stack,.entity-name-axis,.entity-name-legend,.entity-name-thresh-btn{order:4;flex:1 1 100%;max-width:none;min-height:40px;}
+    .entity-name-row > input{min-height:40px;box-sizing:border-box;}
   }
   /* Auge und Pfeile als EIN Block mit margin-left:auto, nicht einzeln
      rechtsbündig — dieselbe Begründung wie bei .tbl-row-right: mehrere

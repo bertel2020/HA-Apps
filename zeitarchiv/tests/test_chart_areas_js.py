@@ -423,3 +423,12 @@ def test_saving_drops_the_empty_areas() -> None:
     assert [a["id"] for a in out["areas"]] == ["a1", "a3"] and out["bucket"] == "1h"
     assert out["members"] == {"s.a": "a1", "s.b": "a3", "s.c": "a1"}
     assert _run(f"[c.forSave({TWO}, {IDS}), c.forSave({TWO}, []), c.forSave(null, {IDS}), c.forSave({{}}, {IDS})]") == [{}] * 4
+
+
+def test_a_new_series_joins_the_first_area_also_after_reordering() -> None:
+    moved = f"c.move({THREE}, {IDS}, 'a1', 1)"
+    assert _run(f"c.resolve({moved}, [...{IDS}, 's.neu']).map(a => a.members)") == [["s.b", "s.neu"], ["s.a"], ["s.c"]]
+
+
+def test_a_removed_series_leaves_no_trace_after_the_next_edit() -> None:
+    assert _run(f"c.assign({THREE}, ['s.a', 's.b'], 's.a', 'a3').members") == {"s.a": "a3", "s.b": "a2"}

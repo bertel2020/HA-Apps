@@ -5065,7 +5065,13 @@
     "Ausgleich des Zählersprungs am {when} zurückgenommen": "Compensatie van de tellersprong op {when} teruggedraaid",
     "Echter Verbrauch in dieser Zeit": "Werkelijk verbruik in deze tijd",
     "Der ausgeglichene Zählersprung vom {when} passt nicht mehr zu den Werten, weil sie sich geändert haben. Abgezogen werden dort noch bis zu {value}.": "De gecompenseerde tellersprong van {when} past niet meer bij de waarden, omdat die zijn veranderd. Daar wordt nog tot {value} afgetrokken.",
-    "Zählersprung": "Tellersprong"
+    "Zählersprung": "Tellersprong",
+    "+ Bereich": "+ Paneel",
+    "Bereich im Chart": "Paneel in de grafiek",
+    "Titel des Bereichs": "Titel van het paneel",
+    "Höhe des Bereichs": "Hoogte van het paneel",
+    "Mit mehreren Bereichen stehen die Serien in getrennten Zeichenflächen untereinander, mit gemeinsamer Zeitachse.": "Met meerdere panelen staan de reeksen in aparte tekenvlakken onder elkaar, met een gemeenschappelijke tijdas.",
+    "Zum Zuordnen den Griff einer Zeile auf einen Bereich ziehen oder das Auswahlfeld in der Zeile nutzen. Leere Bereiche erscheinen nicht im Chart und werden beim Speichern entfernt.": "Sleep de greep van een rij naar een paneel of gebruik het keuzeveld in de rij om een reeks toe te wijzen. Lege panelen verschijnen niet in de grafiek en worden bij het opslaan verwijderd."
   },
   "js": {
     "Anzahl": "Aantal",
@@ -6556,6 +6562,7 @@
     "Bitte eine Zahl ab 0 eingeben, zum Beispiel {example}.": "Voer een getal vanaf 0 in, bijvoorbeeld {example}.",
     "Rückgängig": "Terugdraaien",
     "Vor diesem Wert gibt es keinen weiteren. Wähle den ersten Wert nach dem Sprung.": "Er is geen waarde vóór deze. Kies de eerste waarde na de sprong.",
-    "Der Wert muss kleiner sein als der Sprung ({value}).": "De waarde moet kleiner zijn dan de sprong ({value})."
+    "Der Wert muss kleiner sein als der Sprung ({value}).": "De waarde moet kleiner zijn dan de sprong ({value}).",
+    "Bereich {n}": "Paneel {n}"
   }
 }

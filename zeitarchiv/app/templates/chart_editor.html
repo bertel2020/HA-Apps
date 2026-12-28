@@ -201,6 +201,13 @@
                   </template>
                   <option value="new">{{ _("Neuer Stapel …") }}</option>
                 </select>
+                <select class="entity-name-stack entity-name-area" x-show="areaCards.length" x-cloak
+                        :value="areaValue(id)" @change="setArea(id, $event.target.value)"
+                        title="{{ _('Bereich im Chart') }}" aria-label="{{ _('Bereich im Chart') }}">
+                  <template x-for="area in areaCards" :key="area.id">
+                    <option :value="area.id" x-text="areaName(area.id)" :selected="areaValue(id) === area.id"></option>
+                  </template>
+                </select>
                 <button type="button" class="chip entity-name-legend" :class="{active: inLegend(id)}" :aria-pressed="inLegend(id)"
                         title="{{ _('Serie in der Legende und der Statistik darunter aufführen') }}"
                         @click="setInLegend(id, !inLegend(id))">{{ _("In Legende") }}</button>
@@ -295,6 +302,46 @@
                 </div>
               </div>
             </template>
+          </div>
+          <!-- Bereiche: Zeichenflächen untereinander (Roadmap 1.100). Zuordnen wie bei den Stapeln
+               per Ziehen des Griffs auf die Karte oder über das Auswahlfeld der Zeile (Touch). -->
+          <div class="stack-block area-block" x-show="orderableEntityIds.length > 1 || areaCards.length" x-cloak>
+            <p class="sub" style="margin:0;" x-show="!areaCards.length">{{ _("Mit mehreren Bereichen stehen die Serien in getrennten Zeichenflächen untereinander, mit gemeinsamer Zeitachse.") }}</p>
+            <p class="sub" style="margin:0;" x-show="areaCards.length">{{ _("Zum Zuordnen den Griff einer Zeile auf einen Bereich ziehen oder das Auswahlfeld in der Zeile nutzen. Leere Bereiche erscheinen nicht im Chart und werden beim Speichern entfernt.") }}</p>
+            <template x-for="(area, at) in areaCards" :key="area.id">
+              <div class="stack-card" :class="{over: areaOver === area.id}"
+                   @dragover="areaDragOver($event, area.id)" @dragleave="areaOver === area.id && (areaOver = null)" @drop="areaDrop($event, area.id)">
+                <div class="stack-card-head">
+                  <input type="text" :value="area.title" placeholder="{{ _('Titel') }}" maxlength="60" aria-label="{{ _('Titel des Bereichs') }}"
+                         @input="changeArea(area.id, {title: $event.target.value})">
+                  <span class="stack-count" x-text="area.members.length"></span>
+                  <div class="seg" role="group" aria-label="{{ _('Höhe des Bereichs') }}" title="{{ _('Höhe des Bereichs') }}">
+                    {% for key, label in (("s", _("Klein")), ("m", _("Mittel")), ("l", _("Groß"))) %}
+                    <button type="button" :class="{active: area.height === '{{ key }}'}" :aria-pressed="area.height === '{{ key }}'"
+                            @click="changeArea(area.id, {height: '{{ key }}'})">{{ label }}</button>
+                    {% endfor %}
+                  </div>
+                  <span class="entity-name-move">
+                    <button type="button" title="{{ _('Nach oben') }}" aria-label="{{ _('Nach oben') }}" :disabled="at === 0" @click="moveArea(area.id, -1)">↑</button>
+                    <button type="button" title="{{ _('Nach unten') }}" aria-label="{{ _('Nach unten') }}" :disabled="at === areaCards.length - 1" @click="moveArea(area.id, 1)">↓</button>
+                  </span>
+                  <button type="button" class="stack-dissolve" @click="dissolveArea(area.id)">{{ _("auflösen") }}</button>
+                </div>
+                <div class="stack-members">
+                  <template x-for="mid in area.members" :key="mid">
+                    <span class="stack-chip">
+                      <span class="stack-chip-dot" :style="'--dot:' + colorFor(mid)"></span>
+                      <span x-text="entityNames[mid] || labelFor(mid)"></span>
+                    </span>
+                  </template>
+                  <span class="stack-empty" x-show="area.empty">{{ _("Entitäten hierher ziehen") }}</span>
+                </div>
+              </div>
+            </template>
+            <div class="area-add">
+              <button type="button" class="btn btn-sm" :disabled="addAreaLocked" @click="addArea()">{{ _("+ Bereich") }}</button>
+              <span class="stack-count" x-show="areaCards.length" x-text="t('{n} von {max}', {n: areaCards.length, max: ChartAreas.MAX_AREAS})"></span>
+            </div>
           </div>
           <!-- Stapel: Container zu den Balken. Die Liste oben bleibt die einzige Reihenfolge
                (und damit Farbreihenfolge); hier wird nur zugeordnet. Zuordnen geht per Ziehen

@@ -19108,6 +19108,30 @@
     "Zählersprung": {
       "status": "machine",
       "source": "f4a22071a68e"
+    },
+    "+ Bereich": {
+      "status": "machine",
+      "source": "4f947fd81264"
+    },
+    "Bereich im Chart": {
+      "status": "machine",
+      "source": "13669dd82304"
+    },
+    "Titel des Bereichs": {
+      "status": "machine",
+      "source": "e783e972678c"
+    },
+    "Höhe des Bereichs": {
+      "status": "machine",
+      "source": "fc2dd021ee0a"
+    },
+    "Mit mehreren Bereichen stehen die Serien in getrennten Zeichenflächen untereinander, mit gemeinsamer Zeitachse.": {
+      "status": "machine",
+      "source": "c9e39cb9120d"
+    },
+    "Zum Zuordnen den Griff einer Zeile auf einen Bereich ziehen oder das Auswahlfeld in der Zeile nutzen. Leere Bereiche erscheinen nicht im Chart und werden beim Speichern entfernt.": {
+      "status": "machine",
+      "source": "7743e60dd696"
     }
   },
   "js": {
@@ -24424,6 +24448,10 @@
     "Der Wert muss kleiner sein als der Sprung ({value}).": {
       "status": "machine",
       "source": "77256fac2c50"
+    },
+    "Bereich {n}": {
+      "status": "machine",
+      "source": "7c4c385d69d8"
     }
   }
 }

@@ -5065,7 +5065,13 @@
     "Ausgleich des Zählersprungs am {when} zurückgenommen": "Compensação do salto do contador de {when} anulada",
     "Echter Verbrauch in dieser Zeit": "Consumo real nesse período",
     "Der ausgeglichene Zählersprung vom {when} passt nicht mehr zu den Werten, weil sie sich geändert haben. Abgezogen werden dort noch bis zu {value}.": "O salto do contador compensado de {when} já não corresponde aos valores, porque mudaram. Aí ainda são subtraídos até {value}.",
-    "Zählersprung": "Salto do contador"
+    "Zählersprung": "Salto do contador",
+    "+ Bereich": "+ Subgráfico",
+    "Bereich im Chart": "Subgráfico do gráfico",
+    "Titel des Bereichs": "Título do subgráfico",
+    "Höhe des Bereichs": "Altura do subgráfico",
+    "Mit mehreren Bereichen stehen die Serien in getrennten Zeichenflächen untereinander, mit gemeinsamer Zeitachse.": "Com vários subgráficos, as séries são desenhadas em zonas separadas, umas por baixo das outras, com um eixo de tempo comum.",
+    "Zum Zuordnen den Griff einer Zeile auf einen Bereich ziehen oder das Auswahlfeld in der Zeile nutzen. Leere Bereiche erscheinen nicht im Chart und werden beim Speichern entfernt.": "Para atribuir uma série, arraste a pega de uma linha para um subgráfico ou use o campo de seleção da linha. Os subgráficos vazios não aparecem no gráfico e são removidos ao guardar."
   },
   "js": {
     "Anzahl": "Quantidade",
@@ -6556,6 +6562,7 @@
     "Bitte eine Zahl ab 0 eingeben, zum Beispiel {example}.": "Introduz um número a partir de 0, por exemplo {example}.",
     "Rückgängig": "Anular",
     "Vor diesem Wert gibt es keinen weiteren. Wähle den ersten Wert nach dem Sprung.": "Não há nenhum valor antes deste. Escolhe o primeiro valor depois do salto.",
-    "Der Wert muss kleiner sein als der Sprung ({value}).": "O valor tem de ser menor do que o salto ({value})."
+    "Der Wert muss kleiner sein als der Sprung ({value}).": "O valor tem de ser menor do que o salto ({value}).",
+    "Bereich {n}": "Subgráfico {n}"
   }
 }

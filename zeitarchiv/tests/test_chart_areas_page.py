@@ -542,3 +542,125 @@ def test_a_bar_that_begins_before_the_window_belongs_to_the_whole_view(page) -> 
     out = page([_line(C), early], _ZOOM + "zoom(0, 168); const cut = hours(); page.resetZoom(); return [cut, hours(), (all('xAxis')[1].axis.scale.getExtent()[0] - ms(0)) / 3600000];",
                saved=_areas(c="a1", a="a2"))[0]
     assert out[0] and out[0][0] == 0 and out[1:] == [None, -24]
+
+
+# ---- Editor --------------------------------------------------------------------------------------------------------
+
+# Was der Editor zeigt und was gezeichnet ist.
+_EDITOR = r"""
+  const o = chart.getOption();
+  return {cards: page.areaCards.map((a) => [a.id, page.areaName(a.id), a.height, a.members]), value: page.areaValue('sensor.area_a'),
+    grids: o.grid.length, titles: (o.title || []).map((x) => x.text).filter(Boolean), types: o.series.map((s) => s.type), at: o.series.map((s) => s.xAxisIndex || 0),
+    height: chartEl.style.height || '', locked: page.addAreaLocked};
+"""
+_SAVE = """const bodies = [], run = page.render.constructor;
+  run('f', 'globalThis.fetch = f')(async (_u, init) => { bodies.push(JSON.parse(init.body)); return {ok: true, json: async () => ({})}; });
+  page.save(); globalThis.sent = bodies[0].chart_areas;"""
+_SAVED = "return [globalThis.sent, page.chartAreas];"
+
+
+def test_the_first_new_area_creates_two_and_does_not_change_the_view(page) -> None:
+    svg = "return chart.renderToSVGString().replace(/(zr\\d+-)?(cls-|c)\\d+/g, '');"
+    before, plain, _, after, drawn = page([_line(C), _bar(A)], _EDITOR, "page.render();" + svg, "page.addArea();", _EDITOR, "page.render();" + svg)
+    assert before["cards"] == [] and before["value"] == ""
+    assert after["cards"] == [["a1", "Bereich 1", "m", [C, A]], ["a2", "Bereich 2", "m", []]] and after["value"] == "a1"
+    assert (after["grids"], after["titles"], after["types"], after["height"]) == (before["grids"], [], ["line", "bar"], "")
+    assert drawn == plain
+
+
+def test_assigning_a_series_divides_the_chart_and_back(page) -> None:
+    _, _, split, _, back = page([_line(C), _bar(A), _bar(B, 3)], "page.addArea();", f"page.setArea('{A}', 'a2');", _EDITOR, f"page.setArea('{A}', 'a1');", _EDITOR)
+    assert [card[3] for card in split["cards"]] == [[C, B], [A]] and split["value"] == "a2"
+    assert (split["grids"], split["titles"], split["at"]) == (2, ["Bereich 1", "Bereich 2"], [0, 1, 0]) and split["types"] == ["line", "custom", "custom"]
+    assert split["height"] == "334px"
+    assert (back["grids"], back["titles"], back["types"], back["height"]) == (1, [], ["line", "bar", "bar"], "")
+
+
+def test_an_empty_area_waits_in_the_editor(page) -> None:
+    _, out = page([_line(C), _bar(A)], "page.addArea();", _EDITOR, saved=_areas(c="a1", a="a2"))
+    assert [card[1] for card in out["cards"]] == ["Heizkreis", "Energie", "Bereich 3"] and out["titles"] == ["Heizkreis", "Energie"]
+
+
+def test_title_and_height_are_drawn_at_once(page) -> None:
+    code = "page.changeArea('a1', {title: 'Neu ' + 'x'.repeat(80)}); page.changeArea('a2', {height: 'l'}); page.changeArea('a2', {title: ''});"
+    _, out = page([_line(C), _bar(A)], code, _EDITOR, saved=_areas(c="a1", a="a2"))
+    assert out["titles"] == ["Neu " + "x" * 56] and out["height"] == f"{75 * 5 + 34}px"
+    assert out["cards"][1][1:3] == ["Bereich 2", "l"], "ohne Titel nennt das Auswahlfeld die Nummer"
+
+
+def test_dissolving_and_reordering(page) -> None:
+    saved = _areas("sml", c="a1", a="a2", d="a3")
+    series = [_line(C), _bar(A), _line(D, 40, "%", 2)]
+    _, moved, _, first, _, none = page(series, "page.moveArea('a1', 1);", _EDITOR, "page.dissolveArea('a2');", _EDITOR, "page.dissolveArea('a3');", _EDITOR, saved=saved)
+    assert moved["titles"] == ["Energie", "Heizkreis", "Dritter"] and moved["at"] == [1, 0, 2]
+    assert [card[3] for card in first["cards"]] == [[C, A], [D]], "Serien des ersten rutschen in den nächsten"
+    assert none["cards"] == [] and (none["grids"], none["height"]) == (1, "") and none["types"] == ["line", "bar", "line"]
+
+
+def test_a_new_area_does_not_repeat_a_name_and_the_ninth_is_locked(page) -> None:
+    _, some, _, eight = page([_line(C), _bar(A)], "page.addArea(); page.addArea(); page.dissolveArea('a1'); page.addArea();", _EDITOR,
+                             "for (let i = 0; i < 9; i++) page.addArea();", _EDITOR)
+    assert [card[1] for card in some["cards"]] == ["Bereich 2", "Bereich 3", "Bereich 4"] and some["locked"] is False
+    assert len(eight["cards"]) == 8 and eight["locked"] is True
+
+
+@pytest.mark.parametrize(("option", "locked"), [
+    ({}, False), ({"stacked": True}, False), ({"stacked": True, "normalize": True}, True), ({"resolution_preset": "full"}, True),
+    ({"chart_type": "donut"}, True), ({"compare_settings": {"compare": True, "mode": "previous"}}, True), ({"show_values": True}, True),
+    ({"thresholds": {A: {"items": [{"value": 6}]}}}, True),
+])
+def test_an_option_that_does_not_fit_locks_the_button(page, option, locked) -> None:
+    assert page([_bar(A, **_COMPARE), _bar(B, 3, **_COMPARE)], "page.addArea(); return [page.addAreaLocked, page.areaCards.length];",
+                saved=option) == [[locked, 0 if locked else 2]]
+
+
+def test_dropping_a_row_on_a_card_assigns_and_keeps_the_order(page) -> None:
+    code = f"""
+      const event = {{preventDefault() {{}}}};
+      page.areaDragOver(event, 'a2'); const idle = page.areaOver;
+      page.draggingEntityId = '{C}'; page.dragOrderSnapshot = ['{C}', '{A}']; page.selectedEntityIds = ['{A}', '{C}'];
+      page.areaDragOver(event, 'a2'); const over = page.areaOver; page.areaDrop(event, 'a2');
+      return [idle, over, page.areaOver, [...page.selectedEntityIds], page.areaCards.map((a) => a.members)];"""
+    assert page([_line(C), _bar(A)], code, saved=_areas(c="a1", a="a2")) == [[None, "a2", None, [C, A], [[], [C, A]]]]
+
+
+def test_an_own_axis_needs_the_same_unit_in_the_same_area(page) -> None:
+    ask = f"return ['{C}', '{D}', '{A}'].map((id) => page.canOwnAxis(id));"
+    series = [_line(C), _line(D, 40), _bar(A)]
+    log = page(series, ask, "page.addArea();", ask, f"page.setArea('{D}', 'a2');", ask, f"page.setSeriesAxis('{D}', true);", ask)
+    assert [log[0], log[2], log[4]] == [[True, True, False], [True, True, False], [False, False, False]]
+    assert log[6] == [False, True, False], "eine gewählte eigene Achse bleibt abwählbar"
+
+
+def test_saving_sends_only_areas_with_series(page) -> None:
+    series = [_line(C), _bar(A)]
+    sent, kept = page(series, "page.addArea();", f"page.setArea('{A}', 'a3');", _SAVE, _SAVED, saved=_areas(c="a1", a="a2"))[3]
+    assert sent == kept == {"areas": [{"id": "a1", "title": "Heizkreis", "height": "m"}, {"id": "a3", "title": "Bereich 3", "height": "m"}],
+                            "members": {C: "a1", A: "a3"}}
+    assert page(series, "page.addArea();", _SAVE, _SAVED)[2] == [{}, {}]
+
+
+def test_a_hidden_series_keeps_its_area(page) -> None:
+    """Ausgeblendet wird sie nicht geladen, das Chart bleibt aber geteilt und ihr Bereich gespeichert."""
+    code = f"page.hiddenEntityIds = ['{A}']; page.series = page.series.filter((s) => s.entity_id !== '{A}'); page.render();"
+    _, out, _, (sent, _kept) = page([_line(C), _bar(A)], code, _EDITOR, _SAVE, _SAVED, saved=_areas(c="a1", a="a2"))
+    assert out["titles"] == ["Heizkreis"] and out["grids"] == 1 and [card[3] for card in out["cards"]] == [[C], [A]]
+    assert sent["members"] == {C: "a1", A: "a2"} and len(sent["areas"]) == 2
+
+
+def test_switches_are_loaded_again_when_the_chart_is_divided_or_whole(page) -> None:
+    from app.main import index
+
+    for name in ("sensor.area_s", "sensor.area_t"):
+        index.get_or_create_entity(name, "binary_sensor", None, None)
+    series = [_series(name, "bar", _points(START, 7, base=3600), aggregation_type="switch", unit="") for name in ("sensor.area_s", "sensor.area_t")]
+    code = """const calls = []; page.load = () => calls.push('load'); page.render = () => calls.push('render');
+      page.addArea(); page.setArea('sensor.area_t', 'a2'); page.changeArea('a2', {height: 'l'}); page.dissolveArea('a2'); return calls;"""
+    assert page(series, code, saved={"chart_type": "bar"}) == [["render", "load", "render", "load"]]
+    assert page([_line(C), _bar(A)], code.replace("sensor.area_t", A)) == [["render"] * 4]
+
+
+def test_the_page_offers_cards_and_a_field_per_series(client) -> None:
+    html = client.get("/charts/new").text
+    assert 'x-for="area in areaCards"' in html and "+ Bereich" in html and "Entitäten hierher ziehen" in html
+    assert 'class="entity-name-stack entity-name-area"' in html and '@change="setArea(id, $event.target.value)"' in html

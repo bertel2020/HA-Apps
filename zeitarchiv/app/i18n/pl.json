@@ -5209,7 +5209,13 @@
     "Ausgleich des Zählersprungs am {when} zurückgenommen": "Cofnięto wyrównanie skoku licznika z {when}",
     "Echter Verbrauch in dieser Zeit": "Rzeczywiste zużycie w tym czasie",
     "Der ausgeglichene Zählersprung vom {when} passt nicht mehr zu den Werten, weil sie sich geändert haben. Abgezogen werden dort noch bis zu {value}.": "Wyrównany skok licznika z {when} nie pasuje już do wartości, ponieważ się zmieniły. Nadal odejmuje się tam do {value}.",
-    "Zählersprung": "Skok licznika"
+    "Zählersprung": "Skok licznika",
+    "+ Bereich": "+ Panel",
+    "Bereich im Chart": "Panel wykresu",
+    "Titel des Bereichs": "Tytuł panelu",
+    "Höhe des Bereichs": "Wysokość panelu",
+    "Mit mehreren Bereichen stehen die Serien in getrennten Zeichenflächen untereinander, mit gemeinsamer Zeitachse.": "Przy kilku panelach serie są rysowane w osobnych polach jedno pod drugim, ze wspólną osią czasu.",
+    "Zum Zuordnen den Griff einer Zeile auf einen Bereich ziehen oder das Auswahlfeld in der Zeile nutzen. Leere Bereiche erscheinen nicht im Chart und werden beim Speichern entfernt.": "Aby przypisać serię, przeciągnij uchwyt wiersza na panel lub użyj pola wyboru w wierszu. Puste panele nie pojawiają się na wykresie i są usuwane przy zapisywaniu."
   },
   "js": {
     "Anzahl": "Liczba",
@@ -6780,6 +6786,7 @@
     "Bitte eine Zahl ab 0 eingeben, zum Beispiel {example}.": "Wpisz liczbę od 0 wzwyż, na przykład {example}.",
     "Rückgängig": "Cofnij",
     "Vor diesem Wert gibt es keinen weiteren. Wähle den ersten Wert nach dem Sprung.": "Przed tą wartością nie ma żadnej innej. Wybierz pierwszą wartość po skoku.",
-    "Der Wert muss kleiner sein als der Sprung ({value}).": "Wartość musi być mniejsza niż skok ({value})."
+    "Der Wert muss kleiner sein als der Sprung ({value}).": "Wartość musi być mniejsza niż skok ({value}).",
+    "Bereich {n}": "Panel {n}"
   }
 }

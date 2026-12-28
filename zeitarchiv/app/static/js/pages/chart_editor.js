@@ -603,6 +603,7 @@
         component.draggingEntityId = null;
         component.dragOrderSnapshot = null;
         component.stackOver = null;
+        component.areaOver = null;
         draggedEl = null;
         draggedId = null;
       });
@@ -660,6 +661,7 @@
         draggingEntityId: null,
         dragOrderSnapshot: null,
         stackOver: null,
+        areaOver: null,
         colorPickerFor: null,
         name: CHART_NAME,
         entityNames: {...ENTITY_NAMES},
@@ -1821,12 +1823,15 @@
           return !!s && s.chart_type === 'line';
         },
         // „Eigene Achse“ hat nur Sinn, wo die Linie sich sonst eine Achse teilen würde: mit einer anderen Serie
-        // gleicher Einheit. Eine Linie mit eigener Einheit (W neben kWh) hat ihre Achse ohnehin für sich.
+        // gleicher Einheit, bei mehreren Bereichen im selben. Eine Linie mit eigener Einheit (W neben kWh) hat ihre Achse
+        // ohnehin für sich.
         canOwnAxis(id) {
           if (!this.canChooseKind(id) || !this.isLineId(id)) return false;
           if (this.ownAxisOn(id)) return true;
           const mine = this.series.find(x => x.entity_id === id);
-          return this.series.some(o => o.entity_id !== id && o.unit === mine.unit && o.aggregation_type !== 'state');
+          const areas = this.drawnAreas();
+          const areaOf = s => areas.find(area => area.members.includes(this.areaOwner(s)));
+          return this.series.some(o => o.entity_id !== id && o.unit === mine.unit && o.aggregation_type !== 'state' && areaOf(o) === areaOf(mine));
         },
         inLegend(id) { return !(this.seriesStyle[id] && this.seriesStyle[id].legend === false); },
         setInLegend(id, on) {
@@ -2078,6 +2083,63 @@
           if (this.dragOrderSnapshot) this.selectedEntityIds = [...this.dragOrderSnapshot];
           if (id && this.isBarId(id)) this.setStack(id, gid);
         },
+        // ---- Bereiche (Karten und Auswahlfeld je Zeile in „Ausgewählt“, Roadmap 1.100) ----------------------
+        // Alle angelegten Bereiche, auch leere; ohne Bereiche leer. Die Rechnung dazu steht in chart-areas.js.
+        get areaCards() {
+          return ChartAreas.active(this.chartAreas) ? ChartAreas.resolve(this.chartAreas, this.orderableEntityIds) : [];
+        },
+        // Ohne leere Bereiche, so wie gespeichert und gezeichnet: Der erste „+ Bereich“ legt zwei an, von denen einer leer
+        // ist, und ändert die Ansicht deshalb nicht. Ausgeblendete Serien zählen mit, sonst spränge die Darstellung.
+        get filledAreas() { return ChartAreas.forSave(this.chartAreas, this.selectedEntityIds); },
+        areaValue(id) { return (this.areaCards.find(area => area.members.includes(id)) || {id: ''}).id; },
+        areaName(areaId) {
+          const at = this.areaCards.findIndex(area => area.id === areaId);
+          return at === -1 ? '' : this.areaCards[at].title.trim() || t('Bereich {n}', {n: at + 1});
+        },
+        get addAreaLocked() {
+          return !!ChartAreas.conflicts({
+            areas: this.chartAreas, compare: this.compare, stacked: this.stacked, normalize: this.normalize,
+            horizontal: this.horizontal, resolutionPreset: this.resolutionPreset, hasState: this.hasState, showValues: this.showValues,
+            chartType: this.donut ? 'donut' : (this.timeline ? 'timeline' : 'auto'),
+            barIds: this.series.filter(s => s.chart_type === 'bar').map(s => s.entity_id),
+            thresholdIds: this.selectedEntityIds.filter(id => this.thresholdItems(id).length),
+          }).add;
+        },
+        writeAreas(next) {
+          const divided = ChartAreas.active(this.filledAreas);
+          this.chartAreas = next;
+          // Reine Schalter-Charts sind ungeteilt ein Zeitstrahl mit Rohwerten und geteilt ein Zeitverlauf, siehe load().
+          if (this.allSwitch && divided !== ChartAreas.active(this.filledAreas)) this.load({silent: true}); else this.render();
+        },
+        addArea() {
+          if (this.addAreaLocked) return;
+          const used = this.areaCards.map(area => this.areaName(area.id));
+          this.writeAreas(ChartAreas.add(this.chartAreas, this.selectedEntityIds, n => {
+            while (used.includes(t('Bereich {n}', {n}))) n += 1;
+            return t('Bereich {n}', {n});
+          }));
+        },
+        setArea(id, areaId) { this.writeAreas(ChartAreas.assign(this.chartAreas, this.selectedEntityIds, id, areaId)); },
+        moveArea(areaId, delta) { this.writeAreas(ChartAreas.move(this.chartAreas, this.selectedEntityIds, areaId, delta)); },
+        dissolveArea(areaId) { this.writeAreas(ChartAreas.dissolve(this.chartAreas, this.selectedEntityIds, areaId)); },
+        // patch: {title} oder {height}
+        changeArea(areaId, patch) {
+          const change = 'title' in patch ? {title: patch.title.slice(0, 60)} : patch;
+          this.writeAreas({...this.chartAreas, areas: this.chartAreas.areas.map(area => (area.id === areaId ? {...area, ...change} : area))});
+        },
+        areaDragOver(event, areaId) {
+          if (!this.draggingEntityId) return;
+          event.preventDefault();
+          this.areaOver = areaId;
+        },
+        areaDrop(event, areaId) {
+          event.preventDefault();
+          const id = this.draggingEntityId;
+          this.areaOver = null;
+          // Wie bei den Stapeln: Ablegen ordnet nur zu, die Reihenfolge bleibt wie vor dem Ziehen.
+          if (this.dragOrderSnapshot) this.selectedEntityIds = [...this.dragOrderSnapshot];
+          if (id) this.setArea(id, areaId);
+        },
         toggleStacked() {
           this.stacked = !this.stacked;
           this.render();
@@ -2300,7 +2362,7 @@
           }
           // Standard für reine Schalter-Charts: Zeitstrahl. Die Serien kamen
           // ohne Rohwerte, deshalb einmal neu laden. Mit mehreren Bereichen bleibt es beim Zeitverlauf.
-          if (!ChartAreas.active(this.chartAreas) && !this.typeChosen && !this.timeline && !this.donut && this.allSwitch) {
+          if (!ChartAreas.active(this.filledAreas) && !this.typeChosen && !this.timeline && !this.donut && this.allSwitch) {
             this.typeChosen = true;
             this.timeline = true;
             this.raw = true;
@@ -2521,12 +2583,13 @@
         // Gezeichnete Bereiche mit ihren Serien, leer = ein Chart wie immer. Optionen, die sich mit Bereichen nicht vertragen
         // (ChartAreas.conflicts()), gehen vor: ein so gespeichertes Chart erscheint ungeteilt statt falsch.
         drawnAreas() {
+          const areas = this.filledAreas;
           const {blocking} = ChartAreas.conflicts({
-            areas: this.chartAreas, compare: this.compare, stacked: this.stacked, normalize: this.normalize,
+            areas, compare: this.compare, stacked: this.stacked, normalize: this.normalize,
             horizontal: this.horizontal, resolutionPreset: this.resolutionPreset,
           });
-          if (!ChartAreas.active(this.chartAreas) || blocking.length) return [];
-          return ChartAreas.resolve(this.chartAreas, [...new Set(this.series.map(s => this.areaOwner(s)))]).filter(area => !area.empty);
+          if (!ChartAreas.active(areas) || blocking.length) return [];
+          return ChartAreas.resolve(areas, [...new Set(this.series.map(s => this.areaOwner(s)))]).filter(area => !area.empty);
         },
         // Die Anzahl-Linie eines Schalters liegt im Bereich ihrer Dauer.
         areaOwner(s) { return s.base_entity_id || s.entity_id; },
@@ -4537,7 +4600,7 @@
             heatmap_states: this.heatmapStates,
             series_colors: this.seriesColors,
             stack_groups: this.stackGroups,
-            chart_areas: this.chartAreas,
+            chart_areas: this.filledAreas,
             series_style: this.seriesStyle,
             // Nur Schwellen ausgewählter Serien; der Server bereinigt ohnehin (thresholds_clean()).
             thresholds: Object.fromEntries(Object.entries(this.thresholds).filter(([id]) => this.selectedEntityIds.includes(id))),
@@ -4572,6 +4635,7 @@
               return;
             }
             this.savedEntityIds = [...this.selectedEntityIds];
+            this.chartAreas = this.filledAreas;
             this.savedMessage = t('✓ Gespeichert');
             this.editing = false;
             setTimeout(() => { this.savedMessage = ''; }, 2000);
