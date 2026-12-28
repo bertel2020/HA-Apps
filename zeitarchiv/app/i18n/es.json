@@ -5072,7 +5072,19 @@
     "Titel des Bereichs": "Título del subgráfico",
     "Höhe des Bereichs": "Altura del subgráfico",
     "Mit mehreren Bereichen stehen die Serien in getrennten Zeichenflächen untereinander, mit gemeinsamer Zeitachse.": "Con varios subgráficos, las series se dibujan en zonas separadas, una debajo de otra, con un eje de tiempo común.",
-    "Zum Zuordnen den Griff einer Zeile auf einen Bereich ziehen oder das Auswahlfeld in der Zeile nutzen. Leere Bereiche erscheinen nicht im Chart und werden beim Speichern entfernt.": "Para asignar una serie, arrastra el asa de una fila a un subgráfico o usa el campo de selección de la fila. Los subgráficos vacíos no aparecen en el gráfico y se eliminan al guardar."
+    "Zum Zuordnen den Griff einer Zeile auf einen Bereich ziehen oder das Auswahlfeld in der Zeile nutzen. Leere Bereiche erscheinen nicht im Chart und werden beim Speichern entfernt.": "Para asignar una serie, arrastra el asa de una fila a un subgráfico o usa el campo de selección de la fila. Los subgráficos vacíos no aparecen en el gráfico y se eliminan al guardar.",
+    "Vergleichen": "Comparar",
+    "Voll": "Completa",
+    "Schwellen an Balken": "Umbrales en barras",
+    "Auflösung „{name}“": "Resolución «{name}»",
+    "Zustände lassen sich nicht auf mehrere Bereiche aufteilen.": "Los estados no se pueden repartir en varios subgráficos.",
+    "Nicht zusammen mit mehreren Bereichen: {options}. Bitte ausschalten oder die Bereiche auflösen.": "No es posible con varios subgráficos: {options}. Desactívalo o elimina los subgráficos.",
+    "nicht mit mehreren Bereichen": "no con varios subgráficos",
+    "Horizontal nicht mit mehreren Bereichen": "Horizontal no con varios subgráficos",
+    "Donut nicht mit mehreren Bereichen": "Anillo no con varios subgráficos",
+    "Zeitstrahl und Donut nicht mit mehreren Bereichen": "Línea de tiempo y anillo no con varios subgráficos",
+    "Vergleichen geht nicht mit mehreren Bereichen.": "No se puede comparar con varios subgráficos.",
+    "Mit mehreren Bereichen gibt es Schwellen nur an Linien.": "Con varios subgráficos, los umbrales solo existen en líneas."
   },
   "js": {
     "Anzahl": "Cantidad",
@@ -6566,6 +6578,9 @@
     "Rückgängig": "Deshacer",
     "Vor diesem Wert gibt es keinen weiteren. Wähle den ersten Wert nach dem Sprung.": "No hay ningún valor antes de este. Elige el primer valor después del salto.",
     "Der Wert muss kleiner sein als der Sprung ({value}).": "El valor debe ser menor que el salto ({value}).",
-    "Bereich {n}": "Subgráfico {n}"
+    "Bereich {n}": "Subgráfico {n}",
+    "Auflösung „{name}“": "Resolución «{name}»",
+    "„{name}“ nicht mit mehreren Bereichen": "«{name}» no con varios subgráficos",
+    "Nicht zusammen mit mehreren Bereichen: {options}. Zuerst ausschalten.": "No es posible con varios subgráficos: {options}. Desactívalo primero."
   }
 }

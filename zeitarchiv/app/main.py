@@ -198,7 +198,7 @@ from . import notices as notices_mod
 from . import version_check
 from .notices import collect_notices
 from .chart_period import calendar_bounds, compare_settings_or_400, entity_start_period, period_anchor_or_400
-from .chart_types import CHART_EDITOR_CHART_TYPES, ENTITY_CHART_TYPES, chart_areas_clean, chart_type_label, chart_type_key, editor_display_prefill, effective_chart_type, heatmap_states_clean, series_colors_clean, series_style_clean, stack_groups_clean, thresholds_clean
+from .chart_types import CHART_EDITOR_CHART_TYPES, ENTITY_CHART_TYPES, chart_areas_clean, chart_areas_problem, chart_type_label, chart_type_key, editor_display_prefill, effective_chart_type, heatmap_states_clean, series_colors_clean, series_style_clean, stack_groups_clean, thresholds_clean
 from .progress import activity_snapshot, register_source
 
 logger = logging.getLogger(__name__)
@@ -3776,6 +3776,8 @@ def _validate_chart_body(body: _SaveChartBody) -> None:
         raise HTTPException(status_code=400, detail=tr("Ungültige Durchschnittslinien-Darstellung"))
     if body.donut_aggregation not in _CHART_DONUT_AGGREGATIONS:
         raise HTTPException(status_code=400, detail=tr("Ungültige Donut-Aggregation"))
+    if problem := chart_areas_problem(body.model_dump(), _aggregation_types()):
+        raise HTTPException(status_code=400, detail=problem)
 
 
 @app.post("/charts")

@@ -1519,6 +1519,7 @@
         // beim Leeren des Felds (setSollEntity('')), aber ohne dessen eigenes
         // load()/render() — setCompareMode() lädt ohnehin genau einmal.
         setLongterm() {
+          if (this.areaLocks('compare')) return;
           this.compareCumsum = false;
           if (this.compareSollEntityId) {
             const previous = this.compareSollEntityId;
@@ -1654,7 +1655,7 @@
         // wie bei manueller Auswahl im Auflösung-Dropdown (Dynamische Y-Achse
         // abschalten, rollierendes Fenster ggf. neu laden).
         setHorizontal(value) {
-          if (value === this.horizontal) return;
+          if (value === this.horizontal || (value && this.areaLocks('horizontal'))) return;
           this.horizontal = value;
           this.resolutionPreset = value ? 'full' : 'auto';
           this.onResolutionChange();
@@ -1667,6 +1668,7 @@
         // das Zurücksetzen hier ist zusätzliche Absicherung für einen älteren
         // gespeicherten Chart, der noch beide Zustände gleichzeitig trägt.
         setCompareMode(mode) {
+          if (this.areaLocks('compare')) return;
           this.compare = true;
           this.compareMode = mode;
           // Popover bleibt reine Auswahl (Aus/Vorjahr/Jahre) und schließt bei
@@ -1922,6 +1924,7 @@
         // Neue Schwelle: unter der niedrigsten (Abstand eine Einheit) oder beim Mittelwert der Serie, in einer
         // Palettenfarbe, die weder die Serie noch eine andere Schwelle trägt.
         addThreshold(id) {
+          if (this.areaLocks('thresholds', id)) return;
           const cfg = this.thresholdCopy(id);
           if (cfg.items.length >= 6) return;
           const s = this.series.find(x => x.entity_id === id);
@@ -1999,6 +2002,7 @@
           this.stackGroups = {groups, members};
           // Wer einen Eintrag einem Stapel zuordnet, will ihn gestapelt sehen: „Gestapelt“ schaltet sich ein
           // (nicht bei Vergleich, der Vorrang hat und Stapeln ausschließt).
+          this.beforeStacking();
           if (value !== 'none' && !this.stacked && this.canStack) this.stacked = true;
           this.render();
         },
@@ -2053,6 +2057,7 @@
           groups.push({id, name: t('Stapel {n}', {n: groups.length + 1})});
           this.stackGroups = {groups, members};
           // Wer einen Stapel anlegt, will stapeln: „Gestapelt“ schaltet sich ein (nicht bei Vergleich, der Vorrang hat).
+          this.beforeStacking();
           if (!this.stacked && this.canStack) this.stacked = true;
           this.render();
         },
@@ -2096,15 +2101,31 @@
           const at = this.areaCards.findIndex(area => area.id === areaId);
           return at === -1 ? '' : this.areaCards[at].title.trim() || t('Bereich {n}', {n: at + 1});
         },
-        get addAreaLocked() {
-          return !!ChartAreas.conflicts({
-            areas: this.chartAreas, compare: this.compare, stacked: this.stacked, normalize: this.normalize,
+        // Was sich mit den angelegten Bereichen nicht verträgt, in beiden Richtungen (chart-areas.js). Gezählt wird, was wirkt,
+        // sonst sperrte eine Option, deren Schalter ausgeblendet ist.
+        get areaConflicts() {
+          return ChartAreas.conflicts({
+            areas: this.chartAreas, compare: this.compare, stacked: this.stacked && this.canStack, normalize: this.normalize,
             horizontal: this.horizontal, resolutionPreset: this.resolutionPreset, hasState: this.hasState, showValues: this.showValues,
             chartType: this.donut ? 'donut' : (this.timeline ? 'timeline' : 'auto'),
             barIds: this.series.filter(s => s.chart_type === 'bar').map(s => s.entity_id),
             thresholdIds: this.selectedEntityIds.filter(id => this.thresholdItems(id).length),
-          }).add;
+          });
         },
+        get addAreaLocked() { return !!this.areaConflicts.add; },
+        // Option mit mehreren Bereichen gesperrt: nur das Einschalten, ausschalten geht immer. Schwellen fehlen nur an Balken (id).
+        areaLocks(option, id) { return !!this.areaConflicts.locked[option] && (id === undefined || this.isBarId(id)); },
+        // Warum „+ Bereich“ gesperrt ist; leer bei acht Bereichen, das sagt schon „8 von 8“ daneben.
+        get areaBlockedText() {
+          const {blocking} = this.areaConflicts;
+          if (blocking.includes('states')) return AREA_OPTION_NAMES.states;
+          const names = blocking.map(option => (option === 'full'
+            ? t('Auflösung „{name}“', {name: this.fullResolutionLabel}) : AREA_OPTION_NAMES[option]));
+          return names.length ? t('Nicht zusammen mit mehreren Bereichen: {options}. Zuerst ausschalten.', {options: names.join(', ')}) : '';
+        },
+        get fullResolutionLabel() { return (RESOLUTION_LABELS[this.range] || {}).full || ''; },
+        // Vor dem Einschalten von „Gestapelt“: Ein von früher gewähltes „Anteile (%)“ lebt nicht auf, wenn Bereiche es sperren.
+        beforeStacking() { if (!this.stacked && this.areaLocks('normalize')) this.normalize = false; },
         writeAreas(next) {
           const divided = ChartAreas.active(this.filledAreas);
           this.chartAreas = next;
@@ -2141,7 +2162,18 @@
           if (id) this.setArea(id, areaId);
         },
         toggleStacked() {
+          this.beforeStacking();
           this.stacked = !this.stacked;
+          this.render();
+        },
+        setNormalize(value) {
+          if (value && this.areaLocks('normalize')) return;
+          this.normalize = value;
+          this.render();
+        },
+        setShowValues(value) {
+          if (value && this.areaLocks('showValues')) return;
+          this.showValues = value;
           this.render();
         },
         // Zeitstrahl erzwingt Rohwerte (er zeichnet AN/AUS-Übergänge, keine
@@ -2173,6 +2205,7 @@
         // setCompareMode()) — eine Vorperiode-Nebenserie ergibt dort keinen
         // sinnvoll darstellbaren zweiten Wert.
         setDisplayMode(mode) {
+          if (this.areaLocks(mode)) return;
           const wasTimeline = this.timeline && !this.donut;
           const current = this.donut ? 'donut' : (this.hasState ? this.stateMode : (wasTimeline ? 'timeline' : 'timeseries'));
           // Auch ein Klick auf die schon gezeigte Ansicht ist eine Wahl: sie soll
@@ -2585,7 +2618,7 @@
         drawnAreas() {
           const areas = this.filledAreas;
           const {blocking} = ChartAreas.conflicts({
-            areas, compare: this.compare, stacked: this.stacked, normalize: this.normalize,
+            areas, compare: this.compare, stacked: this.stacked && this.canStack, normalize: this.normalize,
             horizontal: this.horizontal, resolutionPreset: this.resolutionPreset,
           });
           if (!ChartAreas.active(areas) || blocking.length) return [];

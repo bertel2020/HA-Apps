@@ -5072,7 +5072,19 @@
     "Titel des Bereichs": "Titel van het paneel",
     "Höhe des Bereichs": "Hoogte van het paneel",
     "Mit mehreren Bereichen stehen die Serien in getrennten Zeichenflächen untereinander, mit gemeinsamer Zeitachse.": "Met meerdere panelen staan de reeksen in aparte tekenvlakken onder elkaar, met een gemeenschappelijke tijdas.",
-    "Zum Zuordnen den Griff einer Zeile auf einen Bereich ziehen oder das Auswahlfeld in der Zeile nutzen. Leere Bereiche erscheinen nicht im Chart und werden beim Speichern entfernt.": "Sleep de greep van een rij naar een paneel of gebruik het keuzeveld in de rij om een reeks toe te wijzen. Lege panelen verschijnen niet in de grafiek en worden bij het opslaan verwijderd."
+    "Zum Zuordnen den Griff einer Zeile auf einen Bereich ziehen oder das Auswahlfeld in der Zeile nutzen. Leere Bereiche erscheinen nicht im Chart und werden beim Speichern entfernt.": "Sleep de greep van een rij naar een paneel of gebruik het keuzeveld in de rij om een reeks toe te wijzen. Lege panelen verschijnen niet in de grafiek en worden bij het opslaan verwijderd.",
+    "Vergleichen": "Vergelijken",
+    "Voll": "Volledig",
+    "Schwellen an Balken": "Drempels bij staven",
+    "Auflösung „{name}“": "Resolutie ‘{name}’",
+    "Zustände lassen sich nicht auf mehrere Bereiche aufteilen.": "Statussen kunnen niet over meerdere panelen worden verdeeld.",
+    "Nicht zusammen mit mehreren Bereichen: {options}. Bitte ausschalten oder die Bereiche auflösen.": "Niet mogelijk met meerdere panelen: {options}. Schakel dit uit of verwijder de panelen.",
+    "nicht mit mehreren Bereichen": "niet met meerdere panelen",
+    "Horizontal nicht mit mehreren Bereichen": "Horizontaal niet met meerdere panelen",
+    "Donut nicht mit mehreren Bereichen": "Donut niet met meerdere panelen",
+    "Zeitstrahl und Donut nicht mit mehreren Bereichen": "Tijdlijn en donut niet met meerdere panelen",
+    "Vergleichen geht nicht mit mehreren Bereichen.": "Vergelijken kan niet met meerdere panelen.",
+    "Mit mehreren Bereichen gibt es Schwellen nur an Linien.": "Met meerdere panelen zijn drempels alleen bij lijnen mogelijk."
   },
   "js": {
     "Anzahl": "Aantal",
@@ -6566,6 +6578,9 @@
     "Rückgängig": "Terugdraaien",
     "Vor diesem Wert gibt es keinen weiteren. Wähle den ersten Wert nach dem Sprung.": "Er is geen waarde vóór deze. Kies de eerste waarde na de sprong.",
     "Der Wert muss kleiner sein als der Sprung ({value}).": "De waarde moet kleiner zijn dan de sprong ({value}).",
-    "Bereich {n}": "Paneel {n}"
+    "Bereich {n}": "Paneel {n}",
+    "Auflösung „{name}“": "Resolutie ‘{name}’",
+    "„{name}“ nicht mit mehreren Bereichen": "‘{name}’ niet met meerdere panelen",
+    "Nicht zusammen mit mehreren Bereichen: {options}. Zuerst ausschalten.": "Niet mogelijk met meerdere panelen: {options}. Schakel dit eerst uit."
   }
 }

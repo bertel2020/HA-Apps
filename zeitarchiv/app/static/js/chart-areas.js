@@ -239,8 +239,11 @@
 
   // Optionen, die sich mit mehreren Bereichen nicht vertragen. Nur Kennungen, die Texte stehen in der Oberfläche.
   //
+  // Dieselbe Regel prüft der Server beim Speichern (chart_area_conflicts() in chart_types.py).
+  //
   // state: {areas: value, compare, stacked, normalize, horizontal, resolutionPreset, chartType, hasState, showValues,
   //   barIds, thresholdIds}. Es zählt, was wirkt: „Anteile (%)“ ohne „Gestapelt“ und „horizontal“ ohne „Voll“ stören nicht.
+  //   stacked deshalb nur melden, wenn mindestens zwei Balken da sind.
   // locked: {Option: Grund} im Bereichsmodus, sonst leer. Grund 'areas' = geht nicht mit mehreren Bereichen, 'bars' =
   //   geht dort nicht an Balken ('thresholds' sperrt nur die Schwellen der Balken, Linien behalten ihre).
   // blocking: eingeschaltete Optionen, die einem weiteren Bereich im Weg stehen.

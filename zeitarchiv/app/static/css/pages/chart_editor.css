@@ -96,7 +96,13 @@
   .area-block .entity-name-move button{min-width:40px;min-height:40px;}
   .area-block .stack-dissolve{padding:2px 6px;}
   .area-block .stack-chip{padding-right:10px;overflow-wrap:anywhere;}
-  .area-add{display:flex;align-items:center;gap:10px;}
+  .area-add{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;}
+  .area-blocked{flex:1 1 220px;min-width:0;font-size:calc(12.5px * var(--font-scale, 1));color:var(--ink-muted);line-height:1.4;}
+  /* Mit mehreren Bereichen gesperrte Optionen: ausgegraut, der Grund steht als Text dabei (title sieht am Handy niemand). */
+  .menu-row:disabled,.seg-locked button:disabled:not(.active){color:var(--ink-faint);opacity:.6;cursor:default;}
+  .menu-row:disabled:not(.active):hover{background:none;}
+  .menu-row .menu-note-wrap{white-space:normal;color:var(--ink-muted);}
+  .menu-popover .menu-lock{padding:6px 10px;}
   @media(max-width:480px){
     /* Titel und Pfeile in der ersten Zeile, der Rest in der zweiten. */
     .area-block .stack-card-head input{flex:1 1 calc(100% - 98px);}

@@ -19135,6 +19135,54 @@
     "Zum Zuordnen den Griff einer Zeile auf einen Bereich ziehen oder das Auswahlfeld in der Zeile nutzen. Leere Bereiche erscheinen nicht im Chart und werden beim Speichern entfernt.": {
       "status": "machine",
       "source": "7743e60dd696"
+    },
+    "Vergleichen": {
+      "status": "machine",
+      "source": "c19dc6485521"
+    },
+    "Voll": {
+      "status": "machine",
+      "source": "c1538f312e89"
+    },
+    "Schwellen an Balken": {
+      "status": "machine",
+      "source": "e2ef709cc295"
+    },
+    "Auflösung „{name}“": {
+      "status": "machine",
+      "source": "79dcc08ce997"
+    },
+    "Zustände lassen sich nicht auf mehrere Bereiche aufteilen.": {
+      "status": "machine",
+      "source": "dfa82162841f"
+    },
+    "Nicht zusammen mit mehreren Bereichen: {options}. Bitte ausschalten oder die Bereiche auflösen.": {
+      "status": "machine",
+      "source": "056878af37a6"
+    },
+    "nicht mit mehreren Bereichen": {
+      "status": "machine",
+      "source": "745cb059bff4"
+    },
+    "Horizontal nicht mit mehreren Bereichen": {
+      "status": "machine",
+      "source": "7d16d4bf8a65"
+    },
+    "Donut nicht mit mehreren Bereichen": {
+      "status": "machine",
+      "source": "17c3a358cf53"
+    },
+    "Zeitstrahl und Donut nicht mit mehreren Bereichen": {
+      "status": "machine",
+      "source": "3273a325beeb"
+    },
+    "Vergleichen geht nicht mit mehreren Bereichen.": {
+      "status": "machine",
+      "source": "85b27859ca5a"
+    },
+    "Mit mehreren Bereichen gibt es Schwellen nur an Linien.": {
+      "status": "machine",
+      "source": "81396ed3391c"
     }
   },
   "js": {
@@ -24461,6 +24509,18 @@
     "Bereich {n}": {
       "status": "machine",
       "source": "7c4c385d69d8"
+    },
+    "Auflösung „{name}“": {
+      "status": "machine",
+      "source": "79dcc08ce997"
+    },
+    "„{name}“ nicht mit mehreren Bereichen": {
+      "status": "machine",
+      "source": "97e2555cc896"
+    },
+    "Nicht zusammen mit mehreren Bereichen: {options}. Zuerst ausschalten.": {
+      "status": "machine",
+      "source": "106108ebdd37"
     }
   }
 }

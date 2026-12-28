@@ -12,6 +12,8 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from _paths import APP, APP_JS, template_text
+from app.chart_types import chart_area_conflicts
+from test_chart_areas import TYPES, combinations
 
 MODULE = APP / "static/js/chart-areas.js"
 ECHARTS = APP / "static/vendor/echarts.min.js"
@@ -360,6 +362,19 @@ def test_an_active_option_blocks_another_area_and_is_named(state: str, blocking:
         out = _run(f"c.conflicts({{areas: {areas}, {state}}})")
         assert out["blocking"] == blocking
         assert out["add"] == ({"reason": "options", "options": blocking} if blocking else None)
+
+
+def test_editor_and_server_agree_on_every_combination() -> None:
+    charts = combinations()
+    states = []
+    for chart in charts:
+        bars = [] if chart["raw"] else [e for e in chart["entity_ids"] if TYPES[e] in ("counter", "switch")]
+        states.append({"compare": chart["compare"], "stacked": chart["stacked"] and len(bars) > 1, "normalize": chart["normalize"],
+                       "horizontal": chart["horizontal"], "resolutionPreset": chart["resolution_preset"], "chartType": chart["chart_type"],
+                       "hasState": TYPES[chart["entity_ids"][0]] == "state", "showValues": chart["show_values"], "barIds": bars,
+                       "thresholdIds": list(chart["thresholds"])})
+    editor = _run(f"{json.dumps(states)}.map((s) => c.conflicts({{...s, areas: {TWO}}}).blocking)")
+    assert len(charts) > 1000 and editor == [chart_area_conflicts(chart, TYPES) for chart in charts]
 
 
 def test_the_ninth_area_is_refused() -> None:

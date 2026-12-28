@@ -5072,7 +5072,19 @@
     "Titel des Bereichs": "Titre du panneau",
     "Höhe des Bereichs": "Hauteur du panneau",
     "Mit mehreren Bereichen stehen die Serien in getrennten Zeichenflächen untereinander, mit gemeinsamer Zeitachse.": "Avec plusieurs panneaux, les séries sont tracées dans des zones distinctes, l’une sous l’autre, avec un axe temporel commun.",
-    "Zum Zuordnen den Griff einer Zeile auf einen Bereich ziehen oder das Auswahlfeld in der Zeile nutzen. Leere Bereiche erscheinen nicht im Chart und werden beim Speichern entfernt.": "Pour affecter une série, faites glisser la poignée d’une ligne sur un panneau ou utilisez la liste de choix de la ligne. Les panneaux vides n’apparaissent pas dans le graphique et sont supprimés à l’enregistrement."
+    "Zum Zuordnen den Griff einer Zeile auf einen Bereich ziehen oder das Auswahlfeld in der Zeile nutzen. Leere Bereiche erscheinen nicht im Chart und werden beim Speichern entfernt.": "Pour affecter une série, faites glisser la poignée d’une ligne sur un panneau ou utilisez la liste de choix de la ligne. Les panneaux vides n’apparaissent pas dans le graphique et sont supprimés à l’enregistrement.",
+    "Vergleichen": "Comparer",
+    "Voll": "Complète",
+    "Schwellen an Balken": "Seuils sur les barres",
+    "Auflösung „{name}“": "Résolution « {name} »",
+    "Zustände lassen sich nicht auf mehrere Bereiche aufteilen.": "Les états ne peuvent pas être répartis sur plusieurs panneaux.",
+    "Nicht zusammen mit mehreren Bereichen: {options}. Bitte ausschalten oder die Bereiche auflösen.": "Impossible avec plusieurs panneaux : {options}. Désactive cette option ou supprime les panneaux.",
+    "nicht mit mehreren Bereichen": "pas avec plusieurs panneaux",
+    "Horizontal nicht mit mehreren Bereichen": "Horizontal pas avec plusieurs panneaux",
+    "Donut nicht mit mehreren Bereichen": "Anneau pas avec plusieurs panneaux",
+    "Zeitstrahl und Donut nicht mit mehreren Bereichen": "Chronologie et anneau pas avec plusieurs panneaux",
+    "Vergleichen geht nicht mit mehreren Bereichen.": "La comparaison est impossible avec plusieurs panneaux.",
+    "Mit mehreren Bereichen gibt es Schwellen nur an Linien.": "Avec plusieurs panneaux, les seuils n’existent que sur les lignes."
   },
   "js": {
     "Anzahl": "Nombre",
@@ -6566,6 +6578,9 @@
     "Rückgängig": "Annuler",
     "Vor diesem Wert gibt es keinen weiteren. Wähle den ersten Wert nach dem Sprung.": "Il n'y a aucune valeur avant celle-ci. Choisis la première valeur après le saut.",
     "Der Wert muss kleiner sein als der Sprung ({value}).": "La valeur doit être inférieure au saut ({value}).",
-    "Bereich {n}": "Panneau {n}"
+    "Bereich {n}": "Panneau {n}",
+    "Auflösung „{name}“": "Résolution « {name} »",
+    "„{name}“ nicht mit mehreren Bereichen": "« {name} » pas avec plusieurs panneaux",
+    "Nicht zusammen mit mehreren Bereichen: {options}. Zuerst ausschalten.": "Impossible avec plusieurs panneaux : {options}. À désactiver d’abord."
   }
 }

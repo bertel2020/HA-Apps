@@ -286,8 +286,9 @@
                               @click="removeThreshold(id, ti)">✕</button>
                     </div>
                   </template>
+                  <p class="color-hint" x-show="areaLocks('thresholds', id)">{{ _("Mit mehreren Bereichen gibt es Schwellen nur an Linien.") }}</p>
                   <div class="thr-foot">
-                    <button type="button" class="btn thr-add" :disabled="thresholdItems(id).length >= 6" @click="addThreshold(id)">+ {{ _("Schwelle") }}</button>
+                    <button type="button" class="btn thr-add" :disabled="thresholdItems(id).length >= 6 || areaLocks('thresholds', id)" @click="addThreshold(id)">+ {{ _("Schwelle") }}</button>
                     <button type="button" class="chip thr-band" x-show="thresholdItems(id).length" :class="{active: thresholds[id] && thresholds[id].above}"
                             @click="toggleThresholdAbove(id)">
                       <span class="sw" :style="'--dot:' + thresholdColorCss(thresholds[id] && thresholds[id].above)"></span>{{ _("Bereich über der höchsten") }}
@@ -339,8 +340,9 @@
               </div>
             </template>
             <div class="area-add">
-              <button type="button" class="btn btn-sm" :disabled="addAreaLocked" @click="addArea()">{{ _("+ Bereich") }}</button>
+              <button type="button" class="btn btn-sm" :disabled="addAreaLocked" aria-describedby="area-blocked" @click="addArea()">{{ _("+ Bereich") }}</button>
               <span class="stack-count" x-show="areaCards.length" x-text="t('{n} von {max}', {n: areaCards.length, max: ChartAreas.MAX_AREAS})"></span>
+              <span class="area-blocked" id="area-blocked" x-show="areaBlockedText" x-text="areaBlockedText"></span>
             </div>
           </div>
           <!-- Stapel: Container zu den Balken. Die Liste oben bleibt die einzige Reihenfolge
@@ -422,11 +424,12 @@
               <div class="menu-popover menu-popover-narrow" x-show="compareMenuOpen" x-cloak
                    x-transition:enter="menu-pop-enter" x-transition:enter-start="menu-pop-enter-start" x-transition:enter-end="menu-pop-enter-end">
                 <button type="button" class="menu-row" :class="{active: !compare}" @click="disableCompare()">{{ _("Aus") }}</button>
-                <button type="button" class="menu-row" :class="{active: compare && compareMode === 'previous'}" @click="setCompareMode('previous')" x-text="comparePreviousLabel"></button>
-                <button type="button" class="menu-row" :class="{active: compare && compareMode === 'year'}" @click="setCompareMode('year')" x-show="compareYearAvailable" x-text="compareYearLabel"></button>
+                <button type="button" class="menu-row" :class="{active: compare && compareMode === 'previous'}" :disabled="areaLocks('compare')" @click="setCompareMode('previous')" x-text="comparePreviousLabel"></button>
+                <button type="button" class="menu-row" :class="{active: compare && compareMode === 'year'}" :disabled="areaLocks('compare')" @click="setCompareMode('year')" x-show="compareYearAvailable" x-text="compareYearLabel"></button>
                 <!-- Mehrjahresvergleich: nur bei Zeitraum "Jahr", kalendarisch und
                      genau einer Entität (longtermAvailable in chart_editor.js). -->
-                <button type="button" class="menu-row" :class="{active: compare && compareMode === 'longterm'}" @click="setLongterm()" x-show="longtermAvailable">{{ _("Langzeit") }}</button>
+                <button type="button" class="menu-row" :class="{active: compare && compareMode === 'longterm'}" :disabled="areaLocks('compare')" @click="setLongterm()" x-show="longtermAvailable">{{ _("Langzeit") }}</button>
+                <p class="color-hint menu-lock" x-show="areaLocks('compare')">{{ _("Vergleichen geht nicht mit mehreren Bereichen.") }}</p>
               </div>
             </div>
             {# Legende als eigenes Menü (ROADMAP 1.81): dieselben Zeilen wie vorher unten in „Optionen“, das damit
@@ -490,6 +493,7 @@
                 <div class="menu-row" x-show="!donut && !timeline">
                   <span class="menu-row-label">{{ _("Auflösung") }}
                     <span class="menu-note" x-show="!raw && resolutionPreset === 'auto' && autoResolutionLabel" x-text="'≈ ' + autoResolutionLabel"></span>
+                    <span class="menu-note menu-note-wrap" x-show="areaLocks('full') && fullResolutionLabel" x-text="t('„{name}“ nicht mit mehreren Bereichen', {name: fullResolutionLabel})"></span>
                   </span>
                   <!-- query_raw_series() (server) kennt gar kein resolution_preset
                        — im Rohwerte-/Zeitstrahl-Modus (raw immer true, siehe
@@ -509,7 +513,7 @@
                   <select x-model="resolutionPreset" :disabled="raw" @change="onResolutionChange()">
                     <template x-for="option in resolutionOptions" :key="option.value">
                       <option :value="option.value" :selected="option.value === resolutionPreset"
-                              :disabled="option.value === 'full' && compare" x-text="option.label"></option>
+                              :disabled="option.value === 'full' && (compare || areaLocks('full'))" x-text="option.label"></option>
                     </template>
                   </select>
                 </div>
@@ -564,10 +568,13 @@
                      dritten Satz dafür, wogegen er wirkt. -->
                 <div class="menu-row menu-row-stack">
                   <span class="menu-row-label">{{ _("Diagrammtyp") }}
+                    <span class="menu-note menu-note-wrap" x-show="areaLocks('donut') && !allSwitch">{{ _("Donut nicht mit mehreren Bereichen") }}</span>
+                    <span class="menu-note menu-note-wrap" x-show="areaLocks('timeline') && allSwitch && !hasState">{{ _("Zeitstrahl und Donut nicht mit mehreren Bereichen") }}</span>
+                    <span class="menu-note menu-note-wrap" x-show="areaLocks('states') && hasState">{{ _("nicht mit mehreren Bereichen") }}</span>
                     <span class="menu-note" x-show="compare && !(allSwitch && !hasState)">{{ _("Donut nicht bei aktivem Vergleich") }}</span>
                     <span class="menu-note" x-show="compare && allSwitch && !hasState">{{ _("Zeitstrahl und Donut nicht bei aktivem Vergleich") }}</span>
                   </span>
-                  <div class="seg" :class="{'seg-fit': hasState}">
+                  <div class="seg" :class="{'seg-fit': hasState, 'seg-locked': areaLocks('donut')}">
                     <template x-if="!hasState">
                       <button :class="{active: !donut && !timeline}" @click="setDisplayMode('timeseries')">{{ _("Zeitverlauf") }}</button>
                     </template>
@@ -577,22 +584,22 @@
                        x-show blieb in dieser Zeile wirkungslos (die Knöpfe
                        änderten ihre Sichtbarkeit nach dem Laden nicht). #}
                     <template x-if="hasState">
-                      <button :class="{active: !donut && stateMode === 'timeline'}" @click="setDisplayMode('timeline')">{{ _("Zeitstrahl") }}</button>
+                      <button :class="{active: !donut && stateMode === 'timeline'}" :disabled="areaLocks('timeline')" @click="setDisplayMode('timeline')">{{ _("Zeitstrahl") }}</button>
                     </template>
                     <template x-if="hasState">
-                      <button :class="{active: !donut && stateMode === 'shares'}" @click="setDisplayMode('shares')">{{ _("Anteile") }}</button>
+                      <button :class="{active: !donut && stateMode === 'shares'}" :disabled="areaLocks('shares')" @click="setDisplayMode('shares')">{{ _("Anteile") }}</button>
                     </template>
                     <template x-if="hasState">
-                      <button :class="{active: !donut && stateMode === 'changes'}" @click="setDisplayMode('changes')">{{ _("Wechsel") }}</button>
+                      <button :class="{active: !donut && stateMode === 'changes'}" :disabled="areaLocks('changes')" @click="setDisplayMode('changes')">{{ _("Wechsel") }}</button>
                     </template>
                     <template x-if="hasState">
-                      <button :class="{active: !donut && stateMode === 'heatmap'}" :disabled="!heatmapAvailable" @click="setDisplayMode('heatmap')"
+                      <button :class="{active: !donut && stateMode === 'heatmap'}" :disabled="!heatmapAvailable || areaLocks('heatmap')" @click="setDisplayMode('heatmap')"
                               :title="heatmapAvailable ? '' : t('Die Heatmap gibt es ab dem Zeitraum Monat.')">{{ _("Heatmap") }}</button>
                     </template>
                     <template x-if="allSwitch && !hasState">
-                      <button :class="{active: timeline && !donut}" :disabled="compare" @click="setDisplayMode('timeline')">{{ _("Zeitstrahl") }}</button>
+                      <button :class="{active: timeline && !donut}" :disabled="compare || areaLocks('timeline')" @click="setDisplayMode('timeline')">{{ _("Zeitstrahl") }}</button>
                     </template>
-                    <button :class="{active: donut}" :disabled="compare || !donutAvailable" @click="setDisplayMode('donut')"
+                    <button :class="{active: donut}" :disabled="compare || !donutAvailable || areaLocks('donut')" @click="setDisplayMode('donut')"
                             :title="donutAvailable ? '' : t('Der Donut braucht mindestens zwei Entitäten.')">{{ _("Donut") }}</button>
                   </div>
                 </div>
@@ -658,10 +665,12 @@
                      Chart kann auch °C- oder Dauer-Serien stapeln, nicht nur
                      kWh. -->
                 <div class="menu-row menu-row-stack" x-show="canStack && stacked && !donut">
-                  <span class="menu-row-label">{{ _("Anteile (%)") }}</span>
-                  <div class="seg">
-                    <button :class="{active: !normalize}" @click="normalize = false; render()">{{ _("Absolut") }}</button>
-                    <button :class="{active: normalize}" @click="normalize = true; render()">{{ _("Anteile (%)") }}</button>
+                  <span class="menu-row-label">{{ _("Anteile (%)") }}
+                    <span class="menu-note menu-note-wrap" x-show="areaLocks('normalize')">{{ _("nicht mit mehreren Bereichen") }}</span>
+                  </span>
+                  <div class="seg" :class="{'seg-locked': areaLocks('normalize')}">
+                    <button :class="{active: !normalize}" @click="setNormalize(false)">{{ _("Absolut") }}</button>
+                    <button :class="{active: normalize}" :disabled="areaLocks('normalize')" @click="setNormalize(true)">{{ _("Anteile (%)") }}</button>
                   </div>
                 </div>
                 <p class="color-hint menu-row-hint" x-show="stackPercentBlocked" x-cloak>{{ _("Solange Balken ohne Stapel dabei sind, bleibt die Höhe absolut: Die Segmente zeigen ihren Anteil in %, über dem Balken steht die Summe.") }}</p>
@@ -699,17 +708,20 @@
                      Chart), damit man nicht darin festsitzt. -->
                 <div class="menu-row menu-row-stack" x-show="!donut && !timeline && (!stackActive || singleBucket || hasStackMembers) && (series.length >= 2 || horizontal)">
                   <span class="menu-row-label">{{ _("Ausrichtung") }}
+                    <span class="menu-note menu-note-wrap" x-show="areaLocks('horizontal')">{{ _("Horizontal nicht mit mehreren Bereichen") }}</span>
                     <span class="menu-note" x-show="compare">{{ _("Horizontal nicht bei aktivem Vergleich") }}</span>
                   </span>
-                  <div class="seg">
+                  <div class="seg" :class="{'seg-locked': areaLocks('horizontal')}">
                     <button :class="{active: !horizontal}" @click="setHorizontal(false)">{{ _("Vertikal") }}</button>
-                    <button :class="{active: horizontal}" :disabled="compare" @click="setHorizontal(true)">{{ _("Horizontal") }}</button>
+                    <button :class="{active: horizontal}" :disabled="compare || areaLocks('horizontal')" @click="setHorizontal(true)">{{ _("Horizontal") }}</button>
                   </div>
                 </div>
                 <label class="menu-row" x-show="hasBarSeries && !donut">
-                  <span class="menu-row-label">{{ _("Werte anzeigen") }}</span>
+                  <span class="menu-row-label">{{ _("Werte anzeigen") }}
+                    <span class="menu-note menu-note-wrap" x-show="areaLocks('showValues')">{{ _("nicht mit mehreren Bereichen") }}</span>
+                  </span>
                   <span class="menu-toggle">
-                    <input type="checkbox" :checked="showValues" @change="showValues = !showValues; render()">
+                    <input type="checkbox" :checked="showValues" :disabled="areaLocks('showValues') && !showValues" @change="setShowValues(!showValues)">
                     <span class="track"><span class="thumb"></span></span>
                   </span>
                 </label>
@@ -1295,6 +1307,13 @@
     const STACK_GROUPS = {{ stack_groups | default({}) | tojson }};
     // Bereiche untereinander {areas: [{id, title, height}], members: {entity_id: id}}.
     const CHART_AREAS = {{ chart_areas | default({}) | tojson }};
+    // Namen der Optionen, die nicht neben mehreren Bereichen gehen (Kennungen aus ChartAreas.conflicts()).
+    const AREA_OPTION_NAMES = {
+      compare: {{ _("Vergleichen") | tojson }}, normalize: {{ _("Anteile (%)") | tojson }}, horizontal: {{ _("Horizontal") | tojson }},
+      showValues: {{ _("Werte anzeigen") | tojson }}, thresholds: {{ _("Schwellen an Balken") | tojson }},
+      timeline: {{ _("Zeitstrahl") | tojson }}, donut: {{ _("Donut") | tojson }},
+      states: {{ _("Zustände lassen sich nicht auf mehrere Bereiche aufteilen.") | tojson }},
+    };
     const SERIES_STYLE = {{ series_style | default({}) | tojson }};
     const THRESHOLDS = {{ thresholds | default({}) | tojson }};
     const ENTITY_OPTIONS = {{ entity_options | tojson }};

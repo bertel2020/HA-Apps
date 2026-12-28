@@ -34,8 +34,13 @@ def page(client, monkeypatch):
     def play(series: list[dict], *code: str, saved: dict | None = None, window: tuple = (START, END), **options) -> list:
         body = {"name": f"Bereiche {next(_number)}", "entity_ids": [s["entity_id"] for s in series], **WEEK,
                 "entity_names": {A: "PV", B: "Haus <b>1</b>", C: "Außen", D: "Wind"}, **(saved or {})}
+        # Bereiche direkt gespeichert: Neben einer unverträglichen Option lehnt sie der Server ab, ein älteres oder
+        # wiederhergestelltes Chart kann beides tragen.
+        areas = body.pop("chart_areas", {})
         response = client.post("/charts", json=body)
         assert response.status_code == 200, response.text
+        with index._lock, index._conn:
+            index._conn.execute("UPDATE saved_charts SET chart_areas = ? WHERE id = ?", (json.dumps(areas), response.json()["id"]))
         log = _play(client, f"/charts/{response.json()['id']}", "chart_editor.js", "chartEditor", _reply(*window, series),
                     [["js", step] for step in code], "const CHART_ID", **options)
         return [entry[1] for entry in log if entry[0] == "js"]
@@ -664,3 +669,90 @@ def test_the_page_offers_cards_and_a_field_per_series(client) -> None:
     html = client.get("/charts/new").text
     assert 'x-for="area in areaCards"' in html and "+ Bereich" in html and "Entitäten hierher ziehen" in html
     assert 'class="entity-name-stack entity-name-area"' in html and '@change="setArea(id, $event.target.value)"' in html
+
+
+# ---- Gesperrte Optionen --------------------------------------------------------------------------------------------
+
+_LOCKS = """return {button: page.addAreaLocked, text: page.areaBlockedText,
+  on: {compare: page.compare, normalize: page.normalize, horizontal: page.horizontal, preset: page.resolutionPreset, donut: page.donut,
+       timeline: page.timeline, showValues: page.showValues, thresholds: page.thresholdItems('sensor.area_a').length}};"""
+_ALL_ON = """page.setCompareMode('previous'); page.setLongterm(); page.setHorizontal(true); page.setNormalize(true); page.setShowValues(true);
+  page.setDisplayMode('donut'); page.setDisplayMode('timeline'); page.addThreshold('sensor.area_a');"""
+_OFF = {"compare": False, "normalize": False, "horizontal": False, "preset": "auto", "donut": False, "timeline": False, "showValues": False, "thresholds": 0}
+
+
+@pytest.mark.parametrize("areas", ["page.addArea();", f"page.addArea(); page.setArea('{A}', 'a2');"])
+def test_with_areas_the_options_cannot_be_switched_on(page, areas) -> None:
+    """Es zählen die angelegten Bereiche, auch solange der zweite noch leer ist."""
+    _, _, out = page([_bar(A), _bar(B, 3)], areas, _ALL_ON, _LOCKS, saved={"stacked": True})
+    assert out == {"button": False, "text": "", "on": _OFF}
+
+
+def test_without_areas_the_same_options_work(page) -> None:
+    look = "return [page.normalize, page.showValues, page.thresholdItems('sensor.area_a').length];"
+    assert page([_bar(A), _bar(B, 3)], "page.setNormalize(true); page.setShowValues(true); page.addThreshold('sensor.area_a');" + look,
+                "page.setHorizontal(true); return [page.horizontal, page.resolutionPreset];", saved={"stacked": True}) == [[True, True, 1], [True, "full"]]
+
+
+@pytest.mark.parametrize(("option", "off", "name"), [
+    ({"compare_settings": {"compare": True, "mode": "previous"}}, "page.disableCompare();", "Vergleichen"),
+    ({"stacked": True, "normalize": True}, "page.setNormalize(false);", "Anteile (%)"),
+    ({"resolution_preset": "full"}, "page.resolutionPreset = 'auto'; page.onResolutionChange();", "Auflösung „Woche“"),
+    ({"resolution_preset": "full", "horizontal": True}, "page.setHorizontal(false);", "Horizontal, Auflösung „Woche“"),
+    ({"chart_type": "donut"}, "page.setDisplayMode('timeseries');", "Donut"),
+    ({"show_values": True}, "page.setShowValues(false);", "Werte anzeigen"),
+    ({"thresholds": {A: {"items": [{"value": 6}]}}}, f"page.removeThreshold('{A}', 0);", "Schwellen an Balken"),
+])
+def test_the_button_names_the_option_and_is_free_without_it(page, option, off, name) -> None:
+    """Auch neben schon gespeicherten Bereichen: Ausschalten geht immer."""
+    for areas in ({}, _areas(a="a1", b="a2")):
+        before, _, after = page([_bar(A, **_COMPARE), _bar(B, 3, **_COMPARE)], _LOCKS, off, _LOCKS, saved={**areas, **option})
+        assert (before["button"], before["text"]) == (True, f"Nicht zusammen mit mehreren Bereichen: {name}. Zuerst ausschalten.")
+        assert (after["button"], after["text"]) == (False, "")
+
+
+def test_an_option_without_effect_does_not_lock(page) -> None:
+    """Ein einzelner Balken hat keine Anteile, und der Schalter dafür ist ausgeblendet: Er dürfte nichts sperren."""
+    assert page([_line(C), _bar(A)], _LOCKS, saved={"stacked": True, "normalize": True})[0]["button"] is False
+    out = page([_line(C), _bar(A)], _DRAWN, saved={**_areas(c="a1", a="a2"), "stacked": True, "normalize": True})[0]
+    assert len(out["grids"]) == 2
+
+
+@pytest.mark.parametrize("step", ["page.toggleStacked();", "page.addStack();", f"page.setStack('{A}', 'new');"])
+def test_stacking_starts_absolute_with_areas(page, step) -> None:
+    """„Anteile (%)“ kann von früher gewählt sein, ohne zu wirken. Mit Bereichen darf es beim Stapeln nicht aufleben."""
+    look = step + " return [page.stacked, page.normalize];"
+    series, latent = [_bar(A), _bar(B, 3)], {"normalize": True}
+    assert page(series, look, saved={**latent, **_areas(a="a1", b="a2")}) == [[True, False]]
+    assert page(series, look, saved=latent) == [[True, True]]
+
+
+def test_thresholds_stay_possible_on_lines(page) -> None:
+    code = f"page.addThreshold('{C}'); page.addThreshold('{A}'); return [page.thresholdItems('{C}').length, page.thresholdItems('{A}').length, page.addAreaLocked];"
+    assert page([_line(C), _bar(A)], code, saved=_areas(c="a1", a="a2")) == [[1, 0, False]]
+
+
+def test_a_full_set_of_areas_needs_no_reason(page) -> None:
+    assert page([_line(C), _bar(A)], "for (let i = 0; i < 9; i++) page.addArea(); return [page.addAreaLocked, page.areaBlockedText];") == [[True, ""]]
+
+
+def test_switches_can_be_divided_after_leaving_the_timeline(page) -> None:
+    from app.main import index
+
+    for name in ("sensor.area_s", "sensor.area_t"):
+        index.get_or_create_entity(name, "binary_sensor", None, None)
+    series = [_series(name, "bar", _points(START, 7, base=3600), aggregation_type="switch", unit="") for name in ("sensor.area_s", "sensor.area_t")]
+    code = """page.render = () => {}; page.load = () => {}; page.timeline = true; const seen = [page.addAreaLocked, page.areaBlockedText];
+      page.setDisplayMode('timeseries'); seen.push(page.addAreaLocked); page.addArea(); page.setDisplayMode('timeline'); return [...seen, page.timeline];"""
+    assert page(series, code, saved={"chart_type": "bar"}) == [
+        [True, "Nicht zusammen mit mehreren Bereichen: Zeitstrahl. Zuerst ausschalten.", False, False]]
+
+
+def test_the_menu_shows_the_reason_in_the_row(client) -> None:
+    html = client.get("/charts/new").text
+    for option in ("compare", "full", "donut", "timeline", "shares", "changes", "heatmap", "normalize", "horizontal", "showValues", "thresholds"):
+        assert f"areaLocks('{option}'" in html, option
+    for text in ("Vergleichen geht nicht mit mehreren Bereichen.", "Donut nicht mit mehreren Bereichen", "Zeitstrahl und Donut nicht mit mehreren Bereichen",
+                 "Horizontal nicht mit mehreren Bereichen", "Mit mehreren Bereichen gibt es Schwellen nur an Linien.", "nicht mit mehreren Bereichen"):
+        assert text in html, text
+    assert 'x-text="areaBlockedText"' in html

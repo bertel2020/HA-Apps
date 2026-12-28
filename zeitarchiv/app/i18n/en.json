@@ -5072,7 +5072,19 @@
     "Titel des Bereichs": "Panel title",
     "Höhe des Bereichs": "Panel height",
     "Mit mehreren Bereichen stehen die Serien in getrennten Zeichenflächen untereinander, mit gemeinsamer Zeitachse.": "With several panels, the series are drawn in separate plots below each other, sharing one time axis.",
-    "Zum Zuordnen den Griff einer Zeile auf einen Bereich ziehen oder das Auswahlfeld in der Zeile nutzen. Leere Bereiche erscheinen nicht im Chart und werden beim Speichern entfernt.": "To assign a series, drag the handle of a row onto a panel or use the selection field in the row. Empty panels do not appear in the chart and are removed when saving."
+    "Zum Zuordnen den Griff einer Zeile auf einen Bereich ziehen oder das Auswahlfeld in der Zeile nutzen. Leere Bereiche erscheinen nicht im Chart und werden beim Speichern entfernt.": "To assign a series, drag the handle of a row onto a panel or use the selection field in the row. Empty panels do not appear in the chart and are removed when saving.",
+    "Vergleichen": "Compare",
+    "Voll": "Full",
+    "Schwellen an Balken": "Thresholds on bars",
+    "Auflösung „{name}“": "Resolution “{name}”",
+    "Zustände lassen sich nicht auf mehrere Bereiche aufteilen.": "States cannot be split across several panels.",
+    "Nicht zusammen mit mehreren Bereichen: {options}. Bitte ausschalten oder die Bereiche auflösen.": "Not possible together with several panels: {options}. Turn it off or remove the panels.",
+    "nicht mit mehreren Bereichen": "not with several panels",
+    "Horizontal nicht mit mehreren Bereichen": "Horizontal not with several panels",
+    "Donut nicht mit mehreren Bereichen": "Donut not with several panels",
+    "Zeitstrahl und Donut nicht mit mehreren Bereichen": "Timeline and donut not with several panels",
+    "Vergleichen geht nicht mit mehreren Bereichen.": "Comparing is not possible with several panels.",
+    "Mit mehreren Bereichen gibt es Schwellen nur an Linien.": "With several panels, thresholds are only available on lines."
   },
   "js": {
     "Anzahl": "Count",
@@ -6566,6 +6578,9 @@
     "Rückgängig": "Undo",
     "Vor diesem Wert gibt es keinen weiteren. Wähle den ersten Wert nach dem Sprung.": "There is no value before this one. Select the first value after the jump.",
     "Der Wert muss kleiner sein als der Sprung ({value}).": "The value must be smaller than the jump ({value}).",
-    "Bereich {n}": "Panel {n}"
+    "Bereich {n}": "Panel {n}",
+    "Auflösung „{name}“": "Resolution “{name}”",
+    "„{name}“ nicht mit mehreren Bereichen": "“{name}” not with several panels",
+    "Nicht zusammen mit mehreren Bereichen: {options}. Zuerst ausschalten.": "Not possible together with several panels: {options}. Turn it off first."
   }
 }

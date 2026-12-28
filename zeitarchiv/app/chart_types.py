@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 
-from .i18n import N_
+from .i18n import N_, tr
 
 # "timeline" nur clientseitig erzwingbar, wenn tatsächlich alle Serien
 # Schalter oder Zustände sind (siehe allSwitch-Getter in chart_editor.js) — hier nur
@@ -280,6 +280,61 @@ def chart_areas_clean(value: object, entity_ids: list[str], *, drop_empty: bool 
         used = set(members.values())
         areas = [a for a in areas if a["id"] in used]
     return {"areas": areas, "members": members} if len(areas) > 1 else {}
+
+
+#: Optionen, die nicht neben mehreren Bereichen gehen, mit ihrem Namen in der Oberfläche. Kennungen wie in
+#: ChartAreas.conflicts() (static/js/chart-areas.js); „full“ und „states“ haben eigene Texte.
+_AREA_OPTION_NAMES = {
+    "compare": N_("Vergleichen"), "normalize": N_("Anteile (%)"), "horizontal": N_("Horizontal"),
+    "showValues": N_("Werte anzeigen"), "thresholds": N_("Schwellen an Balken"),
+    "timeline": N_("Zeitstrahl"), "donut": N_("Donut"),
+}
+#: Name der Auflösung „Voll“ in der Auswahl des Editors (RESOLUTION_LABELS in chart_editor.js).
+_FULL_RESOLUTION_NAMES = {"day": N_("Tag"), "week": N_("Woche"), "month": N_("Monat"), "year": N_("Jahr")}
+
+
+def chart_area_conflicts(chart: dict, aggregation_types: dict[str, str]) -> list[str]:
+    """Eingeschaltete Optionen, die sich mit mehreren Bereichen nicht vertragen, als Kennungen.
+
+    Gleiche Regel wie ChartAreas.conflicts() im Editor, sonst lehnte der Server ein Chart ab, das der Editor
+    erlaubt. Es zählt, was wirkt: „Anteile (%)“ nur an mindestens zwei gestapelten Balken, „Horizontal“ nur bei der
+    Auflösung „Voll“, Balken nur sichtbare Serien und nicht bei Rohwerten (die liefert der Server als Linien)."""
+    ids = [e for e in dict.fromkeys(chart["entity_ids"]) if e not in chart["hidden_entity_ids"]]
+    kinds = series_style_clean(chart["series_style"], ids, aggregation_types)
+    auto = {"counter": "bar", "switch": "bar"}
+    bars = set() if chart["raw"] else {
+        e for e in ids if kinds.get(e, {}).get("kind", auto.get(aggregation_types.get(e, ""))) == "bar"
+    }
+    known = {aggregation_types[e] for e in ids if e in aggregation_types}
+    full = chart["resolution_preset"] == "full"
+    active = {
+        "compare": bool(chart["compare_settings"].get("compare")),
+        "normalize": chart["normalize"] and chart["stacked"] and len(bars) > 1,
+        "horizontal": chart["horizontal"] and full,
+        "full": full,
+        "states": known == {"state"},  # neben anderen Serien fallen Zustände im Editor heraus
+        "showValues": chart["show_values"] and bool(bars),
+        "thresholds": bool(bars & thresholds_clean(chart["thresholds"], ids, aggregation_types).keys()),
+        chart["chart_type"]: chart["chart_type"] in ("timeline", "donut", *STATE_VIEW_CHART_TYPES),
+    }
+    return [option for option, on in active.items() if on]
+
+
+def chart_areas_problem(chart: dict, aggregation_types: dict[str, str]) -> str | None:
+    """Meldung, wenn ein Chart mit mehreren Bereichen eine unverträgliche Option trägt, sonst None."""
+    if not chart_areas_clean(chart["chart_areas"], chart["entity_ids"], drop_empty=True):
+        return None
+    conflicts = chart_area_conflicts(chart, aggregation_types)
+    if not conflicts:
+        return None
+    if "states" in conflicts:
+        return tr("Zustände lassen sich nicht auf mehrere Bereiche aufteilen.")
+    names = [
+        tr("Auflösung „{name}“", name=_FULL_RESOLUTION_NAMES.get(chart["range_key"], N_("Voll"))) if option == "full"
+        else tr(_AREA_OPTION_NAMES[option])
+        for option in conflicts if option == "full" or option in _AREA_OPTION_NAMES
+    ]
+    return tr("Nicht zusammen mit mehreren Bereichen: {options}. Bitte ausschalten oder die Bereiche auflösen.", options=", ".join(names))
 
 
 def series_colors_clean(value: dict | None, entity_ids: list[str]) -> dict[str, str]:

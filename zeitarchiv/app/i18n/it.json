@@ -5072,7 +5072,19 @@
     "Titel des Bereichs": "Titolo della sezione",
     "Höhe des Bereichs": "Altezza della sezione",
     "Mit mehreren Bereichen stehen die Serien in getrennten Zeichenflächen untereinander, mit gemeinsamer Zeitachse.": "Con più sezioni, le serie sono disegnate in aree separate una sotto l’altra, con un asse temporale comune.",
-    "Zum Zuordnen den Griff einer Zeile auf einen Bereich ziehen oder das Auswahlfeld in der Zeile nutzen. Leere Bereiche erscheinen nicht im Chart und werden beim Speichern entfernt.": "Per assegnare una serie, trascina la maniglia di una riga su una sezione o usa il campo di selezione nella riga. Le sezioni vuote non compaiono nel grafico e vengono rimosse al salvataggio."
+    "Zum Zuordnen den Griff einer Zeile auf einen Bereich ziehen oder das Auswahlfeld in der Zeile nutzen. Leere Bereiche erscheinen nicht im Chart und werden beim Speichern entfernt.": "Per assegnare una serie, trascina la maniglia di una riga su una sezione o usa il campo di selezione nella riga. Le sezioni vuote non compaiono nel grafico e vengono rimosse al salvataggio.",
+    "Vergleichen": "Confronta",
+    "Voll": "Completa",
+    "Schwellen an Balken": "Soglie sulle barre",
+    "Auflösung „{name}“": "Risoluzione «{name}»",
+    "Zustände lassen sich nicht auf mehrere Bereiche aufteilen.": "Gli stati non si possono distribuire su più sezioni.",
+    "Nicht zusammen mit mehreren Bereichen: {options}. Bitte ausschalten oder die Bereiche auflösen.": "Non possibile con più sezioni: {options}. Disattiva l’opzione o elimina le sezioni.",
+    "nicht mit mehreren Bereichen": "non con più sezioni",
+    "Horizontal nicht mit mehreren Bereichen": "Orizzontale non con più sezioni",
+    "Donut nicht mit mehreren Bereichen": "Donut non con più sezioni",
+    "Zeitstrahl und Donut nicht mit mehreren Bereichen": "Linea temporale e donut non con più sezioni",
+    "Vergleichen geht nicht mit mehreren Bereichen.": "Il confronto non è possibile con più sezioni.",
+    "Mit mehreren Bereichen gibt es Schwellen nur an Linien.": "Con più sezioni le soglie sono disponibili solo sulle linee."
   },
   "js": {
     "Anzahl": "Numero",
@@ -6566,6 +6578,9 @@
     "Rückgängig": "Annulla",
     "Vor diesem Wert gibt es keinen weiteren. Wähle den ersten Wert nach dem Sprung.": "Non ci sono valori prima di questo. Scegli il primo valore dopo il salto.",
     "Der Wert muss kleiner sein als der Sprung ({value}).": "Il valore deve essere inferiore al salto ({value}).",
-    "Bereich {n}": "Sezione {n}"
+    "Bereich {n}": "Sezione {n}",
+    "Auflösung „{name}“": "Risoluzione «{name}»",
+    "„{name}“ nicht mit mehreren Bereichen": "«{name}» non con più sezioni",
+    "Nicht zusammen mit mehreren Bereichen: {options}. Zuerst ausschalten.": "Non possibile con più sezioni: {options}. Prima disattiva l’opzione."
   }
 }
