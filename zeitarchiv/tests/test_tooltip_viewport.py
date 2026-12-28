@@ -82,6 +82,40 @@ def test_missing_hidden_or_placed_tooltips_are_left_alone(tooltip: dict | None) 
     assert _run(**{**PHONE, "tooltip": tooltip}, x=90, w=300)["tip"] == tooltip
 
 
+DIALOG_SCRIPT = r"""
+const win = {};
+new Function('window', require('fs').readFileSync(process.argv[1], 'utf8'))(win);
+const {x, y, w, h} = JSON.parse(process.argv[2]);
+const box = (left, top, width, height) => ({left, top, width, height, right: left + width, bottom: top + height});
+const dialog = {tagName: 'DIALOG', overflow: 'hidden', getBoundingClientRect: () => box(16, 40, 343, 700)};
+const body = {overflow: 'auto', parentElement: dialog, getBoundingClientRect: () => box(16, 100, 343, 640)};
+const dom = {
+  parentElement: body, overflow: 'visible', closest: name => (name === 'dialog' ? dialog : null),
+  getBoundingClientRect: () => box(41, 200, 293, 240),
+  ownerDocument: {documentElement: {clientWidth: 375}, defaultView: {getComputedStyle: e => ({overflowY: e.overflow})}},
+};
+let tip;
+const chart = {setOption: o => { tip = o.tooltip; }, getDom: () => dom};
+win.TooltipHold.attach(chart);
+chart.setOption({tooltip: {trigger: 'axis'}});
+console.log(JSON.stringify({css: tip.extraCssText, pos: tip.position([x, y], [], null, null, {contentSize: [w, h], viewSize: [293, 240]})}));
+"""
+
+
+@pytest.mark.parametrize(("x", "y"), [(0, 10), (150, 120), (293, 239)])
+@pytest.mark.parametrize(("w", "h"), [(120, 60), (320, 330)])
+def test_a_tooltip_stays_inside_the_popup_around_its_chart(x: int, y: int, w: int, h: int) -> None:
+    run = subprocess.run(
+        ["node", "-e", DIALOG_SCRIPT, str(JS / "tooltip-hold.js"), json.dumps({"x": x, "y": y, "w": w, "h": h})],
+        check=True, capture_output=True, text=True,
+    )
+    out = json.loads(run.stdout)
+    left, top = 41 + out["pos"][0], 200 + out["pos"][1]
+    assert 16 + 8 <= left and left + w <= 359 - 8
+    assert 100 + 8 <= top and top + h <= 740 - 8
+    assert "max-width:327px" in out["css"]
+
+
 @pytest.mark.parametrize("script", ["pages/chart_editor.js", "pages/entity_detail.js", "pages/statistik.js", "dashboard-tiles.js", "energiedashboard.js"])
 def test_every_chart_instance_is_attached(script: str) -> None:
     source = (JS / script).read_text(encoding="utf-8")

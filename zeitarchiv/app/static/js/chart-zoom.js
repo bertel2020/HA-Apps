@@ -128,14 +128,14 @@ window.ChartZoom = (() => {
     // zwei Formaten hin und her springt.
     if (span < 36 * 3600 * 1000) {
       const opts = {hour: '2-digit', minute: '2-digit'};
-      return `${from.toLocaleTimeString(LOCALE, opts)} – ${to.toLocaleTimeString(LOCALE, opts)}`;
+      return `${from.toLocaleTimeString(LOCALE, window.ServerTime.withZone(opts))} – ${to.toLocaleTimeString(LOCALE, window.ServerTime.withZone(opts))}`;
     }
     if (span < 400 * 86400 * 1000) {
       const opts = {day: '2-digit', month: '2-digit'};
-      return `${from.toLocaleDateString(LOCALE, opts)} – ${to.toLocaleDateString(LOCALE, opts)}`;
+      return `${from.toLocaleDateString(LOCALE, window.ServerTime.withZone(opts))} – ${to.toLocaleDateString(LOCALE, window.ServerTime.withZone(opts))}`;
     }
     const opts = {year: 'numeric'};
-    return `${from.toLocaleDateString(LOCALE, opts)} – ${to.toLocaleDateString(LOCALE, opts)}`;
+    return `${from.toLocaleDateString(LOCALE, window.ServerTime.withZone(opts))} – ${to.toLocaleDateString(LOCALE, window.ServerTime.withZone(opts))}`;
   }
 
   // Zurück auf den vollen Zeitraum.

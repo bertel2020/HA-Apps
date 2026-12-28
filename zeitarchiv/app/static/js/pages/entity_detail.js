@@ -94,10 +94,11 @@
       // windowEnd ist exklusiv — für die Anzeige eine Sekunde zurück, sonst wirkt
       // z. B. ein Monat so, als würde er schon im Folgemonat enden.
       const end = new Date(windowEnd * 1000 - 1000);
-      const fmtDay = d => d.toLocaleDateString(LOCALE, {day: '2-digit', month: '2-digit', year: 'numeric'});
-      const fmtDayMonth = d => d.toLocaleDateString(LOCALE, {day: '2-digit', month: '2-digit'});
-      const fmtMonthYear = d => d.toLocaleDateString(LOCALE, {month: 'long', year: 'numeric'});
-      const fmtTime = d => d.toLocaleTimeString(LOCALE, {hour: '2-digit', minute: '2-digit'});
+      const fmtDay = d => d.toLocaleDateString(LOCALE, window.ServerTime.withZone({day: '2-digit', month: '2-digit', year: 'numeric'}));
+      const fmtDayMonth = d => d.toLocaleDateString(LOCALE, window.ServerTime.withZone({day: '2-digit', month: '2-digit'}));
+      const fmtMonthYear = d => d.toLocaleDateString(LOCALE, window.ServerTime.withZone({month: 'long', year: 'numeric'}));
+      const fmtTime = d => d.toLocaleTimeString(LOCALE, window.ServerTime.withZone({hour: '2-digit', minute: '2-digit'}));
+      const serverYear = d => window.ServerTime.parts(d.getTime() / 1000).year;
       switch (range) {
         case 'hour':
           return t('{range} Uhr',{range: `${fmtDay(start)} · ${fmtTime(start)}–${fmtTime(end)}`});
@@ -109,15 +110,15 @@
           }
           return `${fmtDay(start)} – ${fmtDay(end)}`;
         case 'week':
-          return `${fmtDayMonth(start)}–${fmtDayMonth(end)} ${end.getFullYear()}`;
+          return `${fmtDayMonth(start)}–${fmtDayMonth(end)} ${serverYear(end)}`;
         case 'month':
           if (continuous) return `${fmtDay(start)} – ${fmtDay(end)}`;
           return isCurrent ? t('{period} (bis heute)', {period: fmtMonthYear(start)}) : fmtMonthYear(start);
         case 'year':
           if (continuous) return `${fmtMonthYear(start)} – ${fmtMonthYear(end)}`;
-          return isCurrent ? t('{period} (bis heute)', {period: start.getFullYear()}) : `${start.getFullYear()}`;
+          return isCurrent ? t('{period} (bis heute)', {period: serverYear(start)}) : `${serverYear(start)}`;
         case 'decade':
-          return `${start.getFullYear()}–${end.getFullYear()}`;
+          return `${serverYear(start)}–${serverYear(end)}`;
         default:
           return '';
       }
@@ -1507,15 +1508,15 @@
           const fmt = ts => {
             const d = new Date(ts * 1000);
             if (this.range === 'hour' || this.range === 'day') {
-              return d.toLocaleTimeString(LOCALE, {hour: '2-digit', minute: '2-digit'});
+              return d.toLocaleTimeString(LOCALE, window.ServerTime.withZone({hour: '2-digit', minute: '2-digit'}));
             }
             if (this.range === 'week' || this.range === 'month') {
-              return d.toLocaleDateString(LOCALE, {day: '2-digit', month: '2-digit'});
+              return d.toLocaleDateString(LOCALE, window.ServerTime.withZone({day: '2-digit', month: '2-digit'}));
             }
             if (this.range === 'decade') {
-              return d.toLocaleDateString(LOCALE, {year: 'numeric'});
+              return d.toLocaleDateString(LOCALE, window.ServerTime.withZone({year: 'numeric'}));
             }
-            return d.toLocaleDateString(LOCALE, {month: 'short', year: 'numeric'});
+            return d.toLocaleDateString(LOCALE, window.ServerTime.withZone({month: 'short', year: 'numeric'}));
           };
           let tooltipBucketSeconds = detectResolutionSeconds(this.points);
 
@@ -1723,6 +1724,7 @@
               smooth: true,
               symbol: 'none',
               lineStyle: {width: 2.5, color: getComputedStyle(document.body).getPropertyValue('--chart-line')},
+              itemStyle: {color: getComputedStyle(document.body).getPropertyValue('--chart-line')},
               z: 3,
             });
             if (this.averageStyle === 'rolling_only' && this.points.length >= 3) {

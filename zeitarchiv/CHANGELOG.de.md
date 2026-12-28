@@ -46,8 +46,9 @@
   - Einzelne Balken zeigen dadurch andere Werte als bisher; gilt auch für Dashboards
 - **Tooltip in Diagrammen**
   - Im Dunkelmodus dunkel statt weiß: in Charts, im Verlauf einer Entität, im Energiedashboard und in der Statistik
-  - Zeigt in Charts und im Verlauf die Zeit des Servers, auch wenn der Browser in einer anderen Zeitzone läuft
-  - Beim gleitenden Durchschnitt steht der Zeitpunkt statt „Invalid Date“
+  - Beim gleitenden Durchschnitt steht der Zeitpunkt statt „Invalid Date“, und der Punkt hat die Farbe der Linie
+  - Wird am Handy im Popup einer Kennzahl des Energiedashboards nicht mehr abgeschnitten
+- **Charts und Verlauf einer Entität**: Tooltip, Achse und Überschrift zeigen die Zeit des Servers, auch wenn der Browser in einer anderen Zeitzone läuft
 - **Vergleich mit einem früheren Zeitraum**: Der Tooltip zeigt den richtigen Zeitraum und alle Werte
   - Bei Balken nennt die Überschrift den gezeigten Zeitraum statt des Vorjahres
   - Nach einem Schaltjahr fehlt der Vorjahreswert ab März nicht mehr; gilt auch im Verlauf einer Entität

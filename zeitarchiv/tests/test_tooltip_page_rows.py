@@ -101,3 +101,69 @@ def test_a_rolling_average_row_carries_its_time(page: str) -> None:
       console.log(JSON.stringify(({mapping})({{ts: 100, value: 5}})));
     """)
     assert row[:3] == [100000, 5, 100000]
+
+
+@pytest.mark.parametrize("script", ["pages/chart_editor.js", "pages/entity_detail.js", "chart-tile-render.js"])
+def test_the_rolling_average_dot_has_the_colour_of_its_line(script: str) -> None:
+    source = (JS / script).read_text(encoding="utf-8")
+    series = source[source.index("(Ø gleitend)"):][:900]
+    line = re.search(r"lineStyle: \{width: 2\.5, color(?:: (.*?))?\},", series).group(1)
+    dot = re.search(r"itemStyle: \{color(?:: (.*?))?\},", series)
+    assert dot and dot.group(1) == line
+
+
+@pytest.mark.parametrize("page", PAGES)
+@pytest.mark.parametrize("zone", ["Europe/Berlin", "America/New_York", "Asia/Tokyo"])
+def test_axis_and_period_heading_use_the_time_of_the_server(page: str, zone: str) -> None:
+    source = _source(page)
+    label = re.search(r"    function formatPeriodLabel\(.*?\n    }\n", source, re.S).group(0)
+    # Auf der Chart-Seite stehen die Formatierer vor der Funktion, auf der Entitätsseite darin.
+    formats = "" if "const fmtDay = " in label else "\n".join(
+        re.findall(r"^    const (?:fmtDay|fmtDayMonth|fmtMonthYear|fmtTime|serverYear) = .*$", source, re.M))
+    axis = re.search(r"          const fmt = ts => \{.*?\n          };\n", source, re.S).group(0)
+    call = "formatPeriodLabel(range, false, a, b, 5, false)" if page == "entity_detail.js" else "formatPeriodLabel(range, false, a, b, false)"
+    out = _node(f"""
+      global.window = global;
+      global.document = {{documentElement: {{lang: 'de', dataset: {{tz: 'Europe/Berlin'}}}}}};
+      {(JS / "server-time.js").read_text(encoding="utf-8")}
+      const LOCALE = 'de-DE', t = (text, values) => text.replace('{{range}}', values && values.range);
+      {formats}
+      {label}
+      const heading = (range, a, b) => {call};
+      const tick = (range, ts) => (function () {{ {axis} return fmt(ts); }}).call({{range}});
+      const day = {DEZ_BERLIN}, year = {DEZ_BERLIN} - 334 * 86400;
+      console.log(JSON.stringify([
+        heading('hour', day, day + 3600), heading('day', day, day + 86400), heading('week', day, day + 7 * 86400),
+        heading('month', day, day + 31 * 86400), heading('year', year, day + 31 * 86400),
+        tick('day', day), tick('month', day), tick('year', day), tick('decade', year),
+      ]));
+    """, zone)
+    assert out == [
+        "01.12.2026 · 00:00–00:59 Uhr", "01.12.2026", "01.12.–07.12. 2026", "Dezember 2026", "2026",
+        "00:00", "01.12.", "Dez. 2026", "2026",
+    ]
+
+
+@pytest.mark.parametrize("zone", ["Europe/Berlin", "America/New_York"])
+def test_the_zoom_section_is_named_in_the_time_of_the_server(zone: str) -> None:
+    source = (JS / "chart-zoom.js").read_text(encoding="utf-8")
+    function = re.search(r"  function rangeLabel\(.*?\n  }\n", source, re.S).group(0)
+    out = _node(f"""
+      global.window = global;
+      global.document = {{documentElement: {{lang: 'de', dataset: {{tz: 'Europe/Berlin'}}}}}};
+      {(JS / "server-time.js").read_text(encoding="utf-8")}
+      window.ZA_FORMAT = 'de-DE';
+      {function}
+      const a = {DEZ_BERLIN * 1000};
+      console.log(JSON.stringify([2 * 3600e3, 5 * 864e5, 500 * 864e5].map(span => rangeLabel({{start: a, end: a + span}}))));
+    """, zone)
+    assert out == ["00:00 – 02:00", "01.12. – 06.12.", "2026 – 2028"]
+
+
+def test_ticks_inside_a_zoom_and_the_compared_year_follow_the_server() -> None:
+    for page in PAGES:
+        source = _source(page)
+        assert "getFullYear()" not in source
+        assert ".getMonth()" not in source
+    tick = re.search(r"        zoomTickLabel\(ms\) \{.*?\n        },\n", _source("chart_editor.js"), re.S).group(0)
+    assert len(re.findall(r"toLocale(?:Date|Time)String\(", tick)) == tick.count("ServerTime.withZone(") == 3

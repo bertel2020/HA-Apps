@@ -76,10 +76,11 @@
 
     // Auf Modulebene statt lokal in formatPeriodLabel() (wie bis hierhin) —
     // formatPeriodForFilename() weiter unten braucht dieselben Formatierer.
-    const fmtDay = d => d.toLocaleDateString(LOCALE, {day: '2-digit', month: '2-digit', year: 'numeric'});
-    const fmtDayMonth = d => d.toLocaleDateString(LOCALE, {day: '2-digit', month: '2-digit'});
-    const fmtMonthYear = d => d.toLocaleDateString(LOCALE, {month: 'long', year: 'numeric'});
-    const fmtTime = d => d.toLocaleTimeString(LOCALE, {hour: '2-digit', minute: '2-digit'});
+    const fmtDay = d => d.toLocaleDateString(LOCALE, window.ServerTime.withZone({day: '2-digit', month: '2-digit', year: 'numeric'}));
+    const fmtDayMonth = d => d.toLocaleDateString(LOCALE, window.ServerTime.withZone({day: '2-digit', month: '2-digit'}));
+    const fmtMonthYear = d => d.toLocaleDateString(LOCALE, window.ServerTime.withZone({month: 'long', year: 'numeric'}));
+    const fmtTime = d => d.toLocaleTimeString(LOCALE, window.ServerTime.withZone({hour: '2-digit', minute: '2-digit'}));
+    const serverYear = d => window.ServerTime.parts(d.getTime() / 1000).year;
 
     // Dieselbe Perioden-Beschriftungslogik wie auf der Entität-eigenen Chart-
     // Seite (entity_detail.html) — hier bewusst ohne Vorperiode/Offset-
@@ -92,10 +93,10 @@
       switch (range) {
         case 'hour': return t('{range} Uhr',{range: `${fmtDay(start)} · ${fmtTime(start)}–${fmtTime(end)}`});
         case 'day': return continuous ? `${fmtDay(start)} – ${fmtDay(end)}` : (isCurrent ? t('Heute') : fmtDay(start));
-        case 'week': return `${fmtDayMonth(start)}–${fmtDayMonth(end)} ${end.getFullYear()}`;
+        case 'week': return `${fmtDayMonth(start)}–${fmtDayMonth(end)} ${serverYear(end)}`;
         case 'month': return continuous ? `${fmtDay(start)} – ${fmtDay(end)}` : (isCurrent ? t('{period} (bis heute)', {period: fmtMonthYear(start)}) : fmtMonthYear(start));
-        case 'year': return continuous ? `${fmtMonthYear(start)} – ${fmtMonthYear(end)}` : (isCurrent ? t('{period} (bis heute)', {period: start.getFullYear()}) : `${start.getFullYear()}`);
-        case 'decade': return `${start.getFullYear()}–${end.getFullYear()}`;
+        case 'year': return continuous ? `${fmtMonthYear(start)} – ${fmtMonthYear(end)}` : (isCurrent ? t('{period} (bis heute)', {period: serverYear(start)}) : `${serverYear(start)}`);
+        case 'decade': return `${serverYear(start)}–${serverYear(end)}`;
         default: return '';
       }
     }
@@ -116,10 +117,10 @@
       switch (range) {
         case 'hour': return `${fmtDay(start)}_${fmtTime(start).replace(':', '-')}-${fmtTime(end).replace(':', '-')}`;
         case 'day': return continuous ? `${fmtDay(start)}-${fmtDay(end)}` : fmtDay(isCurrent ? end : start);
-        case 'week': return `${fmtDayMonth(start)}-${fmtDayMonth(end)}_${end.getFullYear()}`;
+        case 'week': return `${fmtDayMonth(start)}-${fmtDayMonth(end)}_${serverYear(end)}`;
         case 'month': return continuous ? `${fmtDay(start)}-${fmtDay(end)}` : (isCurrent ? `${fmtMonthYear(start)}_bis_${fmtDay(end)}` : fmtMonthYear(start));
-        case 'year': return continuous ? `${fmtMonthYear(start)}-${fmtMonthYear(end)}` : (isCurrent ? `${start.getFullYear()}_bis_${fmtDay(end)}` : `${start.getFullYear()}`);
-        case 'decade': return `${start.getFullYear()}-${end.getFullYear()}`;
+        case 'year': return continuous ? `${fmtMonthYear(start)}-${fmtMonthYear(end)}` : (isCurrent ? `${serverYear(start)}_bis_${fmtDay(end)}` : `${serverYear(start)}`);
+        case 'decade': return `${serverYear(start)}-${serverYear(end)}`;
         default: return '';
       }
     }
@@ -1174,7 +1175,7 @@
         // dieser Funktion nicht eingebaut (siehe CHANGELOG_INTERNAL.md).
         get yearsSeriesStats() {
           const out = [];
-          const currentYear = this.windowStart ? new Date(this.windowStart * 1000).getFullYear() : new Date().getFullYear();
+          const currentYear = serverYear(this.windowStart ? new Date(this.windowStart * 1000) : new Date());
           const previousYear = currentYear - 1;
           this.series.forEach(s => {
             if (!s.compare_points) return;
@@ -1278,9 +1279,9 @@
             return agg === 'standard' ? mean(values) : values.reduce((a, b) => a + b, 0);
           };
           const monthlyMean = rows => Array.from({length: 12}, (_, m) => mean(rows.map(r => r[m]).filter(v => v != null)));
-          const currentYear = this.windowStart ? new Date(this.windowStart * 1000).getFullYear() : new Date().getFullYear();
+          const currentYear = serverYear(this.windowStart ? new Date(this.windowStart * 1000) : new Date());
           const running = this.isCurrent && this.windowEnd != null;
-          const cutMonth = running ? new Date(this.windowEnd * 1000 - 1).getMonth() : null;
+          const cutMonth = running ? window.ServerTime.parts(this.windowEnd - 1).month - 1 : null;
           const cutLabel = running ? fmtDayMonth(new Date(this.windowEnd * 1000)) : null;
           const current = {year: currentYear, points: s.points, monthly: monthlyBuckets(s.points, agg), isCurrent: true};
           const previous = s.years.map(y => ({
@@ -2329,8 +2330,8 @@
           const span = r.end - r.start;
           const d = new Date(ms);
           const zeit = {hour: '2-digit', minute: '2-digit'};
-          if (span <= 36 * 3600e3) return d.toLocaleTimeString(LOCALE, zeit);
-          if (span <= 10 * 864e5) return d.toLocaleDateString(LOCALE, {day: '2-digit', month: '2-digit'}) + ' ' + d.toLocaleTimeString(LOCALE, zeit);
+          if (span <= 36 * 3600e3) return d.toLocaleTimeString(LOCALE, window.ServerTime.withZone(zeit));
+          if (span <= 10 * 864e5) return d.toLocaleDateString(LOCALE, window.ServerTime.withZone({day: '2-digit', month: '2-digit'})) + ' ' + d.toLocaleTimeString(LOCALE, window.ServerTime.withZone(zeit));
           return null;
         },
         // Spalten des Zeitstrahls für den gezeigten Ausschnitt neu bilden; Option und Achse bleiben.
@@ -2583,15 +2584,15 @@
           const fmt = ts => {
             const d = new Date(ts * 1000);
             if (this.range === 'hour' || this.range === 'day') {
-              return d.toLocaleTimeString(LOCALE, {hour: '2-digit', minute: '2-digit'});
+              return d.toLocaleTimeString(LOCALE, window.ServerTime.withZone({hour: '2-digit', minute: '2-digit'}));
             }
             if (this.range === 'week' || this.range === 'month') {
-              return d.toLocaleDateString(LOCALE, {day: '2-digit', month: '2-digit'});
+              return d.toLocaleDateString(LOCALE, window.ServerTime.withZone({day: '2-digit', month: '2-digit'}));
             }
             if (this.range === 'decade') {
-              return d.toLocaleDateString(LOCALE, {year: 'numeric'});
+              return d.toLocaleDateString(LOCALE, window.ServerTime.withZone({year: 'numeric'}));
             }
-            return d.toLocaleDateString(LOCALE, {month: 'short', year: 'numeric'});
+            return d.toLocaleDateString(LOCALE, window.ServerTime.withZone({month: 'short', year: 'numeric'}));
           };
 
           if (this.timeline && this.hasState && this.stateMode === 'heatmap') {
@@ -3158,6 +3159,7 @@
                 smooth: true,
                 symbol: 'none',
                 lineStyle: {width: 2.5, color},
+                itemStyle: {color},
                 z: 3,
               });
             }
@@ -3616,7 +3618,7 @@
           // "Vorjahr" meint immer "das Kalenderjahr von windowStart" gegen
           // exakt ein Jahr davor (year_over_year=false, offset-1, siehe
           // api_query_multi()).
-          const currentYear = this.windowStart ? new Date(this.windowStart * 1000).getFullYear() : new Date().getFullYear();
+          const currentYear = serverYear(this.windowStart ? new Date(this.windowStart * 1000) : new Date());
           const previousYear = currentYear - 1;
           const units = [...new Set(this.series.filter(hasCompare).map(axisUnit))];
           const unitDecimals = new Map();

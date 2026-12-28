@@ -46,8 +46,9 @@
   - Individual bars therefore show different values than before; also applies to dashboards
 - **Tooltip in diagrams**
   - Dark instead of white in dark mode: in charts, in the history of an entity, in the energy dashboard and in the statistics
-  - In charts and in the history, shows the time of the server, even if the browser runs in a different time zone
-  - For the rolling average, the time appears instead of “Invalid Date”
+  - For the rolling average, the time appears instead of “Invalid Date”, and the dot has the color of the line
+  - No longer cut off on phones in the popup of a key figure in the energy dashboard
+- **Charts and history of an entity**: Tooltip, axis and heading show the time of the server, even if the browser runs in a different time zone
 - **Comparison with an earlier period**: The tooltip shows the right period and all values
   - For bars, the heading names the period shown instead of the previous year
   - After a leap year, the previous year's value is no longer missing from March on; also applies to the history of an entity
