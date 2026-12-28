@@ -203,6 +203,7 @@
     });
   }
 
+  // Abschnitt eines Balkens: Zeitstempel -> [Beginn, Ende], alles in Sekunden.
   function spanner({step, origin}, calendarSpan) {
     if (step && step.seconds > 0) return ts => [ts, ts + step.seconds];
     if (!step || !(step.days > 0 || step.months > 0)) throw new Error('chart-areas: Balken ohne Schrittweite');
@@ -329,7 +330,7 @@
   }
 
   const api = {
-    MAX_AREAS, resolve, active, layout, chartHeight, visibleExtent, barLayout, renderBar, fit, conflicts,
+    MAX_AREAS, resolve, active, layout, chartHeight, visibleExtent, barLayout, spanner, renderBar, fit, conflicts,
     add, assign, dissolve, move, forSave,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -6,7 +6,9 @@
 //   end: Ende ihres Zeitraums (ms), shift: Verschiebung einer Vergleichsserie auf der Achse (ms), shifter: ihre Umrechnung
 //   (ServerTime.compareShifter(), bei Monaten nach dem Kalender),
 //   range: fester Zeitraum statt der Rechnung (Monatsvergleich), full: ein Wert für den ganzen Zeitraum,
-//   listed: false = keine Zeile auf dem Handy}.
+//   listed: false = keine Zeile auf dem Handy,
+//   area: Nummer ihrer Zeichenfläche (ohne Angabe die erste), slot(row): [Beginn, Ende] eines Balkens in ms. Nur mit mehreren
+//   Bereichen (chart-areas.js): dort deckt ein Balken seinen Zeitabschnitt ab, sonst steht er mittig auf seinem Beginn}.
 // data: Zeilen [Achsenwert, Wert, echter Zeitpunkt in ms, …].
 window.ChartClick = (() => {
   const MOVE = 4;   // ab so vielen Pixeln ist es ein Ziehen (wie in zrender)
@@ -46,10 +48,24 @@ window.ChartClick = (() => {
     return i >= 0 ? data[i] : null;
   }
 
+  // Zeile, in deren Abschnitt x liegt, sonst die nächste. Nur für Balken mit slot().
+  function slotRow(entry, x) {
+    const row = lastAtOrBefore(entry.data, x);
+    return row && x < entry.slot(row)[1] ? row : nearestRow(entry.data, x);
+  }
+
+  // Zeichenfläche unter dem Zeiger, -1 = keine (Titel, Zwischenraum, Achsen).
+  const grids = chart => chart.getModel().queryComponents({mainType: 'grid'});
+  const gridAt = (chart, point) => grids(chart).findIndex((_grid, i) => chart.containPixel({gridIndex: i}, point));
+
   // Zeitraum hinter einer Zeile. spanMs: gezeigte Spanne, sie entscheidet bei Linien.
   function periodOf(entry, row, spanMs) {
     if (!row || !Number.isFinite(row[2])) return null;
     if (entry.range) return window.PeriodJump.at(row[2], entry.range);
+    if (entry.slot) {
+      const [begin, end] = entry.slot(row);
+      return window.PeriodJump.forBar(begin, (end - begin) / 1000, {endMs: entry.end});
+    }
     if (entry.bucket) return window.PeriodJump.forBar(row[2], entry.seconds, {endMs: entry.end});
     return window.PeriodJump.at(row[2], window.PeriodJump.rangeForSpan(spanMs / 1000));
   }
@@ -77,6 +93,22 @@ window.ChartClick = (() => {
     return best;
   }
 
+  // Selbst gezeichneter Balken unter dem Zeiger. Nur nötig, wo die Fläche einer Linie darüber liegt und das Ereignis bekommt.
+  function barAt(chart, entries, x, y) {
+    for (const entry of entries) {
+      if (!entry.slot || entry.line || !entry.visible()) continue;
+      const data = chart.getModel().getSeriesByIndex(entry.index).getData();
+      for (let i = 0; i < data.count(); i++) {
+        const el = data.getItemGraphicEl(i);
+        if (el && el.getBoundingRect().contain(x, y)) return {entry, row: barRow(entry, data.getRawDataItem(i))};
+      }
+    }
+    return null;
+  }
+
+  // Zeile zum Rechteck [Beginn, Ende, …] eines selbst gezeichneten Balkens.
+  const barRow = (entry, rect) => lastAtOrBefore(entry.data, rect[1] - 1);
+
   // Was liegt unter dem Zeiger? item: Ereignis von ECharts zur selben Mausbewegung (oder null).
   function hitTest(chart, entries, event, item) {
     const {offsetX: x, offsetY: y} = event;
@@ -86,12 +118,16 @@ window.ChartClick = (() => {
       const entry = entries.find(e => e.index === item.seriesIndex);
       if (!entry) return null;  // Summe, gleitender Durchschnitt, Sollwerte
       if (item.dataIndex == null) return rowAt(entry);
+      if (entry.slot && !entry.line) return {entry, row: barRow(entry, item.data)};
       return {entry, row: Array.isArray(item.data) ? item.data : entry.data[item.dataIndex]};
     }
-    if (!chart.containPixel({gridIndex: 0}, [x, y])) return null;
+    const area = gridAt(chart, [x, y]);
+    if (area === -1) return null;
+    const bar = barAt(chart, entries, x, y);
+    if (bar) return bar;
     let best = null;
     for (const entry of entries) {
-      if (!entry.line || entry.full || !entry.data.length || !entry.visible()) continue;
+      if ((entry.area || 0) !== area || !entry.line || entry.full || !entry.data.length || !entry.visible()) continue;
       const d = lineDistance(chart, entry, x, y);
       if (d <= NEAR && (!best || d < best.d)) best = {entry, d};
     }
@@ -110,11 +146,17 @@ window.ChartClick = (() => {
     }
     const step = e => (e.range ? 1 : e.seconds * 1000);
     const buckets = shown.filter(e => e.bucket);
+    // Abstand zu einem Balken mit slot(): 0 darin, sonst bis zu seinem Rand.
+    const away = (e, row) => {
+      if (!e.slot) return Math.abs(row[0] - x);
+      const [begin, end] = e.slot(row);
+      return Math.max(0, begin - x, x - end);
+    };
     const nearest = list => {
       let best = null;
       list.forEach(entry => {
-        const row = nearestRow(entry.data, x);
-        if (row && (!best || Math.abs(row[0] - x) < Math.abs(best.row[0] - x))) best = {entry, row};
+        const row = entry.slot ? slotRow(entry, x) : nearestRow(entry.data, x);
+        if (row && (!best || away(entry, row) < away(best.entry, best.row))) best = {entry, row};
       });
       return best;
     };
@@ -126,15 +168,18 @@ window.ChartClick = (() => {
     let upTo;
     if (buckets.length) {
       pick = nearest(buckets.filter(isMain)) || nearest(buckets);
-      const width = step(buckets[0]);
-      if (!pick || Math.abs(pick.row[0] - x) > 1.5 * width) {
+      const slot = pick && pick.entry.slot && pick.entry.slot(pick.row);
+      const width = slot ? slot[1] - slot[0] : step(buckets[0]);
+      if (!pick || away(pick.entry, pick.row) > (slot ? 1 : 1.5) * width) {
         if (buckets[0].range) return null;
         period = window.PeriodJump.at(x, window.PeriodJump.rangeForBar(buckets[0].seconds));
         return period && {period, rows: [], band: null};
       }
       period = periodOf(pick.entry, pick.row, spanMs);
-      upTo = Math.min(Math.max(x, pick.row[0]), pick.row[0] + width - 1);
-      if (!pick.entry.range) band = [pick.row[0] - width / 2, pick.row[0] + width / 2];
+      const begin = slot ? slot[0] : pick.row[0];
+      upTo = Math.min(Math.max(x, begin), begin + width - 1);
+      if (slot) band = slot;
+      else if (!pick.entry.range) band = [pick.row[0] - width / 2, pick.row[0] + width / 2];
     } else {
       pick = nearest(shown.filter(isMain)) || nearest(shown);
       if (!pick) return null;
@@ -145,6 +190,11 @@ window.ChartClick = (() => {
     if (!period) return null;
     const rows = [];
     shown.filter(e => e.listed !== false).forEach(entry => {
+      if (entry.slot) {
+        const row = lastAtOrBefore(entry.data, upTo);
+        if (row && upTo < entry.slot(row)[1]) rows.push({entry, row, period: periodOf(entry, row, spanMs)});
+        return;
+      }
       if (entry.bucket) {
         const row = nearestRow(entry.data, pick.row[0]);
         // Halbe Breite Spielraum: Vergleichsserien liegen über eine Zeitumstellung hinweg eine Stunde daneben.
@@ -168,12 +218,12 @@ window.ChartClick = (() => {
     if (!entry.bucket) {
       return PJ.fmtDate(row[2]) === PJ.fmtDate(start) && end - start <= 90000e3 ? PJ.fmtTime(row[2]) : `${PJ.fmtDate(row[2])}, ${PJ.fmtTime(row[2])}`;
     }
-    const barEnd = Math.min(row[2] + entry.seconds * 1000, entry.end ?? Infinity);
+    const [from, to] = entry.slot ? entry.slot(row) : [row[2], row[2] + entry.seconds * 1000];
     // Volle Tage, Monate und Jahre stimmen bis auf die Zeitumstellung und die gerundete Monatslänge überein.
     const slack = {month: 6 * 86400e3, year: 2 * 86400e3, decade: 4 * 86400e3}[period.range] || 2 * 3600e3;
-    if (period.range !== 'hour' && Math.abs(row[2] - start) <= slack && Math.abs(row[2] + entry.seconds * 1000 - end) <= slack) return '';
-    if (period.range === 'hour' && entry.seconds === 3600) return '';
-    return PJ.spanLabel(row[2], barEnd);
+    if (period.range !== 'hour' && Math.abs(from - start) <= slack && Math.abs(to - end) <= slack) return '';
+    if (period.range === 'hour' && to - from === 3600e3) return '';
+    return PJ.spanLabel(from, Math.min(to, entry.end ?? Infinity));
   }
 
   // Auswahl als Daten für _chart_pick.html.
@@ -187,16 +237,21 @@ window.ChartClick = (() => {
     return {title, rows, status: `${title}: ${count}`};
   }
 
-  // Hebt die gewählte Stelle hervor (band null: nichts). Eigene leere Serie am Ende, die Indizes der anderen bleiben.
+  // Hebt die gewählte Stelle hervor (band null: nichts), mit mehreren Bereichen in jedem. Eigene leere Serie je Zeichenfläche am
+  // Ende, die Indizes der anderen bleiben.
   function mark(chart, band) {
-    chart.setOption({series: [{
-      id: 'pick', type: 'line', data: [], silent: true, animation: false, tooltip: {show: false}, z: 0,
+    const areas = grids(chart);
+    const axes = chart.getModel().queryComponents({mainType: 'yAxis'});
+    const place = i => (areas.length > 1
+      ? {id: `pick${i}`, xAxisIndex: i, yAxisIndex: axes.findIndex(axis => axis.get('gridIndex') === i)} : {id: 'pick'});
+    chart.setOption({series: (areas.length ? areas : [null]).map((_grid, i) => ({
+      ...place(i), type: 'line', data: [], silent: true, animation: false, tooltip: {show: false}, z: 0,
       markArea: {
         silent: true, animation: false,
         itemStyle: {color: getComputedStyle(document.body).getPropertyValue('--accent-line-soft').trim()},
         data: band ? [[{xAxis: band[0]}, {xAxis: band[1]}]] : [],
       },
-    }]});
+    }))});
   }
 
   // Der Bereich unter dem Diagramm soll nach dem Antippen zu sehen sein, das Diagramm aber möglichst auch.
@@ -232,7 +287,8 @@ window.ChartClick = (() => {
     zr.on('mousedown', e => {
       const native = e.event || {};
       start = [e.offsetX, e.offsetY];
-      gesture = !!(native.touches && native.touches.length > 1);
+      // Mit mehreren Bereichen sieht ECharts vom Aufziehen (chart-zoom.js) keine Bewegung, Umschalt beim Drücken genügt.
+      gesture = !!(native.touches && native.touches.length > 1) || (native.shiftKey && grids(chart).length > 1);
       // Mittlere Taste auf einem Ziel: sonst begönne unter Windows das automatische Scrollen.
       if (native.button === 1 && !isCoarse()) locate('mousedown', e, hit => { if (hit) native.preventDefault(); });
     });
@@ -259,7 +315,7 @@ window.ChartClick = (() => {
       if (blocked(native)) return;
       if (isCoarse()) {
         const entries = host.series();
-        if (!entries || !entries.length || !host.enabled() || !chart.containPixel({gridIndex: 0}, [e.offsetX, e.offsetY])) return;
+        if (!entries || !entries.length || !host.enabled() || gridAt(chart, [e.offsetX, e.offsetY]) === -1) return;
         host.pick(chart.convertFromPixel({xAxisIndex: 0}, e.offsetX));
         return;
       }

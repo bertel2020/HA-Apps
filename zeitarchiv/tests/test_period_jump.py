@@ -199,15 +199,18 @@ Object.defineProperties(page, {$nextTick: {value: (f) => { setTimeout(() => f &&
 let cursor = null;
 const settle = async () => { for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0)); if (chart) { chart.getZr().flush(); chart.getZr().storage.getDisplayList(true); } };
 const at = (x, y, e = {}) => ({zrX: x, zrY: y, event: {button: 0, preventDefault() {}, ...e}, ...e, preventDefault() {}});
+// Serie nach Nummer, Anfang des Namens oder Kennung (Balken in Bereichen haben keinen Namen).
+const indexOf = (list, series) => (typeof series === 'number' ? series : list.findIndex((s) => String(s.name).startsWith(series) || s.id === series));
 const pixel = (series, row) => {
-  const list = chart.getOption().series, index = typeof series === 'number' ? series : list.findIndex((s) => String(s.name).startsWith(series));
+  const list = chart.getOption().series, index = indexOf(list, series);
   const raw = list[index].data[row], point = Array.isArray(raw) ? raw : [row, raw && raw.value !== undefined ? raw.value : raw];
   const [x, y] = chart.convertToPixel({seriesIndex: index}, list[index].encode ? [point[1], point[0]] : point.slice(0, 2));
   return {x, y, bar: list[index].type === 'bar'};
 };
 // Balken mittig in ihrer Fläche treffen: das echte Rechteck aus der Zeichnung.
 const spot = (series, row) => {
-  const list = chart.getOption().series, index = typeof series === 'number' ? series : list.findIndex((s) => String(s.name).startsWith(series));
+  const list = chart.getOption().series, index = indexOf(list, series);
+  if (list[index].type === 'custom') return inBar(index, row, 0.5);
   if (list[index].type !== 'bar') return pixel(series, row);
   let hit = null;
   const seen = (p) => { if (p.seriesIndex === index && p.dataIndex === row) hit = p.event; };
@@ -218,7 +221,24 @@ const spot = (series, row) => {
   if (!hit) throw new Error(`Balken ${series}/${row} nicht getroffen`);
   return {x, y};
 };
+// Stelle in einem selbst gezeichneten Balken (Bereiche): f = 0 linker, 1 rechter Rand, einen halben Pixel nach innen.
+const inBar = (index, row, f) => {
+  const {x, y, width, height} = chart.getModel().getSeriesByIndex(index).getData().getItemGraphicEl(row).getBoundingRect();
+  return {x: x + 0.5 + (width - 1) * f, y: y + height / 2};
+};
+const plot = (area) => chart.getModel().queryComponents({mainType: 'grid'})[area].coordinateSystem.getRect();
 const act = {
+  bar(series, row, f, e) { const p = inBar(indexOf(chart.getOption().series, series), row, f); act.tap(p.x, p.y, e); },
+  // Höhe f im Bereich (0 oben, 1 unten, darüber hinaus: Zwischenraum) an der Stelle eines Zeitpunkts in ms.
+  at(area, ms, f = 0.5, e = {}) { const r = plot(area); act.tap(chart.convertToPixel({xAxisIndex: area}, ms), r.y + r.height * f, e); },
+  zoomAreas(start, end) { page.zoomAreas({start, end}); },
+  showPick() { log.push(['pick', page.pick && {title: page.pick.title, rows: page.pick.rows.map((r) => [r.name, r.value, r.note, r.href])}]); },
+  // Hervorhebung: [Bereich, [von, bis]] je Markierungsserie.
+  marks() {
+    const grids = chart.getModel().queryComponents({mainType: 'grid'});
+    log.push(['marks', chart.getModel().getSeries().filter((s) => String(s.id).startsWith('pick')).map((s) => [
+      grids.findIndex((g) => g.coordinateSystem === s.coordinateSystem.master), (s.option.markArea.data[0] || []).map((edge) => edge.xAxis)])]);
+  },
   hover(x, y) { cursor = 'unberührt'; const h = chart.getZr().handler; h.proxy.setCursor = (c) => { cursor = c; }; h.mousemove(at(x, y)); setTimeout(() => log.push(['cursor', cursor]), 0); },
   tap(x, y, e = {}) { const h = chart.getZr().handler; h.mousedown(at(x, y, e)); h.mouseup(at(x, y, e)); if ((e.button || 0) === 0) h.click(at(x, y, e)); },
   click(series, row, e) { const p = spot(series, row); act.tap(p.x, p.y, e); },
@@ -440,6 +460,180 @@ def test_a_modifier_or_the_middle_button_opens_a_new_tab(chart, event) -> None:
     for query in ("", "?popup=1"):
         log = chart(_month_bars(), ["click", "PV", 13, event], query=query, embedded=bool(query))
         assert log == [["tab", "/entities/sensor.jump_a?range=day&date=2026-12-14", "_blank"]]
+
+
+# ---- Mehrere Bereiche (Roadmap 1.100, Paket 1.5) -----------------------------------------------------
+
+WEEK = (datetime(2026, 12, 14, tzinfo=TZ), datetime(2026, 12, 21, tzinfo=TZ))
+HOURLY = timedelta(hours=1)
+PV, HAUS, WIND = "m:sensor.jump_a", "m:sensor.jump_b", "m:sensor.jump_d"
+
+
+@pytest.fixture()
+def areas(chart):
+    """Woche mit drei Bereichen: Linie | Balken PV und Haus | Linie und Balken Wind."""
+    from app.main import index
+
+    for name in ("c", "d", "e"):
+        index.get_or_create_entity(f"sensor.jump_{name}", "sensor", "total_increasing", "kWh")
+
+    def play(*steps, saved: dict | None = None, window: tuple = WEEK, series: list[dict] | None = None, **options) -> list:
+        start = window[0]
+        series = series or [
+            _series("sensor.jump_c", "line", _points(start, 168, HOURLY, 20), unit="°C"), _series("sensor.jump_a", "bar", _points(start, 7)),
+            _series("sensor.jump_b", "bar", _points(start, 7, base=3)),
+            _series("sensor.jump_e", "line", [{**p, "value": 50} for p in _points(start, 168, HOURLY)], unit="%"),  # über den Balken
+            _series("sensor.jump_d", "bar", _points(start, 7, base=2)),
+        ]
+        members = {"sensor.jump_c": "a1", "sensor.jump_a": "a2", "sensor.jump_b": "a2", "sensor.jump_d": "a3", "sensor.jump_e": "a3"}
+        body = {"entity_ids": [s["entity_id"] for s in series if "#" not in s["entity_id"]], "dynamic_y_axis": False, "range_key": "week", "period_anchor": "2026-12-16",
+                "entity_names": {"sensor.jump_c": "Außen", "sensor.jump_e": "Feuchte", "sensor.jump_a": "PV", "sensor.jump_b": "Haus", "sensor.jump_d": "Wind"},
+                "chart_areas": {"areas": [{"id": f"a{i}", "title": f"Bereich {i}", "height": "s"} for i in (1, 2, 3)], "members": members}, **(saved or {})}
+        return chart(_reply(*window, series), *steps, saved=body, **options)
+
+    return play
+
+
+STACKED = {"stacked": True}
+GROUPS = {"stacked": True, "stack_groups": {"groups": [{"id": "g1", "name": "Q"}], "members": {"sensor.jump_a": "g1", "sensor.jump_b": "g1"}}}
+
+
+def _day(day: int) -> datetime:
+    return datetime(2026, 12, day)
+
+
+@pytest.mark.parametrize("saved", [{}, STACKED, GROUPS])
+@pytest.mark.parametrize("edge", [0, 0.5, 1])
+def test_a_bar_opens_its_day_in_every_area_and_up_to_its_edges(areas, saved, edge) -> None:
+    log = areas(["bar", PV, 2, edge], ["bar", HAUS, 2, edge], ["bar", WIND, 0, edge], ["bar", WIND, 6, edge], saved=saved)
+    assert _opened(log) == [("sensor.jump_a", "day", _day(16)), ("sensor.jump_b", "day", _day(16)), ("sensor.jump_d", "day", _day(14)), ("sensor.jump_d", "day", _day(20))]
+
+
+@pytest.mark.parametrize("fill", [True, False])
+def test_the_area_under_a_line_does_not_hide_the_bars(areas, fill) -> None:
+    log = areas(["bar", WIND, 2, 0.5], ["near", "Feuchte", 24 * 2 + 12, 0], ["near", "Feuchte", 12, 8], saved={"area_fill": fill})
+    assert [entity for entity, *_ in _opened(log)] == ["sensor.jump_d", "sensor.jump_e", "sensor.jump_e"]
+
+
+@pytest.mark.parametrize("edge", [0, 1])
+def test_a_zoomed_bar_opens_its_day_in_every_area(areas, edge) -> None:
+    # Der Balken des 16. ist auf beiden Seiten abgeschnitten.
+    zoom = ["zoomAreas", _ms(2026, 12, 16, 6), _ms(2026, 12, 16, 18)]
+    assert _opened(areas(zoom, ["bar", PV, 2, edge], ["bar", WIND, 2, edge], saved=STACKED)) == [("sensor.jump_a", "day", _day(16)), ("sensor.jump_d", "day", _day(16))]
+
+
+def test_a_line_opens_in_its_own_area(areas) -> None:
+    at = 24 * 3 + 7
+    steps = [["near", "Außen", at, 0], ["near", "Feuchte", at, 3], ["near", "Feuchte", at, 0, {"button": 1}]]
+    log = areas(*steps)
+    assert _opened(log) == [("sensor.jump_c", "day", _day(17)), ("sensor.jump_e", "day", _day(17)), ("sensor.jump_e", "day", _day(17))]
+    assert [entry[0] for entry in log] == ["go", "go", "tab"]
+    zoom = ["zoomAreas", _ms(2026, 12, 17), _ms(2026, 12, 17, 12)]
+    assert _opened(areas(zoom, *steps[:2])) == [("sensor.jump_c", "hour", datetime(2026, 12, 17, 7)), ("sensor.jump_e", "hour", datetime(2026, 12, 17, 7))]
+
+
+def test_between_the_areas_and_beside_a_line_nothing_opens(areas) -> None:
+    low = [_series("sensor.jump_c", "line", _points(WEEK[0], 168, HOURLY, 0), unit="°C"), _series("sensor.jump_a", "bar", _points(WEEK[0], 2)),
+           _series("sensor.jump_d", "bar", _points(WEEK[0], 2, base=2))]
+    noon = _ms(2026, 12, 18, 12)
+    # Knapp unter dem ersten Bereich liegt seine Linie noch in Reichweite, dort steht aber schon der nächste Titel.
+    for step in (["at", 0, noon, 1.03], ["at", 0, noon, 1.2], ["at", 1, noon, -0.2], ["at", 1, noon, 1.2], ["at", 2, noon, 1.3], ["at", 1, noon], ["at", 2, noon]):
+        assert areas(step, series=low) == [], step
+        assert areas(step, ["picked"], series=low, coarse=True)[0][1] is (0 <= step[3] <= 1 if len(step) > 3 else True), step
+
+
+def test_the_calendar_decides_what_a_wide_bar_stands_for(areas) -> None:
+    window = (datetime(2025, 1, 1, tzinfo=TZ), datetime(2026, 1, 1, tzinfo=TZ))
+    months = [{"ts": datetime(2025, m, 1, tzinfo=TZ).timestamp(), "value": 5} for m in range(1, 13)]
+    series = [_series("sensor.jump_a", "bar", months), _series("sensor.jump_d", "bar", months)]
+    log = areas(["bar", WIND, 1, 1], ["bar", WIND, 11, 1], ["bar", PV, 2, 0], series=series, window=window, saved={"range_key": "year", "period_anchor": "2025-06-01"})
+    assert _opened(log) == [("sensor.jump_d", "month", datetime(2025, 2, 1)), ("sensor.jump_d", "month", datetime(2025, 12, 1)), ("sensor.jump_a", "month", datetime(2025, 3, 1))]
+
+
+def test_a_series_shown_again_keeps_its_clicks(areas) -> None:
+    log = areas(["call", "toggleLegendItem", "sensor.jump_a", "PV"], ["bar", HAUS, 4, 0.5], ["call", "toggleLegendItem", "sensor.jump_a", "PV"], ["bar", PV, 4, 0.5],
+                saved={**STACKED, "hidden_entity_ids": []})
+    assert _opened(log) == [("sensor.jump_b", "day", _day(18)), ("sensor.jump_a", "day", _day(18))]
+
+
+@pytest.mark.parametrize("step", [
+    ["drag", PV, 2], ["drag", PV, 2, {"ctrlKey": True}], ["zoomClick", PV, 2], ["bar", PV, 2, 0.5, {"shiftKey": True}], ["bar", PV, 2, 0.5, {"touches": [{}, {}]}],
+])
+def test_zooming_never_jumps_with_areas(areas, step) -> None:
+    assert areas(step) == []
+    assert len(areas(["drag", PV, 2], ["bar", PV, 2, 0.5])) == 1
+
+
+def test_pulling_up_a_window_is_no_click_even_without_the_key_at_the_end(areas) -> None:
+    """ECharts sieht von diesem Ziehen nur Drücken und Loslassen. Zurück am Anfang und Umschalt schon los sähe es aus wie ein Klick."""
+    pull = """const r = chart.getModel().getSeriesByIndex(1).getData().getItemGraphicEl(2).getBoundingRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, h = chart.getZr().handler;
+      const e = (shiftKey) => ({zrX: x, zrY: y, button: 0, shiftKey, event: {}, preventDefault() {}}), p = {pointerId: 1, pointerType: 'mouse', button: 0, shiftKey: true, clientY: y};
+      chartEl.fire('pointerdown', {...p, clientX: x}); h.mousedown(e(true));
+      const moved = chartEl.fire('pointermove', {...p, clientX: x + 90}); chartEl.fire('pointermove', {...p, clientX: x + 1});
+      chartEl.fire('pointerup', {...p, clientX: x + 1}); h.mouseup(e(false)); h.click(e(false)); return !!moved.stopped;"""
+    assert areas(["js", pull], ["bar", PV, 2, 0.5]) == [["js", True], ["go", "/entities/sensor.jump_a?range=day&date=2026-12-16"]]
+
+
+def test_editing_switches_the_clicks_off_with_areas(areas) -> None:
+    assert areas(["bar", PV, 2, 0.5], ["over", PV, 2], query="?edit=1") == [["cursor", "default"]]
+    assert areas(["over", PV, 2], ["over", WIND, 2], ["hover", 500, 2]) == [["cursor", "pointer"], ["cursor", "pointer"], ["cursor", "default"]]
+
+
+@pytest.mark.parametrize("area", [0, 1, 2])
+@pytest.mark.parametrize("hour", [1, 12, 23])
+def test_a_tap_in_any_area_selects_the_day_under_the_finger(areas, area, hour) -> None:
+    log = areas(["at", area, _ms(2026, 12, 16, hour)], ["showPick"], ["marks"], ["call", "closePick"], ["marks"], coarse=True)
+    pick, marks, cleared = log
+    assert pick[1]["title"] == "Mi, 16.12.2026"
+    assert [(name, note, href) for name, _value, note, href in pick[1]["rows"] if name in ("PV", "Haus", "Wind")] == [
+        (name, "", f"/entities/sensor.jump_{key}?range=day&date=2026-12-16") for name, key in (("PV", "a"), ("Haus", "b"), ("Wind", "d"))]
+    assert [name for name, *_ in pick[1]["rows"]] == ["Außen", "PV", "Haus", "Feuchte", "Wind"]
+    day = [_ms(2026, 12, 16), _ms(2026, 12, 17)]
+    assert marks == ["marks", [[0, day], [1, day], [2, day]]] and cleared == ["marks", [[0, []], [1, []], [2, []]]]
+
+
+def test_a_tap_in_a_long_month_stays_in_it(areas) -> None:
+    window = (datetime(2025, 1, 1, tzinfo=TZ), datetime(2026, 1, 1, tzinfo=TZ))
+    months = [{"ts": datetime(2025, m, 1, tzinfo=TZ).timestamp(), "value": 5} for m in range(1, 13)]
+    series = [_series("sensor.jump_a", "bar", months), _series("sensor.jump_d", "bar", months)]
+    log = areas(["at", 1, _ms(2025, 1, 31, 12)], ["showPick"], ["at", 0, _ms(2025, 3, 1, 12)], ["showPick"], series=series, window=window, coarse=True,
+                saved={"range_key": "year", "period_anchor": "2025-06-01"})
+    assert [entry[1]["title"] for entry in log] == ["Januar 2025", "März 2025"]
+    assert [[row[2] for row in entry[1]["rows"]] for entry in log] == [["", ""], ["", ""]]
+
+
+def test_an_empty_slot_with_areas_takes_the_neighbour_and_a_far_one_nothing(areas) -> None:
+    series = [_series("sensor.jump_a", "bar", _points(WEEK[0], 2)), _series("sensor.jump_d", "bar", _points(WEEK[0], 2, base=2))]
+    log = areas(["at", 1, _ms(2026, 12, 16, 12)], ["showPick"], ["at", 1, _ms(2026, 12, 18, 12)], ["showPick"], ["marks"], series=series, coarse=True)
+    assert (log[0][1]["title"], len(log[0][1]["rows"])) == ("Di, 15.12.2026", 2)
+    assert log[1][1] == {"title": "Fr, 18.12.2026", "rows": []} and log[2] == ["marks", [[0, []], [1, []]]]
+
+
+def test_the_count_of_a_switch_belongs_to_the_day_of_its_duration(areas) -> None:
+    start = WEEK[0]
+    count = _series("sensor.jump_a#count", "line", _points(start, 7), unit="", base_entity_id="sensor.jump_a", base_name="PV", source_type="switch")
+    series = [_series("sensor.jump_c", "line", _points(start, 168, HOURLY, 20), unit="°C"), _series("sensor.jump_a", "bar", _points(start, 7, base=3600), aggregation_type="switch", unit=""), count]
+    for steps in ([], [["set", "legendHiddenIds", ["sensor.jump_a"]]]):
+        pick = areas(*steps, ["at", 1, _ms(2026, 12, 16, 20)], ["showPick"], series=series, coarse=True)[-1][1]
+        assert pick["title"] == "Mi, 16.12.2026"
+        assert [(value, note) for name, value, note, _href in pick["rows"] if "Anzahl" in name] == [("7,0", "")]
+
+
+def test_a_swipe_over_the_areas_selects_nothing(areas) -> None:
+    assert areas(["drag", PV, 2], ["picked"], coarse=True) == [["picked", False]]
+
+
+def test_a_tap_with_lines_only_marks_every_area(areas) -> None:
+    series = [_series("sensor.jump_c", "line", _points(WEEK[0], 168, HOURLY, 20), unit="°C"), _series("sensor.jump_e", "line", _points(WEEK[0], 168, HOURLY, 50), unit="%")]
+    log = areas(["at", 1, _ms(2026, 12, 17, 5)], ["showPick"], ["marks"], series=series, coarse=True)
+    day = [_ms(2026, 12, 17), _ms(2026, 12, 18)]
+    assert log[0][1]["title"] == "Do, 17.12.2026" and log[1] == ["marks", [[0, day], [1, day]]]
+
+
+def test_a_chart_without_areas_has_one_mark_as_before(chart) -> None:
+    log = chart(_month_bars(), ["touch", "PV", 13], ["js", "return chart.getModel().getSeries().filter((s) => String(s.id).startsWith('pick')).map((s) => [s.id, s.option.xAxisIndex, s.option.yAxisIndex, s.option.markArea.data[0].map((e) => e.xAxis)]);"], coarse=True)
+    noon = 12 * H * 1000
+    assert log[1][1] == [["pick", None, None, [_ms(2026, 12, 14) - noon, _ms(2026, 12, 14) + noon]]]
 
 
 # ---- Weg zurück --------------------------------------------------------------------------------------

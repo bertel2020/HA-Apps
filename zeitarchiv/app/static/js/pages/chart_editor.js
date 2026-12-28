@@ -3070,7 +3070,14 @@
             // Die Anzahl der Einschaltungen (source_type) gilt je Zeitfenster wie ein Balken.
             bucket: !line || !!s.source_type || singleBucket, seconds: barSeconds, end: startSeconds * 1000 + windowMs,
             text: clickText, visible: () => !this.legendHiddenIds.includes(s.entity_id),
+            ...(areas.length ? {area: areaIndex(s), ...(!line || s.source_type ? {slot: barSlot(s)} : {})} : {}),
           });
+          // Mit mehreren Bereichen deckt ein Balken seinen Zeitabschnitt ab, die Anzahl eines Schalters gilt für denselben.
+          const barSlot = s => {
+            const {step} = barResolution(this.range, this.resolutionPreset, s.aggregation_type);
+            const span = ChartAreas.spanner({step, origin: this.windowStart});
+            return row => span(row[2] / 1000).map(edge => edge * 1000);
+          };
           // Linien- und Balken-Serien, deren Tooltip-Zeile auch dann erscheint,
           // wenn die Serie am Cursor keinen eigenen Punkt hat (tooltip-hold.js).
           const holdSeries = [];
@@ -3480,8 +3487,7 @@
             });
           });
           padStackedSeries(echartsSeries);
-          // Mit mehreren Bereichen noch ohne Klick: er kennt nur die erste Zeichenfläche.
-          clickSeries = areas.length ? [] : clickable.map(entry => ({...entry, data: echartsSeries[entry.index].data}));
+          clickSeries = clickable.map(entry => ({...entry, data: echartsSeries[entry.index].data}));
           // Zoom (chart-zoom.js): nur auf der allgemeinen Zeitachse, nicht bei der Kategorieachse von „Voll“,
           // und nur, wo mehr Punkte als Pixel da sind. Gezählt werden die GEZEICHNETEN Punkte (nach dem
           // Resampling), bei mehreren Serien das Maximum. Die Grenzen sind die der x-Achse unten: das

@@ -330,12 +330,6 @@ def test_saving_keeps_the_areas(page) -> None:
     assert page([_line(C), _bar(A)], save) == [[{}]]
 
 
-def test_a_click_does_nothing_yet(page) -> None:
-    tap = """const h = chart.getZr().handler, e = {zrX: 500, zrY: 250, event: {button: 0, preventDefault() {}}, preventDefault() {}};
-      h.mousedown(e); h.mouseup(e); h.click(e); return page.pick;"""
-    assert page([_line(C), _bar(A)], tap, saved=_areas(c="a1", a="a2")) == [None]
-
-
 # ---- Zoom ----------------------------------------------------------------------------------------------------------
 
 HOUR = 3600
