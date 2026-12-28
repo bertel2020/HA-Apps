@@ -190,6 +190,14 @@ def test_der_erste_monat_zaehlt_nur_ab_dem_fensteranfang(jahresarchiv, chart_typ
         assert erster["ts"] == antwort["window_start"]  # eine Linie beginnt am Rand, nicht davor
 
 
+@pytest.mark.parametrize("entity_id", ["sensor.kwh", "switch.pumpe"])
+def test_die_linie_einer_summe_laeuft_von_links_ins_bild(jahresarchiv, entity_id):
+    """Die Summe des angeschnittenen Monats ist klein; am Fensteranfang stünde sie dicht vor dem nächsten Monat und
+    die Linie stiege dort fast senkrecht. Der Punkt bleibt deshalb am Monatsanfang, vor dem Rand."""
+    antwort = jahresarchiv.abfrage(entity_id, "quarter", date(2026, 9, 14), "line")
+    assert datetime.fromtimestamp(antwort["points"][0]["ts"], TZ) == datetime(2026, 6, 1, tzinfo=TZ)
+
+
 def test_rollierendes_jahrzehnt_zaehlt_den_angeschnittenen_ersten_monat_mit(jahresarchiv):
     # Beginnt am 10. März 2026. Der November 2026 liegt hier noch im Hot Buffer und zählt nach zehn Jahren nicht mit.
     antwort = jahresarchiv.abfrage("sensor.kwh", "decade", None, now=datetime(2036, 3, 10, 0, 0, tzinfo=TZ))

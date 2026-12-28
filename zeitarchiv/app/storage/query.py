@@ -1658,9 +1658,10 @@ def query_series(
             data_dir, index, entity_id, aggregation_type, range_key, resolved_chart_type,
             window_start, window_end, tz, now_local, read_cache
         )
-        if resolved_chart_type == "line":
+        if resolved_chart_type == "line" and aggregation_type == "standard":
             # Der angeschnittene erste Monat trägt den Monatsanfang. Ein Balken darf davor beginnen (die Achse
-            # rückt mit), eine Linie beginnt am Fensteranfang.
+            # rückt mit), die Linie eines Messwerts beginnt am Fensteranfang. Summen (Zähler, Schalter) bleiben am
+            # Monatsanfang: Der kleine Teilwert ergäbe am Rand einen fast senkrechten Anstieg.
             fine = [
                 replace(row, bucket_start=max(row.bucket_start, window_start.timestamp())) for row in fine
             ]
