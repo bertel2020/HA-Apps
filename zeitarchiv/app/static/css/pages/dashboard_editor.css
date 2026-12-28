@@ -44,3 +44,9 @@
     :root[data-page-layout="wide"] .dash-editor-cols:not(:has(.overview-options)) > .settings-subsection{border-top:none;padding-top:0;}
     :root[data-page-layout="wide"] .dash-editor-cols > .overview-options{grid-column:2;grid-row:1 / span 2;margin-top:22px;padding-top:0;border-top:none;}
   }
+
+  /* Verknüpfte Dashboards: über die ganze Kartenbreite unter den Spalten. */
+  .dash-links-editor{margin-top:24px;padding-top:20px;border-top:1px solid var(--border);}
+  .dash-links-editor .ov-set-list{margin:10px 0;max-width:560px;}
+  .dash-links-editor .settings-compact-hint{margin:0 0 10px;}
+  .dash-links-editor .dd-picker-popover{left:0;right:auto;}

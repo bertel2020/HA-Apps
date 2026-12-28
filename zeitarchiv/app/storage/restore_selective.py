@@ -44,6 +44,7 @@ from . import duration_backfill, outage_trim, reconcile
 from .atomic import write_file_atomically
 from .backup import BACKUP_MANIFEST_NAME
 from .coordinator import StorageCoordinator
+from .dashboard_link_store import dump_links, parse_links
 from .index import MAX_CATEGORIES, Index, _normalized_name
 from .paths import entity_dir, validate_entity_id
 
@@ -326,6 +327,13 @@ def _write_info(rollback: Path, info: dict) -> None:
     write_file_atomically(
         rollback / INFO_NAME, lambda tmp: tmp.write_text(json.dumps(info), encoding="utf-8"),
     )
+
+
+def _link_names(row: dict, dashboards: list[dict]) -> list[str]:
+    """Verknüpfte Dashboards mit Namen statt IDs, damit Backup und jetziger Stand vergleichbar sind."""
+    names = {r["id"]: f"d:{_normalized_name(r['name'])}" for r in dashboards}
+    return [key if isinstance(key, str) else names[key] for key in parse_links(row.get("links"))
+            if isinstance(key, str) or key in names]
 
 
 def _table_cols(conn: sqlite3.Connection, table: str) -> list[str]:
@@ -939,7 +947,9 @@ def load_settings_overview(source: BackupSource, index: Index, data_dir: Path) -
             # grid_columns fehlt in Backups von vor der breiten Darstellung: gilt dort als 3.
             if (any(row.get(k) != cur.get(k) for k in ("precise_mode", "fill_gaps", "period_nav"))
                     or (row.get("legend_align") or 0) != (cur.get("legend_align") or 0)
-                    or (row.get("grid_columns") or 3) != (cur.get("grid_columns") or 3)):
+                    or (row.get("grid_columns") or 3) != (cur.get("grid_columns") or 3)
+                    # Backups von vor den verknüpften Dashboards kennen keine Links: nichts zu vergleichen.
+                    or ("links" in row and _link_names(row, b_dashes) != _link_names(cur, c_dashes))):
                 parts.append(tr("Einstellungen"))
             status = "diff" if parts else "same"
             detail = " · ".join(parts) if parts else tr("Kacheln: {n}", n=n_pins)
@@ -1159,6 +1169,14 @@ def apply_settings(
             cur_dashes = {_normalized_name(r["name"]): r for r in _rows(conn, "SELECT * FROM dashboards")}
             local_entities = {r[0] for r in conn.execute("SELECT entity_id FROM entities")}
             temp_ids = iter(range(-1, -100000, -1))
+            # Alte ID → jetzige ID, für die verknüpften Dashboards. Nicht gewählte Dashboards zählen, wenn es sie hier noch gibt.
+            dash_map = {bid: cur_dashes[_normalized_name(r["name"])]["id"] for bid, r in b_dashes.items()
+                        if _normalized_name(r["name"]) in cur_dashes}
+            default_here = next((r["id"] for r in cur_dashes.values() if r["is_default"]), None)
+            for bid, r in b_dashes.items():
+                if r.get("is_default") and default_here is not None:
+                    dash_map.setdefault(bid, default_here)
+            relink: list[tuple[int, int]] = []
 
             def copy_pins(bid: int, dashboard_id: int) -> int:
                 skipped = 0
@@ -1188,7 +1206,9 @@ def apply_settings(
                 position = (conn.execute("SELECT MAX(position) FROM dashboards").fetchone()[0] or 0) + 1
                 new_id = _insert_row(conn, "dashboards", row, drop=("id",), override={
                     "name": new_name("dashboards", row["name"], exists), "position": position,
-                    "is_default": 0, "locked": 0, "is_favorite": 0})
+                    "is_default": 0, "locked": 0, "is_favorite": 0, "links": "[]"})
+                dash_map[item["id"]] = new_id
+                relink.append((item["id"], new_id))
                 skipped_pins += copy_pins(item["id"], new_id)
                 journal.append({"op": "delete_children", "table": "dashboard_pins", "col": "dashboard_id", "val": new_id})
                 journal.append({"op": "delete_row", "table": "dashboards", "id": new_id})
@@ -1202,7 +1222,15 @@ def apply_settings(
                 conn.execute("UPDATE dashboards SET precise_mode = ?, fill_gaps = ?, legend_align = ?, period_nav = ?, grid_columns = ? WHERE id = ?",
                              (row.get("precise_mode", 0), row.get("fill_gaps", 0), row.get("legend_align", 0), row.get("period_nav", 0),
                               row.get("grid_columns", 3), cur["id"]))
+                dash_map[item["id"]] = cur["id"]
+                if "links" in row:
+                    relink.append((item["id"], cur["id"]))
                 skipped_pins += copy_pins(item["id"], cur["id"])
+            # Erst jetzt, wenn alle neuen IDs feststehen: Die IDs aus dem Backup zeigten hier auf fremde Dashboards.
+            for bid, dashboard_id in relink:
+                mapped = [key if isinstance(key, str) else dash_map.get(key) for key in parse_links(b_dashes[bid].get("links"))]
+                links = [key for key in dict.fromkeys(mapped) if key is not None and key != dashboard_id]
+                conn.execute("UPDATE dashboards SET links = ? WHERE id = ?", (dump_links(links), dashboard_id))
 
             b_entities = {r["entity_id"]: entity_link.without_invalid(r) for r in _rows(bconn, "SELECT * FROM entities")}
             b_cats = _category_assignments(bconn)

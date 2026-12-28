@@ -18995,6 +18995,34 @@
     "{value} setzen": {
       "status": "machine",
       "source": "2bae1aa664c2"
+    },
+    "Dashboard hinzufügen": {
+      "status": "machine",
+      "source": "c9b8ad19b5cc"
+    },
+    "Höchstens {max} verknüpfte Dashboards": {
+      "status": "machine",
+      "source": "0e69fd9ed388"
+    },
+    "Links neben dem Titel, die zu anderen Dashboards führen. Der gewählte Tag wandert mit, am Ziel führt ein Link zurück.": {
+      "status": "machine",
+      "source": "33ba9f25245f"
+    },
+    "Ungültiges Dashboard": {
+      "status": "machine",
+      "source": "8e24ab1bbc4f"
+    },
+    "Verknüpfte Dashboards": {
+      "status": "machine",
+      "source": "f003b085fb3f"
+    },
+    "Zurück zu „{name}“": {
+      "status": "machine",
+      "source": "ed2d5c181fe8"
+    },
+    "ausgeschaltet": {
+      "status": "machine",
+      "source": "0f58ab62939f"
     }
   },
   "js": {
@@ -24229,6 +24257,22 @@
     "Verlauf der Werte": {
       "status": "machine",
       "source": "713321bf5ad4"
+    },
+    "Nach oben": {
+      "status": "machine",
+      "source": "f21754d55090"
+    },
+    "Nach unten": {
+      "status": "machine",
+      "source": "789cf719a5f8"
+    },
+    "Speichern der verknüpften Dashboards fehlgeschlagen.": {
+      "status": "machine",
+      "source": "cc42f94c511e"
+    },
+    "{count} von höchstens {max}": {
+      "status": "machine",
+      "source": "24dcbd255d2b"
     }
   }
 }

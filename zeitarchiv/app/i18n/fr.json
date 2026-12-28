@@ -5037,7 +5037,14 @@
     "Bleibt unverändert, weil im Energiedashboard verwendet: {names}. „Aus“ lässt sich dort nur für ausgewählte Entitäten übernehmen.": "Reste inchangé, car utilisé dans le tableau de bord énergie : {names}. « Désactivé » ne peut y être appliqué qu'à des entités sélectionnées.",
     "{count} Entität(en) bleiben unverändert, z. B. weil die Empfehlung schon eingestellt ist oder noch fehlt.": "{count} entité(s) restent inchangées, par exemple parce que la recommandation est déjà réglée ou manque encore.",
     "empfohlen: {value}": "recommandé : {value}",
-    "{value} setzen": "Définir {value}"
+    "{value} setzen": "Définir {value}",
+    "Dashboard hinzufügen": "Ajouter un tableau de bord",
+    "Höchstens {max} verknüpfte Dashboards": "{max} tableaux de bord liés au maximum",
+    "Links neben dem Titel, die zu anderen Dashboards führen. Der gewählte Tag wandert mit, am Ziel führt ein Link zurück.": "Liens à côté du titre qui mènent à d’autres tableaux de bord. Le jour choisi est conservé, et un lien à l’arrivée ramène au point de départ.",
+    "Ungültiges Dashboard": "Tableau de bord non valide",
+    "Verknüpfte Dashboards": "Tableaux de bord liés",
+    "Zurück zu „{name}“": "Retour à « {name} »",
+    "ausgeschaltet": "désactivé"
   },
   "js": {
     "Anzahl": "Nombre",
@@ -6508,6 +6515,10 @@
       "one": "valeur erronée",
       "other": "{count} valeurs erronées"
     },
-    "Verlauf der Werte": "Évolution des valeurs"
+    "Verlauf der Werte": "Évolution des valeurs",
+    "Nach oben": "Monter",
+    "Nach unten": "Descendre",
+    "Speichern der verknüpften Dashboards fehlgeschlagen.": "L’enregistrement des tableaux de bord liés a échoué.",
+    "{count} von höchstens {max}": "{count} sur {max} au maximum"
   }
 }

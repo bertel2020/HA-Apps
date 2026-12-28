@@ -5037,7 +5037,14 @@
     "Bleibt unverändert, weil im Energiedashboard verwendet: {names}. „Aus“ lässt sich dort nur für ausgewählte Entitäten übernehmen.": "Mantém-se inalterado porque é utilizado no painel de energia: {names}. Aí, “Desligado” só pode ser aplicado a entidades selecionadas.",
     "{count} Entität(en) bleiben unverändert, z. B. weil die Empfehlung schon eingestellt ist oder noch fehlt.": "{count} entidade(s) mantêm-se inalteradas, p. ex. porque a recomendação já está definida ou ainda falta.",
     "empfohlen: {value}": "recomendado: {value}",
-    "{value} setzen": "Definir {value}"
+    "{value} setzen": "Definir {value}",
+    "Dashboard hinzufügen": "Adicionar painel",
+    "Höchstens {max} verknüpfte Dashboards": "No máximo {max} painéis ligados",
+    "Links neben dem Titel, die zu anderen Dashboards führen. Der gewählte Tag wandert mit, am Ziel führt ein Link zurück.": "Ligações ao lado do título que levam a outros painéis. O dia escolhido mantém-se e, no destino, uma ligação leva de volta.",
+    "Ungültiges Dashboard": "Painel inválido",
+    "Verknüpfte Dashboards": "Painéis ligados",
+    "Zurück zu „{name}“": "Voltar a “{name}”",
+    "ausgeschaltet": "desativado"
   },
   "js": {
     "Anzahl": "Quantidade",
@@ -6508,6 +6515,10 @@
       "one": "valor errado",
       "other": "{count} valores errados"
     },
-    "Verlauf der Werte": "Evolução dos valores"
+    "Verlauf der Werte": "Evolução dos valores",
+    "Nach oben": "Para cima",
+    "Nach unten": "Para baixo",
+    "Speichern der verknüpften Dashboards fehlgeschlagen.": "Não foi possível guardar os painéis ligados.",
+    "{count} von höchstens {max}": "{count} de {max} no máximo"
   }
 }

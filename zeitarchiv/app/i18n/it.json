@@ -5037,7 +5037,14 @@
     "Bleibt unverändert, weil im Energiedashboard verwendet: {names}. „Aus“ lässt sich dort nur für ausgewählte Entitäten übernehmen.": "Resta invariato perché usato nella dashboard energia: {names}. Lì “Spento” si può applicare solo a entità selezionate.",
     "{count} Entität(en) bleiben unverändert, z. B. weil die Empfehlung schon eingestellt ist oder noch fehlt.": "{count} entità restano invariate, ad es. perché la raccomandazione è già impostata o manca ancora.",
     "empfohlen: {value}": "consigliato: {value}",
-    "{value} setzen": "Imposta {value}"
+    "{value} setzen": "Imposta {value}",
+    "Dashboard hinzufügen": "Aggiungi dashboard",
+    "Höchstens {max} verknüpfte Dashboards": "Al massimo {max} dashboard collegate",
+    "Links neben dem Titel, die zu anderen Dashboards führen. Der gewählte Tag wandert mit, am Ziel führt ein Link zurück.": "Link accanto al titolo che portano ad altre dashboard. Il giorno scelto viene mantenuto e, a destinazione, un link riporta indietro.",
+    "Ungültiges Dashboard": "Dashboard non valida",
+    "Verknüpfte Dashboards": "Dashboard collegate",
+    "Zurück zu „{name}“": "Torna a «{name}»",
+    "ausgeschaltet": "disattivata"
   },
   "js": {
     "Anzahl": "Numero",
@@ -6508,6 +6515,10 @@
       "one": "valore errato",
       "other": "{count} valori errati"
     },
-    "Verlauf der Werte": "Andamento dei valori"
+    "Verlauf der Werte": "Andamento dei valori",
+    "Nach oben": "Sposta su",
+    "Nach unten": "Sposta giù",
+    "Speichern der verknüpften Dashboards fehlgeschlagen.": "Salvataggio delle dashboard collegate non riuscito.",
+    "{count} von höchstens {max}": "{count} su {max} al massimo"
   }
 }

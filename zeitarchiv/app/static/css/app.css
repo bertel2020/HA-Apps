@@ -1726,6 +1726,20 @@ tr.tbl-bold.tbl-separator-row .tbl-separator-label{font-weight:700;color:var(--i
 }
 .dash-period-banner strong{font-weight:600;}
 .dash-period-banner-sep{opacity:.6;}
+/* Verknüpfte Dashboards neben dem Titel (_dashboard_links.html): nutzen den freien Platz zwischen Titel und Datumsleiste
+   und lassen sich dort seitlich wischen, statt die Datumsleiste umzubrechen. */
+.dash-links{display:flex;gap:6px;flex:1 1 0;min-width:120px;overflow-x:auto;scrollbar-width:thin;padding:2px;align-self:center;}
+.dash-link{display:inline-flex;align-items:center;gap:4px;flex:none;padding:4px 11px;border:1px solid var(--border);border-radius:999px;background:var(--surface);
+  color:var(--ink-muted);font-size:calc(12px * var(--font-scale, 1));line-height:1.4;text-decoration:none;white-space:nowrap;}
+.dash-link:hover{border-color:var(--accent-line);color:var(--accent-line);}
+.dash-link.is-back{border-color:var(--accent-line);color:var(--accent-line);}
+.dash-link-name{max-width:20ch;overflow:hidden;text-overflow:ellipsis;}
+/* Smartphone: eigene Zeile unter dem Titel, sonst bräche der Titel mitten im Wort um. */
+@media (max-width:640px){
+  :has(> .dash-links){flex-wrap:wrap;row-gap:8px;}
+  .dash-links{flex-basis:100%;scrollbar-width:none;}
+  .dash-link{padding:7px 13px;}
+}
 /* Hinweis „4 Kacheln pro Zeile“: wird nur bei breiter Darstellung gerendert (Server), sichtbar ab 1500px. */
 .dash-hint-four{display:none;align-items:center;gap:10px;margin:10px 0 12px;padding:8px 12px;background:var(--accent-line-soft, var(--surface));border:1px solid var(--accent-line);border-radius:8px;font-size:calc(13px * var(--font-scale, 1));}
 .dash-hint-four-text{flex:1;}

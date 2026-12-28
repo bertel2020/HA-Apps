@@ -1,0 +1,15 @@
+{# Verknüpfte Dashboards neben dem Titel: zuerst der Rückweg, dann die im Editor gewählten Links.
+   links_own: ID des Dashboards, „energie“ oder „wetter“. Ohne Rückweg und ohne Auswahl erscheint nichts. #}
+{% if dashboard_links is defined %}
+{% set link_nav = dashboard_links(links_own) %}
+{% if link_nav.back or link_nav.links %}
+<nav class="dash-links" aria-label="{{ _('Verknüpfte Dashboards') }}">
+  {% if link_nav.back %}
+  <a class="dash-link is-back" data-dash-link href="{{ app_root }}{{ link_nav.back.path }}{{ link_nav.back.query }}" title="{{ _('Zurück zu „{name}“', name=link_nav.back.name) }}"><span aria-hidden="true">‹</span> <span class="dash-link-name">{{ link_nav.back.name }}</span></a>
+  {% endif %}
+  {% for link in link_nav.links %}
+  <a class="dash-link" data-dash-link href="{{ app_root }}{{ link.path }}{{ link.query }}" title="{{ link.name }}"><span class="dash-link-name">{{ link.name }}</span></a>
+  {% endfor %}
+</nav>
+{% endif %}
+{% endif %}

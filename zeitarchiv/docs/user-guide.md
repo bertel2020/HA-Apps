@@ -446,6 +446,13 @@ etwas kommt; er erscheint nur, wenn es tatsächlich etwas zu scrollen gibt.
   steht in der Adresse (`?date=JJJJ-MM-TT`) und wird nicht gespeichert.
   Auf schmalen Displays bleibt die Darstellung auch im Präzisen Modus bewusst
   einspaltig, damit Kacheln lesbar und bedienbar bleiben.
+- **Verknüpfte Dashboards** (Dashboard-Editor): zeigt neben dem Titel Links zu
+  bis zu sechs anderen Dashboards, auch zum Energie- und Wetterdashboard.
+  Auswahl und Reihenfolge legst du im Editor fest. Der gewählte Tag wandert
+  mit, sofern das Ziel eine Zeitraum-Navigation hat. Am Ziel steht zuerst
+  "‹ Name" und führt eine Stufe zurück. Kommst du vom Energiedashboard, zählt
+  der letzte Tag des dort gezeigten Zeitraums. Eine ausgeschaltete Seite wird
+  ausgeblendet, ein gelöschtes Dashboard verschwindet aus den Links.
 - **Dashboard fixieren** (Editor, Schalter "Fixiert"): sperrt Umsortieren,
   Größenändern und Entfernen von Kacheln auf der Ansicht selbst — schützt
   vor versehentlichem Verschieben auf einem z. B. dauerhaft angezeigten

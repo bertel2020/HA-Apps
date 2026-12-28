@@ -180,7 +180,7 @@ from .energiedashboard_routes import (
 )
 from .wetter_routes import WetterDependencies, WetterService, back_wetter, is_wetter_configured, wetter_role_count
 from . import cleanup_course, cleanup_stats, counter_bulk, data_quality, entity_usage, gap_recommendation, outlier_recommendation
-from . import backup_page, card_elements, dashboard_tiles, growth_history, overview_tiles, page_layout, page_refresh, top_entities
+from . import backup_page, card_elements, dashboard_links, dashboard_tiles, growth_history, overview_tiles, page_layout, page_refresh, top_entities
 from .dashboard_tiles import tile_metric_context as _tile_metric_context
 from .route_support import (
     MAX_FORM_FIELDS,
@@ -393,6 +393,7 @@ def _nav_dashboards_context(request: Request) -> dict:
         "nav_dashboards_list": index.list_dashboards(),
         "nav_energiedashboard_enabled": index.get_setting("energiedashboard_enabled", "0") == "1",
         "nav_wetterdashboard_enabled": index.get_setting("wetterdashboard_enabled", "0") == "1",
+        "dashboard_links": lambda own: dashboard_links.navigation(index, request, own),  # Funktion: nur Dashboard-Seiten rechnen
     }
 
 
@@ -463,6 +464,7 @@ app.include_router(ai_settings_routes.make_router(lambda: index, templates, TZ))
 app.include_router(selection_routes.make_router(lambda: index, templates, DATA_DIR, TZ))
 app.include_router(entity_category_routes.make_router(lambda: index, templates, lambda: _add_category_column()))
 app.include_router(dashboard_grid.make_router(lambda: index))
+app.include_router(dashboard_links.make_router(lambda: index))
 
 
 class RequestLoggingMiddleware:
@@ -3882,7 +3884,6 @@ def _dashboard_tiles_context(dashboard_id: int, auto_open_pin_id: int | None = N
     return dashboard_tiles.tiles_context(index, TZ, dashboard_id, auto_open_pin_id)
 
 
-
 def _require_dashboard_unlocked(dashboard_id: int) -> None:
     """Lehnt Layout-ändernde Aktionen (Pin/Unpin/Resize/Reorder) auf einem
     fixierten Dashboard serverseitig ab — nicht nur die Bedienelemente
@@ -4455,7 +4456,7 @@ def dashboards_new(request: Request) -> HTMLResponse:
 
 def _dashboard_editor_context(dashboard: dict) -> dict:
     """Beim Standard-Dashboard kommen die Optionen der Übersichtsseite dazu (früher unter Einstellungen → Darstellung)."""
-    context = {"dashboard": dashboard}
+    context = {"dashboard": dashboard, **dashboard_links.editor_context(index, dashboard)}
     if dashboard["is_default"]:
         context.update(overview_tiles.settings_context(index))
     return context

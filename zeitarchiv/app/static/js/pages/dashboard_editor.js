@@ -9,9 +9,22 @@
         fillGaps: DASHBOARD.fillGaps,
         legendAlign: DASHBOARD.legendAlign,
         periodNav: DASHBOARD.periodNav,
+        links: DASHBOARD.links,
         saving: false,
         _navigating: false,
         savedMessage: '',
+
+        linkTarget(key) { return LINK_TARGETS.find(target => target.key === key); },
+        freeTargets() { return LINK_TARGETS.filter(target => !this.links.includes(target.key)); },
+        linkCount() { return t('{count} von höchstens {max}', {count: this.links.length, max: LINKS_MAX}); },
+        addLink(key) {
+          if (this.links.length < LINKS_MAX) this.links.push(key);
+          document.getElementById('dash-link-popover').classList.remove('open');
+        },
+        moveLink(index, step) {
+          const [key] = this.links.splice(index, 1);
+          this.links.splice(index + step, 0, key);
+        },
 
         async save() {
           // Enter im Namensfeld ruft save() direkt auf, am gesperrten Knopf vorbei: ohne diesen Wächter entstanden bei
@@ -59,6 +72,10 @@
                 method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({period_nav: this.periodNav}),
               });
               if (!periodNavRes.ok) { appAlert(t('Speichern der Zeitraum-Navigation fehlgeschlagen.')); return; }
+              const linksRes = await fetch(`${BASE}/dashboards/${this.dashboardId}/links`, {
+                method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({links: this.links}),
+              });
+              if (!linksRes.ok) { appAlert(t('Speichern der verknüpften Dashboards fehlgeschlagen.')); return; }
             }
             this._navigating = true;  // der Knopf bleibt bis zum Seitenwechsel gesperrt (Code-Review F-N6)
             window.location.href = this.dashboardId ? `${BASE}/dashboards/${this.dashboardId}` : `${BASE}/dashboards/${data.id}`;

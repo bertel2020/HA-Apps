@@ -23,6 +23,9 @@
   - Auf dem Handy wählt Antippen den Zeitraum, darunter steht je Entität ein Link
 - **Tabellen**: Ein Klick auf einen Wert öffnet die Entität im Zeitraum der Spalte
 - **Dashboards**: Beides geht auch im Popup einer Kachel, der Knopf „‹“ führt zurück zum Chart oder zur Tabelle
+- **Verknüpfte Dashboards**: Links neben dem Titel führen direkt zu anderen Dashboards
+  - Bis zu sechs Ziele im Dashboard-Editor wählen, auch das Energie- und das Wetterdashboard
+  - Der gewählte Tag wandert mit, am Ziel führt ein Link zurück
 
 ### Geändert
 

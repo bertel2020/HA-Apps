@@ -5037,7 +5037,14 @@
     "Bleibt unverändert, weil im Energiedashboard verwendet: {names}. „Aus“ lässt sich dort nur für ausgewählte Entitäten übernehmen.": "Blijft ongewijzigd omdat het in het energiedashboard wordt gebruikt: {names}. “Uit” kan daar alleen voor geselecteerde entiteiten worden overgenomen.",
     "{count} Entität(en) bleiben unverändert, z. B. weil die Empfehlung schon eingestellt ist oder noch fehlt.": "{count} entiteit(en) blijven ongewijzigd, bijv. omdat de aanbeveling al is ingesteld of nog ontbreekt.",
     "empfohlen: {value}": "aanbevolen: {value}",
-    "{value} setzen": "{value} instellen"
+    "{value} setzen": "{value} instellen",
+    "Dashboard hinzufügen": "Dashboard toevoegen",
+    "Höchstens {max} verknüpfte Dashboards": "Maximaal {max} gekoppelde dashboards",
+    "Links neben dem Titel, die zu anderen Dashboards führen. Der gewählte Tag wandert mit, am Ziel führt ein Link zurück.": "Links naast de titel die naar andere dashboards leiden. De gekozen dag gaat mee en op de bestemming brengt een link je terug.",
+    "Ungültiges Dashboard": "Ongeldig dashboard",
+    "Verknüpfte Dashboards": "Gekoppelde dashboards",
+    "Zurück zu „{name}“": "Terug naar “{name}”",
+    "ausgeschaltet": "uitgeschakeld"
   },
   "js": {
     "Anzahl": "Aantal",
@@ -6508,6 +6515,10 @@
       "one": "foutieve waarde",
       "other": "{count} foutieve waarden"
     },
-    "Verlauf der Werte": "Verloop van de waarden"
+    "Verlauf der Werte": "Verloop van de waarden",
+    "Nach oben": "Omhoog",
+    "Nach unten": "Omlaag",
+    "Speichern der verknüpften Dashboards fehlgeschlagen.": "Opslaan van de gekoppelde dashboards mislukt.",
+    "{count} von höchstens {max}": "{count} van maximaal {max}"
   }
 }

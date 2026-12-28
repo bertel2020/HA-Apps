@@ -5181,7 +5181,14 @@
     "Bleibt unverändert, weil im Energiedashboard verwendet: {names}. „Aus“ lässt sich dort nur für ausgewählte Entitäten übernehmen.": "Bez zmian, ponieważ używane w dashboardzie energii: {names}. „Wył.” można tam zastosować tylko dla wybranych encji.",
     "{count} Entität(en) bleiben unverändert, z. B. weil die Empfehlung schon eingestellt ist oder noch fehlt.": "Encje bez zmian: {count}, np. dlatego, że zalecenie jest już ustawione lub jeszcze go brak.",
     "empfohlen: {value}": "zalecane: {value}",
-    "{value} setzen": "Ustaw {value}"
+    "{value} setzen": "Ustaw {value}",
+    "Dashboard hinzufügen": "Dodaj dashboard",
+    "Höchstens {max} verknüpfte Dashboards": "Maksymalna liczba powiązanych dashboardów: {max}",
+    "Links neben dem Titel, die zu anderen Dashboards führen. Der gewählte Tag wandert mit, am Ziel führt ein Link zurück.": "Linki obok tytułu prowadzące do innych dashboardów. Wybrany dzień jest zachowywany, a link w miejscu docelowym prowadzi z powrotem.",
+    "Ungültiges Dashboard": "Nieprawidłowy dashboard",
+    "Verknüpfte Dashboards": "Powiązane dashboardy",
+    "Zurück zu „{name}“": "Wróć do „{name}”",
+    "ausgeschaltet": "wyłączony"
   },
   "js": {
     "Anzahl": "Liczba",
@@ -6732,6 +6739,10 @@
       "many": "{count} błędnych wartości",
       "other": "{count} błędnej wartości"
     },
-    "Verlauf der Werte": "Przebieg wartości"
+    "Verlauf der Werte": "Przebieg wartości",
+    "Nach oben": "W górę",
+    "Nach unten": "W dół",
+    "Speichern der verknüpften Dashboards fehlgeschlagen.": "Nie udało się zapisać powiązanych dashboardów.",
+    "{count} von höchstens {max}": "{count} z maksymalnie {max}"
   }
 }

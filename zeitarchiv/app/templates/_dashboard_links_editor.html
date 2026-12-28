@@ -1,0 +1,24 @@
+{# Auswahl der verknüpften Dashboards im Dashboard-Editor (Zustand und Speichern: dashboard_editor.js). #}
+{% from "_hints.html" import hint_button, hint_body %}
+<div class="settings-subsection dash-links-editor" id="dash-links">
+  <h3 class="settings-subsection-title">{{ _("Verknüpfte Dashboards") }} {{ hint_button(_('Verknüpfte Dashboards')) }} <span class="ov-set-count" x-text="linkCount()"></span></h3>
+  {% call hint_body('settings-compact-hint') %}{{ _("Links neben dem Titel, die zu anderen Dashboards führen. Der gewählte Tag wandert mit, am Ziel führt ein Link zurück.") }}{% endcall %}
+  <ul class="ov-set-list" x-show="links.length" x-cloak>
+    <template x-for="(key, i) in links" :key="key">
+      <li>
+        <span class="nm"><span x-text="linkTarget(key).name"></span> <span class="tag" x-show="linkTarget(key).off">{{ _("ausgeschaltet") }}</span></span>
+        <button type="button" class="ov-set-move" :disabled="i === 0" @click="moveLink(i, -1)" :aria-label="t('Nach oben') + ': ' + linkTarget(key).name">↑</button>
+        <button type="button" class="ov-set-move" :disabled="i === links.length - 1" @click="moveLink(i, 1)" :aria-label="t('Nach unten') + ': ' + linkTarget(key).name">↓</button>
+        <button type="button" class="ov-set-move" @click="links.splice(i, 1)" :aria-label="t('Entfernen') + ': ' + linkTarget(key).name">×</button>
+      </li>
+    </template>
+  </ul>
+  <span class="dd-picker-wrap">
+    <button type="button" class="btn btn-sm" :disabled="!freeTargets().length || links.length >= LINKS_MAX" onclick="toggleDDPicker('dash-link')">{{ _("Dashboard hinzufügen") }} ▾</button>
+    <div class="dd-picker-popover dd-picker-popover-left" id="dash-link-popover">
+      <template x-for="target in freeTargets()" :key="target.key">
+        <div class="dd-picker-row" x-text="target.name" @click="addLink(target.key)"></div>
+      </template>
+    </div>
+  </span>
+</div>

@@ -100,6 +100,7 @@
       {% include "_dashboard_overview_options.html" %}
       {% endif %}
       </div>
+      {% if dashboard %}{% include "_dashboard_links_editor.html" %}{% endif %}
 
       <div class="save-row">
         {% if dashboard and not dashboard.is_default %}
@@ -118,8 +119,8 @@
   <script src="{{ asset('js/hint-toggle.js') }}"></script>
   {% if dashboard and dashboard.is_default %}
   <script src="{{ asset('vendor/htmx.min.js') }}"></script>
-  <script src="{{ asset('js/dd-picker.js') }}"></script>
   {% endif %}
+  {% if dashboard %}<script src="{{ asset('js/dd-picker.js') }}"></script>{% endif %}
   <script>
     const BASE = {{ app_root | tojson }};
     const DASHBOARD_ID = {{ dashboard.id | tojson if dashboard else 'null' }};
@@ -134,7 +135,10 @@
       fillGaps: {{ 'true' if dashboard and dashboard.fill_gaps else 'false' }},
       legendAlign: {{ 'true' if dashboard and dashboard.legend_align else 'false' }},
       periodNav: {{ 'true' if dashboard and dashboard.period_nav else 'false' }},
+      links: {{ (links_chosen if dashboard else []) | tojson }},
     };
+    const LINK_TARGETS = {{ (link_targets if dashboard else []) | tojson }};
+    const LINKS_MAX = {{ links_max if dashboard else 0 }};
   </script>
   <script src="{{ asset('js/pages/dashboard_editor.js') }}"></script>
 {% endblock %}

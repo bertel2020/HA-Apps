@@ -23,6 +23,9 @@
   - On phones, tapping selects the period, with one link per entity below
 - **Tables**: Clicking a value opens the entity in the period of the column
 - **Dashboards**: Both also work in the popup of a tile, the “‹” button leads back to the chart or table
+- **Linked dashboards**: Links beside the title lead straight to other dashboards
+  - Choose up to six destinations in the dashboard editor, including the energy and weather dashboards
+  - The selected day carries over, and a link at the destination leads back
 
 ### Changed
 

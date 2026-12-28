@@ -16,6 +16,7 @@
       {% else %}
       <a class="dash-rename-btn" href="{{ app_root }}/dashboards/{{ dashboard.id }}/edit" title="{{ _('Bearbeiten') }}">✎</a>
       {% endif %}
+      {% with links_own = dashboard.id %}{% include "_dashboard_links.html" %}{% endwith %}
       {% if dashboard_period_nav %}{{ period_nav() }}{% endif %}
     </div>
     {% if dashboard_period_nav %}{{ period_banner() }}{% endif %}
@@ -40,6 +41,7 @@
   <!-- PeriodNavigation: Kacheln mit festem Zeitraum (dashboard-tiles.js). -->
   <script src="{{ asset('js/period-navigation.js') }}"></script>
   {% if dashboard_period_nav %}{{ period_assets() }}{% endif %}
+  <script src="{{ asset('js/dashboard-links.js') }}"></script>
   <script src="{{ asset('js/state-entities.js') }}"></script>
   <script src="{{ asset('js/table-tile-render.js') }}"></script>
   <script src="{{ asset('js/chart-tile-render.js') }}"></script>

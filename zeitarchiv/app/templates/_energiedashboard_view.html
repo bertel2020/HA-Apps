@@ -2,6 +2,7 @@
 {% if not configured %}
 <div class="edash-title-row">
   <h1>{{ _("Energiedashboard") }}</h1>
+  {% with links_own = 'energie' %}{% include "_dashboard_links.html" %}{% endwith %}
 </div>
 <p class="sub">{{ _("Wie euer Strom fließt — von der Erzeugung bis zum Verbraucher.") }}</p>
 <div class="edash-setup-cta">
@@ -20,6 +21,7 @@
     <h1>{{ _("Energiedashboard") }}</h1>
     <button type="button" class="edash-title-edit" title="{{ _('Rollen bearbeiten') }}"
             hx-get="energiedashboard/setup" hx-target="#energiedashboard-root" hx-swap="innerHTML">&#9998;</button>
+    {% with links_own = 'energie' %}{% include "_dashboard_links.html" %}{% endwith %}
     {# Rechtsbündige Badge-Gruppe als EIN Flex-Kind (margin-left:auto auf dem
        Container, nicht auf dem ersten Badge) — bleibt so robust, egal welche
        Kombination aus CO2-/Kostenanalyse-/Status-Badge per Toggle sichtbar

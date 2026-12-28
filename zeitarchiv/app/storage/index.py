@@ -23,6 +23,7 @@ from pathlib import Path
 
 from ..limits import MAX_EVENT_TS
 from ..staleness import STALE_MODES
+from .dashboard_link_store import MAX_LINKS, dump_links, is_target, parse_links
 from .manual_reading import CAPTURE_MODES, READING_DAYS
 from .paths import validate_entity_id
 from .units import conversion_factor
@@ -755,6 +756,7 @@ CREATE TABLE IF NOT EXISTS saved_tables (
 -- Chart an Position 1 und einer Tabelle an Position 1 nicht eindeutig
 -- vergleichbar. item_type/item_id statt einer Fremdschlüssel-Spalte pro Typ,
 -- weil hier zwei unterschiedliche Quelltabellen gemeinsam sortiert werden.
+-- links: verknüpfte Dashboards, Format siehe dashboard_link_store.py.
 CREATE TABLE IF NOT EXISTS dashboards (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
@@ -766,7 +768,8 @@ CREATE TABLE IF NOT EXISTS dashboards (
     fill_gaps INTEGER NOT NULL DEFAULT 0,
     legend_align INTEGER NOT NULL DEFAULT 0,
     period_nav INTEGER NOT NULL DEFAULT 0,
-    grid_columns INTEGER NOT NULL DEFAULT 3
+    grid_columns INTEGER NOT NULL DEFAULT 3,
+    links TEXT NOT NULL DEFAULT '[]'
 );
 
 -- dashboard_id verweist auf dashboards.id — mehrere, unabhängige Dashboards
@@ -1811,6 +1814,9 @@ class Index:
             # Kacheln pro Zeile (3 oder 4, breite Darstellung): nur die Anzeige ab großer
             # Fensterbreite richtet sich danach; Standard 3 lässt jedes Dashboard wie bisher.
             self._conn.execute("ALTER TABLE dashboards ADD COLUMN grid_columns INTEGER NOT NULL DEFAULT 3")
+        if "links" not in dashboards_columns:
+            # Verknüpfte Dashboards (Links neben dem Titel): ohne Auswahl erscheint nichts.
+            self._conn.execute("ALTER TABLE dashboards ADD COLUMN links TEXT NOT NULL DEFAULT '[]'")
 
         # Einmalige Anlage des migrierten Default-Dashboards ("Übersicht", fest
         # verankert an id=1, siehe dashboard_pins-Migration oben) — nur beim
@@ -3538,6 +3544,19 @@ class Index:
             )
             return cursor.rowcount > 0
 
+    def set_dashboard_links(self, dashboard_id: int, links: list[int | str]) -> bool:
+        """Verknüpfte Dashboards in dieser Reihenfolge. Doppelte, das Dashboard selbst und inzwischen gelöschte
+        entfallen still; unbekannte Schlüssel und mehr als MAX_LINKS lehnt sie ab."""
+        if not all(is_target(link) for link in links):
+            raise ValueError(tr("Ungültiges Dashboard"))
+        with self._lock, self._conn:
+            known = {row["id"] for row in self._conn.execute("SELECT id FROM dashboards")}
+            chosen = [k for k in dict.fromkeys(links) if isinstance(k, str) or (k in known and k != dashboard_id)]
+            if len(chosen) > MAX_LINKS:
+                raise ValueError(tr("Höchstens {max} verknüpfte Dashboards", max=MAX_LINKS))
+            cursor = self._conn.execute("UPDATE dashboards SET links = ? WHERE id = ?", (dump_links(chosen), dashboard_id))
+            return cursor.rowcount > 0
+
     def duplicate_dashboard(self, dashboard_id: int) -> int | None:
         """Kopiert Name UND angeheftete Kacheln (dashboard_pins) auf ein neues
         Dashboard. Weder is_default noch locked noch is_favorite werden
@@ -3546,7 +3565,7 @@ class Index:
         frisch angelegtes."""
         with self._lock, self._conn:
             row = self._conn.execute(
-                "SELECT name, precise_mode, fill_gaps, legend_align, period_nav, grid_columns FROM dashboards WHERE id = ?",
+                "SELECT name, precise_mode, fill_gaps, legend_align, period_nav, grid_columns, links FROM dashboards WHERE id = ?",
                 (dashboard_id,),
             ).fetchone()
             if row is None:
@@ -3555,10 +3574,10 @@ class Index:
             # Die Kachelgrößen unten sind im Präzisen Modus verdoppelt und reichen bis zur Spaltenzahl;
             # die Kopie braucht dieselben Modi, sonst stünden Spannen bis 6 in einem 3-Spalten-Raster.
             cursor = self._conn.execute(
-                "INSERT INTO dashboards (name, position, precise_mode, fill_gaps, legend_align, period_nav, grid_columns) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO dashboards (name, position, precise_mode, fill_gaps, legend_align, period_nav, grid_columns, links) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (self._copy_name_locked("dashboards", row["name"]), (max_pos or 0) + 1,
-                 row["precise_mode"], row["fill_gaps"], row["legend_align"], row["period_nav"], row["grid_columns"]),
+                 row["precise_mode"], row["fill_gaps"], row["legend_align"], row["period_nav"], row["grid_columns"], row["links"]),
             )
             new_id = cursor.lastrowid
             pins = self._conn.execute(
@@ -3599,6 +3618,11 @@ class Index:
                 return False
             self._conn.execute("DELETE FROM dashboards WHERE id = ?", (dashboard_id,))
             self._conn.execute("DELETE FROM dashboard_pins WHERE dashboard_id = ?", (dashboard_id,))
+            for other in self._conn.execute("SELECT id, links FROM dashboards WHERE links != '[]'").fetchall():
+                links = parse_links(other["links"])
+                if dashboard_id in links:
+                    links.remove(dashboard_id)
+                    self._conn.execute("UPDATE dashboards SET links = ? WHERE id = ?", (dump_links(links), other["id"]))
             return True
 
     # -- Dashboard-Kacheln (Konzept "Offene Punkte", typübergreifend: Charts
@@ -5304,7 +5328,7 @@ class Index:
             self._conn.execute("DELETE FROM dashboards WHERE id != 1")
             self._conn.execute(
                 "UPDATE dashboards SET name = 'Übersicht', position = 0, is_default = 1, "
-                "locked = 0, is_favorite = 0, precise_mode = 0, fill_gaps = 0, legend_align = 0, period_nav = 0, grid_columns = 3 WHERE id = 1"
+                "locked = 0, is_favorite = 0, precise_mode = 0, fill_gaps = 0, legend_align = 0, period_nav = 0, grid_columns = 3, links = '[]' WHERE id = 1"
             )
             if keep_setting_prefixes:
                 clause = " AND ".join("key NOT LIKE ?" for _ in keep_setting_prefixes)

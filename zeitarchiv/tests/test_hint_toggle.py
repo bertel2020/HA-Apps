@@ -77,7 +77,7 @@ def test_the_pages_that_use_buttons_load_the_script() -> None:
         "data_quality.html": [],
         "incidents.html": [],
         "table_editor.html": [],
-        "dashboard_editor.html": ["_dashboard_overview_options.html"],
+        "dashboard_editor.html": ["_dashboard_overview_options.html", "_dashboard_links_editor.html"],
     }
     quellen = _templates()
     for seite in seiten:

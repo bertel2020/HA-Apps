@@ -5037,7 +5037,14 @@
     "Bleibt unverändert, weil im Energiedashboard verwendet: {names}. „Aus“ lässt sich dort nur für ausgewählte Entitäten übernehmen.": "No cambia porque se usa en el panel de energía: {names}. Allí “Desactivado” solo se puede aplicar a entidades seleccionadas.",
     "{count} Entität(en) bleiben unverändert, z. B. weil die Empfehlung schon eingestellt ist oder noch fehlt.": "{count} entidad(es) no cambian, p. ej. porque la recomendación ya está ajustada o aún falta.",
     "empfohlen: {value}": "recomendado: {value}",
-    "{value} setzen": "Fijar {value}"
+    "{value} setzen": "Fijar {value}",
+    "Dashboard hinzufügen": "Añadir panel",
+    "Höchstens {max} verknüpfte Dashboards": "Como máximo {max} paneles enlazados",
+    "Links neben dem Titel, die zu anderen Dashboards führen. Der gewählte Tag wandert mit, am Ziel führt ein Link zurück.": "Enlaces junto al título que llevan a otros paneles. El día elegido se mantiene y, en el destino, un enlace lleva de vuelta.",
+    "Ungültiges Dashboard": "Panel no válido",
+    "Verknüpfte Dashboards": "Paneles enlazados",
+    "Zurück zu „{name}“": "Volver a «{name}»",
+    "ausgeschaltet": "desactivado"
   },
   "js": {
     "Anzahl": "Cantidad",
@@ -6508,6 +6515,10 @@
       "one": "valor erróneo",
       "other": "{count} valores erróneos"
     },
-    "Verlauf der Werte": "Evolución de los valores"
+    "Verlauf der Werte": "Evolución de los valores",
+    "Nach oben": "Subir",
+    "Nach unten": "Bajar",
+    "Speichern der verknüpften Dashboards fehlgeschlagen.": "No se han podido guardar los paneles enlazados.",
+    "{count} von höchstens {max}": "{count} de {max} como máximo"
   }
 }

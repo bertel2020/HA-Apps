@@ -5037,7 +5037,14 @@
     "Bleibt unverändert, weil im Energiedashboard verwendet: {names}. „Aus“ lässt sich dort nur für ausgewählte Entitäten übernehmen.": "Stays unchanged because it is used in the energy dashboard: {names}. There, “Off” can only be applied to selected entities.",
     "{count} Entität(en) bleiben unverändert, z. B. weil die Empfehlung schon eingestellt ist oder noch fehlt.": "{count} entity(ies) stay unchanged, e.g. because the recommendation is already set or not available yet.",
     "empfohlen: {value}": "recommended: {value}",
-    "{value} setzen": "Set {value}"
+    "{value} setzen": "Set {value}",
+    "Dashboard hinzufügen": "Add dashboard",
+    "Höchstens {max} verknüpfte Dashboards": "At most {max} linked dashboards",
+    "Links neben dem Titel, die zu anderen Dashboards führen. Der gewählte Tag wandert mit, am Ziel führt ein Link zurück.": "Links beside the title that lead to other dashboards. The selected day carries over, and a link at the destination leads back.",
+    "Ungültiges Dashboard": "Invalid dashboard",
+    "Verknüpfte Dashboards": "Linked dashboards",
+    "Zurück zu „{name}“": "Back to “{name}”",
+    "ausgeschaltet": "switched off"
   },
   "js": {
     "Anzahl": "Count",
@@ -6508,6 +6515,10 @@
       "one": "wrong value",
       "other": "{count} wrong values"
     },
-    "Verlauf der Werte": "Course of the values"
+    "Verlauf der Werte": "Course of the values",
+    "Nach oben": "Move up",
+    "Nach unten": "Move down",
+    "Speichern der verknüpften Dashboards fehlgeschlagen.": "Saving the linked dashboards failed.",
+    "{count} von höchstens {max}": "{count} of at most {max}"
   }
 }
