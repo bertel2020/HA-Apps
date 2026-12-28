@@ -26,6 +26,11 @@
 
 <p align="center"><em><a href="README.de.md">Deutsche Version</a></em></p>
 
+> **New here?** The overview, screenshots, videos and the installation of both
+> parts are in the
+> [main Zeitarchiv README](https://github.com/bertel2020/HA-Zeitarchiv#readme). This page describes the app in
+> detail.
+
 Zeitarchiv preserves selected state changes independently of the retention
 period of the Home Assistant recorder. The
 [Zeitarchiv integration](https://github.com/bertel2020/HA-Zeitarchiv) collects
@@ -34,32 +39,6 @@ the desired values; this app stores, compacts, searches and visualizes them.
 A detailed, task-oriented user guide:
 [docs/en/user-guide.md](docs/en/user-guide.md).
 
-## Zeitarchiv on video
-
-Two independent channels walk through Zeitarchiv, from installation to analysis
-(videos in German):
-
-<table>
-  <tr>
-    <td align="center" valign="top" width="300">
-      <a href="https://www.youtube.com/watch?v=_zp80wayg1Q"><img src="https://i.ytimg.com/vi/_zp80wayg1Q/maxresdefault.jpg" alt="Video by T-Flow Smart Home: trying out Zeitarchiv" width="270"></a>
-      <br><strong>Trying out Zeitarchiv</strong>
-      <br><sub>T-Flow Smart Home · 25 min · September 2026</sub>
-      <br><sub>Step by step from installation to the energy dashboard, including selection via labels, tables with formulas, presence as a timeline and backups.</sub>
-      <br><br><a href="https://www.youtube.com/watch?v=_zp80wayg1Q"><img src="https://img.shields.io/badge/Watch_video-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch the video on YouTube" height="22"></a>
-    </td>
-    <td align="center" valign="top" width="300">
-      <a href="https://www.youtube.com/watch?v=BHqTi_HnoaA"><img src="https://i.ytimg.com/vi/BHqTi_HnoaA/maxresdefault.jpg" alt="Video by Alles Automatisch: long-term data without InfluxDB and Grafana" width="270"></a>
-      <br><strong>Long-term data without Grafana</strong>
-      <br><sub>Alles Automatisch · 17 min · December 2026</sub>
-      <br><sub>First explains what Home Assistant keeps permanently on its own and where gaps remain. Then covers setup, charts, tables and dashboards.</sub>
-      <br><br><a href="https://www.youtube.com/watch?v=BHqTi_HnoaA"><img src="https://img.shields.io/badge/Watch_video-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Watch the video on YouTube" height="22"></a>
-    </td>
-  </tr>
-</table>
-
-<sub>The videos show the version current at their release; some views may look different today.</sub>
-
 ## What Zeitarchiv is
 
 The Home Assistant recorder is designed for short retention and day-to-day
@@ -67,60 +46,17 @@ operation — which is not enough for analyses spanning months or years.
 Zeitarchiv closes this gap: it takes selected state changes from Home
 Assistant, compacts completed months in a columnar, lossless format, and uses
 them to provide fast long-term analyses — as a dedicated application embedded
-in the Home Assistant interface, not as yet another Lovelace card.
+in the Home Assistant interface. Charts and tables can also be shown on Home
+Assistant dashboards with the
+[card of the integration](https://github.com/bertel2020/HA-Zeitarchiv/blob/main/docs/integration.md#dashboard-card).
 
 Zeitarchiv consists of two separate, independently versioned parts:
 
 - The **[Zeitarchiv integration](https://github.com/bertel2020/HA-Zeitarchiv)**
   runs inside Home Assistant itself and decides which entities are archived.
-- This **app** runs as a standalone add-on, receives the values via a
+- This **app** runs independently alongside Home Assistant, receives the values via a
   token-secured API, stores them permanently, and provides archive, analysis
   and data maintenance through Ingress.
-
-## At a glance
-
-| | |
-| --- | --- |
-| **Compact** | Completed months are stored in a columnar, lossless format (Parquet with zstd), so a long history takes little space |
-| **Editable** | The archive is not write-once: outliers, gaps, duplicates and counter decreases can be cleaned up, corrected or added to afterwards, right in the interface |
-| **Stores permanently** | Historical data is retained regardless of how long Home Assistant's own retention runs |
-| **Stays fast** | Charts over weeks, months or years load quickly, even with a very long history |
-| **Your own dashboards** | Freely combinable charts (line, bar, timeline) and comparison tables on any number of your own dashboards |
-| **Energy dashboard** | Dedicated Sankey view of the energy flow with self-sufficiency, cost and CO₂ analysis — enabled with one click if desired; the Long-term tab compares periods across the years |
-| **Weather dashboard** | Dedicated weather page with weather summary, current values, comparison with last year, precipitation including snow, characteristic days, sunshine duration, daylight and heating degree days with heating curve — also enabled with one click |
-| **Data maintenance** | Detect, correct or clean up outliers, gaps, duplicates and counter decreases — with a data quality overview across all entities |
-| **Data import** | Import existing history from Symcon, CSV files or directly from Home Assistant |
-| **Backup** | Verifiable, portable ZIP backups with schedule; a restore can bring back everything, single entities or just the settings |
-| **Demo mode** | Separate instance with synthetic showcase data, completely isolated from the real data — switchable via add-on option |
-| **Secured** | Runs behind Home Assistant's own login, write access strictly separated from the rest of the interface |
-
-Coming from InfluxDB, VictoriaMetrics or Grafana? See
-[Why not InfluxDB, VictoriaMetrics and Grafana?](#why-not-influxdb-victoriametrics-and-grafana).
-
-## How the pieces fit together
-
-```text
-Home Assistant entities
-          │ state_changed
-          ▼
-Zeitarchiv integration
-  Filter · Queue · Batch · Retry
-          │ POST /api/write + bearer token
-          ▼
-Zeitarchiv app
-  Hot buffer ──► Monthly archive ──► Rollups
-          │
-          └────► Ingress interface
-                 Charts · Tables · Maintenance · Export
-```
-
-Responsibilities are deliberately kept separate:
-
-- The **integration** decides which Home Assistant entities are sent and keeps
-  transmission errors away from Home Assistant.
-- The **app** decides on resolution, retention, storage, aggregation and
-  presentation. Entity resolution serves presentation; incoming values are no
-  longer discarded based on a minimum time interval.
 
 ## Installation
 
@@ -129,11 +65,11 @@ Responsibilities are deliberately kept separate:
 [![Add add-on repository to My Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fbertel2020%2FHA-Apps)
 [![Open Zeitarchiv in My Home Assistant](https://my.home-assistant.io/badges/supervisor_addon.svg)](https://my.home-assistant.io/redirect/supervisor_addon/?addon=c1c17729_zeitarchiv&repository_url=https%3A%2F%2Fgithub.com%2Fbertel2020%2FHA-Apps)
 
-The first button adds the repository to the add-on store, the second opens
+The first button adds the repository to the app store, the second opens
 the Zeitarchiv installation page directly. Alternatively, manually:
 
-**Via the add-on store:** In Home Assistant, open **Settings → Add-ons →
-Add-on store → ⋮ → Repositories**, enter `https://github.com/bertel2020/HA-Apps`
+**Via the app store:** In Home Assistant, open **Settings → Apps →
+App store → ⋮ → Repositories**, enter `https://github.com/bertel2020/HA-Apps`
 and add it. **Zeitarchiv** then appears in the store; install and start it.
 
 Installation and updates use prebuilt images for `amd64` and `aarch64`
@@ -149,20 +85,6 @@ Dockerfile locally, remove the `image:` line from `config.yaml`.
 After starting, Zeitarchiv appears in the Home Assistant sidebar. The full
 interface runs through the authenticated Supervisor Ingress; a separate user
 account is not required.
-
-### Updating
-
-Zeitarchiv can be updated without losing data — the archived data lives in the
-app's data folder and is kept across updates:
-
-1. Optionally create a backup under **System → Backup / Restore** first.
-2. In Home Assistant, go to **Settings → Add-ons → Zeitarchiv** and click
-   **Update** (shown as soon as a new version is available).
-3. Also update the [integration](https://github.com/bertel2020/HA-Zeitarchiv)
-   in HACS and restart Home Assistant.
-
-**Do not uninstall and reinstall the add-on: uninstalling makes Home
-Assistant delete the app's data folder.**
 
 ### 2. Copy the API token
 
@@ -181,8 +103,22 @@ host, port `8127` and the API token.
 ### 4. Define archive filters
 
 On the integration tile, open **Configure → Edit archive filters** and select
-domains, entities, areas or devices. Without matching filters the app waits
+labels, entities, areas, devices or patterns. Without matching filters the app waits
 for data but archives nothing.
+
+### Updating
+
+Zeitarchiv can be updated without losing data — the archived data lives in the
+app's data folder and is kept across updates:
+
+1. Optionally create a backup under **System → Backup / Restore** first.
+2. In Home Assistant, go to **Settings → Apps → Zeitarchiv** and click
+   **Update** (shown as soon as a new version is available).
+3. Also update the [integration](https://github.com/bertel2020/HA-Zeitarchiv)
+   in HACS and restart Home Assistant.
+
+**Do not uninstall and reinstall the app: uninstalling makes Home
+Assistant delete the app's data folder.**
 
 ## Core features
 
@@ -197,7 +133,7 @@ and an independent "favorites first" switch.
 **Energy dashboard.** A standalone view of the entire energy flow as a Sankey
 diagram, activatable via a tile on the dashboard overview — grid import, any
 number of generators, any number of storage units and consumers (optionally
-grouped into freely named groups), each with hour/day/month/year navigation:
+grouped into freely named groups), each with hour/day/week/month/year navigation:
 
 - **Key figures and rings:** Generation, consumption, grid import, storage and
   feed-in as KPI tiles (with several storage units/generators as a sum with a
@@ -266,7 +202,7 @@ physically removed by a separate, final step.
 **Statistics.** Shows inventory, storage requirements, growth and growth over
 time; the SQLite index can be optimized in a controlled way when needed.
 
-**Demo mode.** An add-on option lets the app run completely separated from
+**Demo mode.** An app option lets the app run completely separated from
 the real data with synthetic showcase/test data — a simulated household with
 PV system, wallbox, balcony power plant and home battery. It generates itself
 on first start, can be kept current on a schedule or supplemented or
@@ -274,9 +210,9 @@ regenerated manually at any time, and removed without a trace — handy for a
 first impression or a permanent shop-window instance. Details: [User guide →
 Demo mode](docs/en/user-guide.md#demo-mode).
 
-**Import and export.** Existing history can be taken over from Symcon exports,
-freely mappable CSV files, or directly from the running Home Assistant
-instance. The recommended full import automatically joins older hourly
+**Import and export.** Existing history can be taken over directly from the running Home
+Assistant instance, from InfluxDB, VictoriaMetrics, Symcon exports or freely
+mappable CSV files. The recommended full import from Home Assistant automatically joins older hourly
 statistics with the more recent raw history without temporal overlap; both
 sources can also still be imported individually. Every import remains
 traceable as a report; timestamps that already exist are never duplicated. The
@@ -285,52 +221,6 @@ in completed archives can optionally be closed. The dry run additionally
 provides a detailed debug file for diagnosis. Under System → Export, a wizard
 leads to the CSV file (several entities as a ZIP): with a period and optionally
 a coarser resolution (minute, hour, day) instead of the complete raw values.
-
-## Screenshots
-
-<p align="center">
-  <a href="docs/img/en/overview.png"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/overview-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/img/en/overview.png">
-    <img src="docs/img/en/overview.png" alt="Home page with key figures and default dashboard" width="270">
-  </picture></a>
-  <a href="docs/img/en/energy-dashboard.png"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/energy-dashboard-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/img/en/energy-dashboard.png">
-    <img src="docs/img/en/energy-dashboard.png" alt="Energy dashboard: Sankey energy flow over one day" width="270">
-  </picture></a>
-  <a href="docs/img/en/entities.png"><img src="docs/img/en/entities.png" alt="Entity overview with search and filters" width="270"></a>
-  <br><sub>Home page &nbsp;·&nbsp; Energy dashboard &nbsp;·&nbsp; Entity overview</sub>
-</p>
-
-<p align="center">
-  <a href="docs/img/en/table-2.png"><img src="docs/img/en/table-2.png" alt="Comparison table across several periods" width="270"></a>
-  <a href="docs/img/en/notices.png"><img src="docs/img/en/notices.png" alt="Notice center in the header" width="270"></a>
-  <a href="docs/img/en/energy-dashboard-scheme-ha.png"><img src="docs/img/en/energy-dashboard-scheme-ha.png" alt="Home Assistant color scheme" width="270"></a>
-  <br><sub>Comparison table &nbsp;·&nbsp; Notice center &nbsp;·&nbsp; "Home Assistant" color scheme</sub>
-</p>
-
-<p align="center">
-  <a href="docs/img/en/long-term-comparison-dark.png"><img src="docs/img/en/long-term-comparison-dark.png" alt="Long-term comparison: one line per year with average line and year × month table" width="270"></a>
-  <br><sub>Long-term comparison</sub>
-</p>
-
-<p align="center">
-  <a href="docs/img/en/weather-dashboard.png"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/weather-dashboard-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/img/en/weather-dashboard.png">
-    <img src="docs/img/en/weather-dashboard.png" alt="Weather dashboard: current values and periods compared with last year" width="270">
-  </picture></a>
-  <a href="docs/img/en/weather-long-term.png"><img src="docs/img/en/weather-long-term.png" alt="Weather dashboard, Long-term tab: characteristic days per year" width="270"></a>
-  <a href="docs/img/en/energy-long-term.png"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/en/energy-long-term-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/img/en/energy-long-term.png">
-    <img src="docs/img/en/energy-long-term.png" alt="Energy dashboard, Long-term tab: periods compared with last year" width="270">
-  </picture></a>
-  <br><sub>Weather dashboard &nbsp;·&nbsp; Weather: characteristic days &nbsp;·&nbsp; Energy: long-term</sub>
-</p>
-
-<p align="center"><sub>Adapts automatically to light/dark (see home page/energy dashboard above); besides "Zeitarchiv" (default) and "Home Assistant" also selectable as "Modern". More views: <a href="docs/img/en">docs/img/en</a>.</sub></p>
 
 ## Storage and retention
 
@@ -361,10 +251,11 @@ to a network storage (NFS or SMB/CIFS) that Home Assistant mounts under
 *Settings → System → Storage → Network storage* with the usage “Media” or
 “Share”. Zeitarchiv mounts nothing itself, and the credentials stay with Home
 Assistant. Alternatively the app uploads backups via **WebDAV** (e.g. Nextcloud
-or a NAS); the password is stored only in the add-on options. For other targets
+or a NAS); the password is stored only in the app options. For other targets
 (S3, cloud) the app reports the last
 successful backup to the Home Assistant integration, which turns it into a
-sensor entity and an automation blueprint (see the integration README); the
+sensor entity and an automation blueprint (see
+[Offsite backup via automation](https://github.com/bertel2020/HA-Zeitarchiv/blob/main/docs/integration.md#offsite-backup-via-automation)); the
 transfer is then handled by an automation of your own, e.g. using `rclone`.
 
 ## Security and network
@@ -390,10 +281,11 @@ entirely in the app and stored in the Zeitarchiv index — see [User guide →
 Settings in detail](docs/en/user-guide.md#settings-in-detail). Storage,
 retention and rotation live in the dedicated [Housekeeping area](docs/en/user-guide.md#housekeeping).
 The Supervisor options are `timezone` (IANA time zone, default
-`Europe/Berlin`) and `demo_mode` (switches the app to a synthetic
+`Europe/Berlin`), `webdav_password` (password for a WebDAV backup target) and
+`demo_mode` (switches the app to a synthetic
 showcase/test instance, see [User guide →
-Demo mode](docs/en/user-guide.md#demo-mode)) — both need an add-on restart after
-a change.
+Demo mode](docs/en/user-guide.md#demo-mode)) — all of them need an app restart
+after a change.
 
 At startup and after data imports, Zeitarchiv automatically reconciles the
 derived index metrics with the Parquet archive and hot buffer to make
@@ -403,14 +295,14 @@ For diagnostics, a bounded local live log buffer and the Supervisor history
 are available. Secrets are masked before output; request IDs, stable event
 codes and aggregated ingest metrics make troubleshooting easier without a
 permanent log entry per measurement. Details:
-[Logging operations](docs/logging.md).
+[Logging operations](docs/en/logging.md).
 
 ## Known limitations
 
 - The app is designed for a single local Home Assistant system and one shared
   API token; there is currently no multi-user or multi-tenant separation.
-- The Ingress pages are not intended as standalone Lovelace cards or public
-  chart URLs.
+- The Ingress pages are not intended as public chart URLs. For dashboards there
+  is the card of the integration.
 - Manual delete and retention actions can be permanent. Before larger
   interventions, a verified backup should be created.
 
@@ -643,5 +535,5 @@ The third-party components used and their licenses are listed in
   ·
   <a href="https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.md">Changelog</a>
   ·
-  <a href="https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/DOCS.md">App store documentation</a>
+  <a href="https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/DOCS.en.md">App store documentation</a>
 </p>

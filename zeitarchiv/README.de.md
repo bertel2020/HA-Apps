@@ -26,6 +26,11 @@
 
 <p align="center"><em><a href="README.md">English version</a></em></p>
 
+> **Neu hier?** Überblick, Screenshots, Videos und die Installation beider
+> Teile stehen in der
+> [Haupt-README von Zeitarchiv](https://github.com/bertel2020/HA-Zeitarchiv/blob/main/README.de.md). Diese Seite
+> beschreibt die App im Detail.
+
 Zeitarchiv bewahrt ausgewählte Zustandsänderungen unabhängig von der
 Aufbewahrungsdauer des Home-Assistant-Recorders auf. Die
 [Zeitarchiv-Integration](https://github.com/bertel2020/HA-Zeitarchiv) sammelt
@@ -35,32 +40,6 @@ visualisiert sie.
 Ausführliches, aufgabenorientiertes Benutzerhandbuch:
 [docs/user-guide.md](docs/user-guide.md).
 
-## Zeitarchiv im Video
-
-Zwei unabhängige Kanäle zeigen Zeitarchiv von der Installation bis zu den
-Auswertungen:
-
-<table>
-  <tr>
-    <td align="center" valign="top" width="300">
-      <a href="https://www.youtube.com/watch?v=_zp80wayg1Q"><img src="https://i.ytimg.com/vi/_zp80wayg1Q/maxresdefault.jpg" alt="Video von T-Flow Smart Home: Zeitarchiv ausprobiert" width="270"></a>
-      <br><strong>Zeitarchiv ausprobiert</strong>
-      <br><sub>T-Flow Smart Home · 25 min · September 2026</sub>
-      <br><sub>Schritt für Schritt von der Installation bis zum Energiedashboard, mit Auswahl über Labels, Tabellen mit Formeln, Anwesenheit als Zeitstrahl und Backups.</sub>
-      <br><br><a href="https://www.youtube.com/watch?v=_zp80wayg1Q"><img src="https://img.shields.io/badge/Video_ansehen-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Video auf YouTube ansehen" height="22"></a>
-    </td>
-    <td align="center" valign="top" width="300">
-      <a href="https://www.youtube.com/watch?v=BHqTi_HnoaA"><img src="https://i.ytimg.com/vi/BHqTi_HnoaA/maxresdefault.jpg" alt="Video von Alles Automatisch: Langzeitdaten ohne InfluxDB und Grafana" width="270"></a>
-      <br><strong>Langzeitdaten ohne Grafana</strong>
-      <br><sub>Alles Automatisch · 17 min · Dezember 2026</sub>
-      <br><sub>Erklärt zuerst, was Home Assistant selbst dauerhaft aufbewahrt und wo Lücken bleiben. Danach folgen Einrichtung, Charts, Vergleichstabellen und Beispiel-Dashboards.</sub>
-      <br><br><a href="https://www.youtube.com/watch?v=BHqTi_HnoaA"><img src="https://img.shields.io/badge/Video_ansehen-FF0000?style=for-the-badge&logo=youtube&logoColor=white" alt="Video auf YouTube ansehen" height="22"></a>
-    </td>
-  </tr>
-</table>
-
-<sub>Die Videos zeigen den Stand ihres Erscheinens; einzelne Ansichten können heute anders aussehen.</sub>
-
 ## Was Zeitarchiv ist
 
 Der Home-Assistant-Recorder ist auf kurze Aufbewahrung und den laufenden
@@ -68,63 +47,19 @@ Betrieb ausgelegt — für Auswertungen über Monate oder Jahre reicht das nicht
 Zeitarchiv schließt diese Lücke: Es übernimmt ausgewählte Zustandsänderungen
 von Home Assistant, verdichtet abgeschlossene Monate spaltenorientiert und
 verlustfrei, und stellt daraus schnelle Langzeitauswertungen bereit — als
-eigene, in die Home-Assistant-Oberfläche eingebettete Anwendung, nicht als
-weitere Lovelace-Karte.
+eigene, in die Home-Assistant-Oberfläche eingebettete Anwendung. Charts und
+Tabellen lassen sich zusätzlich mit der
+[Karte der Integration](https://github.com/bertel2020/HA-Zeitarchiv/blob/main/docs/integration.de.md#karte-im-dashboard)
+in Home-Assistant-Dashboards zeigen.
 
 Zeitarchiv besteht aus zwei getrennten, unabhängig versionierten Teilen:
 
 - Die **[Zeitarchiv-Integration](https://github.com/bertel2020/HA-Zeitarchiv)**
   läuft in Home Assistant selbst und entscheidet, welche Entitäten
   archiviert werden.
-- Diese **App** läuft als eigenständiges Add-on, empfängt die Werte über
+- Diese **App** läuft eigenständig neben Home Assistant, empfängt die Werte über
   eine token-gesicherte API, speichert sie dauerhaft und stellt Archiv,
   Auswertung und Datenpflege über den Ingress bereit.
-
-## Auf einen Blick
-
-| | |
-| --- | --- |
-| **Kompakt** | Abgeschlossene Monate liegen in einem spaltenorientierten, verlustfreien Format (Parquet mit zstd), eine lange Historie braucht dadurch wenig Platz |
-| **Änderbar** | Das Archiv ist nicht „einmal geschrieben“: Ausreißer, Lücken, Duplikate und Zählerrückgänge lassen sich nachträglich bereinigen, korrigieren oder ergänzen, direkt in der Oberfläche |
-| **Speichert dauerhaft** | Verlaufsdaten bleiben erhalten, unabhängig davon, wie lange Home Assistants eigene Aufbewahrung läuft |
-| **Bleibt schnell** | Charts über Wochen, Monate oder Jahre laden zügig, auch bei sehr langer Historie |
-| **Eigene Dashboards** | Frei kombinierbare Charts (Linie, Balken, Zeitstrahl) und Vergleichstabellen auf beliebig vielen eigenen Dashboards |
-| **Energiedashboard** | Eigene Sankey-Ansicht des Energieflusses mit Autarkie-, Kosten- und CO₂-Auswertung — auf Wunsch mit einem Klick aktiviert; der Reiter Langzeit vergleicht Zeiträume über die Jahre |
-| **Wetterdashboard** | Eigene Wetterseite mit Wetterlage, aktuellen Werten, Vorjahresvergleich, Niederschlag, Kenntagen und Schneefalltagen, Sonnenscheindauer, Tageslicht, Heizgradtagen und Heizkurve — ebenfalls mit einem Klick aktiviert |
-| **Datenpflege** | Ausreißer, Lücken, Duplikate und Zählerrückgänge erkennen, korrigieren oder bereinigen — mit einer Datenqualität-Übersicht über alle Entitäten |
-| **Datenübernahme** | Bestehende Historie aus Symcon, CSV-Dateien oder direkt aus Home Assistant importieren |
-| **Sicherung** | Prüfbare, portable ZIP-Backups mit Zeitplan; die Wiederherstellung kann alles, einzelne Entitäten oder nur die Einstellungen zurückholen |
-| **Demo-Modus** | Eigene Instanz mit synthetischen Vorführdaten, komplett getrennt von den echten Daten — per Add-on-Option umschaltbar |
-| **Abgesichert** | Läuft hinter Home Assistants eigenem Login, Schreibzugriff strikt vom Rest der Oberfläche getrennt |
-
-Du kommst von InfluxDB, VictoriaMetrics oder Grafana? Siehe
-[Warum nicht InfluxDB, VictoriaMetrics und Grafana?](#warum-nicht-influxdb-victoriametrics-und-grafana).
-
-## Zusammenspiel
-
-```text
-Home-Assistant-Entitäten
-          │ state_changed
-          ▼
-Zeitarchiv-Integration
-  Filter · Queue · Batch · Retry
-          │ POST /api/write + Bearer-Token
-          ▼
-Zeitarchiv App
-  Hot Buffer ──► Monatsarchiv ──► Rollups
-          │
-          └────► Ingress-Oberfläche
-                 Charts · Tabellen · Pflege · Export
-```
-
-Die Verantwortlichkeiten bleiben bewusst getrennt:
-
-- Die **Integration** entscheidet, welche Home-Assistant-Entitäten gesendet
-  werden, und hält Übertragungsfehler von Home Assistant fern.
-- Die **App** entscheidet über Auflösung, Aufbewahrung, Speicherung,
-  Aggregation und Darstellung. Die Entitäts-Auflösung dient der Darstellung;
-  eingehende Werte werden nicht mehr über einen zeitlichen Mindestabstand
-  verworfen.
 
 ## Installation
 
@@ -133,11 +68,11 @@ Die Verantwortlichkeiten bleiben bewusst getrennt:
 [![Add-on-Repository zu My Home Assistant hinzufügen](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fbertel2020%2FHA-Apps)
 [![Zeitarchiv in My Home Assistant öffnen](https://my.home-assistant.io/badges/supervisor_addon.svg)](https://my.home-assistant.io/redirect/supervisor_addon/?addon=c1c17729_zeitarchiv&repository_url=https%3A%2F%2Fgithub.com%2Fbertel2020%2FHA-Apps)
 
-Der erste Button trägt das Repository im Add-on-Store ein, der zweite öffnet
+Der erste Button trägt das Repository im App-Store ein, der zweite öffnet
 direkt die Installationsseite von Zeitarchiv. Alternativ von Hand:
 
-**Über den Add-on-Store:** In Home Assistant **Einstellungen → Add-ons →
-Add-on-Store → ⋮ → Repositories** öffnen, `https://github.com/bertel2020/HA-Apps`
+**Über den App-Store:** In Home Assistant **Einstellungen → Apps →
+App-Store → ⋮ → Repositories** öffnen, `https://github.com/bertel2020/HA-Apps`
 eintragen und hinzufügen. **Zeitarchiv** erscheint danach im Store; installieren
 und starten.
 
@@ -155,20 +90,6 @@ der `config.yaml`.
 Nach dem Start erscheint Zeitarchiv in der Home-Assistant-Seitenleiste. Die
 vollständige Oberfläche läuft über den authentifizierten Supervisor-Ingress;
 ein separates Benutzerkonto ist nicht erforderlich.
-
-### Aktualisieren
-
-Zeitarchiv lässt sich ohne Datenverlust aktualisieren — die archivierten Daten
-liegen im Datenordner der App und bleiben bei einem Update erhalten:
-
-1. Optional vorab ein Backup unter **System → Backup / Restore** erstellen.
-2. In Home Assistant unter **Einstellungen → Add-ons → Zeitarchiv** auf
-   **Aktualisieren** klicken (erscheint, sobald eine neue Version verfügbar ist).
-3. Die [Integration](https://github.com/bertel2020/HA-Zeitarchiv) in HACS
-   ebenfalls aktualisieren und Home Assistant neu starten.
-
-**Das Add-on nicht deinstallieren und neu installieren: Beim Deinstallieren
-löscht Home Assistant den Datenordner der App.**
 
 ### 2. API-Token kopieren
 
@@ -188,8 +109,22 @@ Zeitarchiv** einrichten. Benötigt werden Host, Port `8127` und der API-Token.
 ### 4. Archivfilter festlegen
 
 Auf der Integrationskachel **Konfigurieren → Archivfilter bearbeiten** öffnen
-und Domains, Entitäten, Bereiche oder Geräte auswählen. Ohne passende Filter
+und Labels, Entitäten, Bereiche, Geräte oder Muster auswählen. Ohne passende Filter
 wartet die App auf Daten, archiviert aber nichts.
+
+### Aktualisieren
+
+Zeitarchiv lässt sich ohne Datenverlust aktualisieren — die archivierten Daten
+liegen im Datenordner der App und bleiben bei einem Update erhalten:
+
+1. Optional vorab ein Backup unter **System → Backup / Restore** erstellen.
+2. In Home Assistant unter **Einstellungen → Apps → Zeitarchiv** auf
+   **Aktualisieren** klicken (erscheint, sobald eine neue Version verfügbar ist).
+3. Die [Integration](https://github.com/bertel2020/HA-Zeitarchiv) in HACS
+   ebenfalls aktualisieren und Home Assistant neu starten.
+
+**Die App nicht deinstallieren und neu installieren: Beim Deinstallieren
+löscht Home Assistant den Datenordner der App.**
 
 ## Kernfunktionen
 
@@ -206,7 +141,7 @@ bieten Suche, wählbare Sortierung und einen davon unabhängigen Schalter
 aktivierbare Ansicht des gesamten Energieflusses als Sankey-Diagramm —
 Netzbezug, beliebig viele Erzeuger, beliebig viele Speicher und Verbraucher
 (optional zu frei benannten Gruppen zusammengefasst), jeweils mit
-Stunde-/Tag-/Monat-/Jahr-Navigation:
+Stunde-/Tag-/Woche-/Monat-/Jahr-Navigation:
 
 - **Kennzahlen und Ringe:** Erzeugung, Verbrauch, Netzbezug, Speicher und
   Einspeisung als KPI-Kacheln (bei mehreren Speichern/Erzeugern als Summe mit
@@ -278,7 +213,7 @@ endgültigen Schritt.
 **Statistik.** Zeigt Bestand, Speicherbedarf, Zuwachs und Wachstum über die
 Zeit; der SQLite-Index kann bei Bedarf kontrolliert optimiert werden.
 
-**Demo-Modus.** Eine Add-on-Option lässt die App komplett getrennt von den
+**Demo-Modus.** Eine App-Option lässt die App komplett getrennt von den
 echten Daten mit synthetischen Vorführ-/Testdaten laufen — ein simulierter
 Haushalt mit PV-Anlage, Wallbox, Balkonkraftwerk und Heimspeicher. Erzeugt
 sich beim ersten Start automatisch, lässt sich per Zeitplan aktuell halten
@@ -287,9 +222,9 @@ entfernen — praktisch für einen ersten Eindruck oder eine dauerhafte
 Schaufenster-Instanz. Details: [Benutzerhandbuch →
 Demo-Modus](docs/user-guide.md#demo-modus).
 
-**Import und Export.** Bestehende Historie lässt sich aus Symcon-Exporten,
-frei zuordenbaren CSV-Dateien oder direkt aus der laufenden
-Home-Assistant-Instanz übernehmen. Der empfohlene Vollimport verbindet ältere
+**Import und Export.** Bestehende Historie lässt sich direkt aus der laufenden
+Home-Assistant-Instanz, aus InfluxDB, VictoriaMetrics, Symcon-Exporten oder frei
+zuordenbaren CSV-Dateien übernehmen. Der empfohlene Vollimport aus Home Assistant verbindet ältere
 Stundenstatistik automatisch und ohne zeitliche Überschneidung mit der jüngeren
 Rohhistorie; beide Quellen bleiben auch einzeln importierbar.
 Jeder Import bleibt als Report nachvollziehbar; bereits vorhandene
@@ -299,58 +234,6 @@ sich optional schließen. Der Dry Run stellt zusätzlich eine ausführliche
 Debug-Datei zur Diagnose bereit. Unter System → Export führt ein
 Assistent zur CSV-Datei (mehrere Entitäten als ZIP): mit Zeitraum und wahlweise
 gröberer Auflösung (Minute, Stunde, Tag) statt der kompletten Rohwerte.
-
-## Screenshots
-
-<p align="center">
-  <a href="docs/img/startseite-light.png"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/startseite-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/img/startseite-light.png">
-    <img src="docs/img/startseite-light.png" alt="Startseite mit Kennzahlen und Standard-Dashboard" width="270">
-  </picture></a>
-  <a href="docs/img/energiedashboard-light.png"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/energiedashboard-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/img/energiedashboard-light.png">
-    <img src="docs/img/energiedashboard-light.png" alt="Energiedashboard: Sankey-Energiefluss über einen Monat" width="270">
-  </picture></a>
-  <a href="docs/img/entitaeten.png"><img src="docs/img/entitaeten.png" alt="Entitätenübersicht mit Suche und Filtern" width="270"></a>
-  <br><sub>Startseite &nbsp;·&nbsp; Energiedashboard &nbsp;·&nbsp; Entitätenübersicht</sub>
-</p>
-
-<p align="center">
-  <a href="docs/img/tabelle.png"><img src="docs/img/tabelle.png" alt="Vergleichstabelle über mehrere Zeiträume" width="270"></a>
-  <a href="docs/img/meldungen.png"><img src="docs/img/meldungen.png" alt="Meldungs-Center in der Kopfzeile" width="270"></a>
-  <a href="docs/img/energiedashboard-scheme-ha.png"><img src="docs/img/energiedashboard-scheme-ha.png" alt="Farbschema Home Assistant" width="270"></a>
-  <br><sub>Vergleichstabelle &nbsp;·&nbsp; Meldungs-Center &nbsp;·&nbsp; Farbschema „Home Assistant"</sub>
-</p>
-
-<p align="center">
-  <a href="docs/img/datenqualitaet-light.png"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/datenqualitaet-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/img/datenqualitaet-light.png">
-    <img src="docs/img/datenqualitaet-light.png" alt="Datenqualität: Ausreißer, Lücken, Duplikate und Zählerrückgänge je Entität" width="270">
-  </picture></a>
-  <a href="docs/img/wiederherstellen-assistent-light.png"><img src="docs/img/wiederherstellen-assistent-light.png" alt="Wiederherstellen mit Auswahl: alles, einzelne Entitäten oder nur Einstellungen" width="270"></a>
-  <a href="docs/img/langzeit-vergleich-dark.png"><img src="docs/img/langzeit-vergleich-dark.png" alt="Langzeit-Vergleich: ein Jahr je Linie mit Ø-Linie und Tabelle Jahr × Monat" width="270"></a>
-  <br><sub>Datenqualität &nbsp;·&nbsp; Wiederherstellen mit Auswahl &nbsp;·&nbsp; Langzeit-Vergleich</sub>
-</p>
-
-<p align="center">
-  <a href="docs/img/wetterdashboard-light.png"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/wetterdashboard-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/img/wetterdashboard-light.png">
-    <img src="docs/img/wetterdashboard-light.png" alt="Wetterdashboard: aktuelle Werte und Zeiträume im Vergleich zum Vorjahr" width="270">
-  </picture></a>
-  <a href="docs/img/wetter-langzeit-light.png"><img src="docs/img/wetter-langzeit-light.png" alt="Wetterdashboard, Reiter Langzeit: Kenntage je Jahr" width="270"></a>
-  <a href="docs/img/energie-langzeit-light.png"><picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/img/energie-langzeit-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="docs/img/energie-langzeit-light.png">
-    <img src="docs/img/energie-langzeit-light.png" alt="Energiedashboard, Reiter Langzeit: Zeiträume im Vergleich zum Vorjahr" width="270">
-  </picture></a>
-  <br><sub>Wetterdashboard &nbsp;·&nbsp; Wetter: Kenntage &nbsp;·&nbsp; Energie: Langzeit</sub>
-</p>
-
-<p align="center"><sub>Passt sich automatisch Hell/Dunkel an (siehe Startseite/Energiedashboard oben); neben „Zeitarchiv" (Standard) und „Home Assistant" auch als „Modern" wählbar. Weitere Ansichten: <a href="docs/img">docs/img</a>.</sub></p>
 
 ## Speicherung und Aufbewahrung
 
@@ -385,9 +268,9 @@ einen Netzwerkspeicher (NFS oder SMB/CIFS), den Home Assistant unter
 „Medien“ oder „Share“ einbindet. Zeitarchiv bindet nichts selbst ein, die
 Zugangsdaten bleiben bei Home Assistant. Alternativ lädt die App Backups per
 **WebDAV** hoch (z. B. Nextcloud oder ein NAS); das Passwort steht dafür nur in
-den Add-on-Optionen. Für andere Ziele (S3, Cloud) meldet die App das letzte erfolgreiche Backup an die Home-Assistant-Integration,
+den App-Optionen. Für andere Ziele (S3, Cloud) meldet die App das letzte erfolgreiche Backup an die Home-Assistant-Integration,
 die daraus eine Sensor-Entity und ein Automations-Blueprint macht (siehe
-Integrations-README); die Übertragung übernimmt dann eine eigene Automation,
+[Offsite-Backup per Automation](https://github.com/bertel2020/HA-Zeitarchiv/blob/main/docs/integration.de.md#offsite-backup-per-automation)); die Übertragung übernimmt dann eine eigene Automation,
 z. B. mit `rclone`.
 
 ## Sicherheit und Netzwerk
@@ -415,10 +298,11 @@ vollständig in der App verwaltet und im Zeitarchiv-Index gespeichert — siehe
 Detail](docs/user-guide.md#einstellungen-im-detail). Speicherplatz,
 Aufbewahrung und Rotation liegen im eigenen [Housekeeping-Bereich](docs/user-guide.md#housekeeping).
 Die Supervisor-Optionen sind `timezone` (IANA-Zeitzone, Standard
-`Europe/Berlin`) und `demo_mode` (schaltet die App auf eine synthetische
+`Europe/Berlin`), `webdav_password` (Passwort für ein WebDAV-Ziel der
+Backups) und `demo_mode` (schaltet die App auf eine synthetische
 Vorführ-/Testinstanz um, siehe [Benutzerhandbuch →
-Demo-Modus](docs/user-guide.md#demo-modus)) — beide brauchen nach einer
-Änderung einen Add-on-Neustart.
+Demo-Modus](docs/user-guide.md#demo-modus)) — alle brauchen nach einer
+Änderung einen Neustart der App.
 
 Beim Start sowie nach Datenimporten gleicht Zeitarchiv die abgeleiteten
 Indexkennzahlen automatisch mit Parquet-Archiv und Hot Buffer ab, um
@@ -435,8 +319,8 @@ erleichtern die Fehlersuche ohne ein dauerhaftes Log pro Messwert. Details:
 - Die App ist für ein einzelnes lokales Home-Assistant-System und einen
   gemeinsamen API-Token ausgelegt; Mehrbenutzer- oder Mandantentrennung gibt
   es derzeit nicht.
-- Die Ingress-Seiten sind nicht als eigenständige Lovelace-Karten oder
-  öffentliche Chart-URLs gedacht.
+- Die Ingress-Seiten sind nicht als öffentliche Chart-URLs gedacht. Für
+  Dashboards gibt es die Karte der Integration.
 - Manuelle Lösch- und Retention-Aktionen können endgültig sein. Vor größeren
   Eingriffen sollte ein geprüftes Backup erstellt werden.
 
