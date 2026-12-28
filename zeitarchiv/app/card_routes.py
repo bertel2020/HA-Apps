@@ -140,7 +140,7 @@ def chart_spec(chart: dict, chart_type: str) -> dict[str, str]:
 
 #: Darstellungen, in denen ein Vergleich nicht gilt (wie tileCompare() in chart-tile-render.js).
 NO_COMPARE_TYPES = ("timeline", "donut", "shares", "changes", "heatmap")
-COMPARE_YEAR_RANGES = ("hour", "12h", "day", "3d", "week", "month")
+COMPARE_YEAR_RANGES = ("hour", "day", "week", "month")
 
 
 def tile_compare(chart: dict, chart_type: str, entity_ids: list[str]) -> dict | None:

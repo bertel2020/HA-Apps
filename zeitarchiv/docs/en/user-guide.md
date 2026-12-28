@@ -1620,9 +1620,7 @@ places continue to apply unchanged.
 
 ### Period and comparison
 
-The same period bar as in the history view (hour to decade), plus **12 h** and
-**3 days** in charts only. These two always end now ("Rolling" is fixed on
-there); comparing works, a fixed period in the past cannot be saved. With a
+The same period bar as in the history view (hour to decade), with a
 **Rolling** switch for a rolling instead of calendar window (e.g. "last 24
 hours" instead of "today").
 

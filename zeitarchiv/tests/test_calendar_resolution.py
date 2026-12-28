@@ -130,23 +130,6 @@ def test_one_week_counts_seven_calendar_days_from_the_start(path, month) -> None
 
 
 @pytest.mark.parametrize("path", FILES)
-def test_twelve_hours_and_three_days_sit_on_the_clock(path) -> None:
-    """Beide Fenster beginnen irgendwann (hier 14:37): Die Abschnitte liegen trotzdem auf Viertelstunden, 3 und 6 Uhr."""
-    start = _ts(2026, 12, 24, 14) + 37 * 60
-    fine = [{"ts": _ts(2026, 12, 24, 14) + 35 * 60 + i * 300, "value": 1} for i in range(144)]
-    got = _resample(path, fine, "12h", "medium", start)
-    assert {ts % 900 for ts, _ in got} == {0} and [v for _, v in got[:3]] == [2, 3, 3]
-    # Stundenwerte (Balken) bleiben auf ihrer Stunde, statt nach dem Fensterbeginn zu zählen.
-    hours = [{"ts": _ts(2026, 12, 24, 14) + h * 3600, "value": h} for h in range(13)]
-    for preset in ("medium", "coarse", "auto"):
-        assert _resample(path, hours, "12h", preset, start) == [(p["ts"], p["value"]) for p in hours], preset
-    for preset, step in (("medium", 3), ("coarse", 6)):
-        got = _resample(path, [{"ts": _ts(2026, 12, 24, 14) + h * 3600, "value": 1} for h in range(73)], "3d", preset, start)
-        assert {datetime.fromtimestamp(ts, BERLIN).hour % step for ts, _ in got} == {0}
-        assert sum(v for _, v in got) == 73 and got[1][1] == step
-
-
-@pytest.mark.parametrize("path", FILES)
 def test_shorter_ranges_and_full_are_unchanged(path) -> None:
     start = _ts(2025, 6, 2)
     days = [{"ts": _ts(2025, 6, d, h), "value": 1} for d in (2, 3) for h in (0, 12)]

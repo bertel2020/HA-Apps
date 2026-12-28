@@ -92,11 +92,7 @@
       const end = new Date(windowEnd * 1000 - 1000);
       switch (range) {
         case 'hour': return t('{range} Uhr',{range: `${fmtDay(start)} · ${fmtTime(start)}–${fmtTime(end)}`});
-        case '12h': return t('{range} Uhr', {range: fmtDay(start) === fmtDay(end)
-          ? `${fmtDay(start)} · ${fmtTime(start)}–${fmtTime(end)}`
-          : `${fmtDayMonth(start)} ${fmtTime(start)} – ${fmtDayMonth(end)} ${fmtTime(end)}`});
         case 'day': return continuous ? `${fmtDay(start)} – ${fmtDay(end)}` : (isCurrent ? t('Heute') : fmtDay(start));
-        case '3d':
         case 'week': return `${fmtDayMonth(start)}–${fmtDayMonth(end)} ${serverYear(end)}`;
         case 'month': return continuous ? `${fmtDay(start)} – ${fmtDay(end)}` : (isCurrent ? t('{period} (bis heute)', {period: fmtMonthYear(start)}) : fmtMonthYear(start));
         case 'year': return continuous ? `${fmtMonthYear(start)} – ${fmtMonthYear(end)}` : (isCurrent ? t('{period} (bis heute)', {period: serverYear(start)}) : `${serverYear(start)}`);
@@ -120,9 +116,7 @@
       const end = new Date(windowEnd * 1000 - 1000);
       switch (range) {
         case 'hour': return `${fmtDay(start)}_${fmtTime(start).replace(':', '-')}-${fmtTime(end).replace(':', '-')}`;
-        case '12h': return `${fmtDayMonth(start)}_${fmtTime(start).replace(':', '-')}-${fmtDayMonth(end)}_${fmtTime(end).replace(':', '-')}`;
         case 'day': return continuous ? `${fmtDay(start)}-${fmtDay(end)}` : fmtDay(isCurrent ? end : start);
-        case '3d':
         case 'week': return `${fmtDayMonth(start)}-${fmtDayMonth(end)}_${serverYear(end)}`;
         case 'month': return continuous ? `${fmtDay(start)}-${fmtDay(end)}` : (isCurrent ? `${fmtMonthYear(start)}_bis_${fmtDay(end)}` : fmtMonthYear(start));
         case 'year': return continuous ? `${fmtMonthYear(start)}-${fmtMonthYear(end)}` : (isCurrent ? `${serverYear(start)}_bis_${fmtDay(end)}` : `${serverYear(start)}`);
@@ -151,7 +145,7 @@
 
     function previousPeriodLabel(range) {
       return ({
-        hour: t('Vorherige Stunde'), '12h': t('Vorherige 12 Stunden'), day: t('Vortag'), '3d': t('Vorherige 3 Tage'), week: t('Vorwoche'),
+        hour: t('Vorherige Stunde'), day: t('Vortag'), week: t('Vorwoche'),
         month: t('Vormonat'), year: t('Vorjahr'), decade: t('Vorherige Dekade'),
       })[range] || t('Vorperiode');
     }
@@ -178,7 +172,7 @@
     //   "Dekade" — dort ist der Modus schlicht falsch: er schiebt das
     //              Jahrzehnt um EIN Jahr zurück, das Ergebnis überlappt also
     //              genau den Zeitraum, gegen den es verglichen wird.
-    const COMPARE_YEAR_RANGES = ['hour', '12h', 'day', '3d', 'week', 'month'];
+    const COMPARE_YEAR_RANGES = ['hour', 'day', 'week', 'month'];
 
     function compareYearAvailable(range) {
       return COMPARE_YEAR_RANGES.includes(range);
@@ -229,7 +223,6 @@
 
     const RESOLUTION_SECONDS = {
       hour: {medium: 5 * 60, coarse: 15 * 60},
-      '12h': {medium: 15 * 60, coarse: 60 * 60},
       // full: die komplette Periode als EIN Balken — z. B. "Tag" bei
       // Zeitraum "Tag", um mehrere Entitäten als jeweils einen einzigen
       // Gesamtwert der Periode miteinander zu vergleichen (Ranking, siehe
@@ -239,7 +232,6 @@
       // resamplePoints() braucht nur "groß genug, dass alle Punkte in
       // Bucket 0 fallen", keine exakte Sekundenzahl.
       day: {medium: 30 * 60, coarse: 60 * 60, full: 24 * 60 * 60},
-      '3d': {medium: 3 * 60 * 60, coarse: 6 * 60 * 60},
       week: {medium: 6 * 60 * 60, coarse: 24 * 60 * 60, full: 7 * 24 * 60 * 60},
       month: {medium: 24 * 60 * 60, coarse: 7 * 24 * 60 * 60, full: 31 * 24 * 60 * 60},
       year: {medium: 30 * 24 * 60 * 60, coarse: 90 * 24 * 60 * 60, full: 366 * 24 * 60 * 60},
@@ -256,9 +248,7 @@
     };
     const RESOLUTION_LABELS = {
       hour: {medium: t('5 Minuten'), coarse: t('15 Minuten')},
-      '12h': {medium: t('15 Minuten'), coarse: t('1 Stunde')},
       day: {medium: t('30 Minuten'), coarse: t('1 Stunde'), full: t('Tag')},
-      '3d': {medium: t('3 Stunden'), coarse: t('6 Stunden')},
       week: {medium: t('6 Stunden'), coarse: t('1 Tag'), full: t('Woche')},
       month: {medium: t('1 Tag'), coarse: t('1 Woche'), full: t('Monat')},
       year: {medium: t('1 Monat'), coarse: t('3 Monate'), full: t('Jahr')},
@@ -385,9 +375,8 @@
     // (lokale Mitternacht). Deshalb auf die lokale Mitternacht abrunden, sofern
     // die Bucket-Breite den Tag teilt; "full" bleibt am Fensteranfang, damit alle
     // Punkte in Bucket 0 fallen. Gleiche Funktion in dashboard-tiles.js.
-    // „12 h“ ist immer rollierend: Auch die Viertelstunden liegen dort auf der Uhr, sonst rutschten Stundenwerte daneben.
-    function bucketAnchor(windowStart, seconds, preset, range) {
-      if (preset === 'full' || (seconds < 3600 && range !== '12h') || 86400 % seconds !== 0) return windowStart;
+    function bucketAnchor(windowStart, seconds, preset) {
+      if (preset === 'full' || seconds < 3600 || 86400 % seconds !== 0) return windowStart;
       const midnight = new Date(windowStart * 1000);
       midnight.setHours(0, 0, 0, 0);
       return midnight.getTime() / 1000;
@@ -411,14 +400,11 @@
       return min;
     }
 
-    // Rohwerte gibt es nur bis zur Woche (MAX_RAW_QUERY_POINTS), beim Zeitstrahl immer.
-    const RAW_RANGES = ['hour', '12h', 'day', '3d', 'week'];
-
     function resamplePoints(points, range, preset, aggregationType, windowStart) {
       const seconds = RESOLUTION_SECONDS[range] && RESOLUTION_SECONDS[range][preset];
       if (!seconds || !points.length || windowStart == null) return points;
       const step = CALENDAR_STEPS[range] && CALENDAR_STEPS[range][preset];
-      const anchor = step ? 0 : bucketAnchor(windowStart, seconds, preset, range);
+      const anchor = step ? 0 : bucketAnchor(windowStart, seconds, preset);
       let span = [0, 0];  // letzter Kalenderabschnitt: die Punkte sind sortiert, das spart je Punkt eine Datumsrechnung
       const bucketStart = ts => {
         if (!step) return anchor + Math.floor((ts - anchor) / seconds) * seconds;
@@ -452,7 +438,7 @@
     // wie sie sind.
     function barResolution(range, preset, aggregationType) {
       const auto = {
-        hour: {seconds: aggregationType === 'counter' ? 300 : 60}, '12h': {seconds: 3600}, day: {seconds: 3600}, '3d': {seconds: 3600},
+        hour: {seconds: aggregationType === 'counter' ? 300 : 60}, day: {seconds: 3600},
         week: {days: 1}, month: {days: 1}, year: {months: 1}, decade: {months: 12},
       }[range];
       const seconds = (RESOLUTION_SECONDS[range] || {})[preset];
@@ -529,10 +515,7 @@
     function periodFromUrl() {
       const query = new URLSearchParams(location.search);
       const range = query.get('range');
-      if (!CHART_ID || query.has('edit') || !Object.hasOwn(RESOLUTION_SECONDS, range)) return null;
-      if (PeriodNavigation.isRolling(range)) {
-        return {range, continuous: query.get('continuous') === 'true', offset: Math.min(0, parseInt(query.get('offset'), 10) || 0)};
-      }
+      if (!CHART_ID || query.has('edit') || !['hour', 'day', 'week', 'month', 'year', 'decade'].includes(range)) return null;
       if (query.get('continuous') === 'true') {
         return {range, continuous: true, offset: Math.min(0, parseInt(query.get('offset'), 10) || 0)};
       }
@@ -778,7 +761,7 @@
         // Gespeicherte Wahl, aber nur wo Rohwerte überhaupt möglich sind: bis
         // Woche und nicht zusammen mit Periodenvergleich (Vergleich hat Vorrang,
         // siehe toggleRaw()). Sonst bliebe ein unsichtbar aktives raw=true.
-        raw: RAW && !COMPARE && RAW_RANGES.includes(RANGE_KEY),
+        raw: RAW && !COMPARE && ['hour', 'day', 'week'].includes(RANGE_KEY),
         // Zeitstrahl (AN-Intervalle statt Linie/Balken) — wie auf der
         // Entität-eigenen Chart-Seite, hier nur sinnvoll/anwählbar, wenn ALLE
         // geladenen Serien Schalter sind (siehe allSwitch-Getter); bei
@@ -1170,7 +1153,7 @@
           const cut = this.seriesStatsFor(s, s.compare_cut_points, s.compare_cut_end).sum;
           if (cut === null || cut === full) return null;
           const end = new Date(s.compare_cut_end * 1000);
-          const where = ['hour', '12h', 'day'].includes(this.range) ? fmtTime(end) : fmtDayMonth(end);
+          const where = ['hour', 'day'].includes(this.range) ? fmtTime(end) : fmtDayMonth(end);
           return {label: t('bis {cut}', {cut: where}), sum: cut};
         },
         get seriesStats() {
@@ -1596,9 +1579,6 @@
           [this.selectedEntityIds[idxA], this.selectedEntityIds[idxB]] = [this.selectedEntityIds[idxB], this.selectedEntityIds[idxA]];
           this.load();
         },
-        // Zeiträume, die der Schalter „Rollierend“ nicht betrifft. this.continuous behält die Wahl für die übrigen.
-        get alwaysRolling() { return PeriodNavigation.isRolling(this.range); },
-        get rawAvailable() { return RAW_RANGES.includes(this.range); },
         get canGoForward() { return this.offset < 0; },
         // Was beim Speichern als fester Zeitraum mitgeht: in der laufenden
         // Periode nichts (das Chart bleibt "immer aktuell"), sonst ein Tag in
@@ -1606,8 +1586,7 @@
         // Anker nimmt. Ein Datum statt des Versatzes, weil "ein Jahr zurück"
         // nächstes Jahr ein anderes Jahr wäre.
         get periodAnchorForSave() {
-          // „12 h“ und „3 Tage“ lassen sich nicht festhalten, ein Tag bestimmt ihr Fenster nicht.
-          if (this.offset === 0 || this.alwaysRolling || this.windowStart == null || this.windowEnd == null) return null;
+          if (this.offset === 0 || this.windowStart == null || this.windowEnd == null) return null;
           return msToAnchorDate(PeriodNavigation.anchorForWindow(this.windowStart, this.windowEnd, false));
         },
         goBack() { this._rangeAnchorMs = null; this.offset -= 1; this.load(); },
@@ -1652,7 +1631,7 @@
           // würde z. B. "Monat" hier still auf Bucket-Werte zurückfallen, die
           // renderTimelineMulti() fälschlich als durchgehende AN-Intervalle
           // statt als echte Rohübergänge zeichnet.
-          if (!this.timeline && !RAW_RANGES.includes(key)) this.raw = false;
+          if (!this.timeline && !['hour', 'day', 'week'].includes(key)) this.raw = false;
           // "Tag"-Auflösung (RESOLUTION_LABELS.full) gibt es aktuell nur bei
           // Zeitraum "Tag" — ohne diesen Reset bliebe resolutionPreset beim
           // Wechsel z. B. zu "Woche" auf einem Wert stehen, den die dortige
@@ -2638,8 +2617,8 @@
           const saved = PERIOD_ANCHOR ? PeriodNavigation.offsetForRange(RANGE_KEY, anchorDateToMs(PERIOD_ANCHOR)) : 0;
           if (this.range !== RANGE_KEY || this.offset !== saved || this.continuous !== CONTINUOUS) {
             url.searchParams.set('range', this.range);
-            if (this.continuous) url.searchParams.set('continuous', 'true');
-            if (this.continuous || this.alwaysRolling) {
+            if (this.continuous) {
+              url.searchParams.set('continuous', 'true');
               url.searchParams.set('offset', String(this.offset));
             } else {
               const anchorMs = PeriodNavigation.anchorForWindow(this.windowStart, this.periodEnd ?? this.windowEnd, this.offset === 0);
@@ -2926,12 +2905,10 @@
           };
           const fmt = ts => {
             const d = new Date(ts * 1000);
-            // „3 Tage“: an den Tageswechseln das Datum, dazwischen die Uhrzeit.
-            const p = this.range === '3d' ? window.ServerTime.parts(ts) : null;
-            if (['hour', '12h', 'day'].includes(this.range) || (p && (p.hour || p.minute))) {
+            if (this.range === 'hour' || this.range === 'day') {
               return d.toLocaleTimeString(LOCALE, window.ServerTime.withZone({hour: '2-digit', minute: '2-digit'}));
             }
-            if (['3d', 'week', 'month'].includes(this.range)) {
+            if (this.range === 'week' || this.range === 'month') {
               return d.toLocaleDateString(LOCALE, window.ServerTime.withZone({day: '2-digit', month: '2-digit'}));
             }
             if (this.range === 'decade') {
@@ -3236,7 +3213,7 @@
           // Serien, die beim Zoom feiner nachgeladen werden dürfen (s. u.).
           const refineSeries = [];
           const refineBase = !singleBucket && !horizontalActive && !this.raw && !this.timeline && !this.compare
-            && !this.showValues && this.resolutionPreset === 'auto' && ['hour', '12h', 'day', '3d', 'week', 'month'].includes(this.range);
+            && !this.showValues && this.resolutionPreset === 'auto' && ['hour', 'day', 'week', 'month'].includes(this.range);
           // Schwellen (ROADMAP 1.80): „Kurve einfärben“ je Serie ein visualMap-Eintrag; thresholdAxes merkt sich,
           // welche Schwellen auf welcher Achse liegen, für den Hinweis „außerhalb des sichtbaren Bereichs“.
           const visualMaps = [];

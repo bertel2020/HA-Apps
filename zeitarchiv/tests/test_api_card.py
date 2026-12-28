@@ -484,7 +484,7 @@ def test_the_python_compare_rule_equals_the_one_of_the_renderer() -> None:
         {"compare": True, "target": "sensor.fremd"}, {"compare": True, "mode": "previous", "target": "sensor.b", "cumsum": True},
     )
     for ids, settings, range_key, continuous, chart_type, preset, stacked in itertools.product(
-        ids_options, settings_options, ("hour", "12h", "day", "3d", "week", "month", "year", "decade"), (False, True),
+        ids_options, settings_options, ("hour", "day", "week", "month", "year", "decade"), (False, True),
         ("auto", "bar", "donut", "timeline", "heatmap"), ("auto", "full"), (False, True),
     ):
         chart = _chart(1, ids, compare_settings=settings, range_key=range_key, continuous=continuous,

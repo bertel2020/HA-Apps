@@ -17,9 +17,7 @@ CHART_EDITOR_JS = (APP / "static/js/pages/chart_editor.js").read_text(encoding="
 
 
 def test_conflicting_controls_are_disabled_while_compare_is_active() -> None:
-    assert ':checked="raw" :disabled="compare || !rawAvailable"' in EDITOR
-    assert "const RAW_RANGES = ['hour', '12h', 'day', '3d', 'week'];" in CHART_EDITOR_JS
-    assert "get rawAvailable() { return RAW_RANGES.includes(this.range); }" in CHART_EDITOR_JS
+    assert ':disabled="compare || ![\'hour\', \'day\', \'week\'].includes(range)"' in EDITOR
     # Dieselben Knöpfe sperren auch mehrere Bereiche (areaLocks).
     assert ":disabled=\"compare || areaLocks('timeline')\"" in EDITOR
     assert ":disabled=\"compare || areaLocks('horizontal')\"" in EDITOR

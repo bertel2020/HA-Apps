@@ -1763,10 +1763,7 @@ weiter.
 
 ### Zeitraum und Vergleich
 
-Dieselbe Zeitraum-Leiste wie in der Verlaufsansicht (Stunde bis Dekade), dazu
-nur in Charts **12 h** und **3 Tage**. Diese beiden enden immer jetzt
-(„Rollierend“ ist dort fest an); Vergleichen geht, ein fester Zeitraum in der
-Vergangenheit lässt sich nicht speichern. Mit
+Dieselbe Zeitraum-Leiste wie in der Verlaufsansicht (Stunde bis Dekade), mit
 einem **Rollierend**-Schalter für ein rollierendes statt kalendarisches
 Fenster (z. B. „letzte 24 Stunden" statt „heute").
 

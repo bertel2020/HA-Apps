@@ -3462,7 +3462,7 @@ def entity_migrate_execute(entity_id: str, body: _EntityMigrateExecuteBody) -> d
 # ---------------------------------------------------------------------------
 
 _CHART_RANGE_OPTIONS = [
-    ("hour", N_("Stunde")), ("12h", N_("12 h")), ("day", N_("Tag")), ("3d", N_("3 Tage")), ("week", N_("Woche")),
+    ("hour", N_("Stunde")), ("day", N_("Tag")), ("week", N_("Woche")),
     ("month", N_("Monat")), ("year", N_("Jahr")), ("decade", N_("Dekade")),
 ]
 _CHART_RESOLUTION_PRESETS = {"auto", "medium", "coarse", "full"}
@@ -3794,7 +3794,7 @@ def charts_create(body: _SaveChartBody) -> dict:
         average_line=body.average_line, area_fill=body.area_fill, show_points=body.show_points, raw=body.raw,
         stacked=body.stacked, normalize=body.normalize, average_style=body.average_style,
         horizontal=body.horizontal, donut_aggregation=body.donut_aggregation,
-        period_anchor=period_anchor_or_400(body.period_anchor, body.range_key), compare_settings=compare_settings_or_400(body.compare_settings),
+        period_anchor=period_anchor_or_400(body.period_anchor), compare_settings=compare_settings_or_400(body.compare_settings),
         heatmap_states=heatmap_states_clean(body.heatmap_states, body.entity_ids),
         series_colors=series_colors_clean(body.series_colors, body.entity_ids),
         stack_groups=stack_groups_clean(body.stack_groups, body.entity_ids),
@@ -3832,7 +3832,7 @@ def charts_update(chart_id: int, body: _SaveChartBody) -> dict:
         average_line=body.average_line, area_fill=body.area_fill, show_points=body.show_points, raw=body.raw,
         stacked=body.stacked, normalize=body.normalize, average_style=body.average_style,
         horizontal=body.horizontal, donut_aggregation=body.donut_aggregation,
-        period_anchor=period_anchor_or_400(body.period_anchor, body.range_key), compare_settings=compare_settings_or_400(body.compare_settings),
+        period_anchor=period_anchor_or_400(body.period_anchor), compare_settings=compare_settings_or_400(body.compare_settings),
         heatmap_states=heatmap_states_clean(body.heatmap_states, body.entity_ids),
         series_colors=series_colors_clean(body.series_colors, body.entity_ids),
         stack_groups=stack_groups_clean(body.stack_groups, body.entity_ids),

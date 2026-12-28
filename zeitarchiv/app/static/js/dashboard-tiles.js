@@ -116,7 +116,7 @@
   // Zeitraums verstrichen ist. Eine Minute ändert eine Wochen-, Monats- oder Jahressumme kaum, die Abfrage kostet den
   // Server (auf einem Pi oder bei vielen Kacheln) aber jedes Mal die volle Zeit. Kacheln ohne Zeitraum (Tabellen)
   // bleiben beim Takt von einer Minute.
-  const DASHBOARD_REFRESH_BY_RANGE_MS = {hour: 60000, '12h': 60000, day: 60000, '3d': 300000, week: 300000, month: 600000, year: 900000};
+  const DASHBOARD_REFRESH_BY_RANGE_MS = {hour: 60000, day: 60000, week: 300000, month: 600000, year: 900000};
   // Der Takt läuft nie auf die Millisekunde genau; ohne Spielraum griffe ein 10-min-Intervall erst beim Takt danach.
   const REFRESH_SLACK_MS = 5000;
   // Zeitpunkt der letzten Zeichnung je Kachel (gesetzt in nextRenderSeq(), das jeder Zeichenpfad aufruft).

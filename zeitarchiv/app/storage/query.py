@@ -21,7 +21,7 @@ from ..limits import MAX_EVENT_TS, MIN_EVENT_TS
 import threading
 from collections import OrderedDict
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -38,17 +38,12 @@ from ..limits import MAX_COMPARE_YEARS, MAX_RAW_QUERY_POINTS, MAX_RAW_SCAN_ROWS
 # "quarter" bieten nur die Tabellen an (ROADMAP 1.85); Charts und Karte kennen es nicht.
 RANGE_KEYS = ("hour", "day", "week", "month", "quarter", "year", "decade")
 
-# Nur in Charts (Roadmap 1.100): Fenster ohne Kalendergrenze, die immer bis jetzt (bzw. bis zum Ende des Versatzfensters)
-# reichen. Bewusst nicht in RANGE_KEYS, daraus prüfen Tabellen und Entitätsseite, was sie anbieten.
-ROLLING_RANGE_KEYS = ("12h", "3d")
-_QUERY_RANGE_KEYS = RANGE_KEYS + ROLLING_RANGE_KEYS
-
 # Sub-Tages-Auflösungen (Stunde/Tag) werden nie persistiert — Konzept Abschnitt 02:
 # ein einzelner Monat im Hot Buffer ist klein genug, um live zu aggregieren.
 LIVE_BUCKET_SECONDS = {
-    "counter": {"hour": 5 * 60, "12h": 60 * 60, "day": 60 * 60},
-    "standard": {"hour": 60, "12h": 5 * 60, "day": 5 * 60},
-    "switch": {"hour": 60, "12h": 5 * 60, "day": 5 * 60},
+    "counter": {"hour": 5 * 60, "day": 60 * 60},
+    "standard": {"hour": 60, "day": 5 * 60},
+    "switch": {"hour": 60, "day": 5 * 60},
 }
 
 FINE_LEVEL = {"counter": "tag", "standard": "stunde", "switch": "stunde"}
@@ -77,9 +72,7 @@ def _counter_context(index: Index | None, entity_id: str, aggregation_type: str,
 # bisherige feinere Auflösung; nur eine explizite bzw. vom Entitätstyp
 # abgeleitete Balkenserie verwendet dieses Profil.
 BAR_RESOLUTION = {
-    "12h": "stunde",
     "day": "stunde",
-    "3d": "stunde",
     "week": "tag",
     "month": "tag",
     "quarter": "monat",
@@ -196,30 +189,7 @@ class InvalidPeriodError(ValueError):
     """Ein Zeitraum, der nicht berechenbar ist (zu weit zurück): ein Eingabefehler, kein Serverfehler."""
 
 
-_MAX_OFFSET = {"hour": 200_000, "12h": 100_000, "day": 100_000, "3d": 15_000, "week": 15_000, "month": 6_000, "quarter": 2_000, "year": 500, "decade": 50}
-
-
-def _rolling_step(range_key: str, moment: datetime, steps: int) -> datetime:
-    """``moment`` um ganze Fenster eines Zeitraums aus ROLLING_RANGE_KEYS verschoben.
-
-    12 h sind immer zwölf echte Stunden, auch über eine Zeitumstellung. Drei Tage behalten die Uhrzeit, wie die
-    übrigen rollierenden Zeiträume ab einem Tag, und dauern dann 71 oder 73 Stunden."""
-    if range_key == "12h":
-        return (moment.astimezone(timezone.utc) + timedelta(hours=12 * steps)).astimezone(moment.tzinfo)
-    return moment + timedelta(days=3 * steps)
-
-
-def _previous_year_window(
-    range_key: str, start: datetime, end: datetime, period_end: datetime,
-) -> tuple[datetime, datetime, datetime]:
-    """Das Fenster aus _window() ein Jahr früher.
-
-    Ein rollierendes Fenster wird am Ende verschoben und behält seine Länge. Beide Grenzen für sich verschoben, läge
-    bei „12 h“ am 29. Februar das Ende (28.02. 8 Uhr) vor dem Anfang (28.02. 20 Uhr)."""
-    end, period_end = _shift_year(end, -1), _shift_year(period_end, -1)
-    if range_key in ROLLING_RANGE_KEYS:
-        return _rolling_step(range_key, end, -1), end, period_end
-    return _shift_year(start, -1), end, period_end
+_MAX_OFFSET = {"hour": 200_000, "day": 100_000, "week": 15_000, "month": 6_000, "quarter": 2_000, "year": 500, "decade": 50}
 
 
 def _window(
@@ -255,9 +225,7 @@ def _window(
     deckelt sie stattdessen auf denselben Abstand vom Periodenanfang wie die
     laufende Periode gerade hat (z. B. "gestern bis 14 Uhr" statt "gestern
     ganz"), damit ein Vergleich mit der noch laufenden aktuellen Periode fair
-    bleibt. None = bisheriges Verhalten (Deckel bei "jetzt").
-
-    ROLLING_RANGE_KEYS kennen nur den zweiten Modus, continuous spielt dort keine Rolle."""
+    bleibt. None = bisheriges Verhalten (Deckel bei "jetzt")."""
     offset = min(offset, 0)
     # Weit zurück liegende Perioden gibt es nicht: ein absurder offset lief in OverflowError/ValueError (HTTP 500, Code-
     # Review B-N8/D-N3). Die Grenzen reichen je Zeitraum gut hundert Jahre und mehr zurück.
@@ -268,10 +236,6 @@ def _window(
     def _cap(start: datetime, natural_end: datetime) -> datetime:
         limit = start + elapsed if elapsed is not None else now_local
         return min(natural_end, limit)
-
-    if range_key in ROLLING_RANGE_KEYS:
-        anchor = _rolling_step(range_key, now_local, offset)
-        return _rolling_step(range_key, now_local, offset - 1), anchor, anchor
 
     if range_key == "hour":
         if continuous:
@@ -1011,21 +975,22 @@ def _query_completed_plus_live_fine(
     tz: ZoneInfo,
     now_local: datetime,
     read_cache: QueryReadCache | None = None,
-    hourly: bool = False,
 ) -> list[rollup.FineRow]:
     """Für week/month: abgeschlossene Tage/Stunden aus dem Rollup + laufender
     Monat live aus dem Hot Buffer, an derselben Bucket-Größe (tag/stunde).
 
-    hourly: Stunden für jede Darstellung und Entitätsart statt der Stufe von Woche/Monat (siehe _query_three_days).
-
     current_month_start kommt bewusst aus now_local (der tatsächlichen Uhrzeit),
     nicht aus window_end — sonst würde eine Navigation in einen vergangenen Monat
     fälschlich versuchen, dessen (längst rotierten) Hot Buffer zu lesen."""
-    source_level = "stunde" if hourly else FINE_LEVEL[aggregation_type]
-    level = BAR_RESOLUTION["week"] if chart_type == "bar" and not hourly else source_level
+    level = (
+        BAR_RESOLUTION["week"]
+        if chart_type == "bar"
+        else FINE_LEVEL[aggregation_type]
+    )
     current_month_start = now_local.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
 
     completed_end = min(window_end, current_month_start)
+    source_level = FINE_LEVEL[aggregation_type]
     completed = _fine_rows_until(
         data_dir, index, entity_id, aggregation_type, source_level,
         window_start, completed_end, tz, now_local, read_cache,
@@ -1058,41 +1023,6 @@ def _query_completed_plus_live_fine(
         )
 
     return sorted(completed + live, key=lambda r: r.bucket_start)
-
-
-def _query_three_days(
-    data_dir: Path, index: Index, entity_id: str, aggregation_type: str, chart_type: str, window_start: datetime,
-    window_end: datetime, tz: ZoneInfo, now_local: datetime, read_cache: QueryReadCache | None,
-) -> list[rollup.FineRow]:
-    """„3 Tage“: Stunden für Linien und Balken, aus denselben Quellen wie „Woche“ (Rollup, laufender Monat live).
-
-    Aus den Rohwerten kommt nur, was der Rollup nicht hergibt: die angeschnittene erste Stunde und bei Zählern der
-    abgeschlossene Monat (Stundenwerte speichern sie nur mit hourly_rollup). Tageweise gelesen, damit die Grenze
-    MAX_RAW_QUERY_POINTS wie beim Zeitraum „Tag“ je Tag gilt und nicht für alle drei zusammen."""
-    start_ts, end_ts = window_start.timestamp(), window_end.timestamp()
-    if aggregation_type == "counter":
-        month_start = now_local.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-        raw_end = min(end_ts, month_start.timestamp())
-    else:
-        hour = rollup.named_bucket_key(tz, "stunde")(start_ts)
-        raw_end = start_ts if hour.timestamp() == start_ts else min(end_ts, rollup.named_bucket_next(tz, "stunde")(hour).timestamp())
-    next_day = rollup.named_bucket_next(tz, "tag")
-    day_of = rollup.named_bucket_key(tz, "tag")
-    rows: list[rollup.FineRow] = []
-    cursor = start_ts
-    while cursor < raw_end:
-        stop = min(raw_end, next_day(day_of(cursor)).timestamp())
-        rows += _query_live_fine(
-            data_dir, index, entity_id, aggregation_type, "3d", chart_type, datetime.fromtimestamp(cursor, tz),
-            datetime.fromtimestamp(stop, tz), tz, now_local, read_cache, bucket_seconds=3600,
-        )
-        cursor = stop
-    if cursor < end_ts:
-        rows += _query_completed_plus_live_fine(
-            data_dir, index, entity_id, aggregation_type, chart_type, datetime.fromtimestamp(cursor, tz), window_end,
-            tz, now_local, read_cache, hourly=True,
-        )
-    return rows
 
 
 def _hourly_rows(
@@ -1631,7 +1561,9 @@ def _missing_entity_result(
     verkürztes Ergebnis endete dort als KeyError (HTTP 500) und das Diagramm hing auf „Lädt …"."""
     window_start, window_end, period_end = _window(range_key, (anchor or now).astimezone(tz), offset, continuous, elapsed=cap_to)
     if year_over_year:
-        window_start, window_end, period_end = _previous_year_window(range_key, window_start, window_end, period_end)
+        window_start = _shift_year(window_start, -1)
+        window_end = _shift_year(window_end, -1)
+        period_end = _shift_year(period_end, -1)
     return {
         "entity_id": entity_id,
         "aggregation_type": None,
@@ -1674,7 +1606,7 @@ def query_series(
     cap_to: deckelt eine bereits vergangene Periode (offset<0) auf diesen
     Abstand vom Periodenanfang — nur für den fairen "Gleicher Zeitpunkt"-
     Vergleichswert (siehe unten), nicht für die Anzeige der Periode selbst."""
-    if range_key not in _QUERY_RANGE_KEYS:
+    if range_key not in RANGE_KEYS:
         raise ValueError(tr("Unbekannter Zeitraum: {range_key}", range_key=range_key))
 
     entity = index.get_entity(entity_id)
@@ -1720,18 +1652,15 @@ def query_series(
         # siehe Kopf-Kommentar) bleibt so unverändert an der tatsächlichen
         # aktuellen Periode orientiert, das verschobene Fenster liegt für offset<=0
         # immer schon vollständig in der Vergangenheit.
-        window_start, window_end, period_end = _previous_year_window(range_key, window_start, window_end, period_end)
+        window_start = _shift_year(window_start, -1)
+        window_end = _shift_year(window_end, -1)
+        period_end = _shift_year(period_end, -1)
         if full_period:
             window_end = period_end
 
-    if range_key in ("hour", "12h", "day"):
+    if range_key in ("hour", "day"):
         fine = _query_live_fine(
             data_dir, index, entity_id, aggregation_type, range_key, resolved_chart_type,
-            window_start, window_end, tz, now_local, read_cache
-        )
-    elif range_key == "3d":
-        fine = _query_three_days(
-            data_dir, index, entity_id, aggregation_type, resolved_chart_type,
             window_start, window_end, tz, now_local, read_cache
         )
     elif range_key in ("week", "month"):
@@ -1840,8 +1769,8 @@ def query_compare_cut(
     der letzte Bucket also aus den Rohwerten bis zum Schnittpunkt.
 
     None, wenn es nichts zu kappen gibt: der Zeitraum ist schon abgeschlossen (offset<0)
-    oder rollierend (continuous oder ROLLING_RANGE_KEYS, immer volle Länge)."""
-    if offset != 0 or continuous or range_key in ROLLING_RANGE_KEYS:
+    oder rollierend (continuous, immer volle Länge)."""
+    if offset != 0 or continuous:
         return None
     now_local = now.astimezone(tz)
     current_start, _current_end, _current_natural = _window(range_key, now_local, 0, continuous)
@@ -1914,13 +1843,10 @@ def query_previous_years(
 
 # Zeiträume, in denen eine Zustands-Entität ihre einzelnen Wechsel bekommt;
 # darüber Anteile je Bucket (query_state_shares).
-STATE_TIMELINE_RANGES = ("hour", "12h", "day", "3d", "week")
+STATE_TIMELINE_RANGES = ("hour", "day", "week")
 
 # Bucket der Anteils-Balken je Zeitraum: ein Balken je Tag, Monat bzw. Jahr.
-STATE_SHARE_LEVEL = {
-    "hour": "stunde", "12h": "stunde", "day": "stunde", "3d": "stunde", "week": "tag",
-    "month": "tag", "quarter": "tag", "year": "monat", "decade": "jahr",
-}
+STATE_SHARE_LEVEL = {"hour": "stunde", "day": "stunde", "week": "tag", "month": "tag", "quarter": "tag", "year": "monat", "decade": "jahr"}
 
 
 def _state_completed_rows(
@@ -1975,7 +1901,7 @@ def query_state_shares(
     Zustand hatte, bekommt diesen Zustand über die volle Länge: dort gab es
     einfach keinen Wechsel, und ohne Wechsel entsteht kein Archivmonat.
     """
-    if range_key not in _QUERY_RANGE_KEYS:
+    if range_key not in RANGE_KEYS:
         raise ValueError(tr("Unbekannter Zeitraum: {range_key}", range_key=range_key))
     entity = index.get_entity(entity_id)
     if entity is None:
@@ -2404,7 +2330,7 @@ def query_raw_series(
     Rollierend-Modus verhalten sich identisch zur gebucketen Ansicht), aber
     immer als Linie — Balken pro Rohwert würden bei tausenden Punkten nur noch
     als flächige Masse erscheinen, nicht als lesbares Diagramm."""
-    if range_key not in _QUERY_RANGE_KEYS:
+    if range_key not in RANGE_KEYS:
         raise ValueError(tr("Unbekannter Zeitraum: {range_key}", range_key=range_key))
 
     entity = index.get_entity(entity_id)

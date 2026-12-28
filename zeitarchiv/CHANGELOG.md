@@ -19,7 +19,6 @@
   - Assign series in the editor by dragging or with a select field, up to eight panels
   - The legend is grouped by panel
   - Dashboard and card still show such a chart in a single plot
-- **Charts**: New periods “12 h” and “3 days”, they always end now
 - **Charts and history**: Buttons to zoom in, zoom out and reset
 - **Custom link per entity**: A button in the history opens an address of your choice, matching the period shown
   - Label and address are in the entity's configuration, placeholders insert the period, entity ID and name
