@@ -6817,6 +6817,13 @@
       "few": "{count} serie",
       "many": "{count} serii",
       "other": "{count} serii"
+    },
+    "+{count} Bereich": {
+      "source_other": "+{count} Bereiche",
+      "one": "+{count} panel",
+      "few": "+{count} panele",
+      "many": "+{count} paneli",
+      "other": "+{count} panelu"
     }
   }
 }

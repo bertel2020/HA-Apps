@@ -347,7 +347,7 @@
   }
 
   const api = {
-    MAX_AREAS, resolve, active, layout, chartHeight, visibleExtent, barLayout, spanner, renderBar, fit, legendRows,
+    MAX_AREAS, AXIS_PX, resolve, active, layout, chartHeight, visibleExtent, barLayout, spanner, renderBar, fit, legendRows,
     conflicts, add, assign, dissolve, move, forSave,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

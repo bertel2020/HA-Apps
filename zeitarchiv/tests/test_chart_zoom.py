@@ -279,6 +279,7 @@ def test_no_other_chart_in_the_app_gets_a_zoom() -> None:
     Monatsverlauf im Bericht hat zwölf Balken."""
     for name, quelle in (
         ("dashboard-tiles.js", DASHBOARD),
+        ("chart-tile-render.js", (APP / "static/js/chart-tile-render.js").read_text(encoding="utf-8")),
         ("energiedashboard", ENERGIE),
         ("statistik", STATISTIK),
     ):

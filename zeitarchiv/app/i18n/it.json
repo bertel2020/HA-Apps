@@ -6591,6 +6591,11 @@
       "source_other": "{count} Serien",
       "one": "{count} serie",
       "other": "{count} serie"
+    },
+    "+{count} Bereich": {
+      "source_other": "+{count} Bereiche",
+      "one": "+{count} sezione",
+      "other": "+{count} sezioni"
     }
   }
 }

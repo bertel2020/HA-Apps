@@ -219,6 +219,7 @@ def tiles_context(
                     "stack_groups": c["stack_groups"],  # Stapel wie auf der Chart-Seite
                     "series_style": c["series_style"],  # Linie/Balken und Achse je Serie wie auf der Chart-Seite
                     "thresholds": c["thresholds"],  # Schwellen je Serie wie auf der Chart-Seite (ROADMAP 1.80)
+                    "chart_areas": c["chart_areas"],  # Bereiche wie auf der Chart-Seite (ROADMAP 1.100)
                 })
                 groups[-1]["tiles"].append(tiles[-1])
             elif p["item_type"] == "table":
