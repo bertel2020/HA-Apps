@@ -260,10 +260,13 @@ Polnisch, Niederländisch und Italienisch als Beta.
 
 ## Speicherung und Aufbewahrung
 
-```text
-laufender Monat      abgeschlossene Monate        Langzeitabfragen
-Hot Buffer (CSV)  ─► Parquet + zstd            ─► vorberechnete Rollups
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bertel2020/HA-Apps/main/zeitarchiv/docs/img/speicherung-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/bertel2020/HA-Apps/main/zeitarchiv/docs/img/speicherung-light.svg">
+    <img src="https://raw.githubusercontent.com/bertel2020/HA-Apps/main/zeitarchiv/docs/img/speicherung-light.svg" alt="Der laufende Monat liegt als CSV-Datei vor und bedient den laufenden Zeitraum. Abgeschlossene Monate werden verlustfrei als Parquet mit zstd archiviert und bedienen Stunde und Tag. Daraus vorberechnete Rollups bedienen Woche bis Dekade. Die Aufbewahrung ist je Entität unbegrenzt oder hat eine Frist von 30 Tagen bis 5 Jahren; automatisch gelöscht wird nur bei eingeschaltetem Zeitplan." width="720">
+  </picture>
+</p>
 
 Der laufende Monat liegt als anhängbare CSV-Datei vor. Abgeschlossene Monate
 werden spaltenorientiert und verlustfrei komprimiert; daraus vorberechnete

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 630" width="800" height="630" role="img" aria-labelledby="t d" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<title id="t">Storage and retention in Zeitarchiv</title>
+<desc id="d">The current month is kept as a CSV file, completed months as a Parquet archive from which rollups are precomputed. The retention set per entity decides whether old values are deleted.</desc>
+<rect width="800" height="630" rx="24" fill="#FFFFFF"/>
+<rect x="12" y="12" width="776" height="176" rx="18" fill="#E1F1EC" stroke="#0C6B5D" stroke-width="2"/>
+<text x="36" y="46" font-size="19" font-weight="600" fill="#16211B" text-anchor="start">Storage</text>
+<rect x="36" y="64" width="200" height="104" rx="12" fill="#FFFFFF" stroke="#CDD5C4" stroke-width="1.5"/>
+<text x="136" y="96" font-size="18" font-weight="600" fill="#16211B" text-anchor="middle">Current month</text>
+<text x="136" y="122" font-size="16" font-weight="400" fill="#55645B" text-anchor="middle">CSV (hot buffer),</text>
+<text x="136" y="144" font-size="16" font-weight="400" fill="#55645B" text-anchor="middle">appended to</text>
+<path d="M136 196L136 242M130 234L136 242L142 234" fill="none" stroke="#B15E1B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="300" y="64" width="200" height="104" rx="12" fill="#FFFFFF" stroke="#CDD5C4" stroke-width="1.5"/>
+<text x="400" y="96" font-size="18" font-weight="600" fill="#16211B" text-anchor="middle">Monthly archive</text>
+<text x="400" y="122" font-size="16" font-weight="400" fill="#55645B" text-anchor="middle">Parquet with zstd,</text>
+<text x="400" y="144" font-size="16" font-weight="400" fill="#55645B" text-anchor="middle">lossless</text>
+<path d="M400 196L400 242M394 234L400 242L406 234" fill="none" stroke="#B15E1B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="564" y="64" width="200" height="104" rx="12" fill="#FFFFFF" stroke="#CDD5C4" stroke-width="1.5"/>
+<text x="664" y="96" font-size="18" font-weight="600" fill="#16211B" text-anchor="middle">Rollups</text>
+<text x="664" y="122" font-size="16" font-weight="400" fill="#55645B" text-anchor="middle">precomputed,</text>
+<text x="664" y="144" font-size="16" font-weight="400" fill="#55645B" text-anchor="middle">hour to year</text>
+<path d="M664 196L664 242M658 234L664 242L670 234" fill="none" stroke="#B15E1B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M244 116L292 116M284 110L292 116L284 122" fill="none" stroke="#0C6B5D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M508 116L556 116M548 110L556 116L548 122" fill="none" stroke="#0C6B5D" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="12" y="250" width="776" height="146" rx="18" fill="#F5F6F1" stroke="#CDD5C4" stroke-width="1.5"/>
+<text x="36" y="284" font-size="19" font-weight="600" fill="#16211B" text-anchor="start">Queries</text>
+<rect x="36" y="302" width="200" height="76" rx="12" fill="#FFFFFF" stroke="#CDD5C4" stroke-width="1.5"/>
+<text x="136" y="335" font-size="18" font-weight="600" fill="#16211B" text-anchor="middle">Current period</text>
+<text x="136" y="360" font-size="16" font-weight="400" fill="#55645B" text-anchor="middle">calculated live</text>
+<rect x="300" y="302" width="200" height="76" rx="12" fill="#FFFFFF" stroke="#CDD5C4" stroke-width="1.5"/>
+<text x="400" y="335" font-size="18" font-weight="600" fill="#16211B" text-anchor="middle">Hour and day</text>
+<text x="400" y="360" font-size="16" font-weight="400" fill="#55645B" text-anchor="middle">from the readings</text>
+<rect x="564" y="302" width="200" height="76" rx="12" fill="#FFFFFF" stroke="#CDD5C4" stroke-width="1.5"/>
+<text x="664" y="335" font-size="18" font-weight="600" fill="#16211B" text-anchor="middle">Week to decade</text>
+<text x="664" y="360" font-size="16" font-weight="400" fill="#55645B" text-anchor="middle">without raw data, fast</text>
+<rect x="12" y="412" width="776" height="206" rx="18" fill="#F5F6F1" stroke="#CDD5C4" stroke-width="1.5"/>
+<text x="36" y="446" font-size="19" font-weight="600" fill="#16211B" text-anchor="start">Retention per entity</text>
+<rect x="36" y="464" width="352" height="104" rx="12" fill="#FFFFFF" stroke="#CDD5C4" stroke-width="1.5"/>
+<text x="212" y="496" font-size="18" font-weight="600" fill="#16211B" text-anchor="middle">Unlimited</text>
+<text x="212" y="522" font-size="16" font-weight="400" fill="#55645B" text-anchor="middle">default,</text>
+<text x="212" y="544" font-size="16" font-weight="400" fill="#55645B" text-anchor="middle">nothing is deleted</text>
+<rect x="412" y="464" width="352" height="104" rx="12" fill="#FFFFFF" stroke="#CDD5C4" stroke-width="1.5"/>
+<text x="588" y="496" font-size="18" font-weight="600" fill="#16211B" text-anchor="middle">With a limit</text>
+<text x="588" y="522" font-size="16" font-weight="400" fill="#55645B" text-anchor="middle">30 days to 5 years,</text>
+<text x="588" y="544" font-size="16" font-weight="400" fill="#55645B" text-anchor="middle">deletes older values and their rollups</text>
+<text x="400" y="598" font-size="16" font-weight="500" fill="#16211B" text-anchor="middle">Values are deleted automatically only if the schedule is switched on (default: off).</text>
+</svg>

@@ -247,10 +247,13 @@ and Italian as a beta.
 
 ## Storage and retention
 
-```text
-current month         completed months             long-term queries
-Hot buffer (CSV)  ─►  Parquet + zstd           ─►  precomputed rollups
-```
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bertel2020/HA-Apps/main/zeitarchiv/docs/img/en/storage-dark.svg">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/bertel2020/HA-Apps/main/zeitarchiv/docs/img/en/storage-light.svg">
+    <img src="https://raw.githubusercontent.com/bertel2020/HA-Apps/main/zeitarchiv/docs/img/en/storage-light.svg" alt="The current month is kept as a CSV file and serves the current period. Completed months are archived losslessly as Parquet with zstd and serve hour and day. Rollups precomputed from them serve week to decade. Retention per entity is unlimited or has a limit of 30 days to 5 years; values are deleted automatically only if the schedule is switched on." width="720">
+  </picture>
+</p>
 
 The current month is kept as an appendable CSV file. Completed months are
 compressed in a columnar, lossless format; precomputed rollups (hour to year)
