@@ -981,7 +981,7 @@
         },
         // Knöpfe − (factor 2) und + (0.5), siehe _zoom_buttons.html.
         zoomBy(factor) {
-          const range = ChartZoom.scaled(this.zoomRange, factor, ...this.zoomLimits);
+          const range = ChartZoom.scaled(this.zoomRange, factor, ...this.zoomLimits, Date.now());
           if (range) ChartZoom.select(chartInstance, range); else this.resetZoom();
         },
         get zoomLimits() { return [this._zoomFrom ?? null, this.periodEnd != null ? this.periodEnd * 1000 - 1000 : null]; },

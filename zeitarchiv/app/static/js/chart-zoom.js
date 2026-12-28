@@ -151,13 +151,17 @@ window.ChartZoom = (() => {
     return {start: at, end: at + span};
   };
   // Um die Mitte vergrößert (factor < 1) oder verkleinert. null = wieder der ganze Zeitraum.
-  function scaled(range, factor, from, to) {
+  // latest: Ende der vorhandenen Daten (laufende Periode = jetzt). Das erste Hineinzoomen zielt dann auf die Mitte
+  // der Daten statt auf die des ganzen Zeitraums, sonst läge der Ausschnitt in der leeren Zukunft.
+  function scaled(range, factor, from, to, latest) {
     const old = spanOf(range, from, to);
     // Auf volle Minuten: der Zeitraum endet eine Sekunde vor Mitternacht, am Chip stünde sonst „05:59 – 17:59“.
     const minutes = ms => (old * factor >= MIN_SPAN ? Math.round(ms / 60000) * 60000 : ms);
     const span = minutes(factor < 1 ? Math.max(Math.min(old, MIN_SPAN), old * factor) : old * factor);
     if (span >= to - from) return null;
-    return placed(minutes((range ? range.start : from) + (old - span) / 2), span, from, to);
+    const end = !range && latest != null && latest > from && latest < to ? latest : to;
+    const start = range ? range.start + (old - span) / 2 : from + (end - from - span) / 2;
+    return placed(minutes(start), span, from, to);
   }
   const moved = (range, by, from, to) => placed(range.start + by, spanOf(range), from, to);
   // Lohnt + noch? Ein Tausendstel Spielraum, ECharts rechnet über Prozentwerte.

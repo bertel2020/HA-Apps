@@ -555,6 +555,27 @@ def test_the_plus_button_stops_at_ten_minutes() -> None:
     assert _windows(("scaled", tight, 0.5), ("scaled", tight, 2)) == [tight, [noon - 2 * MIN, noon + 6 * MIN]]
 
 
+def test_the_first_plus_in_a_running_period_aims_at_the_middle_of_the_data() -> None:
+    """Laufende Woche: die Daten reichen nur bis jetzt, die Mitte des ganzen Zeitraums läge in der leeren Zukunft."""
+    if shutil.which("node") is None:
+        pytest.skip("node nicht installiert")
+    week = 7 * DAY
+    script = f"""globalThis.window = globalThis; eval({json.dumps(ZOOM_JS)});
+      const pair = r => r && [r.start, r.end];
+      console.log(JSON.stringify([
+        pair(ChartZoom.scaled(null, 0.5, 0, {week}, 1 * {DAY})),              // Daten nur am Anfang
+        pair(ChartZoom.scaled(null, 0.5, 0, {week}, 8 * {DAY})),              // alles schon vorbei: wie bisher
+        pair(ChartZoom.scaled(null, 0.5, 0, {week}, null)),                   // unbekannt: wie bisher
+        pair(ChartZoom.scaled({{start: 0, end: 2 * {DAY}}}, 0.5, 0, {week}, 1 * {DAY})),  // schon gezoomt: Mitte des Ausschnitts
+      ]));"""
+    run = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=False)
+    assert run.returncode == 0, run.stderr
+    out = json.loads(run.stdout)
+    assert out[0] == [0, int(3.5 * DAY)]  # Mitte bei einem halben Tag, vorn am Rand festgehalten
+    assert out[1] == out[2] == [int(1.75 * DAY), int(5.25 * DAY)]
+    assert out[3] == [DAY // 2, int(1.5 * DAY)]
+
+
 def test_a_day_that_ends_a_second_early_is_halved_to_full_minutes() -> None:
     # Bis 23:59:59, wie die Seiten ihren Zeitraum angeben.
     assert _windows(("scaled", None, 0.5), to=DAY - 1000) == [[6 * HOUR, 18 * HOUR]]

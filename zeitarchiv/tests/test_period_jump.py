@@ -757,7 +757,9 @@ def test_the_zoom_buttons_work_on_the_entity_page(entity, raw) -> None:
     steps = [["js", look], ["call", "zoomBy", 0.5], ["js", look], ["call", "zoomBy", 2], ["js", look], ["call", "zoomBy", 0.5], ["call", "resetZoom"], ["js", look]]
     before, half, full, reset = [entry[1] for entry in entity(data, *steps, options={"raw": raw}) if entry[0] == "js"]
     assert before == full == reset == [True, None, True]
-    assert half[1] == pytest.approx([7.75, 23.25], abs=0.05)
+    # Der Dezember läuft noch (jetzt: 27.12., 14:30): + zielt auf die Mitte der vorhandenen Daten (Tag 0 bis 26,6),
+    # nicht auf die Mitte des ganzen Monats (Tag 7,75 bis 23,25).
+    assert half[1] == pytest.approx([5.55, 21.05], abs=0.05)
 
 
 def test_the_entity_page_goes_one_step_finer_without_reloading(entity) -> None:
