@@ -1061,9 +1061,9 @@ def _count_stale_entities() -> int:
     hot_dir je Entität durchsuchen (siehe Kommentar dort)."""
     now_ts = datetime.now(TZ).timestamp()
     entity_ids = [entity["entity_id"] for entity in index.list_entities()]
-    # Nur dieses Verzeichnis-Listing braucht die Sperren (nicht die ganze Seite, die es aufruft); mit Zeitbudget (503 statt Stau).
-    with storage_coordinator.entities(entity_ids, timeout=STORAGE_LOCKED_TIMEOUT_SECONDS):
-        return len(hotbuffer.find_entities_with_stale_hot_files(DATA_DIR, set(entity_ids), now_ts, TZ))
+    # Ohne Sperren, gelesen werden nur Dateinamen: Mit denen aller Entitäten wartete die Zählung bis zu 30 s auf eine
+    # belegte und hielt die übrigen fest, kein Wert wurde gespeichert (HA-Zeitarchiv, Issue 25).
+    return len(hotbuffer.find_entities_with_stale_hot_files(DATA_DIR, set(entity_ids), now_ts, TZ))
 
 
 

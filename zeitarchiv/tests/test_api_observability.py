@@ -72,6 +72,9 @@ class _FakeIndex:
     def get_setting(self, key: str) -> str | None:
         return self._settings.get(key)
 
+    def completed_ingest_events(self, event_ids: list[str]) -> dict:
+        return {}
+
     def set_setting(self, key: str, value: str) -> None:
         self._settings[key] = value
 

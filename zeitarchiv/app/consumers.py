@@ -21,12 +21,14 @@ from urllib.parse import parse_qs
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from starlette.types import Receive, Scope, Send
 
 from .formatting import format_int, format_time, format_timestamp, format_value
 from .i18n import tr, trn
+from .storage.index import IndexBusy
 
 TEMPLATE = "_settings_abfragen_form.html"
 HEADER = b"x-zeitarchiv-caller"
@@ -113,6 +115,15 @@ class ConsumerStatsMiddleware:
         self.token = token
         self.stats = stats
 
+    def _is_integration(self, auth: bytes) -> bool:
+        """Läuft im Threadpool: Der Token kommt aus dem Index, und das Warten auf dessen Sperre (bis 8 s) hielte auf
+        der Ereignisschleife jede andere Anfrage an. Ist der Index belegt, wird die Abfrage nur nicht gezählt."""
+        try:
+            token = self.token()
+        except IndexBusy:
+            return False
+        return secrets.compare_digest(auth, f"Bearer {token}".encode("utf-8", "surrogatepass"))
+
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         path = scope.get("path", "") if scope["type"] == "http" else ""
         if not path.startswith("/api/") or path in SKIPPED:
@@ -120,7 +131,7 @@ class ConsumerStatsMiddleware:
             return
         headers = dict(scope.get("headers") or [])
         auth = headers.get(b"authorization")
-        if auth is None or not secrets.compare_digest(auth, f"Bearer {self.token()}".encode("utf-8", "surrogatepass")):
+        if auth is None or not await run_in_threadpool(self._is_integration, auth):
             await self.app(scope, receive, send)
             return
         raw = headers.get(HEADER, b"").decode("latin-1")

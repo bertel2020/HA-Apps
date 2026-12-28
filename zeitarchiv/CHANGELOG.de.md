@@ -39,6 +39,9 @@
 - **Importierte Werte**: Verlauf und Charts zeigen sie jetzt auch für eine Zeit, in der der Sensor als nicht verfügbar gemeldet war
   - Bisher blieb dort eine waagerechte Linie oder eine Lücke, obwohl „Werte bearbeiten“ alle Werte zeigte
   - Früher importierte Werte einmal erneut importieren, dann erscheinen auch sie
+- **Große Archive**: Die App speichert neue Werte jetzt auch dann zügig, wenn sie im Hintergrund nach Duplikaten, Zählerrückgängen oder Ausreißern sucht
+  - Bisher konnte das minutenlang bremsen, bis zur Meldung „Datenbank kurzzeitig ausgelastet“
+  - Pakete, die Home Assistant wiederholt, kosten kaum noch Zeit
 - **Wetter- und Energiedashboard**: Ein Klick auf einen Zeitraum öffnet die Entität auch dann richtig, wenn dort „Rollierend“ eingestellt ist
 - **Auswahl & Verlauf**: „Rückgängig“ erfasst jetzt alle Entitäten eines Auftrags statt nur der ersten 50
   - Kennt der Verlauf bei einem älteren Eintrag nicht alle Entitäten, wird „Rückgängig“ dort nicht mehr angeboten

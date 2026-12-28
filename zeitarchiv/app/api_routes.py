@@ -41,6 +41,7 @@ from .logging_setup import log_rate_limited
 from .route_support import storage_locked
 from .storage import query as query_mod
 from .storage import thin as thin_mod
+from .storage import write_priority
 from .storage.coordinator import StorageCoordinator
 from .storage.index import DASHBOARD_TILE_RANGES, Index
 from .storage.ingestion import IngestEvent, IngestionService, legacy_event_id
@@ -693,37 +694,43 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
         archive_cache: dict[tuple[str, float], bool] = {}
         started = time.perf_counter()
         try:
-            for event in payload.events:
-                event_data = event.model_dump()
-                # state/state_label nur in den Hash, wenn gesetzt: sonst
-                # änderte sich die Übergangs-ID alter Integrationen ohne
-                # event_id mit diesem Update, und ein Retry über das Update
-                # hinweg würde doppelt gespeichert.
-                event_id = event.event_id or legacy_event_id({
-                    key: value for key, value in event_data.items()
-                    if key != "event_id"
-                    and not (key in ("state", "state_label") and value is None)
-                    and not (key in ("reported", "outages") and not value)
-                })
-                result = deps.ingestion.ingest(IngestEvent(event_id=event_id, **{
-                    key: value for key, value in event_data.items() if key != "event_id"
-                }), archive_cache)
-                counts[result] += 1
-                if trace_active and event.entity_id == trace_entity:
-                    trace_logger.debug(
-                        "Entity-Trace · event=entity_trace request_id=%s entity_id=%s "
-                        "event_id=%s ts=%s time=%s value=%s state=%r unit=%s domain=%s result=%s",
-                        request_id,
-                        event.entity_id,
-                        event_id[:12],
-                        event.ts,
-                        datetime.fromtimestamp(event.ts, deps.tz).isoformat(timespec="milliseconds"),
-                        event.value,
-                        event.state,
-                        event.unit or "—",
-                        event.domain,
-                        result,
-                    )
+            with write_priority.writing():
+                # Wiederholt Home Assistant ein Paket, sind dessen Werte schon gespeichert: ein Zugriff statt mehrerer je Wert.
+                known = deps.index.completed_ingest_events([event.event_id for event in payload.events if event.event_id])
+                for event in payload.events:
+                    event_data = event.model_dump()
+                    # state/state_label nur in den Hash, wenn gesetzt: sonst
+                    # änderte sich die Übergangs-ID alter Integrationen ohne
+                    # event_id mit diesem Update, und ein Retry über das Update
+                    # hinweg würde doppelt gespeichert.
+                    event_id = event.event_id or legacy_event_id({
+                        key: value for key, value in event_data.items()
+                        if key != "event_id"
+                        and not (key in ("state", "state_label") and value is None)
+                        and not (key in ("reported", "outages") and not value)
+                    })
+                    if known.get(event_id) == (event.entity_id, event.ts):
+                        result = "duplicate"
+                    else:
+                        result = deps.ingestion.ingest(IngestEvent(event_id=event_id, **{
+                            key: value for key, value in event_data.items() if key != "event_id"
+                        }), archive_cache)
+                    counts[result] += 1
+                    if trace_active and event.entity_id == trace_entity:
+                        trace_logger.debug(
+                            "Entity-Trace · event=entity_trace request_id=%s entity_id=%s "
+                            "event_id=%s ts=%s time=%s value=%s state=%r unit=%s domain=%s result=%s",
+                            request_id,
+                            event.entity_id,
+                            event_id[:12],
+                            event.ts,
+                            datetime.fromtimestamp(event.ts, deps.tz).isoformat(timespec="milliseconds"),
+                            event.value,
+                            event.state,
+                            event.unit or "—",
+                            event.domain,
+                            result,
+                        )
         except Exception:
             logger.exception(
                 "Ingest-Batch fehlgeschlagen · event=ingest_batch_failed request_id=%s events=%d",

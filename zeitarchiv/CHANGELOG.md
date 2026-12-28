@@ -39,6 +39,9 @@
 - **Imported values**: History and charts now also show them for a time when the sensor was reported as unavailable
   - Until now a flat line or a gap remained there, although “Edit values” showed all values
   - Import values from earlier imports once more to make them appear too
+- **Large archives**: The app now also saves new values quickly while it searches for duplicates, counter decreases or outliers in the background
+  - Until now this could slow it down for minutes, up to the message that the database is temporarily busy
+  - Batches repeated by Home Assistant now take hardly any time
 - **Weather and energy dashboard**: Clicking a period now opens the entity correctly even if “Rolling” is set there
 - **Selection & history**: “Undo” now covers all entities of a job instead of only the first 50
   - If the history of an older entry does not know all its entities, “Undo” is no longer offered there

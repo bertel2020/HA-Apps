@@ -73,6 +73,7 @@ from .storage import resolution as resolution_mod
 from .storage import restore_selective
 from .storage import rotate as rotate_mod
 from .storage import retention as retention_mod
+from .storage import write_priority
 from .storage.coordinator import StorageCoordinator
 from .storage.index import Index, resolution_seconds
 from .storage.ingestion import IngestEvent
@@ -228,10 +229,8 @@ class BackgroundService:
         self._maintenance_scheduler_thread: threading.Thread | None = None
 
         # Vom Wartungsplaner (alle 30s) gepflegter Zwischenstand für die Meldungen
-        # (housekeeping.rotation_pending). count_stale_entities() selbst nimmt über
-        # coordinator.entities() die Sperren ALLER Entitäten — ohne Timeout,
-        # wartend auf laufende Exklusiv-Wartung (Backup/VACUUM) und diese ihrerseits
-        # blockierend. Als Teil von _notices_context() lief das bisher bei JEDER
+        # (housekeeping.rotation_pending). count_stale_entities() nahm früher die
+        # Sperren ALLER Entitäten und listet weiterhin das ganze hot-Verzeichnis. Als Teil von _notices_context() lief das bisher bei JEDER
         # Template-Antwort, auch bei jedem htmx-Such-Fragment pro Tastendruck — in
         # Produktion mit laufender Ingestion (die dieselben Sperren je Entität hält)
         # der Grund für sekundenlange Hänger beim Filtern der Entitätenliste. Nur
@@ -1317,7 +1316,8 @@ class BackgroundService:
         liefen dann nie."""
         started = time.monotonic()
         try:
-            yield
+            with write_priority.background():
+                yield
         except Exception as exc:
             self._note_step_failure(name, exc)
         else:
@@ -1456,6 +1456,7 @@ class BackgroundService:
             self._maintenance_scheduler_stop.wait(30)
 
     def start(self) -> None:
+        write_priority.shorten_switch_interval()
         # Einmalig beim Start: entities.hourly_rollup für eine bereits VOR diesem
         # Feature gespeicherte Energiedashboard-Konfiguration nachziehen, sonst
         # bräuchte jede bestehende Installation ein manuelles erneutes Speichern

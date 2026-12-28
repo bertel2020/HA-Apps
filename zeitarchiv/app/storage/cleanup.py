@@ -34,7 +34,7 @@ import pyarrow.parquet as pq
 from .. import formats
 from ..formatting import decimals_to_int, format_value
 from .. import gap_recommendation
-from . import hotbuffer, rollup
+from . import hotbuffer, rollup, write_priority
 from . import resolution as resolution_mod
 from .hotbuffer import append as hot_append
 from .hotbuffer import hot_path, iter_records, month_key, read_rows
@@ -1020,7 +1020,7 @@ def iter_raw_rows(
                 return rows
         return sorted(hot_rows_loader(hot_file), key=_ts_and_value)
     now_month_key = (now or datetime.now(tz)).strftime("%Y-%m")
-    emitted = 0
+    emitted = groups = 0
 
     for year, month in _months_between(start_ts, end_ts, tz):
         month_key = f"{year:04d}-{month:02d}"
@@ -1051,6 +1051,9 @@ def iter_raw_rows(
             # Die Zeilen eines Zeitstempels liegen hintereinander (nach (ts, Wert) sortiert); welche davon markiert
             # ist, entscheidet marked_positions() für die ganze Gruppe.
             for ts, group in itertools.groupby((row for row in batch if start_ts <= row[0] < end_ts), key=lambda row: row[0]):
+                groups += 1
+                if groups % write_priority.ROWS_PER_BREATH == 0:
+                    write_priority.breathe()
                 group_rows = list(group)
                 marked = (
                     marked_positions([row[1] for row in group_rows], deleted[ts], marked_values.get(ts, []))

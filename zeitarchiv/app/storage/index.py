@@ -2017,6 +2017,21 @@ class Index:
             ).fetchone()
             return {**dict(row), "is_new": cursor.rowcount == 1}
 
+    def completed_ingest_events(self, event_ids: list[str]) -> dict[str, tuple[str, float]]:
+        """{Event-ID: (Entität, Zeitpunkt)} der schon abgeschlossenen unter ``event_ids``, ohne Schreibsperre.
+
+        Ein eben erst abgeschlossenes darf fehlen: Der normale Weg über claim_ingest_event() erkennt es dann."""
+        found: dict[str, tuple[str, float]] = {}
+        for start in range(0, len(event_ids), 500):
+            part = event_ids[start:start + 500]
+            rows = self._read_conn().execute(
+                "SELECT event_id, entity_id, ts FROM ingested_events "
+                f"WHERE status = 'done' AND event_id IN ({','.join('?' * len(part))})",
+                part,
+            ).fetchall()
+            found.update((row["event_id"], (row["entity_id"], row["ts"])) for row in rows)
+        return found
+
     def list_processing_ingest_events(self) -> list[dict]:
         """Offene Event-Claims für die Crash-Recovery beim App-Start."""
         with self._lock:

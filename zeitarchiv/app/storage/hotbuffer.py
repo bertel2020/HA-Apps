@@ -15,6 +15,7 @@ from collections.abc import Callable, Iterable, Iterator
 from zoneinfo import ZoneInfo
 
 from ..limits import MAX_EVENT_TS, MIN_EVENT_TS
+from . import write_priority
 from .atomic import write_text_atomically
 from .paths import hot_file_path, storage_area_dir, validate_entity_id
 
@@ -198,7 +199,9 @@ def records_from_lines(
 ) -> Iterator[HotRecord]:
     """Datensätze aus Textzeilen einer Hot-Datei; kaputte Zeilen werden übersprungen und gemeldet (s. iter_records).
     Eigene Funktion, damit der Lese-Cache (hot_cache.py) neu angehängte Zeilen mit denselben Regeln auswertet."""
-    for line in lines:
+    for number, line in enumerate(lines):
+        if number % write_priority.ROWS_PER_BREATH == 0:
+            write_priority.breathe()
         line = line.strip()
         if not line:
             continue

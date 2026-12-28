@@ -10,6 +10,7 @@ from collections import deque
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+from . import write_priority
 from .paths import validate_entity_id
 
 # Fenster, über das CoordinatorBusy-Vorkommen für die Meldung "Kurzzeitige
@@ -121,7 +122,8 @@ class StorageCoordinator:
                 tr("Speicherzugriff für {entity_id!r} nicht innerhalb von {timeout:g}s erhalten", entity_id=entity_id, timeout=timeout)
             )
         try:
-            yield
+            with write_priority.holding_lock():
+                yield
         finally:
             entity_lock.release()
             self._finish_entity_operation()
@@ -161,7 +163,8 @@ class StorageCoordinator:
             self._finish_entity_operation()
             raise
         try:
-            yield
+            with write_priority.holding_lock():
+                yield
         finally:
             for lock in reversed(locks):
                 lock.release()
@@ -194,7 +197,8 @@ class StorageCoordinator:
             finally:
                 self._exclusive_waiters -= 1
         try:
-            yield
+            with write_priority.holding_lock():
+                yield
         finally:
             with self._condition:
                 self._exclusive_active = False

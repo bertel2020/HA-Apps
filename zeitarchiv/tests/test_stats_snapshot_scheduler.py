@@ -118,10 +118,8 @@ def _name_calls(function: ast.FunctionDef | ast.AsyncFunctionDef) -> set[str]:
 
 
 def test_request_path_reads_cached_stale_count_instead_of_locking_all_entities() -> None:
-    """_count_stale_entities() nimmt über storage_coordinator.entities() die
-    Sperren ALLER Entitäten (ohne Timeout, blockiert von/blockierend für
-    Ingestion und Exklusiv-Wartung). Das gehört in den 30s-Wartungsplaner,
-    nicht in einen context_processor, der bei jeder Template-Antwort und
+    """_count_stale_entities() listet das ganze hot-Verzeichnis (und nahm früher
+    die Sperren ALLER Entitäten). Das gehört in den 30s-Wartungsplaner, nicht in einen context_processor, der bei jeder Template-Antwort und
     damit bei jedem htmx-Such-Fragment läuft."""
     for name in ("_notices_context", "mute_notice_route"):
         assert "_count_stale_entities" not in _name_calls(_function(name)), name
