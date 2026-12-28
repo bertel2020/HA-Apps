@@ -44,6 +44,10 @@
   - Bisher konnten Februar und März in einem Balken landen, und der Tooltip nannte oft den Monat oder das Jahr davor
   - Im Monat der Zeitumstellung konnten zwei Tage in einem Balken landen oder nach dem Vortag heißen
   - Einzelne Balken zeigen dadurch andere Werte als bisher; gilt auch für Dashboards
+- **Tooltip in Charts und im Verlauf einer Entität**
+  - Im Dunkelmodus dunkel statt weiß
+  - Zeigt die Zeit des Servers, auch wenn der Browser in einer anderen Zeitzone läuft
+  - Beim gleitenden Durchschnitt steht der Zeitpunkt statt „Invalid Date“
 - **Vergleich mit einem früheren Zeitraum**: Der Tooltip zeigt den richtigen Zeitraum und alle Werte
   - Bei Balken nennt die Überschrift den gezeigten Zeitraum statt des Vorjahres
   - Nach einem Schaltjahr fehlt der Vorjahreswert ab März nicht mehr; gilt auch im Verlauf einer Entität

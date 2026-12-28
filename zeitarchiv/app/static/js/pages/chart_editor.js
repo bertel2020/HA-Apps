@@ -324,20 +324,20 @@
       const d = new Date(ms);
       // 0 = nachgeladene Rohwerte (Zoom): auf die Sekunde genau.
       if (bucketSeconds === 0) {
-        return d.toLocaleString(LOCALE, {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit'});
+        return d.toLocaleString(LOCALE, window.ServerTime.withZone({day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit'}));
       }
       if (bucketSeconds == null || bucketSeconds < 86400) {
-        return d.toLocaleString(LOCALE, {day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'});
+        return d.toLocaleString(LOCALE, window.ServerTime.withZone({day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'}));
       }
       if (bucketSeconds < 86400 * 25) {
-        const weekday = d.toLocaleDateString(LOCALE, {weekday: 'short'}).replace(/\.$/, '');
-        const date = d.toLocaleDateString(LOCALE, {day: '2-digit', month: '2-digit', year: 'numeric'});
+        const weekday = d.toLocaleDateString(LOCALE, window.ServerTime.withZone({weekday: 'short'})).replace(/\.$/, '');
+        const date = d.toLocaleDateString(LOCALE, window.ServerTime.withZone({day: '2-digit', month: '2-digit', year: 'numeric'}));
         return `${weekday}, ${date}`;
       }
       if (bucketSeconds < 86400 * 200) {
-        return d.toLocaleDateString(LOCALE, {month: 'long', year: 'numeric'});
+        return d.toLocaleDateString(LOCALE, window.ServerTime.withZone({month: 'long', year: 'numeric'}));
       }
-      return d.toLocaleDateString(LOCALE, {year: 'numeric'});
+      return d.toLocaleDateString(LOCALE, window.ServerTime.withZone({year: 'numeric'}));
     }
 
     // ECharts stapelt auf einer Zeit-Achse nach INDEX in den Daten, nicht nach
@@ -3141,7 +3141,7 @@
               const windowPoints = movingAverageWindow(mainPoints.length);
               const rollingData = movingAverage(mainPoints, windowPoints)
                 .filter(p => p.value !== null)
-                .map(p => [p.ts * 1000, p.value]);
+                .map(p => [p.ts * 1000, p.value, p.ts * 1000, s.unit, seriesDecimals, isDurationSeries(s)]);
               // Eigene, zusätzliche Serie statt eines markLine/Umbaus der
               // Hauptserie — dieselbe Technik wie die Vorperiode-Nebenserie
               // (cmp weiter unten): eine sichtbar mit der Hauptserie
@@ -3548,13 +3548,12 @@
               trigger: 'item',
               formatter: p => {
                 const [catIndex, startMs, endMs, , idx, partsIndex] = p.value;
-                const pad = n => String(n).padStart(2, '0');
-                const fmtTime = ms => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; };
+                const fmtTime = ms => new Date(ms).toLocaleTimeString('en-GB', window.ServerTime.withZone({hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'}));
                 const span = `${fmtTime(startMs)}–${fmtTime(endMs)} · <strong>${NumberFormat.fmtDuration((endMs - startMs) / 1000)}</strong>`;
                 const s = this.series[catIndex];
                 if (!s || s.aggregation_type !== 'state') return `${escapeHtml(categories[catIndex])}<br>${span}`;
                 if (partsIndex >= 0) {
-                  const stamp = ms => new Date(ms).toLocaleString(LOCALE, {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'});
+                  const stamp = ms => new Date(ms).toLocaleString(LOCALE, window.ServerTime.withZone({day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}));
                   return StateEntities.condensedTooltip(timelineParts[partsIndex], startMs, endMs, s.states, stamp, escapeHtml(categories[catIndex]));
                 }
                 // Angezeigt wird die Übersetzung, der Rohwert steht daneben.
