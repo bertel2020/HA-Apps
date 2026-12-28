@@ -937,9 +937,18 @@
              keine sinnvollen Einträge (zwei eigenständige Jahresserien statt
              einer gedämpften Vergleichs-Nebenserie), deshalb zusätzlich
              ausgeblendet statt nur per hasData. -->
+        {# Kopfzeile eines Bereichs, in Chips und Tabelle gleich; ein Klick klappt seine Einträge ein oder aus. #}
+        {% macro legend_area_head() -%}
+        <button type="button" class="chart-legend-area" :aria-expanded="entry.open.toString()" @click="toggleLegendArea(entry.areaId)">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6,9 12,15 18,9"/></svg>
+          <span class="chart-legend-area-name" x-text="areaName(entry.areaId)"></span>
+          <span class="chart-legend-area-count" x-text="legendCountText(entry.count)"></span>
+        </button>
+        {%- endmacro %}
         <div class="chart-legend" x-show="hasData && legendStyle !== 'off' && !yearsCompareActive && !multiYearActive && legendEntries.length && (legendStyle === 'chips' || !statsShown)">
-          <template x-for="entry in legendEntries" :key="entry.key">
+          <template x-for="entry in legendRows" :key="entry.key">
            <span :class="entry.group ? 'chart-legend-group' : 'chart-legend-plain'">
+            <template x-if="entry.head">{{ legend_area_head() }}</template>
             <span class="chart-legend-group-name" x-show="entry.group" x-text="entry.name"></span>
             <template x-for="stat in entry.members" :key="stat.entityId">
             <button type="button" class="chart-legend-item" :class="{inactive: legendHiddenIds.includes(stat.entityId)}"
@@ -1056,8 +1065,11 @@
                 <th x-show="legendMetrics.includes('sum')">Σ</th>
               </tr>
             </thead>
-            <template x-for="entry in legendEntries" :key="entry.key">
+            <template x-for="entry in legendRows" :key="entry.key">
             <tbody>
+              <template x-if="entry.head">
+                <tr class="chart-legend-area-row"><td :colspan="1 + legendMetrics.length">{{ legend_area_head() }}</td></tr>
+              </template>
               <tr class="chart-legend-group-row" x-show="entry.group">
                 <td class="legend-name-col"><span class="legend-name-cell"><span x-text="entry.name"></span> <span class="legend-stack">{{ _("Stapel") }}</span></span></td>
                 <td x-show="legendMetrics.includes('last')" :class="{'chart-legend-group-dash': entry.last === null}" x-text="entry.last ?? '–'"></td>

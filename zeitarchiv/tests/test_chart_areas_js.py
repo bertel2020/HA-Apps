@@ -447,3 +447,24 @@ def test_a_new_series_joins_the_first_area_also_after_reordering() -> None:
 
 def test_a_removed_series_leaves_no_trace_after_the_next_edit() -> None:
     assert _run(f"c.assign({THREE}, ['s.a', 's.b'], 's.a', 'a3').members") == {"s.a": "a3", "s.b": "a2"}
+
+
+# --- Legende --------------------------------------------------------------------------------------------------------
+
+_LEGEND = """const E = (key, areaId, ...members) => ({key, areaId, members: members.length ? members : [{}]});
+  const entries = [E('x', 'a1'), E('y', 'a2'), E('z', 'a1', {}, {}, {extra: true})], areas = full([A(2), A(1), A(3)]);"""
+
+
+def test_the_legend_lists_the_entries_under_their_area_in_drawing_order() -> None:
+    rows = _node(_LEGEND + "return c.legendRows(areas, entries).map((r) => (r.head ? [r.areaId, r.count, r.open, r.members] : r.key));")
+    # Der dritte Bereich hat keinen Eintrag („In Legende“ aus) und damit keine Kopfzeile; die Zusatzzeile zählt nicht als Serie.
+    assert rows == [["a2", 1, True, []], "y", ["a1", 3, True, []], "x", "z"]
+
+
+def test_a_closed_area_keeps_its_heading_only() -> None:
+    rows = _node(_LEGEND + "return c.legendRows(areas, entries, ['a1']).map((r) => (r.head ? [r.areaId, r.count, r.open] : r.key));")
+    assert rows == [["a2", 1, True], "y", ["a1", 3, False]]
+
+
+def test_the_legend_without_areas_stays_the_same_list() -> None:
+    assert _node(_LEGEND + "return c.legendRows([], entries, ['a1']) === entries;") is True

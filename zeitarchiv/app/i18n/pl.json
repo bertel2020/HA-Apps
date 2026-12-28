@@ -6810,6 +6810,13 @@
     "Bereich {n}": "Panel {n}",
     "Auflösung „{name}“": "Rozdzielczość „{name}”",
     "„{name}“ nicht mit mehreren Bereichen": "„{name}” nie przy kilku panelach",
-    "Nicht zusammen mit mehreren Bereichen: {options}. Zuerst ausschalten.": "Niemożliwe przy kilku panelach: {options}. Najpierw to wyłącz."
+    "Nicht zusammen mit mehreren Bereichen: {options}. Zuerst ausschalten.": "Niemożliwe przy kilku panelach: {options}. Najpierw to wyłącz.",
+    "{count} Serie": {
+      "source_other": "{count} Serien",
+      "one": "{count} seria",
+      "few": "{count} serie",
+      "many": "{count} serii",
+      "other": "{count} serii"
+    }
   }
 }

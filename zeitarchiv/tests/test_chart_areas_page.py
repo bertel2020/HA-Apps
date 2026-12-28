@@ -841,3 +841,62 @@ def test_the_menu_shows_the_reason_in_the_row(client) -> None:
                  "Horizontal nicht mit mehreren Bereichen", "Mit mehreren Bereichen gibt es Schwellen nur an Linien.", "nicht mit mehreren Bereichen"):
         assert text in html, text
     assert 'x-text="areaBlockedText"' in html
+
+
+# ---- Legende -------------------------------------------------------------------------------------------------------
+
+_LEGEND = """return {rows: page.legendRows.map((r) => (r.head ? [page.areaName(r.areaId), r.count, r.open]
+    : [r.group ? r.name : '', r.members.map((m) => m.name), r.group ? r.sum : r.members[0].sum])),
+  keys: page.legendRows.map((r) => r.key), hidden: [...page.legendHiddenIds]};"""
+_ONE_STACK = {"stacked": True, "stack_groups": {"groups": [{"id": "g1", "name": "Q"}], "members": {A: "g1", B: "g1", C: "g1", D: "g1"}}}
+
+
+def test_the_same_stack_in_two_areas_is_two_groups_in_the_legend(page) -> None:
+    series = [_bar(A, 10), _bar(C, 100), _bar(B, 20), _bar(D, 200)]
+    split = page(series, _LEGEND, saved={**_areas(a="a1", b="a1", c="a2", d="a2"), **_ONE_STACK})[0]
+    assert split["rows"] == [["Heizkreis", 2, True], ["Q", ["PV", "Haus <b>1</b>"], "222,0 kWh"],
+                             ["Energie", 2, True], ["Q", ["Außen", "Wind"], "2.112,0 kWh"]]
+    assert len(set(split["keys"])) == 4
+    whole = page(series, _LEGEND, saved=_ONE_STACK)[0]
+    assert [row[1] for row in whole["rows"]] == [["PV", "Außen", "Haus <b>1</b>", "Wind"]]
+
+
+def test_a_stack_with_one_member_in_an_area_is_no_group(page) -> None:
+    out = page([_bar(A), _bar(B), _bar(C)], _LEGEND, saved={**_areas(a="a1", b="a1", c="a2"), **_ONE_STACK})[0]
+    assert [row[0] for row in out["rows"]] == ["Heizkreis", "Q", "Energie", ""]
+
+
+def test_the_legend_follows_the_order_of_the_areas_and_closes(page) -> None:
+    series = [_line(C), _bar(A), _line(D, 40, "%", 2)]
+    log = page(series, _LEGEND, "page.moveArea('a1', 1); page.toggleLegendArea('a1');", _LEGEND, "page.render();", _LEGEND, "page.toggleLegendArea('a1');", _LEGEND,
+               "page.changeArea('a1', {title: ''});", _LEGEND, saved=_areas(c="a1", a="a2", d="a1"))
+    first, _, closed, _, again, _, opened, _, untitled = [[row[:2] for row in entry["rows"]] if entry else None for entry in log]
+    assert first == [["Heizkreis", 2], ["", ["Außen"]], ["", ["Wind"]], ["Energie", 1], ["", ["PV"]]]
+    assert closed == again == [["Energie", 1], ["", ["PV"]], ["Heizkreis", 2]]
+    assert opened == [["Energie", 1], ["", ["PV"]], ["Heizkreis", 2], ["", ["Außen"]], ["", ["Wind"]]]
+    assert untitled[2] == ["Bereich 2", 2]
+
+
+def test_only_this_series_works_across_areas_also_when_one_is_closed(page) -> None:
+    drawn = "const s = chart.getOption().legend[0].selected; return [[...page.legendHiddenIds].sort(), Object.keys(s).filter((k) => s[k] === false).sort()];"
+    solo = f"page.soloLegendItem('{A}');"
+    _, _, alone, _, back = page([_line(C), _bar(A), _bar(B)], "page.toggleLegendArea('a1');", solo, drawn, solo, drawn, saved=_areas(c="a1", a="a2", b="a2"))
+    assert alone == [[B, C], ["Außen", "Haus <b>1</b>"]] and back == [[], []]
+
+
+def test_the_values_of_the_legend_cover_the_whole_period_while_zoomed(page) -> None:
+    look = "return [page.zoomRange !== null, page.legendRows.flatMap((r) => r.members).map((m) => [m.last, m.min, m.max, m.average, m.sum])];"
+    before, _, zoomed = page([_line(C), _bar(A)], look, "page.zoomBy(0.5);", look, saved=_areas(c="a1", a="a2"))
+    assert before[0] is False and zoomed[0] is True and before[1] == zoomed[1]
+
+
+@pytest.mark.parametrize("saved", [{}, {**_areas(a="a1", b="a2"), "chart_type": "donut"}, {**_areas(a="a1", b="a2"), "resolution_preset": "full"}])
+def test_an_undivided_chart_keeps_a_flat_legend(page, saved) -> None:
+    out = page([_bar(A), _bar(B, 3)], _LEGEND, saved=saved)[0]
+    assert [row[1] for row in out["rows"]] == [["PV"], ["Haus <b>1</b>"]] and out["keys"] == [A, B]
+
+
+def test_the_headings_are_buttons_in_chips_and_table(client) -> None:
+    html = client.get("/charts/new").text
+    assert html.count('x-for="entry in legendRows"') == 2
+    assert html.count('@click="toggleLegendArea(entry.areaId)"') == 2 and html.count(':aria-expanded="entry.open.toString()"') == 2

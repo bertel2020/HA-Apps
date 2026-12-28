@@ -275,6 +275,18 @@
     :root[data-page-layout="wide"] #chart{height:max(420px,min(33vw,640px));}
   }
   .card{overflow:hidden;}
+  /* Legende mit mehreren Bereichen: Kopfzeile je Bereich zum Einklappen, in der Tabelle als eigene Zeile. */
+  .chart-legend-area{flex:1 0 100%;display:flex;align-items:center;gap:8px;min-width:0;min-height:40px;box-sizing:border-box;padding:4px 2px;
+    border:0;border-top:1px solid var(--border);border-radius:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;}
+  .chart-legend-area svg{flex:none;color:var(--ink-muted);transition:transform .12s;}
+  .chart-legend-area[aria-expanded="false"] svg{transform:rotate(-90deg);}
+  .chart-legend-area:hover svg{color:var(--accent-line);}
+  .chart-legend-area:focus-visible{outline:2px solid var(--accent-line);outline-offset:-2px;}
+  .chart-legend-area-name{min-width:0;overflow-wrap:anywhere;font-weight:600;font-size:calc(13px * var(--font-scale, 1) * var(--legend-scale, 1));}
+  .chart-legend-area-count{flex:none;color:var(--ink-muted);font-size:calc(12px * var(--font-scale, 1) * var(--legend-scale, 1));}
+  /* Die Tabelle scrollt am Handy seitlich, der Name des Bereichs bleibt dabei stehen. */
+  table.dt.compact.chart-legend-table .chart-legend-area-row td{padding:0;text-align:left;white-space:normal;}
+  .chart-legend-area-row .chart-legend-area{position:sticky;left:0;border-top:0;padding:4px calc(14px * var(--legend-scale, 1));max-width:calc(100vw - 60px);}
   /* .chart-legend/.chart-legend-item: siehe app.css — von der Entität-eigenen
      Chart-Seite (entity_detail.html) mitgenutzt, deshalb zentral statt hier
      lokal definiert. */

@@ -644,6 +644,8 @@
         stackGroups: JSON.parse(JSON.stringify(STACK_GROUPS || {})),
         // Bereiche untereinander (chart-areas.js): {areas: [{id, title, height}], members: {entity_id: id}}, {} = einer.
         chartAreas: JSON.parse(JSON.stringify(CHART_AREAS || {})),
+        // In der Legende eingeklappte Bereiche, nur für diesen Besuch.
+        legendClosedAreas: [],
         // Darstellung je Serie: {entity_id: {kind: 'bar'|'line', axis: 'own'}}; ohne Eintrag gilt die Entitätsart.
         seriesStyle: JSON.parse(JSON.stringify(SERIES_STYLE || {})),
         // Schwellen je Serie (ROADMAP 1.80): {entity_id: {items: [{value, color, line, label, band, hidden}], above, curve}},
@@ -1085,9 +1087,9 @@
           const entries = [];
           const byKey = new Map();
           this.seriesStats.filter(stat => this.inLegend(stat.entityId)).forEach(stat => {
-            if (!stat.stack || !stat.stackKey || stat.isState) { entries.push({group: false, key: stat.entityId, members: [stat]}); return; }
+            if (!stat.stack || !stat.stackKey || stat.isState) { entries.push({group: false, key: stat.entityId, areaId: stat.areaId, members: [stat]}); return; }
             let entry = byKey.get(stat.stackKey);
-            if (!entry) { entry = {group: true, key: 'stack:' + stat.stackKey, name: stat.stack, members: []}; byKey.set(stat.stackKey, entry); entries.push(entry); }
+            if (!entry) { entry = {group: true, key: 'stack:' + stat.stackKey, areaId: stat.areaId, name: stat.stack, members: []}; byKey.set(stat.stackKey, entry); entries.push(entry); }
             entry.members.push(stat);
           });
           entries.forEach(entry => {
@@ -1101,6 +1103,16 @@
           });
           return entries;
         },
+        // Bereiche, nach denen sich die Legende gliedert; leer, wo das Chart ungeteilt gezeichnet wird.
+        legendAreas() { return this.donut || this.timeline || this.hasState ? [] : this.drawnAreas(); },
+        // legendEntries mit einer Kopfzeile je Bereich, ohne die Einträge eingeklappter Bereiche. „Nur diese Serie“
+        // (soloLegendItem) rechnet weiter mit allen Einträgen.
+        get legendRows() { return ChartAreas.legendRows(this.legendAreas(), this.legendEntries, this.legendClosedAreas); },
+        toggleLegendArea(areaId) {
+          this.legendClosedAreas = this.legendClosedAreas.includes(areaId)
+            ? this.legendClosedAreas.filter(id => id !== areaId) : [...this.legendClosedAreas, areaId];
+        },
+        legendCountText(count) { return t.n('{count} Serie', '{count} Serien', count); },
         // Tabellen-Legende bei Zuständen: eine Zeile je Entität und Zustand.
         get stateTableRows() {
           return this.seriesStats.filter(st => st.isState).flatMap(st => st.stateRows.map(row => ({
@@ -1145,7 +1157,10 @@
           return {label: t('bis {cut}', {cut: where}), sum: cut};
         },
         get seriesStats() {
+          const areas = this.legendAreas();
           return this.series.flatMap((s, i) => {
+            const areaId = (areas.find(area => area.members.includes(this.areaOwner(s))) || {id: ''}).id;
+            const stack = this.stackLabelFor(s.entity_id);
             // Vergleichs-Nebenserie (Vorjahr/Vorperiode, siehe render()) taucht
             // sonst in keiner Legende auf — dieselbe Rechnung wie die Hauptserie,
             // nur auf s.compare_points angewendet, damit Chip- und Tabellen-
@@ -1166,8 +1181,10 @@
               // „Kurve einfärben“ (Schwellen, ROADMAP 1.80): Verlauf der Schwellenfarben statt der Serienfarbe.
               color: ChartTileRender.thresholdLegendColor({thresholds: this.thresholds, timeline: this.timeline, stacked: this.stacked}, s)
                 || this.colorFor(s.entity_id),
-              stack: this.stackLabelFor(s.entity_id),
-              stackKey: this.stackLabelFor(s.entity_id) ? `${this.stackGroups.members[s.entity_id]}|${this.isDurationSeries(s) ? ' duration' : s.unit}` : '',
+              areaId,
+              stack,
+              // Mit der Bereichs-ID: Derselbe Stapel in zwei Bereichen sind zwei Gruppen.
+              stackKey: stack ? `${areaId}|${this.stackGroups.members[s.entity_id]}|${this.isDurationSeries(s) ? ' duration' : s.unit}` : '',
               ...this.seriesStatsFor(s, s.points, this.windowEnd),
               // Min/Max/Ø über Zustandsindizes sind keine Aussage.
               ...(s.aggregation_type === 'state' ? {last: '—', min: '—', max: '—', average: '—', sum: null} : {}),
@@ -1179,7 +1196,7 @@
             return [main, {
               ...this.seriesStatsFor(durationSeries, s.duration_points, this.windowEnd),
               entityId: `${s.entity_id}#duration`, name: `${main.name} · ${t('Dauer')}`, color: main.color,
-              isState: false, stateRows: [], stack: '', stackKey: '', compare: null, extra: true,
+              isState: false, stateRows: [], areaId, stack: '', stackKey: '', compare: null, extra: true,
             }];
           });
         },
@@ -2006,14 +2023,17 @@
           if (value !== 'none' && !this.stacked && this.canStack) this.stacked = true;
           this.render();
         },
-        // Stapelname für die Legende, nur bei wirksamen Stapeln (gleiche Regel wie ChartTileRender.stackLabels).
+        // Stapelname für die Legende, nur bei wirksamen Stapeln (gleiche Regel wie ChartTileRender.stackLabels); mit mehreren
+        // Bereichen zählen nur Mitglieder im selben.
         stackLabelFor(id) {
           const members = (this.stackGroups && this.stackGroups.members) || {};
           const gid = members[id];
           if (!gid || !this.stackActive || !this.isBarId(id)) return '';
           const unitOf = s => this.isDurationSeries(s) ? ' duration' : s.unit;
           const mine = this.series.find(s => s.entity_id === id);
-          const same = this.series.filter(s => s.chart_type === 'bar' && members[s.entity_id] === gid && unitOf(s) === unitOf(mine));
+          const areas = this.legendAreas();
+          const areaOf = s => areas.find(area => area.members.includes(this.areaOwner(s)));
+          const same = this.series.filter(s => s.chart_type === 'bar' && members[s.entity_id] === gid && unitOf(s) === unitOf(mine) && areaOf(s) === areaOf(mine));
           if (same.length < 2) return '';
           return (this.stackGroupList().find(g => g.id === gid) || {}).name || t('Stapel');
         },

@@ -6586,6 +6586,11 @@
     "Bereich {n}": "Panel {n}",
     "Auflösung „{name}“": "Resolution “{name}”",
     "„{name}“ nicht mit mehreren Bereichen": "“{name}” not with several panels",
-    "Nicht zusammen mit mehreren Bereichen: {options}. Zuerst ausschalten.": "Not possible together with several panels: {options}. Turn it off first."
+    "Nicht zusammen mit mehreren Bereichen: {options}. Zuerst ausschalten.": "Not possible together with several panels: {options}. Turn it off first.",
+    "{count} Serie": {
+      "source_other": "{count} Serien",
+      "one": "{count} series",
+      "other": "{count} series"
+    }
   }
 }

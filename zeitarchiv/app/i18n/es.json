@@ -6586,6 +6586,11 @@
     "Bereich {n}": "Subgráfico {n}",
     "Auflösung „{name}“": "Resolución «{name}»",
     "„{name}“ nicht mit mehreren Bereichen": "«{name}» no con varios subgráficos",
-    "Nicht zusammen mit mehreren Bereichen: {options}. Zuerst ausschalten.": "No es posible con varios subgráficos: {options}. Desactívalo primero."
+    "Nicht zusammen mit mehreren Bereichen: {options}. Zuerst ausschalten.": "No es posible con varios subgráficos: {options}. Desactívalo primero.",
+    "{count} Serie": {
+      "source_other": "{count} Serien",
+      "one": "{count} serie",
+      "other": "{count} series"
+    }
   }
 }

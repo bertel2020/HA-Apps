@@ -128,6 +128,20 @@
     return {shown: all.slice(0, n), hidden: all.length - n};
   }
 
+  // Legende nach Bereichen: vor den Einträgen jedes Bereichs eine Kopfzeile {head, key, areaId, count, open}. Eingeklappt
+  // (closed: Liste der Bereichs-IDs) bleibt nur sie. Bereiche ohne Eintrag fehlen; ohne Bereiche bleibt die Liste, wie sie ist.
+  // entries: [{key, areaId, members}] in Reihenfolge der Serien; members mit `extra` sind Zusatzzeilen, keine Serien.
+  function legendRows(areas, entries, closed = []) {
+    if (!areas.length) return entries;
+    return areas.flatMap(area => {
+      const own = entries.filter(entry => entry.areaId === area.id);
+      if (!own.length) return [];
+      const open = !closed.includes(area.id);
+      const count = own.reduce((sum, entry) => sum + entry.members.filter(member => !member.extra).length, 0);
+      return [{head: true, key: `area:${area.id}`, areaId: area.id, count, open, members: []}, ...(open ? own : [])];
+    });
+  }
+
   // Erster Index mit data[i][0] >= t; data ist nach der Zeit sortiert.
   function lowerBound(data, t) {
     let low = 0, high = data.length;
@@ -333,8 +347,8 @@
   }
 
   const api = {
-    MAX_AREAS, resolve, active, layout, chartHeight, visibleExtent, barLayout, spanner, renderBar, fit, conflicts,
-    add, assign, dissolve, move, forSave,
+    MAX_AREAS, resolve, active, layout, chartHeight, visibleExtent, barLayout, spanner, renderBar, fit, legendRows,
+    conflicts, add, assign, dissolve, move, forSave,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.ChartAreas = api;

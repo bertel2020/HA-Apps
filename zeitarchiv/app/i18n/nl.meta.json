@@ -24544,6 +24544,10 @@
     "Nicht zusammen mit mehreren Bereichen: {options}. Zuerst ausschalten.": {
       "status": "machine",
       "source": "106108ebdd37"
+    },
+    "{count} Serie": {
+      "status": "machine",
+      "source": "b4e2b8bbb2fa"
     }
   }
 }
