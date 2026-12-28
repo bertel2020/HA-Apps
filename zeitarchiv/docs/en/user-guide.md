@@ -2630,6 +2630,8 @@ jump counts as consumption. **Offset jump** takes it out of the consumption.
   it at 0. Below you can see what changes for the day, month and year.
 - **What changes:** consumption in charts, tables and the energy dashboard, also in archived
   months. The stored values stay unchanged, and the counter reading still shows the jump.
+- **Jump over several readings:** **To check** offsets it as a whole, in the list here it goes value by
+  value. **Undo** always takes back everything that was offset together.
 - **Undo** is in the row for as long as the offset exists. If the values at that point change
   later, a note above the list says so; **Remove offset** takes it back.
 
@@ -2889,7 +2891,7 @@ If the same thing happens several times for one entity, it is one line
   restores them. In an archived month, daily and monthly values only change after
   the final cleanup.
 - **Offset jump** is available when a counter jumped upwards and keeps counting from
-  there. The jump then no longer counts as consumption, see [Clean up](#1-clean-up).
+  there. If it is spread over several readings, it is offset as a whole. The jump then no longer counts as consumption, see [Clean up](#1-clean-up).
 - **Values are real** or **Acknowledge** changes no data, the entry counts as
   done. The cleanup page and “All findings” still show the values as an outlier or
   decrease.

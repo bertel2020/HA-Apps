@@ -1,5 +1,5 @@
 // Dialog „Sprung ausgleichen“ (_counter_jump_dialog.html), gemeinsam für „Zu prüfen“ und „Bereinigen“.
-// CounterJump.open({entity, ts, name, trigger, done}): done(Eintrag) nach dem Ausgleichen, sonst geht der Fokus zurück an trigger.
+// CounterJump.open({entity, ts, until, name, trigger, done}): until ist der letzte Wert eines Anstiegs über mehrere Werte, done(Eintrag) nach dem Ausgleichen, sonst geht der Fokus zurück an trigger.
 // CounterJump.undo(entity, ts): Promise mit true, wenn der Ausgleich zurückgenommen ist.
 window.CounterJump = (function () {
   const dialog = document.getElementById('jump-dialog');
@@ -18,6 +18,8 @@ window.CounterJump = (function () {
   let timer = null;
 
   const url = entity => dialog.dataset.root + '/entities/' + encodeURIComponent(entity) + '/counter-jump';
+
+  const query = options => '?ts=' + options.ts + (options.until ? '&until=' + options.until : '');
 
   // Antwort als {ok, data, code}; ohne Verbindung ist code „offline“, bei belegtem Speicher „busy“.
   async function request(address, body) {
@@ -131,7 +133,7 @@ window.CounterJump = (function () {
     const entered = check();
     if (entered.reason) { drawPreview(null); return; }
     timer = setTimeout(async () => {
-      const answer = await request(url(current.entity) + '?ts=' + current.ts + '&consumed=' + entered.value);
+      const answer = await request(url(current.entity) + query(current) + '&consumed=' + entered.value);
       if (number !== asked || !dialog.open) return;
       if (answer.ok) drawPreview(answer.data); else { drawPreview(null); fail(answer.code); }
     }, 200);
@@ -140,7 +142,7 @@ window.CounterJump = (function () {
   async function open(options) {
     if (opening || dialog.open || info.open) return;
     opening = true;
-    const answer = await request(url(options.entity) + '?ts=' + options.ts);
+    const answer = await request(url(options.entity) + query(options));
     opening = false;
     if (!answer.ok) { tell(answer.code, options.trigger); return; }
     const shown = answer.data;
@@ -149,12 +151,15 @@ window.CounterJump = (function () {
     saving = false;
     part('about').textContent = [options.name, shown.times.day].filter(Boolean).join(' · ');
     part('previous-when').textContent = t('Letzter Wert davor, {when}', {when: shown.times.previous});
-    part('row-when').textContent = t('Erster Wert danach, {when}', {when: shown.times.row});
+    const several = shown.steps > 1;
+    part('row-when').textContent = several
+      ? t('Letzter Wert des Sprungs, {when}', {when: shown.times.row}) : t('Erster Wert danach, {when}', {when: shown.times.row});
     part('previous').textContent = shown.labels.previous_value;
     part('row').textContent = shown.labels.value;
     part('size').textContent = shown.labels.jump;
     part('unit').textContent = shown.unit;
-    document.getElementById('jump-hint').textContent = (shown.times.pause
+    document.getElementById('jump-hint').textContent = (several
+      ? t('Der Sprung verteilt sich auf mehrere Messwerte und wird als Ganzes ausgeglichen.') + ' ' : '') + (shown.times.pause
       ? t('Zwischen {from} und {to} gibt es keine Werte.', {from: shown.times.previous, to: shown.times.row}) + ' ' : '')
       + t('Ist der Verbrauch nicht bekannt, bleibt es bei 0.');
     input.value = '0';
@@ -184,7 +189,9 @@ window.CounterJump = (function () {
     submit.disabled = true;
     fail('');
     const active = current;
-    const answer = await request(url(active.entity), {ts: active.ts, consumed: entered.value, jump: active.shown.jump});
+    const answer = await request(url(active.entity), {
+      ts: active.ts, consumed: entered.value, jump: active.shown.jump, ...(active.until ? {until: Number(active.until)} : {}),
+    });
     saving = false;
     submit.disabled = false;
     const open = current === active;  // ein zweites Escape schließt den Dialog trotz „cancel“

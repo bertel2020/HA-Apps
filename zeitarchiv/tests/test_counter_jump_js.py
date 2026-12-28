@@ -54,7 +54,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const fire = (target, type) => Promise.all(target.handlers[type].map(fn => fn({preventDefault() {}})));
 const trigger = node('trigger');
 const done = [];
-const open = () => jump.open({entity: 'sensor.a', ts: '12.5', name: 'Netz', trigger, done: e => done.push(e)});
+const open = more => jump.open({...more, entity: 'sensor.a', ts: '12.5', name: 'Netz', trigger, done: e => done.push(e)});
 
 (async () => {
   const out = {};
@@ -79,6 +79,14 @@ const open = () => jump.open({entity: 'sensor.a', ts: '12.5', name: 'Netz', trig
     await Promise.all([fire(form, 'submit'), fire(form, 'submit')]);
     fire(dialog, 'close');
     Object.assign(out, {calls: calls.slice(1), done, open: dialog.open, focused: focused.name});
+  } else if (scenario === 'mehrere') {
+    answers = [[200, {...shown, steps: 3, times: {...shown.times, pause: false}}]];
+    await open({until: '14.25'});
+    out.texts = [dialog.querySelector('[data-jump="row-when"]').textContent, get('jump-hint').textContent];
+    input.value = '1'; fire(input, 'input');
+    await wait(300);
+    await fire(form, 'submit');
+    out.calls = calls;
   } else if (scenario === 'abbrechen') {
     await open();
     dialog.close();
@@ -132,6 +140,20 @@ def test_a_double_click_opens_and_saves_once() -> None:
     assert result["calls"] == [["/praefix/entities/sensor.a/counter-jump", {"ts": 12.5, "consumed": 0, "jump": 3565.5}]]
     assert result["done"] == [{"ts": 12.5, "labels": {}}]
     assert result["open"] is False
+
+
+def test_a_rise_over_several_values_is_sent_and_named_as_a_whole() -> None:
+    result = _run("mehrere")
+    assert result["texts"] == [
+        "Letzter Wert des Sprungs, 12:00",
+        "Der Sprung verteilt sich auf mehrere Messwerte und wird als Ganzes ausgeglichen. "
+        "Ist der Verbrauch nicht bekannt, bleibt es bei 0.",
+    ]
+    url = "/praefix/entities/sensor.a/counter-jump"
+    assert result["calls"] == [
+        [f"{url}?ts=12.5&until=14.25", None], [f"{url}?ts=12.5&until=14.25&consumed=1", None],
+        [url, {"ts": 12.5, "consumed": 1, "jump": 3565.5, "until": 14.25}],
+    ]
 
 
 def test_leaving_the_dialog_returns_the_focus_and_changes_nothing() -> None:

@@ -144,6 +144,8 @@ Zuwachs des ersten Werts ab `ts` kleiner zählt. Rohwerte ändern sich nicht, R�
   archivierten Monat wird dessen Rollup beim Ausgleichen und Zurücknehmen neu gerechnet (`storage/counter_jump.py`).
 - **`row_value`/`previous_value`** sind die Werte beim Ausgleichen. Passen sie nicht mehr, meldet die Oberfläche den
   Eintrag als veraltet; abgezogen wird höchstens der vorhandene Zuwachs.
+- **Sprung über mehrere Werte:** je Schritt ein Eintrag, alle mit demselben `created_at`. Sie werden nur gemeinsam
+  zurückgenommen.
 - **Teil des Archivs:** keine abgeleiteten Daten, aus Rohwerten nicht wiederherstellbar.
 - **Folgemonat:** Der erste Zuwachs eines Monats zählt ab dem letzten Wert davor. Ändert sich ein archivierter Monat,
   rechnet `rollup.following_month_current()` deshalb auch bei Zählern den folgenden mit.

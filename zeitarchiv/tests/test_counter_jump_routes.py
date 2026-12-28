@@ -87,6 +87,24 @@ def test_refusals_change_nothing(client, jump, body, status, code) -> None:
     assert client.get(f"{URL}s").json() == {"jumps": []}
 
 
+def test_until_balances_the_whole_rise_and_any_entry_undoes_it(client, jump) -> None:
+    before = _consumption()
+    until = jump + 2 * STEP
+    shown = client.get(URL, params={"ts": jump, "until": until}).json()
+    assert (shown["steps"], shown["jump"], shown["times"]["pause"]) == (3, 3566.5, False)
+    answer = client.post(URL, json={"ts": jump, "until": until, "consumed": 1.5, "jump": shown["jump"]})
+    assert answer.status_code == 200, answer.text
+    assert (answer.json()["ts"], answer.json()["labels"]["offset"]) == (jump, "3.565,0 kWh")
+    assert _consumption() == pytest.approx(before - 3565)
+    page = client.post("/housekeeping/auffaellige-werte/ausgeglichen", data={"entity_id": ENTITY, "ts": jump}).text
+    assert "Sprung ausgeglichen. 3.565,0 kWh zählen nicht mehr als Verbrauch." in page
+    listed = client.get(f"{URL}s").json()["jumps"]
+    assert len(listed) == 3
+    assert client.post(f"{URL}/undo", json={"ts": listed[-1]["ts"]}).status_code == 200
+    assert client.get(f"{URL}s").json() == {"jumps": []}
+    assert _consumption() == pytest.approx(before)
+
+
 def test_a_second_balance_and_unknown_entities_are_refused(client, jump) -> None:
     assert client.post(URL, json={"ts": jump}).status_code == 200
     answer = client.post(URL, json={"ts": jump})
@@ -137,7 +155,8 @@ def test_the_dialog_times_name_the_day_only_when_it_differs(client, jump) -> Non
     assert set(times) == {"day", "row", "previous", "pause", "periods"} and times["pause"] is False
     at = datetime(2026, 1, 7, 12, 0, tzinfo=TZ)
     start = {"day": {"start": at.replace(hour=0).timestamp()}}
-    entry = {"row_ts": at.timestamp(), "previous_ts": at.replace(hour=7).timestamp(), "periods": start}
+    entry = {"row_ts": at.timestamp(), "end_ts": at.timestamp(), "steps": 1,
+             "previous_ts": at.replace(hour=7).timestamp(), "periods": start}
     assert counter_jump_view.times(entry, TZ) == {
         "day": "07.01.2026", "row": "12:00", "previous": "07:00", "pause": True,
         "periods": {"day": "07.01.2026", "month": "Januar 2026", "year": "Jahr 2026"},

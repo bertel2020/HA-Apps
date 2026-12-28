@@ -56,7 +56,7 @@
     const jump = event.target.closest('[data-jump-ts]');
     if (jump) {
       CounterJump.open({
-        entity: jump.dataset.entity, ts: jump.dataset.jumpTs, name: jump.dataset.name, trigger: jump,
+        entity: jump.dataset.entity, ts: jump.dataset.jumpTs, until: jump.dataset.jumpUntil, name: jump.dataset.name, trigger: jump,
         done: function (entry) {
           filter = 'done';  // dort steht der Fall jetzt, aufgeklappt
           htmx.ajax('POST', root.dataset.url + '/ausgeglichen', {
@@ -183,7 +183,9 @@
       const beside = covers ? (py < 40 ? py + 24 : py - 14) : py + 5;
       // Über oder unter dem Punkt: Läuft die Linie dort durch die Beschriftung, kommt sie auf die andere Seite.
       const above = py - 14, below = py + 22;
-      const from = flip ? reach : px + 16, to = flip ? px - 16 : px + 16 + label.length * 7.5;
+      // Am Handy ist links vom Punkt oft kein Platz für den ganzen Text: Er beginnt dann am Rand und steht über dem Punkt.
+      const end = bad.length ? px - 16 : Math.max(px - 16, label.length * 7.5 + 4);
+      const from = flip ? end - label.length * 7.5 : px + 16, to = flip ? end : px + 16 + label.length * 7.5;
       const crossed = function (textY) {
         return points.some(function (p, i) {
           if (!i) return false;
@@ -196,7 +198,7 @@
       };
       const usual = before && before.value > named.value ? below : above, other = usual === above ? below : above;
       const labelY = bad.length ? beside : crossed(usual) && !crossed(other) ? other : usual;
-      out += text(flip ? px - 16 : px + 16, labelY, label, 'class="inc-value" text-anchor="' + (flip ? 'end' : 'start') + '"');
+      out += text(flip ? end : px + 16, labelY, label, 'class="inc-value" text-anchor="' + (flip ? 'end' : 'start') + '"');
     }
     if (last !== named) out += text(x(last.ts) + 12, y(last.value) + 5, last.label);
     const middle = points[Math.round((points.length - 1) / 2)];

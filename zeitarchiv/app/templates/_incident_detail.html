@@ -48,7 +48,7 @@
   {% else %}
   {% if d.mark_label %}{{ action('mark', d.mark_label, d.certain) }}{% endif %}
   {% if d.can_allow_restarts %}{{ action('restarts', _("Neustarts nicht mehr melden")) }}{{ action('allow', _("Rückgänge erlauben")) }}{% endif %}
-  {% if d.jump_ts is not none %}<button type="button" class="btn" data-jump-ts="{{ d.jump_ts }}" data-entity="{{ d.item.entity_id }}" data-name="{{ d.item.name }}" aria-haspopup="dialog">{{ _("Sprung ausgleichen …") }}</button>{% endif %}
+  {% if d.jump_ts is not none %}<button type="button" class="btn" data-jump-ts="{{ d.jump_ts }}" data-jump-until="{{ d.jump_until }}" data-entity="{{ d.item.entity_id }}" data-name="{{ d.item.name }}" aria-haspopup="dialog">{{ _("Sprung ausgleichen …") }}</button>{% endif %}
   {{ action('keep', _("Werte sind echt") if d.has_bad else _("Zur Kenntnis genommen")) }}
   {% endif %}
   {% if d.many %}<a class="btn" href="{{ app_root }}/entities/{{ d.item.entity_id }}/config">{{ _("Schwelle anpassen") }}</a>{% endif %}

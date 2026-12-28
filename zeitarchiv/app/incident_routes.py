@@ -22,7 +22,7 @@ from .i18n import N_, tr, trn
 from .notices import counter_drop_labels, counter_value_label
 from .route_support import STORAGE_LOCKED_TIMEOUT_SECONDS
 from .storage.coordinator import CoordinatorBusy, StorageCoordinator
-from .storage.counter_jump import TS_TOLERANCE
+from .storage import counter_jump
 from .storage.index import Index
 
 logger = logging.getLogger(__name__)
@@ -133,6 +133,11 @@ def _explanation(event: dict, entity: dict) -> str:
     if kind == "many":
         return tr(
             "Der Sensor springt oft kurz auf andere Werte. Bei so vielen Fällen sind die Werte meist echt und die Schwelle der Ausreißer-Erkennung ist zu streng.",
+        )
+    if kind == "step" and event["end"] > event["ts"]:
+        return tr(
+            "Der Zähler stieg über mehrere Messwerte von {before} auf {value} und zählt von dort weiter. Nach einer Lücke ist das der nachgeholte Verbrauch, sonst ein falscher Stand.",
+            before=label(event["previous"]), value=label(event["value"]),
         )
     if kind == "step":
         return tr(
@@ -393,6 +398,7 @@ def create_incident_router(deps: IncidentDependencies) -> APIRouter:
             "day": datetime.fromtimestamp(event["since"] or event["ts"], deps.tz).strftime("%Y-%m-%d"),
             "many": event["type"] == "many",
             "jump_ts": event["ts"] if event["type"] == "step" and event["done"] is None else None,
+            "jump_until": event["end"],
         }
 
     async def read_form(request: Request) -> tuple[list[tuple[str, str]], str]:
@@ -463,7 +469,7 @@ def create_incident_router(deps: IncidentDependencies) -> APIRouter:
     async def incident_balanced(request: Request, entity_id: str = Form(...), ts: float = Form(...)) -> HTMLResponse:
         """Die Liste, nachdem der Dialog den Sprung mit dem Eintrag ``ts`` ausgeglichen hat (counter_jump_routes.py)."""
         entity = entity_or_404(entity_id)
-        jump = next((j for j in deps.index.list_counter_jumps(entity_id) if abs(j["ts"] - ts) <= TS_TOLERANCE), None)
+        jump = counter_jump.find(deps.index, entity_id, ts)
         if jump is None:
             return await fragment(request, {"text": tr(changed)})
         event_id = incidents.balanced_id(jump["ts"])

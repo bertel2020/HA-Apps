@@ -18649,6 +18649,10 @@
       "status": "machine",
       "source": "354d3c52931c"
     },
+    "Der Zähler stieg über mehrere Messwerte von {before} auf {value} und zählt von dort weiter. Nach einer Lücke ist das der nachgeholte Verbrauch, sonst ein falscher Stand.": {
+      "status": "machine",
+      "source": "f02806ef5188"
+    },
     "Der Zähler sprang von {before} nach oben, blieb lange dort und liegt jetzt wieder beim früheren Stand. Falsch sind vermutlich die vielen Werte dazwischen. Den Zeitraum ansehen und dort markieren.": {
       "status": "machine",
       "source": "e00014927af4"
@@ -24428,6 +24432,14 @@
     "Erster Wert danach, {when}": {
       "status": "machine",
       "source": "fb070e2932dd"
+    },
+    "Letzter Wert des Sprungs, {when}": {
+      "status": "machine",
+      "source": "2c22b046b4f8"
+    },
+    "Der Sprung verteilt sich auf mehrere Messwerte und wird als Ganzes ausgeglichen.": {
+      "status": "machine",
+      "source": "6f761fd3bbbc"
     },
     "Ist der Verbrauch nicht bekannt, bleibt es bei 0.": {
       "status": "machine",

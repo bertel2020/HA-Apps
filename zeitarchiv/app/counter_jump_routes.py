@@ -39,6 +39,8 @@ class CounterJumpDependencies:
 class BalanceBody(BaseModel):
     ts: float
     consumed: float = 0.0
+    #: Letzter Wert des Anstiegs, wenn er über mehrere Werte geht.
+    until: float | None = None
     #: Der in der Vorschau gezeigte Sprung (``jump``); weicht er ab, wird nichts geändert.
     jump: float | None = None
 
@@ -89,10 +91,10 @@ def create_counter_jump_router(deps: CounterJumpDependencies) -> APIRouter:
         return {"jumps": [_labelled(entry, entity) for entry in found]}
 
     @router.get("/entities/{entity_id}/counter-jump")
-    def preview_jump(entity_id: str, ts: float, consumed: float = 0.0):
+    def preview_jump(entity_id: str, ts: float, consumed: float = 0.0, until: float | None = None):
         entity = entity_or_404(entity_id)
         try:
-            found = counter_jump.preview(deps.data_dir, deps.index, deps.tz, entity_id, ts, consumed, now())
+            found = counter_jump.preview(deps.data_dir, deps.index, deps.tz, entity_id, ts, consumed, now(), until)
         except JumpError as error:
             return _refused(error)
         return {**_labelled(found, entity), "times": counter_jump_view.times(found, deps.tz)}
@@ -106,6 +108,7 @@ def create_counter_jump_router(deps: CounterJumpDependencies) -> APIRouter:
             try:
                 entry = counter_jump.balance(
                     deps.data_dir, deps.index, deps.tz, entity_id, body.ts, body.consumed, now(), expected_jump=body.jump,
+                    until=body.until,
                 )
             except JumpError as error:
                 return _refused(error)

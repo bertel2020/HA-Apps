@@ -25,13 +25,14 @@ _PAUSE_SECONDS = 7200
 def times(entry: dict, tz: ZoneInfo) -> dict:
     """Tag des Sprungs, Zeit der Werte davor und danach und die Namen der Zeiträume aus ``counter_jump.preview``."""
     row, previous = (datetime.fromtimestamp(entry[key], tz) for key in ("row_ts", "previous_ts"))
-    same_day = row.date() == previous.date()
+    last = datetime.fromtimestamp(entry["end_ts"], tz)
+    same_day = last.date() == previous.date()
     start = datetime.fromtimestamp(entry["periods"]["day"]["start"], tz)
     return {
         "day": formats.format_date(row),
-        "row": formats.format_clock(row) if same_day else formats.format_datetime(row, seconds=False),
+        "row": formats.format_clock(last) if same_day else formats.format_datetime(last, seconds=False),
         "previous": formats.format_clock(previous) if same_day else formats.format_datetime(previous, seconds=False),
-        "pause": entry["row_ts"] - entry["previous_ts"] >= _PAUSE_SECONDS,
+        "pause": entry["steps"] == 1 and entry["row_ts"] - entry["previous_ts"] >= _PAUSE_SECONDS,
         "periods": {
             "day": formats.format_date(start), "month": f"{tr(_MONTHS[start.month - 1])} {start.year}",
             "year": tr("Jahr {year}", year=start.year),

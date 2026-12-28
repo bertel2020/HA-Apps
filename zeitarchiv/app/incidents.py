@@ -381,10 +381,11 @@ def _balanced_entries(index: Index) -> list[dict]:
     """Ausgeglichene Zählersprünge als erledigte Ereignisse, unmittelbar aus ihrer Tabelle: Wird der Ausgleich an anderer
     Stelle zurückgenommen, ist auch der Eintrag weg."""
     entries = []
-    for jump in index.list_counter_jumps():
+    for jump in counter_jump.grouped(index.list_counter_jumps()):
         event = _event(
             "step", jump["row_ts"], previous=jump["previous_value"], value=jump["value"], previous_ts=jump["previous_ts"],
-            count=1, base_type="step", last_bad=[], occurrences=[jump["row_ts"]], id=balanced_id(jump["ts"]),
+            end=jump["end_ts"], count=1, base_type="step", last_bad=[], occurrences=jump["rows"],
+            id=balanced_id(jump["ts"]),
         )
         entries.append({
             "id": event["id"], "entity_id": jump["entity_id"], "event": event, "how": "balanced", "at": jump["created_at"],
@@ -568,7 +569,7 @@ def _rows_near(
     """Die Werte rund um das (jüngste) Ereignis samt der schon markierten."""
     entity_id = event["entity_id"]
     bad = event["last_bad"]
-    first, last = (bad[0], bad[-1]) if bad else (event["ts"], event["ts"])
+    first, last = (bad[0], bad[-1]) if bad else (event["ts"], event["end"] if event["type"] == "step" else event["ts"])
     if event["type"] == "restart" and len(event["occurrences"]) > 1:
         first = max(event["occurrences"][-2], first - 86400)
     context = min(120, max(CONTEXT_ROWS, len(bad) // 2))
@@ -615,8 +616,10 @@ def _effect(event: dict, points: list[dict], entity, offsets: Sequence[tuple[flo
         step = step_raw = None
         if event["type"] in ("fallback", "restart", "step", "high") and event["previous"] is not None:
             step_raw = counter_rule.counter_delta(event["previous"], event["value"], rule)
+            # Ein Sprung kann über mehrere Werte gehen: Seine Ausgleiche liegen dann zwischen ts und end.
+            at = event["end"] if event["type"] == "step" else event["ts"]
             step = counter_rule.counter_deltas(
-                [event["value"]], event["previous"], rule, ts=[event["ts"]], previous_ts=event.get("previous_ts"),
+                [event["value"]], event["previous"], rule, ts=[at], previous_ts=event.get("previous_ts"),
                 offsets=offsets,
             )[0].as_py()
 

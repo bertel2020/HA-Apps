@@ -2823,6 +2823,8 @@ der Sprung zählt als Verbrauch. **Sprung ausgleichen** nimmt ihn aus dem Verbra
   Ist das nicht bekannt, bleibt es bei 0. Darunter steht, was sich für Tag, Monat und Jahr ändert.
 - **Was sich ändert:** Verbrauch in Charts, Tabellen und Energiedashboard, auch in archivierten
   Monaten. Die gespeicherten Werte bleiben unverändert, und der Zählerstand zeigt den Sprung weiterhin.
+- **Sprung über mehrere Messwerte:** **Zu prüfen** gleicht ihn als Ganzes aus, in der Liste hier
+  geht es Wert für Wert. **Rückgängig** nimmt immer alles zurück, was zusammen ausgeglichen wurde.
 - **Rückgängig** steht in der Zeile, solange der Ausgleich besteht. Ändern sich später die Werte
   an dieser Stelle, weist ein Hinweis über der Liste darauf hin; **Ausgleich entfernen** nimmt ihn zurück.
 
@@ -3098,7 +3100,8 @@ Kommt dasselbe bei einer Entität mehrmals vor, steht es in einer Zeile
   **Rückgängig** holt sie zurück. In einem archivierten Monat ändern sich Tages-
   und Monatswerte erst nach der endgültigen Bereinigung.
 - **Sprung ausgleichen** gibt es, wenn ein Zähler nach oben gesprungen ist und von
-  dort weiterzählt. Der Sprung zählt dann nicht mehr als Verbrauch, siehe
+  dort weiterzählt. Verteilt er sich auf mehrere Messwerte, wird er als Ganzes
+  ausgeglichen. Der Sprung zählt dann nicht mehr als Verbrauch, siehe
   [Bereinigen](#1-bereinigen).
 - **Werte sind echt** oder **Zur Kenntnis genommen** ändert keine Daten, der
   Eintrag gilt als erledigt. Auf der Bereinigungsseite und unter „Alle Befunde“

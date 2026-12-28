@@ -135,6 +135,7 @@ first value from `ts` on counts less. Raw values do not change, undo deletes the
   current month. In an archived month, its rollup is recalculated on offsetting and undoing (`storage/counter_jump.py`).
 - **`row_value`/`previous_value`** are the values at the time of offsetting. If they no longer match, the interface reports
   the entry as outdated; at most the existing increase is subtracted.
+- **Jump over several values:** one entry per step, all with the same `created_at`. They are only undone together.
 - **Part of the archive:** not derived data, cannot be restored from raw values.
 - **Following month:** the first increase of a month counts from the last value before it. If an archived month changes,
   `rollup.following_month_current()` therefore recalculates the following one for counters too.

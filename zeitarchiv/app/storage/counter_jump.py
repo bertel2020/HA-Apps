@@ -13,14 +13,19 @@ genügt der Eintrag, er wird bei jeder Abfrage live gerechnet.
 markiert, zählen sie im Rollup bis zur endgültigen Bereinigung noch mit; dann ist es der Wert mit dem größten Anstieg
 dazwischen. Der Abzug trifft so in beiden Fällen den richtigen Schritt (erster Wert ab ``ts``, Vorgänger davor).
 
+Verteilt sich der Anstieg auf mehrere Werte (``until``), bekommt jeder Schritt einen eigenen Eintrag, damit jeder Tag und
+Monat genau seinen Teil verliert. Sie haben dasselbe ``created_at`` und werden nur gemeinsam zurückgenommen (``grouped``).
+
 Balance und Undo unter der Sperre der Entität aufrufen. Fehler kommen als ``JumpError`` mit einem Code, die Texte dazu
 gehören in die Oberfläche."""
 
 from __future__ import annotations
 
 import json
+import itertools
 import math
 import time
+from collections.abc import Iterable
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -101,44 +106,98 @@ def _step(
 
 def _plan(
     data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, ts: float, consumed: float, now: datetime,
-) -> dict[str, Any]:
-    """Prüft den Sprung bei ``ts`` und rechnet den Eintrag aus, ohne etwas zu schreiben."""
+    until: float | None = None,
+) -> list[dict[str, Any]]:
+    """Prüft den Sprung bei ``ts`` und rechnet die Einträge aus, ohne etwas zu schreiben: einen, oder mit ``until`` je
+    Schritt des Anstiegs bis dorthin einen. Der Anstieg endet spätestens, wo der Zähler wieder fällt. ``consumed`` verteilt
+    sich nach der Größe der Schritte."""
     entity = index.get_entity(entity_id)
     if entity is None or entity["aggregation_type"] != "counter":
         raise JumpError("not_a_counter")
-    if not math.isfinite(ts):
+    if not math.isfinite(ts) or (until is not None and not math.isfinite(until)):
         raise JumpError("not_found")
     found = _step(data_dir, index, tz, entity_id, ts - TS_TOLERANCE, ts + TS_TOLERANCE, now)
     if found is None:
         raise JumpError("not_found")
-    (row_ts, value), previous = found
+    row, previous = found
     if previous is None:
         raise JumpError("no_previous")
-    previous_ts, previous_value = previous
-    if any(previous_ts < at <= row_ts for at, _offset in index.counter_offsets(entity_id)):
+    rows = {row[0]: row[1]}
+    if until is not None and until > row[0]:
+        for at, value in cleanup.iter_raw_rows(data_dir, index, entity_id, row[0], until + TS_TOLERANCE, tz, now=now):
+            rows[at] = max(value, rows.get(at, value))
+    steps = []
+    for after in sorted(rows.items()):
+        if after[1] < previous[1]:
+            break
+        if after[1] > previous[1]:
+            steps.append((previous, after))
+        previous = after
+    first_ts = found[1][0]
+    last_ts = steps[-1][1][0] if steps else row[0]
+    if any(first_ts < at <= last_ts for at, _offset in index.counter_offsets(entity_id)):
         raise JumpError("already_balanced")
-    jump = value - previous_value
-    if jump <= 0:
+    if not steps:
         raise JumpError("not_risen")
+    jump = steps[-1][1][1] - steps[0][0][1]
     if not math.isfinite(consumed) or not 0 <= consumed < jump:
         raise JumpError("invalid_consumption")
+    return [
+        _entry(data_dir, index, tz, entity, before, after, consumed * ((after[1] - before[1]) / jump))
+        for before, after in steps
+    ]
 
+
+def _entry(
+    data_dir: Path, index: Index, tz: ZoneInfo, entity, before: tuple[float, float], after: tuple[float, float],
+    consumed: float,
+) -> dict[str, Any]:
+    """Der Eintrag für den einen Schritt von ``before`` nach ``after``; ``taken`` ist, was er vom Verbrauch abzieht."""
+    entity_id = entity["entity_id"]
+    (previous_ts, previous_value), (row_ts, value) = before, after
     at = row_ts
-    rows = [(previous_ts, previous_value), (row_ts, value)]
+    rows = [before, after]
     if index.get_deleted_counts(entity_id, previous_ts, row_ts + TS_TOLERANCE):
         physical = _physical_rows(data_dir, entity_id, previous_ts, row_ts, tz)
-        rises = [
-            (after[1] - before[1], after[0]) for before, after in zip(physical, physical[1:]) if after[0] > previous_ts
-        ]
+        rises = [(high[1] - low[1], high[0]) for low, high in zip(physical, physical[1:]) if high[0] > previous_ts]
         if rises:
             at = max(rises, key=lambda rise: rise[0])[1]
             if _archive_from(data_dir, entity_id, at, tz) is not None:
                 rows = physical
+    offset = value - previous_value - consumed
     return {
         "ts": at, "row_ts": row_ts, "value": value, "previous_ts": previous_ts, "previous_value": previous_value,
-        "jump": jump, "consumed": consumed, "offset": jump - consumed, "unit": entity["unit"] or "",
-        "taken": _taken(rows, counter_rule.rule_for_entity(entity), at, jump - consumed),
+        "consumed": consumed, "offset": offset, "unit": entity["unit"] or "",
+        "taken": _taken(rows, counter_rule.rule_for_entity(entity), at, offset),
     }
+
+
+def _whole(steps: list[dict[str, Any]]) -> dict[str, Any]:
+    """Die Schritte eines Anstiegs als ein Sprung: Zeitpunkt und Stand davor vom ersten, ``value`` und ``end_ts`` vom
+    letzten, dazu die Summen."""
+    first, last = steps[0], steps[-1]
+    entry = {key: value for key, value in first.items() if key != "taken"}
+    if len(steps) > 1:
+        entry |= {"value": last["value"]} | {key: math.fsum(step[key] for step in steps) for key in ("offset", "consumed")}
+    return entry | {"end_ts": last["row_ts"], "steps": len(steps)}
+
+
+def grouped(entries: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Einträge aus ``index.list_counter_jumps`` als Sprünge, wie sie ausgeglichen wurden. ``rows`` sind die Zeitpunkte
+    der Werte, ``stamps`` die Schlüssel der Einträge."""
+    result = []
+    for _key, members in itertools.groupby(entries, key=lambda entry: (entry["entity_id"], entry["created_at"])):
+        steps = list(members)
+        result.append(_whole(steps) | {"rows": [s["row_ts"] for s in steps], "stamps": [s["ts"] for s in steps]})
+    return result
+
+
+def find(index: Index, entity_id: str, ts: float) -> dict[str, Any] | None:
+    """Der ausgeglichene Sprung (``grouped``), zu dem der Eintrag ``ts`` gehört."""
+    return next((
+        jump for jump in grouped(index.list_counter_jumps(entity_id))
+        if any(abs(at - ts) <= TS_TOLERANCE for at in jump["stamps"])
+    ), None)
 
 
 def _taken(rows: list[tuple[float, float]], rule: str, at: float, offset: float) -> float:
@@ -151,12 +210,15 @@ def _taken(rows: list[tuple[float, float]], rule: str, at: float, offset: float)
 
 def preview(
     data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, ts: float, consumed: float, now: datetime,
+    until: float | None = None,
 ) -> dict[str, Any]:
-    """Der Sprung bei ``ts`` und was der Ausgleich ändert: Verbrauch von Tag, Monat und Jahr davor und danach.
+    """Der Sprung bei ``ts`` (mit ``until`` der ganze Anstieg) und was der Ausgleich ändert: Verbrauch von Tag, Monat und
+    Jahr davor und danach.
 
-    „Davor“ enthält schon vorhandene Ausgleiche und ist dieselbe Rechnung wie in Charts und Energiedashboard."""
-    plan = _plan(data_dir, index, tz, entity_id, ts, consumed, now)
-    local = datetime.fromtimestamp(plan["ts"], tz)
+    „Davor“ enthält schon vorhandene Ausgleiche und ist dieselbe Rechnung wie in Charts und Energiedashboard. Reicht der
+    Anstieg in den nächsten Tag, zeigt die Vorschau den Tag, an dem er beginnt."""
+    steps = _plan(data_dir, index, tz, entity_id, ts, consumed, now, until)
+    local = datetime.fromtimestamp(steps[0]["ts"], tz)
     year = datetime(local.year, 1, 1, tzinfo=tz)
     starts = {
         "day": datetime(local.year, local.month, local.day, tzinfo=tz),
@@ -168,71 +230,92 @@ def preview(
         now.astimezone(tz),
     )
     keys = {
-        "day": lambda day: (day.month, day.day) == (local.month, local.day),
-        "month": lambda day: day.month == local.month,
-        "year": lambda _day: True,
+        "day": lambda day: (day.year, day.month, day.day) == (local.year, local.month, local.day),
+        "month": lambda day: (day.year, day.month) == (local.year, local.month),
+        "year": lambda day: day.year == local.year,
     }
     dated = [(datetime.fromtimestamp(row.bucket_start, tz), row.value or 0.0) for row in days]
-    taken = plan.pop("taken")
+    taken = [(datetime.fromtimestamp(step["ts"], tz), step["taken"]) for step in steps]
     periods = {}
     for name, inside in keys.items():
         before = math.fsum(value for day, value in dated if inside(day))
-        periods[name] = {"start": starts[name].timestamp(), "before": before, "after": before - taken}
-    return {**plan, "periods": periods}
+        less = math.fsum(value for day, value in taken if inside(day))
+        periods[name] = {"start": starts[name].timestamp(), "before": before, "after": before - less}
+    return {**_whole(steps), "jump": _jump(steps), "periods": periods}
 
 
-def _recalculated(data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, ts: float, change) -> None:
-    """Führt ``change`` (Eintrag anlegen oder löschen) aus und rechnet den Monat, der den Abzug trägt, im Rollup neu."""
-    path = _archive_from(data_dir, entity_id, ts, tz)
-    if path is None:
+def _jump(steps: list[dict[str, Any]]) -> float:
+    return steps[-1]["value"] - steps[0]["previous_value"]
+
+
+def _recalculated(data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, stamps: Iterable[float], change) -> None:
+    """Führt ``change`` (Einträge anlegen oder löschen) aus und rechnet die Monate, die den Abzug tragen, im Rollup neu."""
+    found = {_archive_from(data_dir, entity_id, ts, tz) for ts in stamps}
+    paths = sorted((path for path in found if path is not None), key=lambda path: path.stem)
+    if not paths:
         change()
         return
     entity = index.get_entity(entity_id)
-    with rollup.pending(path):
+
+    def run(open_paths: list[Path]) -> None:
+        # Alle Marker liegen, bevor sich etwas ändert: Nach einem Abbruch holt der Start jeden dieser Monate nach.
+        if open_paths:
+            with rollup.pending(open_paths[0]):
+                run(open_paths[1:])
+            return
         change()
-        rollup.replace_month(
-            data_dir, entity_id, "counter", pq.read_table(path), int(path.stem[:4]), int(path.stem[5:7]), tz,
-            hourly_rollup=bool(entity["hourly_rollup"]), index=index,
-        )
+        for path in paths:
+            rollup.replace_month(
+                data_dir, entity_id, "counter", pq.read_table(path), int(path.stem[:4]), int(path.stem[5:7]), tz,
+                hourly_rollup=bool(entity["hourly_rollup"]), index=index,
+            )
+
+    run(paths)
 
 
 def _log(index: Index, entity_id: str, action: str, started: float, entry: dict[str, Any]) -> None:
     index.invalidate_finding_caches(entity_id)
     detail = {key: entry[key] for key in ("ts", "row_ts", "previous_value", "value", "offset", "consumed", "unit")}
     index.log_entity_action(
-        entity_id, action, "manual", started, time.time(), "success", rows_affected=1, detail=json.dumps(detail),
+        entity_id, action, "manual", started, time.time(), "success", rows_affected=entry["steps"],
+        detail=json.dumps(detail),
     )
 
 
 def balance(
     data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, ts: float, consumed: float, now: datetime,
-    *, expected_jump: float | None = None,
+    *, expected_jump: float | None = None, until: float | None = None,
 ) -> dict[str, Any]:
-    """Gleicht den Sprung bei ``ts`` aus und liefert den Eintrag. ``expected_jump`` ist der Sprung, den die Oberfläche
-    gezeigt hat: Weicht er ab, haben sich die Werte seitdem geändert (Code ``changed``)."""
+    """Gleicht den Sprung bei ``ts`` aus, mit ``until`` den ganzen Anstieg bis dorthin, und liefert ihn als einen Eintrag.
+    ``expected_jump`` ist der Sprung, den die Oberfläche gezeigt hat: Weicht er ab, haben sich die Werte seitdem geändert
+    (Code ``changed``)."""
     started = time.time()
-    plan = _plan(data_dir, index, tz, entity_id, ts, consumed, now)
-    if expected_jump is not None and not _close(expected_jump, plan["jump"]):
+    steps = _plan(data_dir, index, tz, entity_id, ts, consumed, now, until)
+    if expected_jump is not None and not _close(expected_jump, _jump(steps)):
         raise JumpError("changed")
-    entry = {key: value for key, value in plan.items() if key not in ("taken", "jump")} | {"created_at": started}
-    _recalculated(data_dir, index, tz, entity_id, entry["ts"], lambda: index.add_counter_jumps(entity_id, [entry]))
+    entries = [{key: value for key, value in step.items() if key != "taken"} | {"created_at": started} for step in steps]
+    _recalculated(
+        data_dir, index, tz, entity_id, [entry["ts"] for entry in entries],
+        lambda: index.add_counter_jumps(entity_id, entries),
+    )
+    entry = _whole(entries)
     _log(index, entity_id, "jump_balance", started, entry)
     return entry
 
 
 def undo(data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, ts: float) -> dict[str, Any] | None:
-    """Nimmt den Ausgleich mit dem Zeitpunkt ``ts`` (Feld ``ts`` des Eintrags) zurück; None, wenn es ihn nicht gibt."""
+    """Nimmt den Ausgleich, zu dem der Eintrag ``ts`` gehört, ganz zurück; None, wenn es ihn nicht gibt."""
     started = time.time()
-    entry = next((e for e in index.list_counter_jumps(entity_id) if abs(e["ts"] - ts) <= TS_TOLERANCE), None)
+    entry = find(index, entity_id, ts)
     if entry is None:
         return None
     entity = index.get_entity(entity_id)
 
     def change() -> None:
-        index.delete_counter_jumps(entity_id, [entry["ts"]])
+        index.delete_counter_jumps(entity_id, entry["stamps"])
 
     if entity is not None and entity["aggregation_type"] == "counter":
-        _recalculated(data_dir, index, tz, entity_id, entry["ts"], change)
+        _recalculated(data_dir, index, tz, entity_id, entry["stamps"], change)
     else:
         change()
     _log(index, entity_id, "jump_undo", started, entry)

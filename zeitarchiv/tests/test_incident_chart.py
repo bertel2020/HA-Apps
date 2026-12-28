@@ -82,6 +82,23 @@ def test_the_name_of_a_step_is_not_drawn_on_a_rising_line(after: float, below: b
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="node fehlt")
+@pytest.mark.parametrize("width", [280, 330, 900])
+def test_the_name_of_a_step_fits_into_the_chart(width: int) -> None:
+    points = [
+        {"ts": i * 3600, "value": 100 + 20 * max(0, min(i - 14, 3)), "role": "mark" if 15 <= i <= 17 else "good",
+         "label": "11.620,05 kWh", "note": "Sprung ausgeglichen", "time": "07.01. 12:00"}
+        for i in range(31)
+    ]
+    chart = json.dumps({"points": points, "counter": True, "done": True})
+    out = subprocess.run(["node", "-e", SCRIPT, str(JS), str(width), chart], capture_output=True, text=True, check=True, timeout=20).stdout
+    label = re.search(r'<text x="([\d.]+)" y="([\d.]+)" class="inc-value" text-anchor="(\w+)"', out)
+    assert label, out[-600:]
+    length = len("Sprung ausgeglichen") * 7.5
+    start = float(label[1]) - (length if label[3] == "end" else 0)
+    assert start >= 0 and start + length <= width
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node fehlt")
 @pytest.mark.parametrize("width", [280, 317, 900])
 def test_the_last_value_has_room_beside_the_line(width: int) -> None:
     points = [

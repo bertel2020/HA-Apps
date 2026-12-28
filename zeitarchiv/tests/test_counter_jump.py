@@ -479,6 +479,95 @@ def test_the_incident_is_done_and_can_be_undone_there(store) -> None:
     assert view["done"] == []
 
 
+def _spread(at: datetime, *rises: float, days: int = 40) -> tuple[list[tuple[float, float]], float, float]:
+    """Halbstündlich 0,5 kWh, ab ``at`` steigt der Zähler dazu in jedem Schritt um ``rises``. Dazu erster und letzter
+    Zeitpunkt des Anstiegs."""
+    first, value, rows = at - timedelta(days=2), 100.0, []
+    for number in range(days * 48):
+        ts = first.timestamp() + number * 1800
+        step = round((ts - at.timestamp()) / 1800)
+        value += 0.5 + (rises[step] if 0 <= step < len(rises) else 0.0)
+        rows.append((ts, round(value, 3)))
+    return rows, at.timestamp(), at.timestamp() + (len(rises) - 1) * 1800
+
+
+@pytest.mark.parametrize("at", [
+    datetime(2026, 3, 10, 12, 0, tzinfo=TZ), datetime(2026, 3, 10, 23, 30, tzinfo=TZ),
+    datetime(2026, 3, 31, 23, 30, tzinfo=TZ), datetime(2026, 12, 10, 12, 0, tzinfo=TZ),
+], ids=["ein Tag", "ueber Mitternacht", "ueber den Monatswechsel", "laufender Monat"])
+def test_a_rise_over_several_values_is_balanced_and_undone_as_a_whole(store, at) -> None:
+    rises = (300.0, 200.0, 100.0)
+    days = 9 if at.month == 12 else 40
+    rows, ts, until = _spread(at, *rises, days=days)
+    plain, _ts, _until = _spread(at, days=days)
+    _fill(store, rows)
+    _fill(store, plain, entity_id="sensor.pytest_echt")
+    span = (at - timedelta(days=5), at + timedelta(days=50))
+    before, levels, raw = _days(store, *span), _levels(store), _raw_rows(store)
+
+    shown = counter_jump.preview(store[0], store[1], TZ, ENTITY, ts, 1.5, NOW, until)
+    assert (shown["steps"], shown["end_ts"], shown["jump"]) == (3, until, pytest.approx(601.5))
+    entry = _balance(store, ts, 1.5, until=until, expected_jump=shown["jump"])
+    assert (entry["ts"], entry["offset"], entry["consumed"]) == (ts, pytest.approx(600.0), pytest.approx(1.5))
+    after = _days(store, *span)
+    assert sum(before.values()) - sum(after.values()) == pytest.approx(600.0)
+    for name, key in (("day", at.replace(hour=0, minute=0)), ("month", at.replace(day=1, hour=0, minute=0))):
+        assert shown["periods"][name]["start"] == key.timestamp()
+    assert after[at.replace(hour=0, minute=0).timestamp()] == pytest.approx(shown["periods"]["day"]["after"])
+    real = _days(store, *span, entity_id="sensor.pytest_echt")
+    assert after.keys() == real.keys()
+    # Der echte Verbrauch verteilt sich nach der Größe der Schritte: höchstens er selbst liegt an einem anderen Tag.
+    assert all(after[day] == pytest.approx(real[day], abs=1.5) for day in real)
+    assert _raw_rows(store) == raw
+
+    second = store[1].list_counter_jumps(ENTITY)[1]["ts"]
+    assert _undo(store, second)["offset"] == pytest.approx(600.0)
+    assert store[1].list_counter_jumps(ENTITY) == []
+    assert _days(store, *span) == before
+    assert _levels(store) == levels
+    logged = store[1].list_entity_actions_for_entity(ENTITY)
+    assert [(row["action"], row["rows_affected"]) for row in logged] == [("jump_undo", 3), ("jump_balance", 3)]
+
+
+def test_the_rise_ends_where_the_counter_falls(store) -> None:
+    rows, ts, until = _spread(datetime(2026, 3, 10, 12, 0, tzinfo=TZ), 300.0, 200.0, -50.0, 100.0)
+    _fill(store, rows)
+    entry = _balance(store, ts, until=until)
+    assert (entry["steps"], entry["end_ts"], entry["offset"]) == (2, ts + 1800, pytest.approx(501.0))
+
+
+def test_a_balanced_step_inside_the_rise_is_refused(store) -> None:
+    rows, ts, until = _spread(datetime(2026, 3, 10, 12, 0, tzinfo=TZ), 300.0, 200.0, 100.0)
+    _fill(store, rows)
+    _balance(store, ts + 1800)
+    with pytest.raises(JumpError) as error:
+        _balance(store, ts, until=until)
+    assert error.value.code == "already_balanced"
+    assert len(store[1].list_counter_jumps(ENTITY)) == 1
+
+
+def test_the_incident_over_several_values_is_done_with_one_balance(store) -> None:
+    data_dir, index = store
+    rows, ts, until = _spread(datetime(2026, 12, 10, 12, 0, tzinfo=TZ), 300.0, 200.0, 100.0, days=9)
+    _fill(store, rows, threshold="50")
+    incidents.refresh_entity(data_dir, index, TZ, ENTITY, NOW)
+    (event,) = incidents.overview(index, NOW)["open"]
+    assert (event["type"], event["ts"], event["end"]) == ("step", ts, until)
+    shown = counter_jump.preview(data_dir, index, TZ, ENTITY, ts, 0.0, NOW, until)
+    assert shown["jump"] == pytest.approx(event["value"] - event["previous"])
+
+    _balance(store, ts, 1.5, until=until)
+    incidents.refresh_entity(data_dir, index, TZ, ENTITY, NOW)
+    view = incidents.overview(index, NOW)
+    assert view["open"] == []
+    (done,) = view["done"]
+    assert (done["ts"], done["end"], done["value"] - done["previous"]) == (ts, until, pytest.approx(601.5))
+    effect = incidents.detail(data_dir, index, TZ, ENTITY, done["done"]["id"], NOW)["effect"]
+    assert (effect["step_raw"], effect["step"]) == (pytest.approx(601.5), pytest.approx(1.5))
+    assert incidents.undo(data_dir, index, TZ, ENTITY, done["done"]["id"], NOW)
+    assert index.list_counter_jumps(ENTITY) == []
+
+
 def test_balancing_replaces_an_earlier_acknowledgement(store) -> None:
     data_dir, index = store
     rows = _fill(store, _daily(datetime(2026, 12, 1, tzinfo=TZ), 19, 100.0, jump_on=14), threshold="50")
