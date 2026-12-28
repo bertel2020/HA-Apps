@@ -1469,3 +1469,26 @@ def test_price_sensor_without_any_value_is_a_gap_in_english_too(monkeypatch, tmp
     finally:
         current_language.reset(token)
         a.close()
+
+
+@pytest.mark.parametrize("bezug, ueberhang, ok", [
+    (6.0, 0.04, True),  # kleiner Umsatz: fester Spielraum von 0,05 kWh
+    (6.0, 0.07, False),
+    (56.8, 0.02, True),  # Rundung und Meldeversatz bei vollständig erfasstem Verbrauch
+    (56.8, 0.25, True),  # großer Umsatz: 0,5 % = 0,284 kWh
+    (56.8, 0.35, False),
+])
+def test_grundlast_warnung_erst_ueber_der_toleranz(monkeypatch, tmp: Path, bezug, ueberhang, ok) -> None:
+    a = _Anlage(tmp)
+    monkeypatch.setattr(ed, "datetime", _FesteUhr)
+    try:
+        a.zaehler("sensor.netz", (0, 100.0), (23, 100.0 + bezug))
+        a.zaehler("sensor.haus", (0, 200.0), (23, 200.0 + bezug + ueberhang))
+        config = ed._empty_config()
+        config.update({"netzbezug": "sensor.netz", "verbraucher": [{"entity_id": "sensor.haus", "name": "Haus gesamt"}]})
+        flow = a.service.compute_flow(config, "day", -1)
+        check = next(c for c in flow["quality"]["checks"] if c["label"] == "Grundlast plausibel")
+        assert check["ok"] is ok, check
+        assert next(v for v in flow["verbraucher_breakdown"] if v["name"] == "Grundlast")["value"] == 0
+    finally:
+        a.close()

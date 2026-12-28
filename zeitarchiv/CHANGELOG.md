@@ -33,6 +33,8 @@
   - Only if all numbers fit next to each other, otherwise only above the current bars as before
 - **Gap detection**: The pop-up warns if your own threshold is finer than recommended
   - “Apply recommendation” is available right there for the same selection
+- **Energy dashboard**: “Balance uncertain” no longer appears for small deviations from rounding or from meters reporting at different times
+  - The warning only appears above 0.05 kWh or 0.5 % of the energy delivered, whichever is larger
 
 ### Fixed
 

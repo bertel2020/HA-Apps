@@ -257,6 +257,12 @@ ANOMALIE_BASELINE_FALLBACK_RANGES = {"month"}
 # ständig anschlagen — ein Prozentwert allein sagt nichts über die Größe.
 ANOMALIE_MIN_ABSTAND_KWH = 0.1
 
+# Spielraum der Bilanzprüfung: Eine negative Grundlast gilt erst als Fehler, wenn sie den größeren der
+# beiden Werte überschreitet. Ist der Verbrauch vollständig erfasst, schwankt sie um null: Die Zähler
+# runden und melden zu verschiedenen Zeitpunkten, und dieser Fehler wächst mit der Energiemenge.
+GRUNDLAST_TOLERANZ_KWH = 0.05
+GRUNDLAST_TOLERANZ_ANTEIL = 0.005
+
 
 def _empty_config() -> dict:
     return {
@@ -2965,7 +2971,7 @@ class EnergieDashboardService:
         # physikalisch unmöglich und damit das eigentliche Bilanz-Warnsignal
         # (falsches Vorzeichen, doppelt gezählter Sensor, o. ä.).
         grundlast = bus_in - verbraucher_sum - einspeisung_val - speicher_laden_val
-        grundlast_negative = grundlast < -0.01
+        grundlast_negative = grundlast < -max(GRUNDLAST_TOLERANZ_KWH, bus_in * GRUNDLAST_TOLERANZ_ANTEIL)
         grundlast_display = max(grundlast, 0.0)
         nodes.append({"name": tr("Grundlast"), "role": "sink", "blend": True, "value": round(grundlast_display, 3)})
         links.append({"source": hub_name, "target": tr("Grundlast"), "value": round(grundlast_display, 3)})

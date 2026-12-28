@@ -774,6 +774,12 @@ Verbraucher oder Gruppen, die deutlich über ihrem Schnitt der letzten
 Perioden liegen. Die Schwelle dafür (Standard +50 %) lässt sich in der
 Rollenzuordnung unter **„Allgemein"** anpassen oder ganz abschalten.
 
+**„Bilanz unsicher“** erscheint, wenn Verbraucher, Einspeisung und
+Speicherladung zusammen mehr ergeben, als Erzeugung, Netzbezug und
+Speicherentladung geliefert haben. Kleine Abweichungen durch Rundung oder
+versetzt meldende Zähler zählen nicht: Gewarnt wird erst über 0,05 kWh bzw.
+0,5 % der gelieferten Energie, je nachdem, was größer ist.
+
 ### Tageslastprofil
 
 Zeigt bei Tag/Stunde den stündlichen Verbrauch der letzten 7 Kalendertage;

@@ -33,6 +33,8 @@
   - Nur wenn alle Zahlen nebeneinander passen, sonst wie bisher nur über den aktuellen Balken
 - **Lücken-Erkennung**: Das Popup warnt, wenn eine eigene Schwelle feiner ist als empfohlen
   - „Empfehlung übernehmen“ geht von dort direkt für dieselbe Auswahl
+- **Energiedashboard**: „Bilanz unsicher“ erscheint nicht mehr bei kleinen Abweichungen durch Rundung oder versetzt meldende Zähler
+  - Gewarnt wird erst über 0,05 kWh bzw. 0,5 % der gelieferten Energie, je nachdem, was größer ist
 
 ### Behoben
 

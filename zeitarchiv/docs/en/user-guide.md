@@ -714,6 +714,12 @@ The same popup lists anomalies — consumers or groups that are well above their
 average of the last periods. The threshold for that (default +50 %) can be
 adjusted in the role assignment under **"General"** or switched off entirely.
 
+**"Balance uncertain"** appears when consumers, grid feed-in and storage
+charging add up to more than generation, grid import and storage discharging
+delivered. Small deviations from rounding or from meters reporting at different
+times do not count: the warning only appears above 0.05 kWh or 0.5 % of the
+energy delivered, whichever is larger.
+
 ### Daily load profile
 
 For day/hour, shows the hourly consumption of the last 7 calendar days; for
