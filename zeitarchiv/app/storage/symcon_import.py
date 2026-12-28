@@ -38,7 +38,7 @@ from zoneinfo import ZoneInfo
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from . import hotbuffer, rollup, zip_guard
+from . import hotbuffer, outage_trim, rollup, zip_guard
 from .atomic import replace_durably, write_archive_table, write_file_atomically
 from ..limits import (
     MAX_IMPORT_ROWS_PER_ENTITY,
@@ -1166,6 +1166,13 @@ def import_rows(
         rollup.rebuild_entity_rollups(data_dir, entity_id, aggregation_type, tz, hourly_rollup=hourly_rollup, index=index)
     else:
         rollup.clear_rebuild_pending(data_dir, entity_id)  # die Rollups wurden Monat für Monat fortgeschrieben
+
+    if aggregation_type == "standard":
+        # Auch mit schon vorhandenen Werten: Wer nach dem Fehler erneut importiert, bekommt den Verlauf zurück.
+        outage_trim.apply(
+            data_dir, index, entity_id,
+            [row[0] for *_, month_rows in (*to_import, *to_merge, *to_update) for row in month_rows], tz,
+        )
 
     if written_count:
         _backfill_index_stats(index, entity_id, written_first_ts, written_count)

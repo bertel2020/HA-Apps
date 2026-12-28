@@ -33,6 +33,9 @@
 
 ### Behoben
 
+- **Importierte Werte**: Verlauf und Charts zeigen sie jetzt auch für eine Zeit, in der der Sensor als nicht verfügbar gemeldet war
+  - Bisher blieb dort eine waagerechte Linie oder eine Lücke, obwohl „Werte bearbeiten“ alle Werte zeigte
+  - Bereits importierte Werte erscheinen nach dem Update von selbst, ein neuer Import ist nicht nötig
 - **Wetter- und Energiedashboard**: Ein Klick auf einen Zeitraum öffnet die Entität auch dann richtig, wenn dort „Rollierend“ eingestellt ist
 - **Auswahl & Verlauf**: „Rückgängig“ erfasst jetzt alle Entitäten eines Auftrags statt nur der ersten 50
   - Kennt der Verlauf bei einem älteren Eintrag nicht alle Entitäten, wird „Rückgängig“ dort nicht mehr angeboten

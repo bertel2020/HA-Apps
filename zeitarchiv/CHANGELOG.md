@@ -33,6 +33,9 @@
 
 ### Fixed
 
+- **Imported values**: History and charts now also show them for a time when the sensor was reported as unavailable
+  - Until now a flat line or a gap remained there, although “Edit values” showed all values
+  - Values already imported appear on their own after the update, no new import is needed
 - **Weather and energy dashboard**: Clicking a period now opens the entity correctly even if “Rolling” is set there
 - **Selection & history**: “Undo” now covers all entities of a job instead of only the first 50
   - If the history of an older entry does not know all its entities, “Undo” is no longer offered there
