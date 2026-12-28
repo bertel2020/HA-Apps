@@ -417,6 +417,8 @@
           <!-- Die Menüs rechtsbündig ans Ende der Leiste, wie im
                Entitäts-Chart (.toolbar-right in app.css). -->
           <div class="toolbar-right">
+            {# Zoom-Knöpfe zuerst: erscheinen oder verschwinden sie, bleiben die Menüs am rechten Rand stehen. #}
+            {% include "_zoom_buttons.html" %}
             <div class="menu-wrap" @click.outside="compareMenuOpen = false">
               <button type="button" class="chip menu-btn" :class="{active: compare}" :disabled="raw || resolutionPreset === 'full' || donut" @click="compareMenuOpen = !compareMenuOpen">
                 <span x-text="compareButtonLabel"></span> <span class="chevron">▾</span>

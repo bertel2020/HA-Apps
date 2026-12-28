@@ -2412,6 +2412,18 @@ table.dt tbody tr.has-pending-purge:hover td{background:var(--warning-soft);}
   padding:5px 11px;box-shadow:var(--shadow);
 }
 .chip-zoom-x{opacity:.75;line-height:1;}
+/* Zoom-Knöpfe in der Leiste (_zoom_buttons.html), am Handy groß genug für den Finger. */
+.zoom-buttons{display:inline-flex;gap:4px;}
+.zoom-buttons svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+@media (max-width:640px),(pointer:coarse){
+  .zoom-buttons .navbtn{width:40px;height:40px;}
+  .zoom-buttons svg{width:18px;height:18px;}
+}
+/* Eigene Zeile, sonst reißt die Gruppe die drei Menüs auseinander. */
+@media (max-width:480px){
+  .toolbar-right{justify-content:flex-end;}
+  .zoom-buttons{flex-basis:100%;justify-content:flex-end;}
+}
 /* Aufziehen eines Ausschnitts über alle Bereiche eines Charts (chart-zoom.js). */
 .chart-zoom-box{
   display:none;position:absolute;z-index:1;box-sizing:border-box;pointer-events:none;

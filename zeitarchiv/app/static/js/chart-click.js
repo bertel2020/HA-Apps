@@ -274,6 +274,7 @@ window.ChartClick = (() => {
     let start = null;
     let gesture = false;  // seit dem Drücken gezogen, gezoomt oder ein zweiter Finger
     chart.on('dataZoom', () => { gesture = true; });
+    chart.on('zoomdrag', () => { gesture = true; });  // Verschieben mit mehreren Bereichen (chart-zoom.js)
 
     const find = (e, item) => {
       const entries = host.series();

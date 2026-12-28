@@ -142,6 +142,39 @@ window.ChartZoom = (() => {
     return `${from.toLocaleDateString(LOCALE, window.ServerTime.withZone(opts))} – ${to.toLocaleDateString(LOCALE, window.ServerTime.withZone(opts))}`;
   }
 
+  // Neue Ausschnitte für Knöpfe und Verschieben, in ms. range null = ganzer Zeitraum (from bis to).
+  const MIN_SPAN = 10 * 60 * 1000;  // so eng zoomt der Knopf +, Strg + Mausrad geht weiter
+  const spanOf = (range, from, to) => (range ? range.end - range.start : to - from);
+  // Spanne an eine Stelle setzen, an den Rändern des Zeitraums festgehalten.
+  const placed = (start, span, from, to) => {
+    const at = Math.min(to - span, Math.max(from, start));
+    return {start: at, end: at + span};
+  };
+  // Um die Mitte vergrößert (factor < 1) oder verkleinert. null = wieder der ganze Zeitraum.
+  function scaled(range, factor, from, to) {
+    const old = spanOf(range, from, to);
+    // Auf volle Minuten: der Zeitraum endet eine Sekunde vor Mitternacht, am Chip stünde sonst „05:59 – 17:59“.
+    const minutes = ms => (old * factor >= MIN_SPAN ? Math.round(ms / 60000) * 60000 : ms);
+    const span = minutes(factor < 1 ? Math.max(Math.min(old, MIN_SPAN), old * factor) : old * factor);
+    if (span >= to - from) return null;
+    return placed(minutes((range ? range.start : from) + (old - span) / 2), span, from, to);
+  }
+  const moved = (range, by, from, to) => placed(range.start + by, spanOf(range), from, to);
+  // Lohnt + noch? Ein Tausendstel Spielraum, ECharts rechnet über Prozentwerte.
+  const canZoomIn = (range, from, to) => spanOf(range, from, to) > MIN_SPAN * 1.001;
+
+  // Bedienhinweis der Statuszeile. buttons: − und + sind zu sehen, drag: Ziehen ohne Taste verschiebt.
+  function gestureHint({buttons, drag}) {
+    if (buttons && drag) return t('mit − und + oder mit Strg und Mausrad zoomen, den Ausschnitt mit der Maus verschieben, mit Umschalt einen Bereich aufziehen, am Telefon mit zwei Fingern');
+    if (buttons) return t('mit − und + oder mit Strg und Mausrad zoomen, mit Umschalt einen Bereich aufziehen, am Telefon mit zwei Fingern');
+    if (drag) return t('mit Strg und Mausrad zoomen, den Ausschnitt mit der Maus verschieben, mit Umschalt einen Bereich aufziehen, am Telefon mit zwei Fingern');
+    return t('mit Strg und Mausrad zoomen, mit Umschalt einen Bereich aufziehen, am Telefon mit zwei Fingern');
+  }
+
+  function select(instance, range) {
+    instance.dispatchAction({type: 'dataZoom', startValue: range.start, endValue: range.end});
+  }
+
   // Zurück auf den vollen Zeitraum.
   function reset(instance) {
     instance.dispatchAction({type: 'dataZoom', start: 0, end: 100});
@@ -207,12 +240,14 @@ window.ChartZoom = (() => {
   }
 
   // Gesten eines Charts mit mehreren Bereichen: Umschalt + Ziehen zeichnet ein eigenes Rechteck über alle Bereiche (die
-  // brush-Komponente zeichnet es nur in dem, in dem man begonnen hat), und das Rad ohne Strg bleibt bei der Seite.
-  // active() sagt, ob das Chart gerade Bereiche und einen Zoom hat; select({start, end}) bekommt den Ausschnitt in ms.
-  function attachAreaGestures(instance, {active, select}) {
+  // brush-Komponente zeichnet es nur in dem, in dem man begonnen hat), Ziehen ohne Taste verschiebt den Ausschnitt, und das
+  // Rad ohne Strg bleibt bei der Seite. Beides nur mit der Maus: ein Finger scrollt die Seite.
+  // active() sagt, ob das Chart gerade Bereiche und einen Zoom hat, view() nennt {range, from, to} (range null = nicht
+  // gezoomt); select({start, end}) bekommt den neuen Ausschnitt. Alles in ms.
+  function attachAreaGestures(instance, {active, view, select}) {
     const MIN_DRAG = 4;  // Pixel, darunter ist es ein Klick
     const el = instance.getDom();
-    let drag = null;  // {id, from, to, plot} in Pixeln der Zeichenfläche
+    let drag = null;  // {id, from, to, plot} in Pixeln der Zeichenfläche; view: Ausschnitt beim Drücken, nur beim Verschieben
     let box = null;
     const plotRect = () => {
       const rects = instance.getModel().queryComponents({mainType: 'grid'}).map(grid => grid.coordinateSystem.getRect());
@@ -235,32 +270,48 @@ window.ChartZoom = (() => {
     // bekommt es (Capture-Phase) nur die Ereignisse mit Strg zu sehen.
     el.addEventListener('wheel', e => { if (!e.ctrlKey && active()) e.stopPropagation(); }, {capture: true, passive: true});
     el.addEventListener('pointerdown', e => {
-      if (e.pointerType !== 'mouse' || e.button !== 0 || !e.shiftKey || !active()) return;
+      if (e.pointerType !== 'mouse' || e.button !== 0 || !active()) return;
+      const shown = e.shiftKey ? null : view();
+      // Strg + Ziehen verschiebt ECharts selbst.
+      if (shown && (!shown.range || e.ctrlKey || e.metaKey || e.altKey)) return;
       const rect = el.getBoundingClientRect();
       const x = e.clientX - rect.left, y = e.clientY - rect.top;
       const plot = plotRect();
       if (x < plot.left || x > plot.right || y < plot.top || y > plot.bottom) return;
-      drag = {id: e.pointerId, from: x, to: x, plot, moved: false};
-      el.setPointerCapture(e.pointerId);
+      drag = {id: e.pointerId, from: x, to: x, plot, moved: false, view: shown};
+      // Am getroffenen Element, nicht an el: sonst gingen auch Loslassen und Klick an ECharts vorbei.
+      e.target.setPointerCapture(e.pointerId);
     }, true);
-    // Umschalt + Ziehen markierte sonst den Text der Seite.
+    // Ziehen markierte sonst den Text der Seite.
     el.addEventListener('mousedown', e => { if (drag) e.preventDefault(); }, true);
     el.addEventListener('pointermove', e => {
       if (!drag || e.pointerId !== drag.id) return;
-      e.stopPropagation();
+      const {plot, view: shown} = drag;
       const x = e.clientX - el.getBoundingClientRect().left;
-      drag.to = Math.min(drag.plot.right, Math.max(drag.plot.left, x));
-      if (!drag.moved && Math.abs(drag.to - drag.from) < MIN_DRAG) return;
-      if (!drag.moved) instance.dispatchAction({type: 'hideTip'});
-      drag.moved = true;
-      showBox();
+      drag.to = shown ? x : Math.min(plot.right, Math.max(plot.left, x));
+      const starts = !drag.moved && Math.abs(drag.to - drag.from) >= MIN_DRAG;
+      if (!shown || drag.moved || starts) e.stopPropagation();
+      if (!drag.moved && !starts) return;
+      if (starts) {
+        drag.moved = true;
+        instance.dispatchAction({type: 'hideTip'});
+        // Sagt chart-click.js, dass das Loslassen kein Klick ist: ECharts sieht die Bewegung nicht.
+        instance.trigger('zoomdrag');
+      }
+      if (!shown) { showBox(); return; }
+      instance.getZr().setCursorStyle('grabbing');
+      select(moved(shown.range, (drag.from - drag.to) / (plot.right - plot.left) * spanOf(shown.range), shown.from, shown.to));
     }, true);
     // ECharts hört je nach Browser auf Maus- oder auf Zeigerereignisse.
-    el.addEventListener('mousemove', e => { if (drag) e.stopPropagation(); }, true);
+    el.addEventListener('mousemove', e => { if (drag && (drag.moved || !drag.view)) e.stopPropagation(); }, true);
     const finish = e => {
       if (!drag || e.pointerId !== drag.id) return;
-      const {from, to} = drag;
+      const {from, to, view: shown, moved: dragged} = drag;
       drag = null;
+      if (shown) {
+        if (dragged) instance.getZr().setCursorStyle('default');
+        return;
+      }
       if (box) box.style.display = 'none';
       if (e.type !== 'pointerup' || Math.abs(to - from) < MIN_DRAG || !active()) return;
       const [start, end] = [Math.min(from, to), Math.max(from, to)].map(x => instance.convertFromPixel({xAxisIndex: 0}, x));
@@ -271,6 +322,7 @@ window.ChartZoom = (() => {
   }
 
   return {
-    minPoints: ZOOM_MIN_POINTS, config: zoomConfig, brush: selectBrush, visibleWindow, rangeLabel, reset, attachGestures, attachAreaGestures,
+    minPoints: ZOOM_MIN_POINTS, config: zoomConfig, brush: selectBrush, visibleWindow, rangeLabel, reset, select, scaled, moved, canZoomIn,
+    gestureHint, attachGestures, attachAreaGestures,
   };
 })();

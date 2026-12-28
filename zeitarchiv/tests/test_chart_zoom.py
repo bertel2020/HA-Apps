@@ -16,6 +16,12 @@ zurückdreht, merkt es an keinem Test, der nur prüft, dass irgendein
 dataZoom existiert.
 """
 
+import json
+import shutil
+import subprocess
+
+import pytest
+
 from _paths import APP, page_text, template_text
 
 # Der Zoom-Kern steht seit Roadmap 1.98 in static/js/chart-zoom.js (gemeinsam für
@@ -505,3 +511,65 @@ def test_raw_limit_errors_get_their_own_message_on_both_pages() -> None:
         assert js.count("this.loadErrorTooMany = false;") >= 1
     assert "loadError ? loadErrorText :" in template_text("chart_editor.html")
     assert "loadError ? loadErrorText :" in template_text("entity_detail.html")
+
+
+# --- Zoom-Knöpfe und Verschieben (Roadmap 1.100, Paket 1.8) -----------------------------------------------------------
+
+MIN = 60_000
+HOUR = 60 * MIN
+DAY = 24 * HOUR
+
+
+def _windows(*calls: tuple, to: int = DAY) -> list:
+    """Ruft die reinen Funktionen für neue Ausschnitte auf: (Name, *Argumente). Der Zeitraum ist ein Tag ab 0."""
+    if shutil.which("node") is None:
+        pytest.skip("node nicht installiert")
+    script = f"""globalThis.window = globalThis; eval({json.dumps(ZOOM_JS)});
+      const pair = r => r && [r.start, r.end];
+      console.log(JSON.stringify({json.dumps(calls)}.map(([name, range, by]) => {{
+        const out = ChartZoom[name](range && {{start: range[0], end: range[1]}}, by, 0, {to});
+        return typeof out === 'boolean' ? out : pair(out);
+      }})));"""
+    run = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=False)
+    assert run.returncode == 0, run.stderr
+    return json.loads(run.stdout)
+
+
+def test_the_buttons_halve_and_double_around_the_middle() -> None:
+    assert _windows(("scaled", None, 0.5), ("scaled", [8 * HOUR, 12 * HOUR], 0.5), ("scaled", [8 * HOUR, 12 * HOUR], 2)) == [
+        [6 * HOUR, 18 * HOUR], [9 * HOUR, 11 * HOUR], [6 * HOUR, 14 * HOUR]]
+
+
+def test_a_wider_window_stops_at_the_edge_and_keeps_its_width() -> None:
+    assert _windows(("scaled", [HOUR, 5 * HOUR], 2), ("scaled", [20 * HOUR, 23 * HOUR], 2)) == [[0, 8 * HOUR], [18 * HOUR, DAY]]
+    # Ganz sichtbar heißt: kein Ausschnitt mehr.
+    assert _windows(("scaled", [2 * HOUR, 14 * HOUR], 2), ("scaled", [0, 20 * HOUR], 2), ("scaled", None, 2)) == [None] * 3
+
+
+def test_the_plus_button_stops_at_ten_minutes() -> None:
+    noon = 12 * HOUR
+    assert _windows(("scaled", [noon, noon + 16 * MIN], 0.5)) == [[noon + 3 * MIN, noon + 13 * MIN]]
+    # Mit Strg und Mausrad geht es enger. Der Knopf macht den Ausschnitt dann nicht wieder größer.
+    tight = [noon, noon + 4 * MIN]
+    assert _windows(("scaled", tight, 0.5), ("scaled", tight, 2)) == [tight, [noon - 2 * MIN, noon + 6 * MIN]]
+
+
+def test_a_day_that_ends_a_second_early_is_halved_to_full_minutes() -> None:
+    # Bis 23:59:59, wie die Seiten ihren Zeitraum angeben.
+    assert _windows(("scaled", None, 0.5), to=DAY - 1000) == [[6 * HOUR, 18 * HOUR]]
+
+
+def test_moving_a_window_stops_at_both_edges() -> None:
+    view = [8 * HOUR, 12 * HOUR]
+    assert _windows(("moved", view, 3 * HOUR), ("moved", view, -10 * HOUR), ("moved", view, 40 * HOUR)) == [
+        [11 * HOUR, 15 * HOUR], [0, 4 * HOUR], [20 * HOUR, DAY]]
+
+
+def test_the_buttons_sit_in_the_toolbar_of_both_pages() -> None:
+    for name in ("chart_editor.html", "entity_detail.html"):
+        group = template_text(name).split('<div class="toolbar-right">')[1].split('@click.outside="compareMenuOpen')[0]
+        assert '{% include "_zoom_buttons.html" %}' in group, name
+    buttons = template_text("_zoom_buttons.html")
+    assert buttons.count("<button") == buttons.count("aria-label=") == 3
+    assert 'x-show="hasData && zoomAvailable"' in buttons
+    assert "width:40px;height:40px" in APP_CSS.split(".zoom-buttons .navbtn{")[1][:60]

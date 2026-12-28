@@ -129,6 +129,8 @@
            Platz, und der zweite bricht in die nächste Zeile — die Gruppe wäre
            auseinandergerissen statt zusammengerückt. #}
         <div class="toolbar-right">
+        {# Zoom-Knöpfe zuerst: erscheinen oder verschwinden sie, bleiben die Menüs am rechten Rand stehen. #}
+        {% include "_zoom_buttons.html" %}
         {% if own_link %}
         {# Eigener Link (Konfiguration): gilt immer für den gezeigten Zeitraum, siehe entity-link.js. #}
         <a class="btn own-link" x-show="ownLink" x-cloak :href="ownLink?.href" :target="ownLink?.target" :rel="ownLink?.rel"

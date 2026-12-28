@@ -658,7 +658,7 @@
         // Werkzeugleiste unerklärt: dass er nicht anklickbar ist, hat einen
         // Grund, und der steht hier.
         get zoomHint() {
-          const geste = t('mit Strg und Mausrad zoomen, mit Umschalt einen Bereich aufziehen, am Telefon mit zwei Fingern');
+          const geste = ChartZoom.gestureHint({buttons: true});
           if (this.isState && this.stateMode === 'heatmap') {
             return t('Dunkler heißt: öfter in diesem Zustand. Blasse Zellen haben weniger als 3 Beobachtungen.');
           }
@@ -979,6 +979,13 @@
           ChartZoom.reset(chartInstance);
           this.zoomRange = null;
         },
+        // Knöpfe − (factor 2) und + (0.5), siehe _zoom_buttons.html.
+        zoomBy(factor) {
+          const range = ChartZoom.scaled(this.zoomRange, factor, ...this.zoomLimits);
+          if (range) ChartZoom.select(chartInstance, range); else this.resetZoom();
+        },
+        get zoomLimits() { return [this._zoomFrom ?? null, this.periodEnd != null ? this.periodEnd * 1000 - 1000 : null]; },
+        get canZoomIn() { return ChartZoom.canZoomIn(this.zoomRange, ...this.zoomLimits); },
 
         setRange(key) {
           // Zweitfunktion der schon aktiven Stufe: zurück auf die laufende

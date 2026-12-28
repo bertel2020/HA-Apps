@@ -456,11 +456,12 @@ _DRAG = _ZOOM + r"""
   const x = (hour) => chart.convertToPixel({xAxisIndex: 0}, ms(hour)), rect = (i) => all('grid')[i].coordinateSystem.getRect();
   const drag = (from, to, area, extra = {}, end = 'pointerup') => {
     const y = rect(area).y + 10, base = {pointerId: 1, pointerType: 'mouse', button: 0, shiftKey: true, clientY: y, ...extra};
-    chartEl.fire('pointerdown', {...base, clientX: x(from)});
+    const a = x(from), b = x(to);  // vorab: Verschieben ändert die Achse
+    chartEl.fire('pointerdown', {...base, clientX: a});
     const down = chartEl.fire('mousedown', {});
-    const moves = [chartEl.fire('pointermove', {...base, clientX: (x(from) + x(to)) / 2}), chartEl.fire('pointermove', {...base, clientX: x(to)}), chartEl.fire('mousemove', {})];
+    const moves = [chartEl.fire('pointermove', {...base, clientX: (a + b) / 2}), chartEl.fire('pointermove', {...base, clientX: b}), chartEl.fire('mousemove', {})];
     const box = {...(chartEl.overlay || {style: {}}).style};
-    chartEl.fire(end, {...base, clientX: x(to)});
+    chartEl.fire(end, {...base, clientX: b});
     return {down, moves, box, after: chartEl.overlay && chartEl.overlay.style.display};
   };
 """
@@ -504,6 +505,90 @@ def test_wheel_and_swipe_belong_to_the_page(page) -> None:
     # Nichts zu vergrößern: das Chart lässt alles, wie es ist.
     assert page([_bar(A), _bar(B)], "return [page.zoomAvailable, chart.getOption().dataZoom, chartEl.fire('wheel', {}), chartEl.style.touchAction];",
                 saved=_areas(a="a1", b="a2")) == [[False, [], {}, ""]]
+
+
+# ---- Zoom-Knöpfe und Verschieben ohne Taste ------------------------------------------------------------------------
+
+def test_the_buttons_zoom_every_area_and_back(page) -> None:
+    code = _ZOOM + """
+      const seen = [], look = () => seen.push([hours(), all('xAxis').map((a) => a.axis.scale.getExtent()), apart(), page.canZoomIn]);
+      page.zoomBy(0.5); look(); page.zoomBy(0.5); look(); page.zoomBy(2); look(); page.zoomBy(2); look();
+      for (let i = 0; i < 12; i++) page.zoomBy(0.5); look(); page.resetZoom(); look();
+      return seen;"""
+    half, quarter, wider, full, tightest, reset = page([_line(C), _bar(A), _line(D, 13000, "W", 2)], code, saved=_areas("sml", c="a1", a="a2", d="a3"))[0]
+    assert half[0] == pytest.approx([42, 126], abs=0.01) and quarter[0] == pytest.approx([63, 105], abs=0.01) and wider[0] == pytest.approx(half[0])
+    assert full[0] is None and reset[0] is None and tightest[0][1] - tightest[0][0] == pytest.approx(1 / 6)
+    assert [step[3] for step in (half, tightest, reset)] == [True, False, True]
+    for _, extents, apart, _ in (half, quarter, wider, full, tightest, reset):
+        assert len(extents) == 3 and all(extent == extents[0] for extent in extents) and apart < 0.5
+
+
+@pytest.mark.parametrize(("series", "saved"), [([_line(C)], {}), ([_line(C), _bar(A)], {"dynamic_y_axis": True})])
+def test_the_buttons_work_without_areas(page, series, saved) -> None:
+    code = _ZOOM + "const seen = []; for (const by of [0.5, 0.5, 2, 2]) { page.zoomBy(by); seen.push(hours()); } page.zoomBy(0.5); page.resetZoom(); return [...seen, hours()];"
+    half, quarter, wider, full, reset = page(series, code, saved=saved)[0]
+    assert half == pytest.approx([42, 126], abs=0.1) and quarter == pytest.approx([63, 105], abs=0.1) and wider == pytest.approx(half, abs=0.1)
+    assert full is None and reset is None
+
+
+# Ziehen ohne Taste nach links um `by` Stunden, Zoom vorher auf den dritten und vierten Tag.
+_PAN = _DRAG + "zoom(48, 96); const spans = () => all('xAxis').map((a) => a.axis.scale.getExtent()[0]); "
+
+
+@pytest.mark.parametrize("area", [0, 1])
+def test_dragging_without_a_key_moves_the_window_in_every_area(page, area) -> None:
+    code = _PAN + f"const out = drag(80, 68, {area}, {{shiftKey: false}}); return {{out, hours: hours(), starts: spans(), overlay: !!chartEl.overlay}};"
+    out = page([_line(C), _bar(A)], code, saved=_areas(c="a1", a="a2"))[0]
+    assert out["hours"] == pytest.approx([60, 108], abs=0.01) and out["starts"][0] == out["starts"][1]
+    # Beide Ereignisfamilien bleiben ECharts vorenthalten, sonst liefe der Tooltip mit.
+    assert out["out"]["moves"] == [{"stopped": True}] * 3 and out["out"]["down"] == {"prevented": True} and out["overlay"] is False
+
+
+def test_a_dragged_window_stops_at_the_edge(page) -> None:
+    code = _PAN + "drag(50, 900, 0, {shiftKey: false}); const first = hours(); zoom(48, 96); drag(90, -900, 0, {shiftKey: false}); return [first, hours()];"
+    first, last = page([_line(C), _bar(A)], code, saved=_areas(c="a1", a="a2"))[0]
+    assert first == pytest.approx([0, 48], abs=0.01) and last == pytest.approx([120, 168], abs=0.01)
+
+
+@pytest.mark.parametrize("step", [
+    "drag(80, 68, 0, {shiftKey: false, pointerType: 'touch'})", "drag(80, 68, 0, {shiftKey: false, pointerType: 'pen'})",
+    "drag(80, 68, 0, {shiftKey: false, button: 2})", "drag(80, 68, 0, {shiftKey: false, ctrlKey: true})", "drag(80, 68, 0, {shiftKey: false, clientY: 2})",
+])
+def test_only_the_mouse_alone_moves_the_window(page, step) -> None:
+    out = page([_line(C), _bar(A)], _PAN + f"const out = {step}; return [hours(), out.moves];", saved=_areas(c="a1", a="a2"))[0]
+    assert out[0] == pytest.approx([48, 96]) and out[1] == [{}, {}, {}]
+
+
+def test_nothing_moves_without_a_zoom_or_without_areas(page) -> None:
+    code = _DRAG + "const out = drag(80, 68, 0, {shiftKey: false}); return [hours(), out.moves, out.down];"
+    assert page([_line(C), _bar(A)], code, saved=_areas(c="a1", a="a2")) == [[None, [{}, {}, {}], {}]]
+    code = _DRAG + "page.zoomBy(0.5); const before = hours(), out = drag(80, 68, 0, {shiftKey: false}); return [before, hours(), out.moves, out.down];"
+    before, after, moves, down = page([_line(C), _line(D, 40)], code)[0]
+    assert before == after and moves == [{}, {}, {}] and down == {}
+
+
+def test_less_than_four_pixels_is_still_a_click(page) -> None:
+    code = _PAN + """
+      const p = {pointerId: 1, pointerType: 'mouse', button: 0, clientY: rect(0).y + 10}, from = x(72), seen = [];
+      chartEl.fire('pointerdown', {...p, clientX: from});
+      for (const dx of [3, 5, 2]) seen.push([chartEl.fire('pointermove', {...p, clientX: from + dx}).stopped || false, hours()[0] < 48]);
+      chartEl.fire('pointerup', {...p, clientX: from + 2});
+      return seen;"""
+    # Einmal über der Schwelle folgt der Ausschnitt dem Zeiger auch wieder zurück.
+    assert page([_line(C), _bar(A)], code, saved=_areas(c="a1", a="a2")) == [[[False, False], [True, True], [True, True]]]
+
+
+def test_shift_pulls_up_a_window_instead_of_moving(page) -> None:
+    out = page([_line(C), _bar(A)], _PAN + "drag(60, 72, 0); return hours();", saved=_areas(c="a1", a="a2"))[0]
+    assert out == pytest.approx([60, 72], abs=0.01)
+
+
+def test_the_hint_names_the_buttons_and_dragging_where_they_work(page) -> None:
+    code = "const seen = [page.zoomHint]; page.editing = true; seen.push(page.zoomHint); page.editing = false; page.popup = true; return [...seen, page.zoomHint];"
+    for saved, moves in ((_areas(c="a1", a="a2"), True), ({}, False)):
+        view, editing, popup = page([_line(C), _bar(A)], code, saved=saved)[0]
+        assert "− und +" not in view and "− und +" in editing and editing == popup
+        assert all("mit Strg und Mausrad zoomen" in hint and ("mit der Maus verschieben" in hint) is moves for hint in (view, editing))
 
 
 # Antwort des Servers auf das Nachladen: Rohwerte alle 10 Minuten im angefragten Fenster, einer davon eine Spitze.

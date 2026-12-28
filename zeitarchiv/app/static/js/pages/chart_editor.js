@@ -2423,7 +2423,8 @@
         get zoomHint() {
           const n = this.zoomPointCount;
           if (!n) return '';
-          const geste = t('mit Strg und Mausrad zoomen, mit Umschalt einen Bereich aufziehen, am Telefon mit zwei Fingern');
+          // Die Leiste mit den Knöpfen steht nur beim Anpassen und im Kachel-Popup.
+          const geste = ChartZoom.gestureHint({buttons: this.editing || this.popup, drag: ChartAreas.active(this.filledAreas) && !!areaCtx});
           const punkte = t.n('{count} Datenpunkt', '{count} Datenpunkte', n, {count: n.toLocaleString(window.ZA_NUMBER_FORMAT)});
           const stand = {
             loading: t('Lädt feinere Werte …'),
@@ -2468,6 +2469,14 @@
           ChartZoom.reset(chartInstance);
           this.zoomRange = null;
         },
+        // Knöpfe − (factor 2) und + (0.5), siehe _zoom_buttons.html.
+        zoomBy(factor) {
+          const range = ChartZoom.scaled(this.zoomRange, factor, this._zoomFrom, this._zoomTo);
+          if (!range) this.resetZoom();
+          else if (areaCtx) this.zoomAreas(range);
+          else ChartZoom.select(chartInstance, range);
+        },
+        get canZoomIn() { return ChartZoom.canZoomIn(this.zoomRange, this._zoomFrom, this._zoomTo); },
         // Nachladen beim Zoom (Roadmap 1.100): Ablauf und Zusammensetzen stehen in ZoomRefine.createController()
         // (zoom-refine.js), die Seite sagt ihm nur, wo Ausschnitt, Achse und Serien liegen und wie Daten ersetzt werden.
         createRefineController() {
@@ -2789,7 +2798,11 @@
             });
             // Umschalt + Ziehen: Bereich aufziehen (chart-zoom.js).
             ChartZoom.attachGestures(chartInstance, () => this.zoomAvailable && !areaCtx);
-            ChartZoom.attachAreaGestures(chartInstance, {active: () => !!areaCtx && this.zoomAvailable, select: range => this.zoomAreas(range)});
+            ChartZoom.attachAreaGestures(chartInstance, {
+              active: () => !!areaCtx && this.zoomAvailable,
+              view: () => ({range: this.zoomRange, from: this._zoomFrom, to: this._zoomTo}),
+              select: range => this.zoomAreas(range),
+            });
             // Klick auf Balken und Punkte (chart-click.js), beim Anpassen aus.
             ChartClick.attach(chartInstance, {
               series: () => clickSeries,

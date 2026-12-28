@@ -156,7 +156,7 @@ const handlers = {};
 Object.assign(chartEl, {
   addEventListener: (name, f) => { (handlers[name] ||= []).push(f); }, getBoundingClientRect: () => ({left: 0, top: 0}), setPointerCapture() {},
   offsetLeft: 0, offsetTop: 0, parentNode: {appendChild: (node) => { chartEl.overlay = node; }},
-  fire: (name, fields) => { const done = {}; const e = {type: name, stopPropagation() { done.stopped = true; }, preventDefault() { done.prevented = true; }, target: {closest: () => null}, ...fields};
+  fire: (name, fields) => { const done = {}; const e = {type: name, stopPropagation() { done.stopped = true; }, preventDefault() { done.prevented = true; }, target: {closest: () => null, setPointerCapture() {}}, ...fields};
     (handlers[name] || []).forEach((f) => f(e)); return done; },
 });
 const ctx = {
@@ -574,6 +574,20 @@ def test_pulling_up_a_window_is_no_click_even_without_the_key_at_the_end(areas) 
     assert areas(["js", pull], ["bar", PV, 2, 0.5]) == [["js", True], ["go", "/entities/sensor.jump_a?range=day&date=2026-12-16"]]
 
 
+def test_moving_the_window_is_no_click(areas) -> None:
+    """Auch dieses Ziehen sieht ECharts nur als Drücken und Loslassen, hier sogar ohne Taste."""
+    pull = """const r = chart.getModel().getSeriesByIndex(1).getData().getItemGraphicEl(2).getBoundingRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, h = chart.getZr().handler;
+      const e = {zrX: x, zrY: y, button: 0, event: {}, preventDefault() {}}, p = {pointerId: 1, pointerType: 'mouse', button: 0, clientY: y};
+      chartEl.fire('pointerdown', {...p, clientX: x}); h.mousedown(e);
+      for (const dx of %s) chartEl.fire('pointermove', {...p, clientX: x + dx});
+      chartEl.fire('pointerup', {...p, clientX: x}); h.mouseup(e); h.click(e);"""
+    zoom = ["zoomAreas", _ms(2026, 12, 15), _ms(2026, 12, 18)]
+    assert _opened(areas(zoom, ["js", pull % "[90, 0]"])) == []
+    # Ein Klick bleibt einer, auch wenn die Maus dabei ein wenig rutscht, und auch der nächste nach dem Verschieben.
+    for steps in ([["js", pull % "[2, 0]"]], [["js", pull % "[90, 0]"], ["bar", PV, 2, 0.5]]):
+        assert _opened(areas(zoom, *steps)) == [("sensor.jump_a", "day", _day(16))]
+
+
 def test_editing_switches_the_clicks_off_with_areas(areas) -> None:
     assert areas(["bar", PV, 2, 0.5], ["over", PV, 2], query="?edit=1") == [["cursor", "default"]]
     assert areas(["over", PV, 2], ["over", WIND, 2], ["hover", 500, 2]) == [["cursor", "pointer"], ["cursor", "pointer"], ["cursor", "default"]]
@@ -734,6 +748,16 @@ def entity(client, monkeypatch):
 
 def _single(points: list[dict], start: datetime = MONTH["start"], end: datetime = MONTH["end"], **extra) -> dict:
     return _reply(start, end, [], points=points, aggregation_type="counter", chart_type="bar", **extra)
+
+
+@pytest.mark.parametrize("raw", [False, True])
+def test_the_zoom_buttons_work_on_the_entity_page(entity, raw) -> None:
+    data = _reply(MONTH["start"], MONTH["end"], [], points=_points(MONTH["start"], 700, timedelta(hours=1)), aggregation_type="standard", chart_type="line")
+    look = "const r = page.zoomRange; return [page.zoomAvailable, r && [r.start, r.end].map((t) => (t / 1000 - page.windowStart) / 86400), page.zoomHint.includes('− und +')];"
+    steps = [["js", look], ["call", "zoomBy", 0.5], ["js", look], ["call", "zoomBy", 2], ["js", look], ["call", "zoomBy", 0.5], ["call", "resetZoom"], ["js", look]]
+    before, half, full, reset = [entry[1] for entry in entity(data, *steps, options={"raw": raw}) if entry[0] == "js"]
+    assert before == full == reset == [True, None, True]
+    assert half[1] == pytest.approx([7.75, 23.25], abs=0.05)
 
 
 def test_the_entity_page_goes_one_step_finer_without_reloading(entity) -> None:

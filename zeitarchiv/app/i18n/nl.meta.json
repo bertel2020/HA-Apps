@@ -4345,6 +4345,14 @@
       "status": "machine",
       "source": "5fa50ebd2306"
     },
+    "Herauszoomen": {
+      "status": "machine",
+      "source": "f8136749a0b7"
+    },
+    "Hineinzoomen": {
+      "status": "machine",
+      "source": "904b926861e9"
+    },
     "Aktuell <strong x-text=\"row.stat.last\"></strong>": {
       "status": "machine",
       "source": "7b9fc2fbd9d9"
@@ -20066,6 +20074,18 @@
     "mit Strg und Mausrad zoomen, mit Umschalt einen Bereich aufziehen, am Telefon mit zwei Fingern": {
       "status": "machine",
       "source": "3db9aec7e66d"
+    },
+    "mit − und + oder mit Strg und Mausrad zoomen, mit Umschalt einen Bereich aufziehen, am Telefon mit zwei Fingern": {
+      "status": "machine",
+      "source": "5d71776a7712"
+    },
+    "mit Strg und Mausrad zoomen, den Ausschnitt mit der Maus verschieben, mit Umschalt einen Bereich aufziehen, am Telefon mit zwei Fingern": {
+      "status": "machine",
+      "source": "5ad935efd128"
+    },
+    "mit − und + oder mit Strg und Mausrad zoomen, den Ausschnitt mit der Maus verschieben, mit Umschalt einen Bereich aufziehen, am Telefon mit zwei Fingern": {
+      "status": "machine",
+      "source": "bbe0da1fe169"
     },
     "Kurze Schaltvorgänge sind schmaler als ein Bildpunkt — {geste}.": {
       "status": "machine",
