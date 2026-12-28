@@ -293,7 +293,10 @@ def test_the_chart_page_zooms_only_on_the_general_time_axis() -> None:
     # Allgemeine Zeitachse und Zeitstrahl (P4); alle anderen Pfade haben vorher ein eigenes return.
     assert CHART_EDITOR_JS.count("ChartZoom.config(") == 2
     assert "const zoomOn = !singleBucket && (this.zoomPointCount > ChartZoom.minPoints || refineSeries.length > 0);" in CHART_EDITOR_JS
-    assert "...(zoomOn ? {dataZoom: [ChartZoom.config(dynamicYAxis && !axisHasBar.size ? 'filter' : 'none')], brush: ChartZoom.brush()} : {})" in CHART_EDITOR_JS
+    # Mit mehreren Bereichen immer „none“, alle Zeitachsen und ohne brush (Verhalten: test_chart_areas_page.py). Ohne Bereiche
+    # ist die Achsenliste leer und die Option dieselbe wie zuvor (Fingerabdrücke dort).
+    assert ("...(zoomOn ? {dataZoom: [ChartZoom.config(!areas.length && dynamicYAxis && !axisHasBar.size ? 'filter' : 'none', "
+            "areas.map((_area, i) => i))]} : {}),\n            ...(zoomOn && !areas.length ? {brush: ChartZoom.brush()} : {}),") in CHART_EDITOR_JS
 
 
 def test_the_chart_page_counts_drawn_points_not_raw_ones() -> None:

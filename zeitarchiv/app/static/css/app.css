@@ -2412,6 +2412,11 @@ table.dt tbody tr.has-pending-purge:hover td{background:var(--warning-soft);}
   padding:5px 11px;box-shadow:var(--shadow);
 }
 .chip-zoom-x{opacity:.75;line-height:1;}
+/* Aufziehen eines Ausschnitts über alle Bereiche eines Charts (chart-zoom.js). */
+.chart-zoom-box{
+  display:none;position:absolute;z-index:1;box-sizing:border-box;pointer-events:none;
+  background:color-mix(in srgb, var(--accent-line) 14%, transparent);border:1px solid var(--accent-line);
+}
 .zoom-hint{margin-top:12px;}
 /* Angetippter Zeitraum unter dem Diagramm (_chart_pick.html, ROADMAP 1.104): große Zeilen statt eines Sprungs, den der
    Finger nicht genau treffen kann. */

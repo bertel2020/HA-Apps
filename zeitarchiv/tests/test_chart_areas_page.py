@@ -1,4 +1,4 @@
-"""Zeichnen mehrerer Bereiche auf der Chart-Seite (Roadmap 1.100, Paket 1.3).
+"""Zeichnen und Zoomen mehrerer Bereiche auf der Chart-Seite (Roadmap 1.100, Pakete 1.3 und 1.4).
 
 Die gerenderte Seite läuft mit ihrem Skript in node und zeichnet mit dem echten ECharts (Rahmen aus test_period_jump.py)."""
 
@@ -104,6 +104,14 @@ PLAIN = {
 }
 
 
+# Der Zoom ohne Bereiche: nur die erste Zeitachse, Aufziehen über brush.
+def test_a_chart_without_areas_zooms_as_before(page) -> None:
+    code = "return [chart.getOption().dataZoom, !!chart.getModel().getComponent('brush'), chartEl.style.touchAction || '', chartEl.fire('wheel', {}), chartEl.fire('pointerdown', {pointerType: 'mouse', button: 0, shiftKey: true, clientX: 500, clientY: 200}), chartEl.fire('mousedown', {})];"
+    (zoom,), brush, touch, *events = page([_line(C, hours=1)], code, saved={"dynamic_y_axis": True})[0]
+    assert zoom["filterMode"] == "filter" and "xAxisIndex" not in zoom and zoom["preventDefaultMouseMove"] is True
+    assert brush and touch == "" and events == [{}, {}, {}]
+
+
 # Vor dem Umbau auf Bereiche festgehalten. Ändert sich die Darstellung absichtlich, nennt der Fehlschlag den neuen Wert.
 _BEFORE = {
     "balken": "3944bb967b29b76c", "gestapelt": "621eadcc1fd28037", "eigene-stapel": "2b886d7f85fc96a8", "anteile": "3c70201ce8bf1f3f",
@@ -160,7 +168,7 @@ def test_the_areas_share_one_time_axis(page) -> None:
         (0, "left", 0, True), (1, "left", 0, True), (1, "right", 0, False), (2, "left", 0, True)]
     widest = max(len(label) for axis in out["y"] for label in axis["labels"] if axis["position"] == "left")
     assert out["grids"][0][0] == widest * 7 + 12, "Rand nach der gezeichneten Beschriftung"
-    assert (out["zoom"], out["hint"]) == (False, "")
+    assert out["zoom"] and "zoomen" in out["hint"]
 
 
 def test_a_small_area_keeps_a_readable_axis(page) -> None:
@@ -326,3 +334,217 @@ def test_a_click_does_nothing_yet(page) -> None:
     tap = """const h = chart.getZr().handler, e = {zrX: 500, zrY: 250, event: {button: 0, preventDefault() {}}, preventDefault() {}};
       h.mousedown(e); h.mouseup(e); h.click(e); return page.pick;"""
     assert page([_line(C), _bar(A)], tap, saved=_areas(c="a1", a="a2")) == [None]
+
+
+# ---- Zoom ----------------------------------------------------------------------------------------------------------
+
+HOUR = 3600
+DYNAMIC = {"dynamic_y_axis": True}
+
+
+def _values(entity: str, kind: str, values: list, hours: float, **extra) -> dict:
+    points = [{"ts": START.timestamp() + i * hours * HOUR, "value": v} for i, v in enumerate(values)]
+    return _series(entity, kind, points, **extra)
+
+
+def _mixed() -> list[dict]:
+    """Linie mit einer Spitze am ersten Tag, Balken mit dem höchsten am letzten Tag."""
+    return [_values(C, "line", [900 if i == 5 else 20 + i % 3 for i in range(168)], 1, unit="°C"), _values(A, "bar", [5, 6, 7, 5, 6, 7, 400], 24)]
+
+
+# Hilfen für die Schritte unten. zoom: Stunden nach Beginn; wheel: wie Strg + Rad, ECharts setzt den Ausschnitt selbst.
+_ZOOM = r"""
+  const all = (type) => chart.getModel().queryComponents({mainType: type});
+  const ms = (hour) => (page.windowStart + hour * 3600) * 1000;
+  const zoom = (from, to) => page.zoomAreas({start: ms(from), end: ms(to)});
+  const wheel = (from, to) => chart.dispatchAction({type: 'dataZoom', startValue: ms(from), endValue: ms(to)});
+  const extents = () => all('yAxis').map((a) => a.axis.scale.getExtent());
+  const margins = () => chart.getOption().grid.map((g) => [g.left, g.right]);
+  const hours = () => page.zoomRange && [page.zoomRange.start, page.zoomRange.end].map((t) => (t / 1000 - page.windowStart) / 3600);
+  // Gleiche Zeit = gleiches Pixel, auf den Achsen und an den Kanten der gezeichneten Balken.
+  const apart = () => {
+    const [from, to] = all('xAxis')[0].axis.scale.getExtent();
+    return Math.max(...Array.from({length: 51}, (_, i) => all('xAxis').map((_a, n) => chart.convertToPixel({xAxisIndex: n}, from + (to - from) * i / 50)))
+      .map((xs) => Math.max(...xs) - Math.min(...xs)));
+  };
+"""
+
+
+@pytest.mark.parametrize("step", ["zoom", "wheel"])
+def test_the_zoom_moves_every_area(page, step) -> None:
+    code = _ZOOM + f"""
+      const seen = [], look = () => seen.push([all('xAxis').map((a) => a.axis.scale.getExtent()), apart(), hours()]);
+      for (const [from, to] of [[24, 48], [30, 31], [100, 168], [0, 60]]) {{ {step}(from, to); look(); }}
+      page.resetZoom(); look();
+      return {{seen, zoom: chart.getOption().dataZoom[0], full: [ms(0), ms(168) - 1000]}};"""
+    out = page([_line(C), _bar(A), _line(D, 13000, "W", 2)], code, saved=_areas("sml", c="a1", a="a2", d="a3"))[0]
+    for extents, apart, _ in out["seen"]:
+        assert len(extents) == 3 and all(e == extents[0] for e in extents) and apart < 0.5
+    assert [pytest.approx(hours) for _, _, hours in out["seen"][:2]] == [[24, 48], [30, 31]]
+    assert out["seen"][-1][0][0] == out["full"] and out["seen"][-1][2] is None
+    assert out["zoom"]["xAxisIndex"] == [0, 1, 2] and out["zoom"]["filterMode"] == "none"
+
+
+@pytest.mark.parametrize("step", ["zoom", "wheel"])
+def test_the_y_axes_follow_the_zoom_when_dynamic(page, step) -> None:
+    code = _ZOOM + f"const before = extents(); {step}(48, 72); const zoomed = extents(); {step}(150, 160); const late = extents(); page.resetZoom(); return [before, zoomed, late, extents()];"
+    before, zoomed, late, after = page(_mixed(), code, saved={**_areas(c="a1", a="a2"), **DYNAMIC})[0]
+    assert before[0][1] >= 900 and before[1][1] >= 400
+    assert 18 <= zoomed[0][0] <= 20 and 22 <= zoomed[0][1] <= 24
+    assert zoomed[1][0] == 0 and 7 <= zoomed[1][1] <= 10, "Balken behalten die Null"
+    assert late[1][0] == 0 and late[1][1] >= 400
+    assert after == before
+
+
+def test_a_fixed_y_axis_does_not_move(page) -> None:
+    code = _ZOOM + "const before = extents(); zoom(48, 72); return [before, extents()];"
+    before, zoomed = page(_mixed(), code, saved={**_areas(c="a1", a="a2"), "dynamic_y_axis": False})[0]
+    assert before == zoomed
+
+
+def test_negative_bars_follow_downwards_and_keep_the_zero(page) -> None:
+    bars = _values(A, "bar", [-3, -4, -3, -4, -3, -4, -500], 24)
+    low, high = page([_line(C), bars], _ZOOM + "zoom(24, 72); return extents()[1];", saved={**_areas(c="a1", a="a2"), **DYNAMIC})[0]
+    assert -8 <= low <= -4 and high == 0
+
+
+def test_an_axis_without_values_in_the_window_keeps_its_scale(page) -> None:
+    code = _ZOOM + "const before = extents(); zoom(120, 144); return [before, extents()];"
+    before, zoomed = page([_line(C), _bar(A, count=3)], code, saved={**_areas(c="a1", a="a2"), **DYNAMIC})[0]
+    assert zoomed[1] == before[1]
+
+
+def test_window_and_scales_are_one_drawing_pass(page) -> None:
+    code = _ZOOM + """
+      zoom(48, 72);
+      const calls = [], set = chart.setOption;
+      chart.setOption = (o, ...rest) => { calls.push(Object.keys(o).sort()); return set.call(chart, o, ...rest); };
+      zoom(50, 74); const own = calls.splice(0); page.resetZoom(); const reset = calls.splice(0)[0]; chart.setOption = set;
+      return [own, reset];"""
+    keys = ["animationDurationUpdate", "dataZoom", "xAxis", "yAxis"]
+    assert page(_mixed(), code, saved={**_areas(c="a1", a="a2"), **DYNAMIC})[0] == [[keys], keys]
+
+
+def test_the_margins_only_grow_while_zoomed(page) -> None:
+    # Voll: „14.000,0 °C“; ab dem zweiten Tag kurze Zahlen, ganz am Ende wieder lange.
+    line = _values(C, "line", [14000 if i < 5 else 1234567 if i > 160 else 20 + i % 3 for i in range(168)], 1, unit="°C")
+    code = _ZOOM + "const seen = [margins()]; for (const w of [[48, 72], [150, 168], [48, 72]]) { zoom(...w); seen.push(margins()); } page.resetZoom(); return [...seen, margins()];"
+    full, short, long, again, reset = page([line, _bar(A)], code, saved={**_areas(c="a1", a="a2"), **DYNAMIC})[0]
+    assert short == full and long == again == reset == full
+    line = _values(C, "line", [20 + i % 3 + (0.5 if 48 <= i < 50 else 0) for i in range(168)], 1, unit="°C", decimals=3)
+    full, zoomed, other, reset = page([line, _bar(A)], _ZOOM + "const seen = [margins()]; zoom(48, 48.5); seen.push(margins()); zoom(100, 124); seen.push(margins()); page.resetZoom(); return [...seen, margins()];",
+                                      saved={**_areas(c="a1", a="a2"), **DYNAMIC})[0]
+    assert zoomed[0][0] >= full[0][0] and other == zoomed and reset == full
+    for grids in (full, zoomed, other, reset):
+        assert grids[0] == grids[1]
+
+
+def test_only_the_lowest_axis_is_labelled_and_names_the_hour(page) -> None:
+    code = _ZOOM + "zoom(30, 40); return all('xAxis').map((a) => [a.option.axisLabel.show, a.axis.getViewLabels().map((l) => l.formattedLabel)]);"
+    top, low = page([_line(C), _bar(A)], code, saved=_areas(c="a1", a="a2"))[0]
+    assert top[0] is False and low[0] is True and low[1] and all(":" in label for label in low[1])
+
+
+def test_a_hidden_series_no_longer_counts_while_zoomed(page) -> None:
+    series = [_line(C), _line(D, 500), _bar(A, 10), _bar(B, 300)]
+    saved = {**_areas(c="a1", d="a1", a="a2", b="a2"), **DYNAMIC}
+    out = page(series, _ZOOM + "zoom(48, 72); page.toggleLegendItem('sensor.area_d', 'Wind'); page.toggleLegendItem('sensor.area_b', 'Haus <b>1</b>'); return [extents(), !!page.zoomRange];", saved=saved)[0]
+    assert out[0][0][1] <= 24 and out[0][1][1] <= 20 and out[1]
+
+
+# Mit der Maus ziehen: von Stunde zu Stunde, begonnen im Bereich `area`.
+_DRAG = _ZOOM + r"""
+  const x = (hour) => chart.convertToPixel({xAxisIndex: 0}, ms(hour)), rect = (i) => all('grid')[i].coordinateSystem.getRect();
+  const drag = (from, to, area, extra = {}, end = 'pointerup') => {
+    const y = rect(area).y + 10, base = {pointerId: 1, pointerType: 'mouse', button: 0, shiftKey: true, clientY: y, ...extra};
+    chartEl.fire('pointerdown', {...base, clientX: x(from)});
+    const down = chartEl.fire('mousedown', {});
+    const moves = [chartEl.fire('pointermove', {...base, clientX: (x(from) + x(to)) / 2}), chartEl.fire('pointermove', {...base, clientX: x(to)}), chartEl.fire('mousemove', {})];
+    const box = {...(chartEl.overlay || {style: {}}).style};
+    chartEl.fire(end, {...base, clientX: x(to)});
+    return {down, moves, box, after: chartEl.overlay && chartEl.overlay.style.display};
+  };
+"""
+
+
+@pytest.mark.parametrize("area", [0, 1, 2])
+@pytest.mark.parametrize(("start", "end"), [(30, 60), (60, 30)])
+def test_a_rectangle_over_all_areas_picks_the_window(page, area, start, end) -> None:
+    code = _DRAG + f"""
+      const px = [x(30), x(60)], top = rect(0).y, bottom = rect(2).y + rect(2).height;
+      const first = drag({start}, {end}, {area}), range = hours();
+      drag(40, 45, {area});  // noch einmal, im Ausschnitt
+      return {{first, range, px, top, bottom, again: hours(), brush: !!chart.getModel().getComponent('brush')}};"""
+    out = page([_line(C), _bar(A), _line(D, 13000, "W", 2)], code, saved=_areas("sml", c="a1", a="a2", d="a3"))[0]
+    assert out["range"] == pytest.approx([30, 60], abs=0.01) and out["again"] == pytest.approx([40, 45], abs=0.01)
+    box = {key: float(out["first"]["box"][key][:-2]) for key in ("left", "width", "top", "height")}
+    assert (box["left"], box["left"] + box["width"]) == pytest.approx(tuple(out["px"]))
+    assert (box["top"], box["top"] + box["height"]) == pytest.approx((out["top"], out["bottom"]))
+    assert out["first"]["down"] == {"prevented": True} and out["first"]["moves"] == [{"stopped": True}] * 3
+    assert out["first"]["after"] == "none" and out["brush"] is False
+
+
+def test_a_rectangle_beyond_the_edge_ends_at_the_edge(page) -> None:
+    out = page([_line(C), _bar(A)], _DRAG + "drag(150, 400, 1); return hours();", saved=_areas(c="a1", a="a2"))[0]
+    assert out == pytest.approx([150, 168], abs=0.01)
+
+
+@pytest.mark.parametrize("step", [
+    "drag(30, 60, 0, {shiftKey: false})", "drag(30, 60, 0, {pointerType: 'touch'})", "drag(30, 60, 0, {button: 2})", "drag(30, 30.2, 0)",
+    "drag(30, 60, 0, {}, 'pointercancel')", "drag(30, 60, 0, {clientY: 2})",
+])
+def test_other_gestures_do_not_zoom(page, step) -> None:
+    assert page([_line(C), _bar(A)], _DRAG + f"{step}; return hours();", saved=_areas(c="a1", a="a2")) == [None]
+
+
+def test_wheel_and_swipe_belong_to_the_page(page) -> None:
+    code = "return [chartEl.fire('wheel', {}), chartEl.fire('wheel', {ctrlKey: true}), chartEl.style.touchAction, chart.getOption().dataZoom[0].preventDefaultMouseMove, chart.getOption().dataZoom[0].zoomOnMouseWheel];"
+    leave = "page.chartAreas = {}; page.render(); return [chartEl.fire('wheel', {}), chartEl.style.touchAction];"
+    out = page([_line(C), _bar(A)], code, leave, saved=_areas(c="a1", a="a2"))
+    assert out == [[{"stopped": True}, {}, "pan-y", False, "ctrl"], [{}, ""]]
+    # Nichts zu vergrößern: das Chart lässt alles, wie es ist.
+    assert page([_bar(A), _bar(B)], "return [page.zoomAvailable, chart.getOption().dataZoom, chartEl.fire('wheel', {}), chartEl.style.touchAction];",
+                saved=_areas(a="a1", b="a2")) == [[False, [], {}, ""]]
+
+
+# Antwort des Servers auf das Nachladen: Rohwerte alle 10 Minuten im angefragten Fenster, einer davon eine Spitze.
+_REFINE = _ZOOM + r"""
+  globalThis.asked = [];
+  page.render.constructor('f', 'globalThis.fetch = f')(async (to) => {
+    const q = Object.fromEntries(new URL(to, 'http://x').searchParams); asked.push(q);
+    const points = []; for (let ts = Math.ceil(q.from_ts / 600) * 600; ts < Number(q.to_ts); ts += 600) points.push({ts, value: ts === page.windowStart + 51 * 3600 ? 77 : 21});
+    return {ok: true, json: async () => ({series: q.entity_ids.split(',').map((entity_id) => ({entity_id, points}))})};
+  });
+  zoom(48, 54); page._refine.run(); return extents();
+"""
+
+
+def test_lines_load_finer_values_and_the_scale_follows(page) -> None:
+    look = _ZOOM + "const o = chart.getOption(); return {asked: globalThis.asked.length, ids: (globalThis.asked[0] || {}).entity_ids, state: page.refineState, y: extents(), line: o.series[0].data.length, bars: o.series[1].data.length, range: hours()};"
+    out = page([_line(C), _bar(A)], _REFINE, look, _ZOOM + "page.resetZoom(); page._refine.run();", look, saved={**_areas(c="a1", a="a2"), **DYNAMIC})
+    before, fine, _, coarse = out
+    assert before[0][1] <= 24
+    assert (fine["asked"], fine["ids"], fine["state"], fine["bars"]) == (1, C, "raw", 7)
+    assert fine["line"] > 200 and fine["y"][0][1] >= 77 and fine["range"] == pytest.approx([48, 54])
+    assert coarse["line"] == 169 and coarse["state"] == "" and coarse["y"][0][1] <= 24
+
+
+def test_the_tooltip_names_the_finer_value(page) -> None:
+    out = page([_line(C), _bar(A)], _REFINE, _TIP % (51.05, 1), saved=_areas(c="a1", a="a2"))[1]
+    assert any("77,0 °C" in line for line in out["text"]) and any(line.startswith("PV 7,0 kWh") for line in out["text"]) and out["off"] < 0.5
+
+
+def test_turning_the_phone_keeps_the_window(page) -> None:
+    code = _ZOOM + "zoom(48, 72); page.render.constructor('window.matchMedia = () => ({matches: true})')(); page.resizeChart(); return [hours(), chartEl.style.height, apart(), extents()];"
+    hours, height, apart, extents = page(_mixed(), code, saved={**_areas(c="a1", a="a2"), **DYNAMIC})[0]
+    assert hours == pytest.approx([48, 72]) and height == "274px" and apart < 0.5 and extents[0][1] <= 24
+
+
+def test_a_bar_that_begins_before_the_window_belongs_to_the_whole_view(page) -> None:
+    """Rollierend beginnt der erste Balken vor dem Fenster. Ab dem Fensterbeginn gezeigt ist das schon ein Ausschnitt."""
+    early = _values(A, "bar", [5] * 8, 24)
+    for point in early["points"]:
+        point["ts"] -= 12 * HOUR
+    out = page([_line(C), early], _ZOOM + "zoom(0, 168); const cut = hours(); page.resetZoom(); return [cut, hours(), (all('xAxis')[1].axis.scale.getExtent()[0] - ms(0)) / 3600000];",
+               saved=_areas(c="a1", a="a2"))[0]
+    assert out[0] and out[0][0] == 0 and out[1:] == [None, -24]

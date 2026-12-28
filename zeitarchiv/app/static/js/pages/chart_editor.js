@@ -2369,6 +2369,7 @@
         },
         resetZoom() {
           if (!chartInstance) return;
+          if (areaCtx) { this.zoomAreas(null); return; }
           ChartZoom.reset(chartInstance);
           this.zoomRange = null;
         },
@@ -2400,6 +2401,8 @@
               // 0 = Rohwerte: der Tooltip nennt dann auch die Sekunde.
               ctx.setBucket(refined ? 0 : ctx.baseBucket);
               chartInstance.setOption({animationDurationUpdate: 0, series: updates.map(u => ({id: u.series.id, data: u.data}))});
+              // Rohwerte haben andere Höchstwerte als die Mittelwerte davor.
+              if (areaCtx) { chartInstance.setOption({yAxis: this.areaScales()}); this.fitAreas(); }
               this.updateThresholdOutside(this._thresholdAxes);
             },
             setState: state => { this.refineState = state; },
@@ -2509,7 +2512,11 @@
           chartInstance.resize();
           if (!areaCtx) return;
           // Über die Handy-Grenze hinweg ändert sich die Höhe der Bereiche, sonst nur ihre Ränder.
-          if (areaCtx.mobile !== narrowScreen()) this.render(); else this.fitAreas();
+          if (areaCtx.mobile === narrowScreen()) { this.fitAreas(); return; }
+          // Ein gedrehtes Handy behält den Ausschnitt.
+          const zoom = this.zoomRange;
+          this.render();
+          if (zoom && areaCtx) this.zoomAreas(zoom);
         },
         // Gezeichnete Bereiche mit ihren Serien, leer = ein Chart wie immer. Optionen, die sich mit Bereichen nicht vertragen
         // (ChartAreas.conflicts()), gehen vor: ein so gespeichertes Chart erscheint ungeteilt statt falsch.
@@ -2534,17 +2541,60 @@
         updateAreaBars() {
           if (!areaCtx) return;
           const {bars, rows} = areaCtx;
-          if (bars.length) {
-            this.layoutAreaBars();
-            chartInstance.setOption({series: bars.map(bar => ({id: bar.id, data: rows.get(bar.index)}))});
-          }
+          if (bars.length) this.layoutAreaBars();
+          // Im Ausschnitt stehen die Y-Skalen fest und müssen den sichtbaren Serien von Hand folgen.
+          chartInstance.setOption({
+            series: bars.map(bar => ({id: bar.id, data: rows.get(bar.index)})),
+            ...(this.zoomRange ? {yAxis: this.areaScales()} : {}),
+          });
           this.fitAreas();
+        },
+        // Ausschnitt mit mehreren Bereichen setzen (null = ganzer Zeitraum).
+        zoomAreas(range) {
+          const zoom = range ? {startValue: range.start, endValue: range.end} : {start: 0, end: 100};
+          this.followAreaZoom(zoom, {dataZoom: [zoom]});
+        },
+        // Alles, was dem Ausschnitt folgt. Zeitfenster (`option`), Beschriftung und Y-Skalen stehen in EINEM setOption(), das
+        // spart einen Zeichendurchgang. Bei den Gesten von ECharts (Strg + Rad, Strg + Ziehen, zwei Finger) hat es das
+        // Fenster schon selbst gesetzt. Ohne Animation, sonst liefen Linien den Balken hinterher.
+        followAreaZoom(zoom, option = {}) {
+          this.zoomRange = ChartZoom.visibleWindow(zoom, this._zoomFrom, this._zoomTo);
+          // Ein neues Formatter-Objekt zwingt ECharts zum Neuberechnen; beschriftet ist nur die unterste Achse.
+          const formatter = v => this.zoomTickLabel(v) ?? this._tickBase(v);
+          chartInstance.setOption({
+            ...option, animationDurationUpdate: 0,
+            xAxis: areaCtx.areas.map((_area, i, all) => (i === all.length - 1 ? {axisLabel: {formatter}} : {})),
+            yAxis: this.areaScales(),
+          });
+          this.fitAreas();
+          this.updateThresholdOutside(this._thresholdAxes);
+          this._refine.schedule();
+        },
+        // Y-Skalen aller Bereiche für den Ausschnitt. filterMode ist dort 'none' (sonst verschwänden Balken, die am Rand
+        // beginnen), ECharts skaliert also nicht selbst. Ohne Ausschnitt oder bei „Y-Achse fest“ gelten die alten Grenzen.
+        areaScales() {
+          const {y, follow, hold, rows} = areaCtx;
+          const zoom = this.zoomRange;
+          return y.map(({min, max, scale, splitNumber, minInterval}, i) => {
+            const extent = follow && zoom && ChartAreas.visibleExtent(
+              hold.filter(h => h.axis === i && !this.legendHiddenIds.includes(h.entityId))
+                .map(h => (h.bucket ? {bars: rows.get(h.seriesIndex) || []} : {data: h.data})),
+              zoom.start, zoom.end,
+            );
+            if (!extent) return {min, max, interval: undefined};
+            // Dieselbe Rundung wie ohne Ausschnitt; scale: false (Balken, Anzahl) schließt die Null ein.
+            const nice = echarts.helper.createScale([extent.min, extent.max], {type: 'value', scale, splitNumber, minInterval});
+            const [low, high] = nice.getExtent();
+            return {min: low, max: high, interval: nice.getInterval()};
+          });
         },
         // Ränder und Achsenplätze nach der Breite der wirklich gezeichneten Beschriftungen; in allen Bereichen dieselben.
         areaLayout(widths) {
-          const {areas, axisAreas, height} = areaCtx;
+          const {areas, axisAreas, height, margins} = areaCtx;
           const chartEl = document.getElementById('chart');
           return ChartAreas.layout({
+            // Im Ausschnitt nur breiter, nie schmaler: sonst rückt das Chart beim Zoomen hin und her.
+            ...(this.zoomRange && margins ? {minLeft: margins.left, minRight: margins.right} : {}),
             areas, height, width: chartEl ? chartEl.clientWidth : 0, measure: width => width,
             axes: axisAreas.map((areaId, i) => ({areaId, labels: [widths[i]]})),
           });
@@ -2553,6 +2603,12 @@
           if (!areaCtx) return;
           const widths = chartInstance.getModel().queryComponents({mainType: 'yAxis'}).map(axis => AxisFit.labelWidth(axis));
           const plan = this.areaLayout(widths);
+          const {left, right} = plan;
+          areaCtx.margins = {left, right};
+          // Beim Zoomen ändert sich hier meist nichts, dann ist es nur ein Zeichendurchgang.
+          const fitted = [chartInstance.getDom().clientWidth, left, right, ...plan.axes.map(axis => axis.offset)].join();
+          if (areaCtx.fitted === fitted) return;
+          areaCtx.fitted = fitted;
           chartInstance.setOption({
             grid: plan.grids.map(({left, right}) => ({left, right})),
             title: this.areaTitles(plan),
@@ -2580,6 +2636,7 @@
           const time = {...option.xAxis, min: option.xAxis.min == null ? undefined : Math.min(option.xAxis.min, ...starts)};
           option.grid = plan.grids.map(({left, right, top, height, containLabel}) => ({left, right, top, height, containLabel}));
           option.title = this.areaTitles(plan);
+          this._zoomFrom = time.min ?? null;
           option.xAxis = areas.map((_area, i) => {
             const last = i === areas.length - 1;
             return {
@@ -2604,6 +2661,7 @@
               name: undefined,
             };
           });
+          areaCtx.y = option.yAxis;
           option.axisPointer = {link: [{xAxisIndex: 'all'}]};
         },
 
@@ -2620,6 +2678,7 @@
             if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.fitAreas());
             this._refine = this.createRefineController();
             chartInstance.on('dataZoom', () => {
+              if (areaCtx) { this.followAreaZoom(chartInstance.getModel().getComponent('dataZoom', 0).option); return; }
               const [zoom] = chartInstance.getOption().dataZoom || [];
               this.zoomRange = ChartZoom.visibleWindow(zoom, this._zoomFrom, this._zoomTo);
               // Die Achse beschriftet sich nach der gezeigten Spanne; ein neues Formatter-Objekt zwingt ECharts
@@ -2633,7 +2692,8 @@
               }
             });
             // Umschalt + Ziehen: Bereich aufziehen (chart-zoom.js).
-            ChartZoom.attachGestures(chartInstance, () => this.zoomAvailable);
+            ChartZoom.attachGestures(chartInstance, () => this.zoomAvailable && !areaCtx);
+            ChartZoom.attachAreaGestures(chartInstance, {active: () => !!areaCtx && this.zoomAvailable, select: range => this.zoomAreas(range)});
             // Klick auf Balken und Punkte (chart-click.js), beim Anpassen aus.
             ChartClick.attach(chartInstance, {
               series: () => clickSeries,
@@ -2665,6 +2725,7 @@
           this.series.forEach(s => {
             if (s.base_entity_id) s.friendly_name = `${this.entityNames[s.base_entity_id] || s.base_name} · ${t('Anzahl')}`;
           });
+          document.getElementById('chart').style.touchAction = '';
           if (!this.hasData) { chartInstance.clear(); return; }
           // Nur die Zustands-Balken brauchen mehr Höhe (ein Diagramm je Entität).
           if (!(this.timeline && this.hasState && this.stateMode !== 'timeline')) document.getElementById('chart').style.height = '';
@@ -3015,7 +3076,7 @@
           const holdSeries = [];
           // Serien, die beim Zoom feiner nachgeladen werden dürfen (s. u.).
           const refineSeries = [];
-          const refineBase = !areas.length && !singleBucket && !horizontalActive && !this.raw && !this.timeline && !this.compare
+          const refineBase = !singleBucket && !horizontalActive && !this.raw && !this.timeline && !this.compare
             && !this.showValues && this.resolutionPreset === 'auto' && ['hour', 'day', 'week', 'month'].includes(this.range);
           // Schwellen (ROADMAP 1.80): „Kurve einfärben“ je Serie ein visualMap-Eintrag; thresholdAxes merkt sich,
           // welche Schwellen auf welcher Achse liegen, für den Hinweis „außerhalb des sichtbaren Bereichs“.
@@ -3264,7 +3325,7 @@
               }
             }
             if (!singleBucket && !horizontalActive) {
-              const holdEntry = {seriesIndex: echartsSeries.length, name: displayName, color, data: mainData, bucket: chartType === 'bar'};
+              const holdEntry = {seriesIndex: echartsSeries.length, name: displayName, color, data: mainData, bucket: chartType === 'bar', axis: unitIndex, entityId: s.entity_id};
               holdSeries.push(holdEntry);
               // Feinere Werte beim Hineinzoomen: nur für gruppierte Messwert-Linien, nie für Zähler, Schalter, Anzahl,
               // Stapel, Rohwerte (schon fein), Vergleich, „Werte anzeigen“ oder eine gewählte Auflösung.
@@ -3312,7 +3373,7 @@
               const rollingName = t('{name} (Ø gleitend)',{name: displayName});
               addCompanion(displayName, rollingName);
               // Der Tooltip der Bereiche nennt nur, was hier steht; sonst kommt die Zeile von ECharts.
-              if (areas.length) holdSeries.push({seriesIndex: echartsSeries.length, name: rollingName, color, data: rollingData, bucket: false});
+              if (areas.length) holdSeries.push({seriesIndex: echartsSeries.length, name: rollingName, color, data: rollingData, bucket: false, axis: unitIndex, entityId: s.entity_id});
               echartsSeries.push({
                 name: rollingName,
                 type: 'line',
@@ -3419,7 +3480,7 @@
             });
           });
           padStackedSeries(echartsSeries);
-          // Mit mehreren Bereichen noch ohne Klick und Zoom: beide kennen nur die erste Zeichenfläche.
+          // Mit mehreren Bereichen noch ohne Klick: er kennt nur die erste Zeichenfläche.
           clickSeries = areas.length ? [] : clickable.map(entry => ({...entry, data: echartsSeries[entry.index].data}));
           // Zoom (chart-zoom.js): nur auf der allgemeinen Zeitachse, nicht bei der Kategorieachse von „Voll“,
           // und nur, wo mehr Punkte als Pixel da sind. Gezählt werden die GEZEICHNETEN Punkte (nach dem
@@ -3427,7 +3488,7 @@
           // Minimum kann bei Balken eine halbe Bucket-Breite vor windowStart liegen (axisMinForBars).
           this._zoomFrom = axisMinForBars(echartsSeries, this.windowStart != null ? this.windowStart * 1000 : null);
           this._zoomTo = (this.periodEnd ?? this.windowEnd) != null ? (this.periodEnd ?? this.windowEnd) * 1000 - 1000 : null;
-          if (!singleBucket && !areas.length) this.zoomPointCount = Math.max(0, ...echartsSeries.map(s => (s.data || []).length));
+          if (!singleBucket) this.zoomPointCount = Math.max(0, ...echartsSeries.map(s => (s.data || []).length));
           const zoomOn = !singleBucket && (this.zoomPointCount > ChartZoom.minPoints || refineSeries.length > 0);
           this.zoomAvailable = zoomOn;
           const stackOfParam = p => (areas.length ? (areaBars.find(bar => bar.index === p.seriesIndex) || {}).stackKey : (echartsSeries[p.seriesIndex] || {}).stack);
@@ -3623,13 +3684,21 @@
             },
             series: echartsSeries,
             visualMap: visualMaps,
-            ...(zoomOn ? {dataZoom: [ChartZoom.config(dynamicYAxis && !axisHasBar.size ? 'filter' : 'none')], brush: ChartZoom.brush()} : {}),
+            // Mit mehreren Bereichen setzt areaScales() die Y-Skalen, und aufgezogen wird ohne brush (chart-zoom.js).
+            ...(zoomOn ? {dataZoom: [ChartZoom.config(!areas.length && dynamicYAxis && !axisHasBar.size ? 'filter' : 'none', areas.map((_area, i) => i))]} : {}),
+            ...(zoomOn && !areas.length ? {brush: ChartZoom.brush()} : {}),
           };
           if (areas.length) {
             const mobile = narrowScreen();
             const height = ChartAreas.chartHeight(areas, {mobile});
-            document.getElementById('chart').style.height = `${height}px`;
-            areaCtx = {areas, mobile, height, bars: areaBars, rows: new Map(), axisAreas: units.map(u => u.split('\u0002')[1])};
+            const chartEl = document.getElementById('chart');
+            chartEl.style.height = `${height}px`;
+            // Ein Finger scrollt die Seite, zwei zoomen das Chart (ECharts).
+            if (zoomOn) chartEl.style.touchAction = 'pan-y';
+            areaCtx = {
+              areas, mobile, height, bars: areaBars, rows: new Map(), axisAreas: units.map(u => u.split('\u0002')[1]),
+              hold: holdSeries, follow: dynamicYAxis,
+            };
             this.layoutAreaBars();
             areaBars.forEach(bar => { echartsSeries[bar.index].data = areaCtx.rows.get(bar.index); });
             this.applyAreas(option);

@@ -73,3 +73,31 @@ console.log(JSON.stringify([before, grid.left]));
 """
     result = subprocess.run(["node", "-e", script, str(JS), event], capture_output=True, text=True, check=True, timeout=20)
     assert json.loads(result.stdout) == [5 * 7 + 12, 7 * 7 + 12]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node fehlt")
+def test_axis_fit_leaves_two_areas_alone_but_measures_their_labels() -> None:
+    """Bei mehreren Bereichen rechnet chart-areas.js die Ränder, für alle Bereiche dieselben. AxisFit liefert nur die Breiten.
+
+    getOption() kopiert dabei alle Daten und darf deshalb gar nicht erst aufgerufen werden: das liefe bei jedem Bild des Zooms."""
+    script = """
+const fs = require('fs');
+global.window = {};
+global.document = {createElement: () => ({getContext: () => ({measureText: text => ({width: text.length * 7})})})};
+eval(fs.readFileSync(process.argv[1], 'utf8'));
+const chart = require(process.argv[2]).init(null, null, {renderer: 'svg', ssr: true, width: 800, height: 400});
+chart.getDom = () => ({clientWidth: 800});
+let copies = 0;
+const getOption = chart.getOption.bind(chart);
+chart.getOption = () => { copies += 1; return getOption(); };
+window.AxisFit.attach(chart);
+const axis = (gridIndex, unit) => ({type: 'value', gridIndex, min: 0, max: 100, axisLabel: {formatter: v => v + unit}});
+chart.setOption({animation: false, grid: [{left: 50, right: 20, height: 100}, {left: 50, right: 20, top: 200, height: 100}],
+  xAxis: [{type: 'time', gridIndex: 0}, {type: 'time', gridIndex: 1}], yAxis: [axis(0, ' W'), axis(1, ' ct/kWh')], series: []});
+const seen = copies;
+console.log(JSON.stringify([seen, getOption().grid.map(g => [g.left, g.right, !!g.containLabel]),
+  chart.getModel().queryComponents({mainType: 'yAxis'}).map(window.AxisFit.labelWidth)]));
+process.exit(0);
+"""
+    result = subprocess.run(["node", "-e", script, str(JS), str(APP / "static/vendor/echarts.min.js")], capture_output=True, text=True, check=True, timeout=20)
+    assert json.loads(result.stdout) == [0, [[50, 20, False]] * 2, [len("100 W") * 7, len("100 ct/kWh") * 7]]

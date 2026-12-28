@@ -151,6 +151,14 @@ const style = {getPropertyValue: (n) => (n === '--font-scale' ? '1' : (n.startsW
 const el = () => ({style: {}, dataset: {}, clientWidth: 1000, isConnected: true, addEventListener() {}, querySelector: () => null, querySelectorAll: () => []});
 const canvas = () => ({...el(), getContext: () => ({font: '', measureText: (text) => ({width: String(text).length * 7})})});
 const chartEl = el(), body = el(), root = {...el(), dataset: {tz: 'Europe/Berlin'}, clientWidth: 1000};
+// Ereignisse an der Zeichenfläche: chartEl.fire(Name, Felder) ruft die Handler und nennt, was sie damit gemacht haben.
+const handlers = {};
+Object.assign(chartEl, {
+  addEventListener: (name, f) => { (handlers[name] ||= []).push(f); }, getBoundingClientRect: () => ({left: 0, top: 0}), setPointerCapture() {},
+  offsetLeft: 0, offsetTop: 0, parentNode: {appendChild: (node) => { chartEl.overlay = node; }},
+  fire: (name, fields) => { const done = {}; const e = {type: name, stopPropagation() { done.stopped = true; }, preventDefault() { done.prevented = true; }, target: {closest: () => null}, ...fields};
+    (handlers[name] || []).forEach((f) => f(e)); return done; },
+});
 const ctx = {
   console, URL, URLSearchParams, Intl, location, setInterval: () => 0, clearInterval() {}, setTimeout, clearTimeout, requestAnimationFrame: (f) => setTimeout(f, 0),
   ZA_FORMAT: 'de-DE', ZA_NUMBER_FORMAT: 'de-DE', navigator: {userAgent: 'node'}, getComputedStyle: () => style,

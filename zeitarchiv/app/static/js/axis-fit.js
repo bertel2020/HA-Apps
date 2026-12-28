@@ -43,6 +43,8 @@ window.AxisFit = (() => {
 
   function fit(chart) {
     if (!chart || chart.isDisposed()) return;
+    // Mehrere Zeichenflächen gleich hier: getOption() kopiert alle Daten, das kostet beim Zoomen je Bild zu viel.
+    if (chart.getModel().queryComponents({mainType: 'grid'}).length > 1) return;
     const grid = chart.getOption().grid;
     if (!grid || grid.length !== 1) return;
     const margins = neededMargins(chart);

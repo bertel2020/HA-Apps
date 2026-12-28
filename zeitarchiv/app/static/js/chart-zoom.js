@@ -43,13 +43,17 @@ window.ChartZoom = (() => {
   //   fest/dynamisch" schon einen Schalter dafür — ein Zoom, der die Achse
   //   eigenmächtig nachskaliert, würde gegen diese Option arbeiten statt sie
   //   zu bedienen. Deshalb wird sie hier durchgereicht, nicht neu entschieden.
-  function zoomConfig(filterMode) {
+  //
+  // areaAxes: Zeitachsen aller Bereiche eines Charts mit mehreren Bereichen (chart-areas.js), sie zoomen gemeinsam. Dort
+  // gibt ECharts außerdem den Ein-Finger-Wisch frei, zusammen mit `touch-action: pan-y` an der Zeichenfläche.
+  function zoomConfig(filterMode, areaAxes) {
     return {
       type: 'inside',
       zoomOnMouseWheel: 'ctrl',
       moveOnMouseWheel: false,
       moveOnMouseMove: 'ctrl',
       filterMode,
+      ...(areaAxes && areaAxes.length ? {xAxisIndex: areaAxes, preventDefaultMouseMove: false} : {}),
     };
   }
 
@@ -202,5 +206,71 @@ window.ChartZoom = (() => {
     window.addEventListener('blur', () => { taste = false; zieht = false; nachziehen(); });
   }
 
-  return {minPoints: ZOOM_MIN_POINTS, config: zoomConfig, brush: selectBrush, visibleWindow, rangeLabel, reset, attachGestures};
+  // Gesten eines Charts mit mehreren Bereichen: Umschalt + Ziehen zeichnet ein eigenes Rechteck über alle Bereiche (die
+  // brush-Komponente zeichnet es nur in dem, in dem man begonnen hat), und das Rad ohne Strg bleibt bei der Seite.
+  // active() sagt, ob das Chart gerade Bereiche und einen Zoom hat; select({start, end}) bekommt den Ausschnitt in ms.
+  function attachAreaGestures(instance, {active, select}) {
+    const MIN_DRAG = 4;  // Pixel, darunter ist es ein Klick
+    const el = instance.getDom();
+    let drag = null;  // {id, from, to, plot} in Pixeln der Zeichenfläche
+    let box = null;
+    const plotRect = () => {
+      const rects = instance.getModel().queryComponents({mainType: 'grid'}).map(grid => grid.coordinateSystem.getRect());
+      const last = rects[rects.length - 1];
+      return {left: rects[0].x, right: rects[0].x + rects[0].width, top: rects[0].y, bottom: last.y + last.height};
+    };
+    const showBox = () => {
+      if (!box) {
+        box = document.createElement('div');
+        box.className = 'chart-zoom-box';
+        el.parentNode.appendChild(box);
+      }
+      Object.assign(box.style, {
+        display: 'block', left: `${el.offsetLeft + Math.min(drag.from, drag.to)}px`, width: `${Math.abs(drag.to - drag.from)}px`,
+        top: `${el.offsetTop + drag.plot.top}px`, height: `${drag.plot.bottom - drag.plot.top}px`,
+      });
+    };
+
+    // ECharts ruft für jedes Rad über dem Chart preventDefault() auf und prüft erst danach, ob Strg gedrückt ist. Deshalb
+    // bekommt es (Capture-Phase) nur die Ereignisse mit Strg zu sehen.
+    el.addEventListener('wheel', e => { if (!e.ctrlKey && active()) e.stopPropagation(); }, {capture: true, passive: true});
+    el.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'mouse' || e.button !== 0 || !e.shiftKey || !active()) return;
+      const rect = el.getBoundingClientRect();
+      const x = e.clientX - rect.left, y = e.clientY - rect.top;
+      const plot = plotRect();
+      if (x < plot.left || x > plot.right || y < plot.top || y > plot.bottom) return;
+      drag = {id: e.pointerId, from: x, to: x, plot, moved: false};
+      el.setPointerCapture(e.pointerId);
+    }, true);
+    // Umschalt + Ziehen markierte sonst den Text der Seite.
+    el.addEventListener('mousedown', e => { if (drag) e.preventDefault(); }, true);
+    el.addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      e.stopPropagation();
+      const x = e.clientX - el.getBoundingClientRect().left;
+      drag.to = Math.min(drag.plot.right, Math.max(drag.plot.left, x));
+      if (!drag.moved && Math.abs(drag.to - drag.from) < MIN_DRAG) return;
+      if (!drag.moved) instance.dispatchAction({type: 'hideTip'});
+      drag.moved = true;
+      showBox();
+    }, true);
+    // ECharts hört je nach Browser auf Maus- oder auf Zeigerereignisse.
+    el.addEventListener('mousemove', e => { if (drag) e.stopPropagation(); }, true);
+    const finish = e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const {from, to} = drag;
+      drag = null;
+      if (box) box.style.display = 'none';
+      if (e.type !== 'pointerup' || Math.abs(to - from) < MIN_DRAG || !active()) return;
+      const [start, end] = [Math.min(from, to), Math.max(from, to)].map(x => instance.convertFromPixel({xAxisIndex: 0}, x));
+      select({start, end});
+    };
+    el.addEventListener('pointerup', finish, true);
+    el.addEventListener('pointercancel', finish, true);
+  }
+
+  return {
+    minPoints: ZOOM_MIN_POINTS, config: zoomConfig, brush: selectBrush, visibleWindow, rangeLabel, reset, attachGestures, attachAreaGestures,
+  };
 })();
