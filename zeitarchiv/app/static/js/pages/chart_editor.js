@@ -433,6 +433,23 @@
       }).filter(point => Number.isFinite(point.value));
     }
 
+    // Zeitabschnitt eines Balkens für ChartAreas.barLayout(): die Breite, die der Server liefert (BAR_RESOLUTION und
+    // LIVE_BUCKET_SECONDS in query.py), oder die gröbere aus der gewählten Auflösung. preset 'auto' heißt: die Punkte bleiben,
+    // wie sie sind.
+    function barResolution(range, preset, aggregationType) {
+      const auto = {
+        hour: {seconds: aggregationType === 'counter' ? 300 : 60}, day: {seconds: 3600},
+        week: {days: 1}, month: {days: 1}, year: {months: 1}, decade: {months: 12},
+      }[range];
+      const seconds = (RESOLUTION_SECONDS[range] || {})[preset];
+      const chosen = (CALENDAR_STEPS[range] || {})[preset] || {seconds};
+      const length = step => step.seconds || (step.days || step.months * 30) * 86400;
+      return seconds && length(chosen) > length(auto) ? {step: chosen, preset} : {step: auto, preset: 'auto'};
+    }
+
+    // Handy: niedrigere Bereiche. Dieselbe Grenze wie in app.css.
+    const narrowScreen = () => window.matchMedia('(max-width: 640px)').matches;
+
     // Gruppiert Punkte EINES Kalenderjahres nach tatsächlichem Kalendermonat
     // (0=Jan…11=Dez) statt nach fortlaufender Bucket-Breite wie
     // resamplePoints() — für renderYearsCompare() müssen aktuelles Jahr und
@@ -489,6 +506,9 @@
     // Anklickbare Serien des gezeichneten Diagramms (chart-click.js). Zeichenpfade ohne Sprung (Zeitstrahl, Donut, Heatmap,
     // Anteile) lassen die Liste leer, Hilfsserien stehen nicht darin.
     let clickSeries = [];
+    // Gezeichnete Bereiche: {areas, mobile, height, bars, rows (Serienindex -> Rechtecke), axisAreas (Bereich je Y-Achse)},
+    // null = ungeteiltes Chart. Wie chartInstance außerhalb von x-data: ECharts bekäme sonst Alpines Proxys als Daten.
+    let areaCtx = null;
 
     // Zeitraum aus der Adresse, den rememberPeriod() vor einem Sprung hineingeschrieben hat: der Rückweg zeigt wieder ihn.
     // Eine Stunde steht als Uhrzeit darin, ein Versatz ab jetzt wäre nach der nächsten vollen Stunde ein anderer.
@@ -621,6 +641,8 @@
         seriesColors: {...SERIES_COLORS},
         // Mehrere Stapel: {groups: [{id, name}], members: {entity_id: id}}, {} = ein Stapel je Achse.
         stackGroups: JSON.parse(JSON.stringify(STACK_GROUPS || {})),
+        // Bereiche untereinander (chart-areas.js): {areas: [{id, title, height}], members: {entity_id: id}}, {} = einer.
+        chartAreas: JSON.parse(JSON.stringify(CHART_AREAS || {})),
         // Darstellung je Serie: {entity_id: {kind: 'bar'|'line', axis: 'own'}}; ohne Eintrag gilt die Entitätsart.
         seriesStyle: JSON.parse(JSON.stringify(SERIES_STYLE || {})),
         // Schwellen je Serie (ROADMAP 1.80): {entity_id: {items: [{value, color, line, label, band, hidden}], above, curve}},
@@ -1687,6 +1709,7 @@
           [seriesName, ...(legendCompanions[seriesName] || [])].forEach(name => {
             chartInstance.dispatchAction({type, name});
           });
+          this.updateAreaBars();
         },
         // Doppelklick: Die zwei Klicks davor heben sich gegenseitig auf. Mit Strg/⌘ hat schon der Klick gehandelt, und
         // in der Heatmap wählt ein Klick auf einen Zustand diesen aus, statt die Serie umzuschalten.
@@ -1705,6 +1728,7 @@
             const visible = !this.legendHiddenIds.includes(stat.entityId);
             return [stat.name, ...(legendCompanions[stat.name] || [])].map(name => ({name, visible}));
           }));
+          this.updateAreaBars();
         },
         // Hover auf eine Legendenzeile hebt bei aktivem Donut den zugehörigen
         // Slice hervor — dasselbe highlight/showTip- bzw. downplay/hideTip-
@@ -2275,8 +2299,8 @@
             return this.load({silent});
           }
           // Standard für reine Schalter-Charts: Zeitstrahl. Die Serien kamen
-          // ohne Rohwerte, deshalb einmal neu laden.
-          if (!this.typeChosen && !this.timeline && !this.donut && this.allSwitch) {
+          // ohne Rohwerte, deshalb einmal neu laden. Mit mehreren Bereichen bleibt es beim Zeitverlauf.
+          if (!ChartAreas.active(this.chartAreas) && !this.typeChosen && !this.timeline && !this.donut && this.allSwitch) {
             this.typeChosen = true;
             this.timeline = true;
             this.raw = true;
@@ -2480,12 +2504,120 @@
           if (!this.popup && window.zaPageMoved) window.zaPageMoved();
         },
 
+        resizeChart() {
+          if (!chartInstance) return;
+          chartInstance.resize();
+          if (!areaCtx) return;
+          // Über die Handy-Grenze hinweg ändert sich die Höhe der Bereiche, sonst nur ihre Ränder.
+          if (areaCtx.mobile !== narrowScreen()) this.render(); else this.fitAreas();
+        },
+        // Gezeichnete Bereiche mit ihren Serien, leer = ein Chart wie immer. Optionen, die sich mit Bereichen nicht vertragen
+        // (ChartAreas.conflicts()), gehen vor: ein so gespeichertes Chart erscheint ungeteilt statt falsch.
+        drawnAreas() {
+          const {blocking} = ChartAreas.conflicts({
+            areas: this.chartAreas, compare: this.compare, stacked: this.stacked, normalize: this.normalize,
+            horizontal: this.horizontal, resolutionPreset: this.resolutionPreset,
+          });
+          if (!ChartAreas.active(this.chartAreas) || blocking.length) return [];
+          return ChartAreas.resolve(this.chartAreas, [...new Set(this.series.map(s => this.areaOwner(s)))]).filter(area => !area.empty);
+        },
+        // Die Anzahl-Linie eines Schalters liegt im Bereich ihrer Dauer.
+        areaOwner(s) { return s.base_entity_id || s.entity_id; },
+        // Stapel und Nebeneinander der Balken aus den in der Legende sichtbaren Serien. Bei eigenen Balken (custom) rechnet
+        // ECharts das nicht selbst, eine ausgeblendete Serie ließe sonst eine Lücke im Stapel.
+        layoutAreaBars() {
+          const {bars, rows} = areaCtx;
+          const shown = bars.filter(bar => !this.legendHiddenIds.includes(bar.entityId));
+          const layout = ChartAreas.barLayout(shown.map(bar => bar.item), shown.map(bar => bar.stackKey));
+          bars.forEach(bar => rows.set(bar.index, layout[shown.indexOf(bar)] || []));
+        },
+        updateAreaBars() {
+          if (!areaCtx) return;
+          const {bars, rows} = areaCtx;
+          if (bars.length) {
+            this.layoutAreaBars();
+            chartInstance.setOption({series: bars.map(bar => ({id: bar.id, data: rows.get(bar.index)}))});
+          }
+          this.fitAreas();
+        },
+        // Ränder und Achsenplätze nach der Breite der wirklich gezeichneten Beschriftungen; in allen Bereichen dieselben.
+        areaLayout(widths) {
+          const {areas, axisAreas, height} = areaCtx;
+          const chartEl = document.getElementById('chart');
+          return ChartAreas.layout({
+            areas, height, width: chartEl ? chartEl.clientWidth : 0, measure: width => width,
+            axes: axisAreas.map((areaId, i) => ({areaId, labels: [widths[i]]})),
+          });
+        },
+        fitAreas() {
+          if (!areaCtx) return;
+          const widths = chartInstance.getModel().queryComponents({mainType: 'yAxis'}).map(axis => AxisFit.labelWidth(axis));
+          const plan = this.areaLayout(widths);
+          chartInstance.setOption({
+            grid: plan.grids.map(({left, right}) => ({left, right})),
+            title: this.areaTitles(plan),
+            yAxis: plan.axes.map(({offset}) => ({offset})),
+          });
+        },
+        areaTitles(plan) {
+          const css = getComputedStyle(document.body);
+          const chartEl = document.getElementById('chart');
+          return areaCtx.areas.map((area, i) => ({
+            text: area.title, padding: 0, left: plan.left + 8, top: plan.grids[i].top - 20,
+            textStyle: {
+              fontFamily: css.getPropertyValue('--font-display'), fontWeight: 600, color: css.getPropertyValue('--ink').trim(),
+              fontSize: Math.round(12 * UI_FONT_SCALE * 10) / 10, overflow: 'truncate',
+              width: Math.max(40, (chartEl ? chartEl.clientWidth : 0) - plan.left - plan.right - 16),
+            },
+          }));
+        },
+        // Macht aus der Option eines ungeteilten Charts die mehrerer Bereiche: je Bereich Zeichenfläche, Zeitachse und
+        // eigene Y-Achsen. Alle Zeitachsen haben dieselben Grenzen, beschriftet ist nur die unterste.
+        applyAreas(option) {
+          const {areas, axisAreas, rows} = areaCtx;
+          const plan = this.areaLayout(axisAreas.map(() => 50));
+          const starts = [...rows.values()].filter(list => list.length).map(list => list[0][0]);
+          const time = {...option.xAxis, min: option.xAxis.min == null ? undefined : Math.min(option.xAxis.min, ...starts)};
+          option.grid = plan.grids.map(({left, right, top, height, containLabel}) => ({left, right, top, height, containLabel}));
+          option.title = this.areaTitles(plan);
+          option.xAxis = areas.map((_area, i) => {
+            const last = i === areas.length - 1;
+            return {
+              ...time, gridIndex: i, axisLabel: {...time.axisLabel, show: last}, axisTick: {show: last},
+              // Unten statt an der Null: negative Balken schöben die Achse sonst mitten in den Bereich.
+              axisLine: {onZero: false},
+              // snap: false, sonst springt das Fadenkreuz auf den Beginn des nächsten Balkens.
+              axisPointer: {show: true, snap: false, label: {show: false}},
+            };
+          });
+          option.yAxis = option.yAxis.map((axis, i) => {
+            const {gridIndex, position, offset, splitLine} = plan.axes[i];
+            return {
+              ...axis, gridIndex, position, offset,
+              // Ohne feste Grenzen rundet ECharts selbst; scale: false schließt die Null weiter ein. Der genaue Höchstwert
+              // stünde in einem niedrigen Bereich sonst über der letzten runden Zahl.
+              min: undefined, max: undefined,
+              splitNumber: Math.max(2, Math.min(5, Math.round(plan.grids[gridIndex].height / 32))),
+              splitLine: {...axis.splitLine, show: splitLine},
+              axisLabel: {...axis.axisLabel, hideOverlap: true},
+              // Die Einheit steht an jeder Beschriftung, darüber ist nur Platz für den Titel.
+              name: undefined,
+            };
+          });
+          option.axisPointer = {link: [{xAxisIndex: 'all'}]};
+        },
+
         render() {
+          // Mehrere Bereiche: Ein offener Tooltip muss vor dem Ersetzen der Option zu sein, sonst greift sein Zeitgeber ins Leere.
+          if (areaCtx && chartInstance) chartInstance.dispatchAction({type: 'hideTip'});
+          areaCtx = null;
           // Gilt nur für den Zeitverlauf; render-Pfade ohne Schwellen (Kreis, Zeitstrahl, …) lassen ihn leer.
           this.thresholdOutside = '';
           if (!chartInstance) {
             chartInstance = newChartInstance();
             AxisFit.attach(chartInstance);
+            // Vorher misst fitAreas() noch mit der Ersatzschrift.
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => this.fitAreas());
             this._refine = this.createRefineController();
             chartInstance.on('dataZoom', () => {
               const [zoom] = chartInstance.getOption().dataZoom || [];
@@ -2646,8 +2778,15 @@
           // Linie mit „Eigene Achse“: Schlüssel mit Entität hinter einem Trennzeichen, die Achse zeigt davon
           // nur die Einheit (Parität mit chart-tile-render.js).
           const ownAxis = s => s.chart_type === 'line' && this.ownAxisOn(s.entity_id);
-          const axisKey = s => isDurationSeries(s) ? ' duration' : (ownAxis(s) ? `${s.unit}\u0001${s.entity_id}` : s.unit);
-          const axisUnitText = u => String(u == null ? '' : u).split('\u0001')[0];
+          // Mit mehreren Bereichen steht hinter einem zweiten Trennzeichen der Bereich: Achsen und Stapel zählen je Bereich.
+          const areas = this.drawnAreas();
+          const areaIds = new Map(areas.flatMap(area => area.members.map(id => [id, area.id])));
+          const areaOf = s => areaIds.get(this.areaOwner(s));
+          const areaIndex = s => (areas.length ? areas.findIndex(area => area.id === areaOf(s)) : undefined);
+          const unitKey = s => isDurationSeries(s) ? ' duration' : (ownAxis(s) ? `${s.unit}\u0001${s.entity_id}` : s.unit);
+          const axisKey = s => areas.length ? `${unitKey(s) ?? ''}\u0002${areaOf(s)}` : unitKey(s);
+          const axisUnitText = u => String(u == null ? '' : u).split(/[\u0001\u0002]/)[0];
+          const isDurationAxis = u => axisUnitText(u) === ' duration';
           const units = [...new Set(chartSeries.map(axisKey))];
           // Balken-Serien stapeln je Einheit statt in einem globalen "total"-
           // Topf — sonst würden z. B. kWh- und Dauer-Serien auf derselben
@@ -2723,8 +2862,9 @@
           // unten im Haupt-Loop) — die Prozent-Normierung braucht die Werte
           // ALLER Serien einer Achse zum selben Bucket-Zeitpunkt, bevor die
           // erste Serie fertig gebaut werden kann.
+          const areaBarStep = s => (areas.length && s.chart_type === 'bar' ? barResolution(this.range, this.resolutionPreset, s.aggregation_type) : null);
           const preparedPoints = chartSeries.map(s => resamplePoints(
-            s.points, this.range, this.resolutionPreset, s.aggregation_type, this.windowStart
+            s.points, this.range, (areaBarStep(s) || {preset: this.resolutionPreset}).preset, s.aggregation_type, this.windowStart
           ));
           // ts -> Summe je Achse, nur für tatsächlich normierte reine
           // Balken-Achsen.
@@ -2767,7 +2907,7 @@
             axisMaxAbs.set(axisKey(s), Math.max(axisMaxAbs.get(axisKey(s)) || 0, peak));
           });
           const axisWidths = units.map(u => {
-            const text = u === ' duration' ? '00:00:00' : (normalizeActive && barOnlyAxis.has(u) ? '100 %' : `${fmtNum(axisMaxAbs.get(u) || 0, unitDecimals.get(u))} ${axisUnitText(u)}`);
+            const text = isDurationAxis(u) ? '00:00:00' : (normalizeActive && barOnlyAxis.has(u) ? '100 %' : `${fmtNum(axisMaxAbs.get(u) || 0, unitDecimals.get(u))} ${axisUnitText(u)}`);
             return Math.max(55, Math.round(text.length * 7.5 + 22));
           });
           const axisOffset = i => { let sum = 0; for (let j = i - 2; j >= 0; j -= 2) sum += axisWidths[j]; return sum; };
@@ -2778,7 +2918,7 @@
           const multiAxisSide = sideAxes('left').length > 1 || sideAxes('right').length > 1;
           const yAxis = units.map((u, i) => {
             const decimals = unitDecimals.get(u);
-            const isDuration = u === ' duration';
+            const isDuration = isDurationAxis(u);
             // Prozent-Achse (100%-Normierung, Optionen-Menü "Anteile (%)") —
             // immer fest 0–100, unabhängig von "Dynamische Y-Achse": eine
             // Anteils-Achse, die nicht bei 0 beginnt oder über 100 hinausgeht,
@@ -2875,12 +3015,14 @@
           const holdSeries = [];
           // Serien, die beim Zoom feiner nachgeladen werden dürfen (s. u.).
           const refineSeries = [];
-          const refineBase = !singleBucket && !horizontalActive && !this.raw && !this.timeline && !this.compare
+          const refineBase = !areas.length && !singleBucket && !horizontalActive && !this.raw && !this.timeline && !this.compare
             && !this.showValues && this.resolutionPreset === 'auto' && ['hour', 'day', 'week', 'month'].includes(this.range);
           // Schwellen (ROADMAP 1.80): „Kurve einfärben“ je Serie ein visualMap-Eintrag; thresholdAxes merkt sich,
           // welche Schwellen auf welcher Achse liegen, für den Hinweis „außerhalb des sichtbaren Bereichs“.
           const visualMaps = [];
           const thresholdAxes = [];
+          // Balken der Bereiche, siehe layoutAreaBars().
+          const areaBars = [];
           // Für legend.selected unten — nur die Hauptserie ist über die
           // eigene Legende (siehe HTML-Template) umschaltbar; Vergleichs-
           // Nebenserie und gleitender Ø folgen ihr (addCompanion()).
@@ -2928,6 +3070,9 @@
             const mainPoints = preparedPoints[i];
             if (tooltipBucketSeconds == null) {
               tooltipBucketSeconds = detectResolutionSeconds(mainPoints);
+            } else if (areas.length) {
+              // Ein gemeinsamer Tooltip für alle Bereiche: die feinste Serie bestimmt, wie genau er die Zeit nennt.
+              tooltipBucketSeconds = Math.min(tooltipBucketSeconds, detectResolutionSeconds(mainPoints) ?? Infinity);
             }
             // 100%-Normierung (Optionen-Menü, "Anteile (%)") nur auf reinen
             // Balken-Achsen (barOnlyAxis, s. o.) und nur für Balken-Serien —
@@ -2988,7 +3133,7 @@
               // (s. xAxisForHorizontal oben) — die Serie muss dann ihre
               // Werte-Achse über xAxisIndex ansprechen und die (einzige)
               // Kategorie-Achse über yAxisIndex:0, statt umgekehrt.
-              xAxisIndex: horizontalActive ? unitIndex : undefined,
+              xAxisIndex: horizontalActive ? unitIndex : areaIndex(s),
               yAxisIndex: horizontalActive ? 0 : unitIndex,
               data: mainData,
               // mainData bleibt IMMER [Kategorie-Index, Wert, ...] — ohne
@@ -3107,7 +3252,8 @@
             }
             // Schwellen je Serie (ROADMAP 1.80, saved_charts.thresholds): Linien mit Beschriftung, Bänder, „Kurve
             // einfärben“ — dieselbe Funktion wie Kachel und Karte (chart-tile-render.js). Nicht bei Anteilen (%).
-            if (ChartTileRender.thresholdsAllowed(s, this.timeline) && !shareStack && !axisNormalized) {
+            // Mit mehreren Bereichen auch nicht an Balken (ChartAreas.conflicts()).
+            if (ChartTileRender.thresholdsAllowed(s, this.timeline) && !shareStack && !axisNormalized && !(areas.length && chartType === 'bar')) {
               const decor = ChartTileRender.thresholdDecor(this.thresholds[s.entity_id], {
                 unit: s.unit, decimals: seriesDecimals, factor: s.unit_factor, horizontal: horizontalActive,
                 labels: true, stacked: isStackedBar, surface: getComputedStyle(document.body).getPropertyValue('--surface').trim(),
@@ -3137,6 +3283,20 @@
               main.triggerLineEvent = chartType === 'line';
               clickable.push({...clickEntry(s, chartType === 'line', displayName, color, this.windowStart), id: main.id});
             }
+            if (areas.length && chartType === 'bar') {
+              const {step} = areaBarStep(s);
+              areaBars.push({
+                index: echartsSeries.length, id: main.id, entityId: s.entity_id, stackKey: stackKeys[i],
+                item: {areaId: areaOf(s), points: mainPoints, step, origin: this.windowStart},
+              });
+              // Eigene Rechtecke statt type 'bar': ECharts verschöbe die Zeitachse dieses Bereichs um die Balkenbreite. Die
+              // Daten kommen aus layoutAreaBars(), gestapelt ist dort schon. Ohne Namen, damit die Legende von ECharts sie nicht
+              // ausblendet: ausgeblendete haben keine Daten, und beides zusammen bringt ECharts beim Einblenden zum Absturz.
+              Object.assign(main, {
+                type: 'custom', name: undefined, stack: undefined, label: undefined, clip: true, emphasis: {disabled: true},
+                renderItem: ChartAreas.renderBar, encode: {x: [0, 1], y: [2, 3], tooltip: 4},
+              });
+            }
             echartsSeries.push(main);
             if (showRollingAverage) {
               const windowPoints = movingAverageWindow(mainPoints.length);
@@ -3151,9 +3311,12 @@
               // sichtbar zur Hauptserie, kein eigener Umschalt-Anspruch.
               const rollingName = t('{name} (Ø gleitend)',{name: displayName});
               addCompanion(displayName, rollingName);
+              // Der Tooltip der Bereiche nennt nur, was hier steht; sonst kommt die Zeile von ECharts.
+              if (areas.length) holdSeries.push({seriesIndex: echartsSeries.length, name: rollingName, color, data: rollingData, bucket: false});
               echartsSeries.push({
                 name: rollingName,
                 type: 'line',
+                xAxisIndex: areaIndex(s),
                 yAxisIndex: units.indexOf(axisKey(s)),
                 data: rollingData,
                 smooth: true,
@@ -3256,17 +3419,31 @@
             });
           });
           padStackedSeries(echartsSeries);
-          clickSeries = clickable.map(entry => ({...entry, data: echartsSeries[entry.index].data}));
+          // Mit mehreren Bereichen noch ohne Klick und Zoom: beide kennen nur die erste Zeichenfläche.
+          clickSeries = areas.length ? [] : clickable.map(entry => ({...entry, data: echartsSeries[entry.index].data}));
           // Zoom (chart-zoom.js): nur auf der allgemeinen Zeitachse, nicht bei der Kategorieachse von „Voll“,
           // und nur, wo mehr Punkte als Pixel da sind. Gezählt werden die GEZEICHNETEN Punkte (nach dem
           // Resampling), bei mehreren Serien das Maximum. Die Grenzen sind die der x-Achse unten: das
           // Minimum kann bei Balken eine halbe Bucket-Breite vor windowStart liegen (axisMinForBars).
           this._zoomFrom = axisMinForBars(echartsSeries, this.windowStart != null ? this.windowStart * 1000 : null);
           this._zoomTo = (this.periodEnd ?? this.windowEnd) != null ? (this.periodEnd ?? this.windowEnd) * 1000 - 1000 : null;
-          if (!singleBucket) this.zoomPointCount = Math.max(0, ...echartsSeries.map(s => (s.data || []).length));
+          if (!singleBucket && !areas.length) this.zoomPointCount = Math.max(0, ...echartsSeries.map(s => (s.data || []).length));
           const zoomOn = !singleBucket && (this.zoomPointCount > ChartZoom.minPoints || refineSeries.length > 0);
           this.zoomAvailable = zoomOn;
-          chartInstance.setOption({
+          const stackOfParam = p => (areas.length ? (areaBars.find(bar => bar.index === p.seriesIndex) || {}).stackKey : (echartsSeries[p.seriesIndex] || {}).stack);
+          // Zeilen des Tooltips über alle Bereiche. ECharts rundet auf den nächsten Datenpunkt und nimmt bei eigenen Balken den
+          // mit dem nächsten Beginn, also oft den falschen. Der Zeitpunkt kommt deshalb vom Fadenkreuz, die Werte aus holdSeries.
+          const areaParams = (allParams, visible) => {
+            const pointer = chartInstance.getModel().getComponent('xAxis', 0).axis.model.get(['axisPointer', 'value']);
+            const at = Math.min(pointer ?? allParams[0].axisValue, this.windowEnd != null ? this.windowEnd * 1000 - 1 : Infinity);
+            return TooltipHold.complete([{seriesIndex: -1, axisValue: at}], holdSeries, visible).filter(p => p.seriesIndex >= 0).map(p => {
+              if (!p.holdBucket) return p;
+              // Ein Balken gilt bis zum Ende seines Abschnitts, auch wenn der (Monat, Zeitumstellung) länger ist als die anderen.
+              const inside = (areaCtx.rows.get(p.seriesIndex) || []).some(bar => bar[0] <= at && at < bar[1]);
+              return {...p, holdAgeMs: inside ? 0 : at - p.holdX};
+            });
+          };
+          const option = {
             toolbox: toolboxOption(
               this.exportFilename,
               getComputedStyle(document.body).getPropertyValue('--surface'),
@@ -3344,7 +3521,7 @@
             // (nur eben nicht gerendert) — data explizit, sonst kennt sie die
             // Vergleichs-Nebenserien nicht, deren Namen nicht in selected
             // vorkommen.
-            legend: {show: false, data: echartsSeries.map(s => s.name), selected: legendSelected},
+            legend: {show: false, data: echartsSeries.map(s => s.name).filter(name => name !== undefined), selected: legendSelected},
             tooltip: {
               trigger: 'axis',
               // Eigener Formatter statt valueFormatter, aus demselben Grund wie in
@@ -3362,7 +3539,7 @@
                 // Danach jede sichtbare Linien-Serie mit ihrem letzten bekannten Wert
                 // (tooltip-hold.js) — auch wenn sie am Cursor keinen eigenen Punkt hat.
                 const legendState = chartInstance.getOption().legend?.[0]?.selected || {};
-                const params = TooltipHold.complete(
+                const params = areas.length ? areaParams(allParams, name => legendState[name] !== false) : TooltipHold.complete(
                   allParams.filter(p => p.data[1] != null && !(echartsSeries[p.seriesIndex] || {}).isTotalHelper),
                   holdSeries,
                   name => legendState[name] !== false
@@ -3391,7 +3568,7 @@
                 const sums = new Map();
                 if (hasStackGroups) {
                   params.forEach(p => {
-                    const key = (echartsSeries[p.seriesIndex] || {}).stack;
+                    const key = stackOfParam(p);
                     if (!key) return;
                     const abs = p.data[6];
                     const entry = sums.get(key) || {n: 0, sum: 0, unit: abs != null ? p.data[7] : p.data[3], decimals: abs != null ? p.data[8] : p.data[4], duration: !!p.data[5]};
@@ -3408,21 +3585,31 @@
                 const sumRows = [...sums.entries()].filter(([, e]) => e.n >= 2).map(([key, e]) => sumRowFor(key, e, true)).join('');
                 // Mitglieder eines Stapels stehen eingerückt beisammen (an der Stelle des ersten) mit der Summe darunter,
                 // übrige Zeilen in Reihenfolge (Parität zu stackedRows in chart-tile-render.js).
-                const stackOfParam = p => (echartsSeries[p.seriesIndex] || {}).stack;
-                const stackedRows = renderRow => {
+                const stackedRows = (renderRow, list = params) => {
                   const out = [];
                   const done = new Set();
-                  params.forEach(p => {
+                  list.forEach(p => {
                     const key = stackOfParam(p);
                     const e = key && sums.get(key);
                     if (!e || e.n < 2) { out.push(renderRow(p)); return; }
                     if (done.has(key)) return;
                     done.add(key);
-                    params.filter(q => stackOfParam(q) === key).forEach(q => out.push(`<div style="padding-left:10px;border-left:2px solid var(--border);">${renderRow(q)}</div>`));
+                    list.filter(q => stackOfParam(q) === key).forEach(q => out.push(`<div style="padding-left:10px;border-left:2px solid var(--border);">${renderRow(q)}</div>`));
                     out.push(sumRowFor(key, e, false));
                   });
                   return out.join('');
                 };
+                if (areas.length) {
+                  const current = params.filter(p => !p.holdAgeMs);
+                  const stamp = Math.max(...(current.length ? current : params).map(p => p.data[2]));
+                  return `<div style="font-size:calc(11px * var(--font-scale, 1));color:${faint};">${fmtTooltipTimestamp(stamp, tooltipBucketSeconds)}</div>`
+                       + areas.map((area, i) => {
+                         const list = params.filter(p => echartsSeries[p.seriesIndex].xAxisIndex === i);
+                         if (!list.length) return '';
+                         return `<div style="margin:6px 0 4px;font-size:calc(11px * var(--font-scale, 1));font-weight:600;color:var(--ink);${area.title ? '' : 'border-top:1px solid var(--border);'}">${escapeHtml(area.title)}</div>`
+                              + stackedRows(p => row(p, true), list);
+                       }).join('');
+                }
                 if (sameTime) {
                   const header = freshIndexes.length ? times[freshIndexes[0]] : times[0];
                   return `<div style="font-size:calc(11px * var(--font-scale, 1));color:${faint};margin-bottom:4px;">${header}</div>`
@@ -3437,8 +3624,19 @@
             series: echartsSeries,
             visualMap: visualMaps,
             ...(zoomOn ? {dataZoom: [ChartZoom.config(dynamicYAxis && !axisHasBar.size ? 'filter' : 'none')], brush: ChartZoom.brush()} : {}),
-          }, true);
+          };
+          if (areas.length) {
+            const mobile = narrowScreen();
+            const height = ChartAreas.chartHeight(areas, {mobile});
+            document.getElementById('chart').style.height = `${height}px`;
+            areaCtx = {areas, mobile, height, bars: areaBars, rows: new Map(), axisAreas: units.map(u => u.split('\u0002')[1])};
+            this.layoutAreaBars();
+            areaBars.forEach(bar => { echartsSeries[bar.index].data = areaCtx.rows.get(bar.index); });
+            this.applyAreas(option);
+          }
+          chartInstance.setOption(option, true);
           chartInstance.resize();
+          this.fitAreas();
           this._thresholdAxes = thresholdAxes;
           this._tickBase = v => {
             const rawEnd = this.periodEnd ?? this.windowEnd;
@@ -4264,6 +4462,7 @@
             heatmap_states: this.heatmapStates,
             series_colors: this.seriesColors,
             stack_groups: this.stackGroups,
+            chart_areas: this.chartAreas,
             series_style: this.seriesStyle,
             // Nur Schwellen ausgewählter Serien; der Server bereinigt ohnehin (thresholds_clean()).
             thresholds: Object.fromEntries(Object.entries(this.thresholds).filter(([id]) => this.selectedEntityIds.includes(id))),
@@ -4359,8 +4558,8 @@
             this._refreshTimer = setInterval(() => this.refreshTick(), 1000);
             document.addEventListener('visibilitychange', () => this.refreshTick());
           }
-          window.addEventListener('resize', () => chartInstance && chartInstance.resize());
-          new ResizeObserver(() => chartInstance && chartInstance.resize()).observe(document.getElementById('chart'));
+          window.addEventListener('resize', () => this.resizeChart());
+          new ResizeObserver(() => this.resizeChart()).observe(document.getElementById('chart'));
           window.LegendSolo.bindGestures(this.$root, '[data-legend-entity]', item => this.soloLegendItem(item.dataset.legendEntity));
           this.$nextTick(() => setupEntityDrag(this));
         },

@@ -35,3 +35,13 @@ def test_auto_with_only_states_stays_auto_so_the_range_decides():
     # Eine Wahl bleibt; Anteile in einem Chart mit anderen Entitäten nicht.
     assert effective_chart_type(_chart("shares", "z1", "z2"), types) == "shares"
     assert effective_chart_type(_chart("shares", "z1", "s1"), types) == "timeline"
+
+
+def test_with_several_areas_switches_stay_a_time_series():
+    """Bereiche teilen sich eine Zeitachse mit Werten (Roadmap 1.100), der Zeitstrahl hat keine."""
+    areas = {"chart_areas": {"areas": [{"id": "a1"}, {"id": "a2"}], "members": {}}}
+    types = {**TYPES, "z1": "state"}
+    assert effective_chart_type({**_chart("auto", "s1", "s2"), **areas}, types) == "auto"
+    assert effective_chart_type({**_chart("auto", "z1", "s1"), **areas}, types) == "auto"
+    assert effective_chart_type({**_chart("timeline", "s1", "s2"), **areas}, types) == "timeline", "ausdrücklich gewählt"
+    assert effective_chart_type({**_chart("auto", "s1", "s2"), "chart_areas": {}}, types) == "timeline"

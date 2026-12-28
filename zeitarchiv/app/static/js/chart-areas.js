@@ -12,7 +12,7 @@
   // Höhe einer Grundeinheit, Titelzeile eingeschlossen: fünf mittlere Bereiche ergeben 750 px plus Zeitachse.
   const UNIT_PX = 75;
   const UNIT_PX_MOBILE = 60;
-  // Zeile über jedem Bereich für seinen Titel und die Einheiten; Platz der Zeitbeschriftung unter dem letzten.
+  // Zeile über jedem Bereich für seinen Titel; Platz der Zeitbeschriftung unter dem letzten.
   const TITLE_PX = 24;
   const AXIS_PX = 34;
   // Abstand Beschriftung–Achse (8, ECharts-Standard) plus etwas Luft, wie in axis-fit.js.

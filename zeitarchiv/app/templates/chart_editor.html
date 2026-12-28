@@ -1246,6 +1246,8 @@
     const SERIES_COLORS = {{ series_colors | default({}) | tojson }};
     // Mehrere Stapel {groups: [{id, name}], members: {entity_id: id}}.
     const STACK_GROUPS = {{ stack_groups | default({}) | tojson }};
+    // Bereiche untereinander {areas: [{id, title, height}], members: {entity_id: id}}.
+    const CHART_AREAS = {{ chart_areas | default({}) | tojson }};
     const SERIES_STYLE = {{ series_style | default({}) | tojson }};
     const THRESHOLDS = {{ thresholds | default({}) | tojson }};
     const ENTITY_OPTIONS = {{ entity_options | tojson }};

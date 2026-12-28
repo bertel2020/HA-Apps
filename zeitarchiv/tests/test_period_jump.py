@@ -176,7 +176,7 @@ const run = (file) => vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, {filen
 run(vendor);
 // Die Ladereihenfolge ist die der Vorlage.
 for (const n of ['server-time', 'page-memory', 'i18n', 'html-escape', 'number-format', 'axis-fit', 'tooltip-hold', 'period-navigation', 'state-entities',
-                 'chart-zoom', 'zoom-refine', 'period-jump', 'chart-click', 'chart-tile-render', 'legend-solo', 'entity-link']) run(`${dir}/${n}.js`);
+                 'chart-zoom', 'zoom-refine', 'period-jump', 'chart-click', 'chart-areas', 'chart-tile-render', 'legend-solo', 'entity-link']) run(`${dir}/${n}.js`);
 log.length = 0;
 let chart;
 const init = ctx.echarts.init;
@@ -229,6 +229,8 @@ const act = {
   memory() { log.push(['memory', JSON.parse(store['za-pages']).cur.href]); },
   names() { log.push(['names', chart.getOption().series.map((s) => s.name)]); },
   clear() { log.length = 0; },
+  // Freier Schritt für andere Tests der Seite: Funktionskörper mit log, chart und page, das Ergebnis landet im Protokoll.
+  js(code) { log.push(['js', new Function('log', 'chart', 'page', 'chartEl', code)(log, chart, page, chartEl)]); },
 };
 (async () => {
   if (page.init) page.init(); else page.load();

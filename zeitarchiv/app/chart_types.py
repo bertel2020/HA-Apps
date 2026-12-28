@@ -60,6 +60,9 @@ def effective_chart_type(chart: dict, aggregation_types: dict[str, str]) -> str:
     if stored in STATE_VIEW_CHART_TYPES and not all(aggregation_types.get(e) == "state" for e in chart["entity_ids"]):
         stored = "auto"
     ids = chart["entity_ids"]
+    # Mehrere Bereiche teilen sich eine Zeitachse mit Werten: Schalter bleiben dort beim Zeitverlauf (wie load() in chart_editor.js).
+    if len((chart.get("chart_areas") or {}).get("areas") or []) > 1 and any(aggregation_types.get(e) != "state" for e in ids):
+        return stored
     # Nur Zustände und nichts gewählt: "auto" bleibt, die Ansicht hängt vom
     # Zeitraum ab (Zeitstrahl bis zur Woche, danach Anteile — Editor und Kachel
     # entscheiden das selbst, state-entities.js defaultMode()).

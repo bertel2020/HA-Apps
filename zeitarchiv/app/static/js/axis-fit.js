@@ -17,6 +17,13 @@ window.AxisFit = (() => {
   // Breiter als dieser Anteil der Diagrammbreite ergibt keinen sinnvollen Rand mehr.
   const MAX_SHARE = 0.4;
 
+  // Breiteste gezeichnete Beschriftung einer Achse, ohne den Abstand zur Achse. Auch für Charts mit mehreren Bereichen
+  // (chart_editor.js), deren Ränder chart-areas.js rechnet.
+  function labelWidth(axisModel) {
+    ctx.font = axisModel.getModel('axisLabel').getFont();
+    return Math.max(0, ...axisModel.axis.getViewLabels().map(label => ctx.measureText(label.formattedLabel).width));
+  }
+
   function neededMargins(chart) {
     const widths = {left: 0, right: 0};
     const counts = {left: 0, right: 0};
@@ -26,10 +33,7 @@ window.AxisFit = (() => {
       counts[axis.position] += 1;
       const labelModel = axisModel.getModel('axisLabel');
       if (axisModel.get('show') === false || labelModel.get('show') === false) continue;
-      ctx.font = labelModel.getFont();
-      for (const label of axis.getViewLabels()) {
-        widths[axis.position] = Math.max(widths[axis.position], ctx.measureText(label.formattedLabel).width);
-      }
+      widths[axis.position] = Math.max(widths[axis.position], labelWidth(axisModel));
     }
     // Mehrere Achsen auf einer Seite (versetzt) bleiben bei containLabel.
     if (counts.left !== 1 || counts.right > 1) return null;
@@ -83,5 +87,5 @@ window.AxisFit = (() => {
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fit(chart));
   }
 
-  return {attach, fit};
+  return {attach, fit, labelWidth};
 })();
