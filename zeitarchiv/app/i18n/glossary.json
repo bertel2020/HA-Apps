@@ -1,5 +1,5 @@
 {
-  "about": "Feste Übersetzungen der Fachbegriffe (Roadmap 1.53). scripts/i18n/catalog.py legt die Treffer jedem Eintrag im Arbeitspaket bei; die Übersetzung soll den Begriff so verwenden. en folgt en.json. fr/es/pt/pl/nl/it maschinell (Beta), nicht muttersprachlich geprüft.",
+  "about": "Feste Übersetzungen der Fachbegriffe (Roadmap 1.53). scripts/i18n/catalog.py legt die Treffer jedem Eintrag im Arbeitspaket bei; die Übersetzung soll den Begriff so verwenden. en folgt en.json. fr/es/pt/pl/nl/it maschinell (Beta), nicht muttersprachlich geprüft. „Bereich“ meint die Räume und Flächen aus Home Assistant; die Zeichenflächen eines Charts heißen anders, siehe „Bereich im Chart“ und „mehreren Bereichen“.",
   "terms": {
     "Entität": {"en": "entity", "fr": "entité", "es": "entidad", "pt": "entidade", "pl": "encja", "nl": "entiteit", "it": "entità"},
     "Zähler": {"en": "counter", "fr": "compteur", "es": "contador", "pt": "contador", "pl": "licznik", "nl": "teller", "it": "contatore"},
@@ -39,6 +39,8 @@
     "Einschaltung": {"en": "switch-on", "fr": "mise en marche", "es": "encendido", "pt": "ligação", "pl": "włączenie", "nl": "inschakeling", "it": "accensione"},
     "Kategorie": {"en": "category", "fr": "catégorie", "es": "categoría", "pt": "categoria", "pl": "kategoria", "nl": "categorie", "it": "categoria"},
     "Bereich": {"en": "area", "fr": "zone", "es": "área", "pt": "área", "pl": "obszar", "nl": "ruimte", "it": "area"},
+    "Bereich im Chart": {"en": "panel", "fr": "panneau", "es": "subgráfico", "pt": "subgráfico", "pl": "panel", "nl": "paneel", "it": "sezione"},
+    "mehreren Bereichen": {"en": "several panels", "fr": "plusieurs panneaux", "es": "varios subgráficos", "pt": "vários subgráficos", "pl": "kilka paneli", "nl": "meerdere panelen", "it": "più sezioni"},
     "Raum": {"en": "room", "fr": "pièce", "es": "habitación", "pt": "divisão", "pl": "pomieszczenie", "nl": "kamer", "it": "stanza"},
     "Gerät": {"en": "device", "fr": "appareil", "es": "dispositivo", "pt": "dispositivo", "pl": "urządzenie", "nl": "apparaat", "it": "dispositivo"},
     "Housekeeping": {"en": "Housekeeping", "fr": "Housekeeping", "es": "Housekeeping", "pt": "Housekeeping", "pl": "Housekeeping", "nl": "Housekeeping", "it": "Housekeeping"},
