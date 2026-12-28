@@ -55,6 +55,19 @@ def _counter_rule(index: Index | None, entity_id: str, aggregation_type: str) ->
         return counter_rule_mod.RULE_CLIP
     return counter_rule_mod.rule_for_entity(index.get_entity(entity_id))
 
+
+def _counter_context(index: Index | None, entity_id: str, aggregation_type: str, boundary_ts: float | None) -> dict:
+    """Was ``rollup.compute_fine_rollup_with_key`` für einen Zähler zusätzlich braucht: Regel, ausgeglichene Sprünge und
+    der Zeitpunkt des Werts vor dem Fenster."""
+    if aggregation_type != "counter" or index is None:
+        return {}
+    return {
+        "counter_rule": _counter_rule(index, entity_id, aggregation_type),
+        "boundary_ts": boundary_ts,
+        "counter_offsets": index.counter_offsets(entity_id),
+    }
+
+
 # Gewünschte visuelle Dichte für Balkendiagramme. Linien behalten bewusst die
 # bisherige feinere Auflösung; nur eine explizite bzw. vom Entitätstyp
 # abgeleitete Balkenserie verwendet dieses Profil.
@@ -601,14 +614,14 @@ def _query_live_fine(
     )
     if aggregation_type == "standard":
         rows = [row for row in rows if not rollup.is_carry(row)]  # nur Meldungen
-    boundary = (
-        _boundary_value(data_dir, entity_id, window_start.timestamp(), tz, read_cache, index=index)
+    boundary_ts, boundary = (
+        (_boundary_point(data_dir, entity_id, window_start.timestamp(), tz, read_cache, index=index) or (None, None))
         if aggregation_type in ("counter", "switch")
-        else None
+        else (None, None)
     )
     fine, _ = rollup.compute_fine_rollup_with_key(
         rows, aggregation_type, key_fn, boundary, window_end.timestamp(), bucket_next_fn=next_fn,
-        window_start_ts=window_start.timestamp(), counter_rule=_counter_rule(index, entity_id, aggregation_type),
+        window_start_ts=window_start.timestamp(), **_counter_context(index, entity_id, aggregation_type, boundary_ts),
     )
     return fine
 
@@ -869,15 +882,15 @@ def _fine_rows_until(
             hot_rows_loader=read_cache.read_hot_rows if read_cache is not None else read_rows,
         )
     )
-    boundary = (
-        _boundary_value(data_dir, entity_id, raw_start.timestamp(), tz, read_cache, index=index)
+    boundary_ts, boundary = (
+        (_boundary_point(data_dir, entity_id, raw_start.timestamp(), tz, read_cache, index=index) or (None, None))
         if aggregation_type in ("counter", "switch")
-        else None
+        else (None, None)
     )
     tail, _ = rollup.compute_fine_rollup_with_key(
         raw, aggregation_type, key_fn, boundary, end.timestamp(),
         bucket_next_fn=rollup.named_bucket_next(tz, level), window_start_ts=raw_start.timestamp(),
-        counter_rule=_counter_rule(index, entity_id, aggregation_type),
+        **_counter_context(index, entity_id, aggregation_type, boundary_ts),
     )
     return rows + tail
 
@@ -997,16 +1010,16 @@ def _query_completed_plus_live_fine(
             data_dir, entity_id, index, now_local.timestamp(), live_start.timestamp(), window_end.timestamp(), tz,
             read_cache,
         )
-        boundary = (
-            _boundary_value(data_dir, entity_id, live_start.timestamp(), tz, read_cache, index=index)
+        boundary_ts, boundary = (
+            (_boundary_point(data_dir, entity_id, live_start.timestamp(), tz, read_cache, index=index) or (None, None))
             if aggregation_type in ("counter", "switch")
-            else None
+            else (None, None)
         )
         key_fn = rollup.named_bucket_key(tz, level)
         next_fn = rollup.named_bucket_next(tz, level)
         live, _ = rollup.compute_fine_rollup_with_key(
             rows, aggregation_type, key_fn, boundary, window_end.timestamp(), bucket_next_fn=next_fn,
-            window_start_ts=live_start.timestamp(), counter_rule=_counter_rule(index, entity_id, aggregation_type),
+            window_start_ts=live_start.timestamp(), **_counter_context(index, entity_id, aggregation_type, boundary_ts),
         )
 
     return sorted(completed + live, key=lambda r: r.bucket_start)
@@ -1037,12 +1050,14 @@ def _hourly_rows(
             data_dir, entity_id, index, now_local.timestamp(), live_start.timestamp(), window_end.timestamp(), tz,
             read_cache,
         )
-        boundary = _boundary_value(data_dir, entity_id, live_start.timestamp(), tz, read_cache, index=index)
+        boundary_ts, boundary = (
+            _boundary_point(data_dir, entity_id, live_start.timestamp(), tz, read_cache, index=index) or (None, None)
+        )
         key_fn = rollup.named_bucket_key(tz, "stunde")
         next_fn = rollup.named_bucket_next(tz, "stunde")
         live, _ = rollup.compute_fine_rollup_with_key(
             rows, aggregation_type, key_fn, boundary, window_end.timestamp(), bucket_next_fn=next_fn,
-            counter_rule=_counter_rule(index, entity_id, aggregation_type),
+            **_counter_context(index, entity_id, aggregation_type, boundary_ts),
         )
     return completed + live
 
@@ -1396,10 +1411,10 @@ def _month_live_row(
     # Ein Schalter, der seit dem Vormonat durchgehend „an“ ist, hat keine Zeile im Monat und trotzdem Dauer.
     if not rows and aggregation_type != "switch":
         return None
-    boundary = (
-        _boundary_value(data_dir, entity_id, month_start.timestamp(), tz, read_cache, index=index)
+    boundary_ts, boundary = (
+        (_boundary_point(data_dir, entity_id, month_start.timestamp(), tz, read_cache, index=index) or (None, None))
         if aggregation_type in ("counter", "switch")
-        else None
+        else (None, None)
     )
     if not rows and (boundary is None or boundary < 0.5):
         return None
@@ -1407,7 +1422,7 @@ def _month_live_row(
     next_fn = rollup.named_bucket_next(tz, "monat")
     fine, _ = rollup.compute_fine_rollup_with_key(
         rows, aggregation_type, key_fn, boundary, window_end.timestamp(), bucket_next_fn=next_fn,
-        window_start_ts=month_start.timestamp(), counter_rule=_counter_rule(index, entity_id, aggregation_type),
+        window_start_ts=month_start.timestamp(), **_counter_context(index, entity_id, aggregation_type, boundary_ts),
     )
     return fine[0] if fine else None
 

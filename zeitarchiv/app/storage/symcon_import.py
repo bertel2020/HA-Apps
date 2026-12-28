@@ -30,6 +30,7 @@ import re
 import shutil
 import zipfile
 from collections.abc import Callable
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -1063,7 +1064,12 @@ def import_rows(
             columns["max_value"] = [_extreme(r, 3) for r in month_rows]
         table = pa.table(columns)
         archive_path = archive_dir / f"{label}.parquet"
-        with rollup.following_month_current(data_dir, entity_id, aggregation_type, year, month, tz, index):
+        # Zähler mit Folgemonat bekommen unten ohnehin einen vollständigen Neuaufbau.
+        following = (
+            nullcontext() if aggregation_type == "counter"
+            else rollup.following_month_current(data_dir, entity_id, aggregation_type, year, month, tz, index)
+        )
+        with following:
             write_file_atomically(archive_path, lambda tmp, table=table: write_archive_table(table, tmp))
             index.add_size_bytes(entity_id, archive_path.stat().st_size)
             rollup.append_completed_month(

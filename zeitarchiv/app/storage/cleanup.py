@@ -224,9 +224,12 @@ class OutlierDetector:
 
     def __init__(
         self, *, factor: float | None, mode: str, decimals: str, tz: ZoneInfo, reasons: bool = True,
-        tiers: tuple[float, ...] = (),
+        tiers: tuple[float, ...] = (), accepted_jumps: Sequence[float] = (),
     ) -> None:
         self.factor = factor
+        # Zeitpunkte ausgeglichener Zählersprünge (counter_jump.py): Der Schritt über einen davon ist kein Ausreißer mehr.
+        self._accepted_jumps = tuple(accepted_jumps)
+        self._checked_ts: float | None = None
         # Stufen, die zusätzlich mitgezählt werden (Empfehlung der Schwelle): Median und MAD des Fensters
         # (bzw. der übliche Zuwachs) hängen nicht vom Faktor ab, je Stufe fehlt nur der eigene Zustand der
         # Fortsetzungsregel. So genügt ein Durchlauf statt einer je Stufe. Die eigene Schwelle bleibt unberührt.
@@ -276,6 +279,10 @@ class OutlierDetector:
             grund = self._check_standard(value, ahead)
             self._previous = value
             self._previous_ts = ts
+        if self._accepted_jumps:
+            if self._checked_ts is not None and any(self._checked_ts < at <= ts for at in self._accepted_jumps):
+                grund, self.tier_hits = None, {}
+            self._checked_ts = ts
         if grund and grund != _NO_REASON and following is not None and following[0] > ts:
             grund += tr(
                 ", Folgewert {value} um {when}",
@@ -547,6 +554,11 @@ def gap_cache_key(entity) -> str:
     return f"r{max(float(threshold), MIN_RECEIVE_GAP_SECONDS / 60):g}"
 
 
+def accepted_jumps(index: Index, entity_id: str) -> tuple[float, ...]:
+    """Zeitpunkte der ausgeglichenen Zählersprünge, für OutlierDetector: dort ist nichts mehr auffällig."""
+    return tuple(ts for ts, _offset in index.counter_offsets(entity_id))
+
+
 class ResultLimitExceeded(ValueError):
     """Eine Abfrage würde mehr Zeilen als erlaubt materialisieren."""
 
@@ -572,6 +584,7 @@ def analyze_raw_rows_page(
     gap_tiers_since: float | None = None,
     outlier_tiers_since: float | None = None,
     sort: str = "",
+    accepted_jumps: Sequence[float] = (),
 ) -> dict:
     """Analysiert beliebig viele sortierte Rohwerte mit begrenztem Speicher.
 
@@ -622,7 +635,7 @@ def analyze_raw_rows_page(
             filter_=filter_, gap_threshold_minutes=gap_threshold_minutes, outlier_factor=outlier_factor,
             tz=tz, decimals=decimals, counter_decrease_enabled=counter_decrease_enabled,
             counter_resets_normal=counter_resets_normal, outlier_mode=outlier_mode, receive_gaps=receive_gaps, gap_stored_until=gap_stored_until,
-            gap_tiers_since=gap_tiers_since,
+            gap_tiers_since=gap_tiers_since, accepted_jumps=accepted_jumps,
         )
         probe = analyze_raw_rows_page(rows_factory, page=1, page_size=1, reasons=False, **options)
         matches = probe["pagination"]["total"]
@@ -687,7 +700,7 @@ def analyze_raw_rows_page(
     # die auch der nicht-streamende Pfad über detect_outliers() benutzt.
     outlier_detector = OutlierDetector(
         factor=outlier_factor, mode=outlier_mode, decimals=decimals, tz=tz, reasons=reasons,
-        tiers=OUTLIER_TIERS if outlier_tiers_since is not None else (),
+        tiers=OUTLIER_TIERS if outlier_tiers_since is not None else (), accepted_jumps=accepted_jumps,
     )
     # Treffer je Stufe seit ``outlier_tiers_since`` (Grundlage der Schwellen-Empfehlung): je Zeitstempel einmal
     # (wie group_outlier), beurteilte und mangels Streuung übersprungene Werte je Zeile.
@@ -1773,6 +1786,7 @@ def detect_outliers(
     decimals: str,
     tz: ZoneInfo,
     mode: str = "standard",
+    accepted_jumps: Sequence[float] = (),
 ) -> dict[float, str]:
     """Ausreißer einer bereits materialisierten Zeilenliste (kurze Zeiträume der
     Bereinigungs-/Korrektur-Ansicht, die nicht über den Streaming-Pfad laufen).
@@ -1787,7 +1801,7 @@ def detect_outliers(
     factor=None ("Aus" in der Konfiguration) liefert immer {}."""
     if factor is None or len(rows) < 2:
         return {}
-    detector = OutlierDetector(factor=factor, mode=mode, decimals=decimals, tz=tz)
+    detector = OutlierDetector(factor=factor, mode=mode, decimals=decimals, tz=tz, accepted_jumps=accepted_jumps)
     flagged: dict[float, str] = {}
     for ts, value, ahead, _planned in _with_lookahead(rows):
         reason = detector.check(ts, value, ahead[0] if ahead else None, ahead)
@@ -1811,7 +1825,9 @@ def window_findings(
         decreases = {ts: why for ts, why in detect_counter_decreases(context, tz).items() if ts in reported}
     else:
         decreases = {}
-    outliers = detect_outliers(context, factor, decimals, tz, mode=mode)
+    outliers = detect_outliers(
+        context, factor, decimals, tz, mode=mode, accepted_jumps=accepted_jumps(index, entity_id) if mode == "counter" else (),
+    )
     return {ts: why for ts, why in outliers.items() if ts in own}, decreases
 
 

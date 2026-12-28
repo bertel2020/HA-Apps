@@ -62,3 +62,18 @@ def test_the_label_of_the_last_wrong_value_does_not_cover_the_others_on_a_phone(
 def test_the_label_stays_beside_the_value_where_there_is_room() -> None:
     _, y, anchor = label_position(1180, 0)
     assert (anchor, y) == ("start", 221)
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node fehlt")
+@pytest.mark.parametrize("width", [280, 317, 900])
+def test_the_last_value_has_room_beside_the_line(width: int) -> None:
+    points = [
+        {"ts": i * 3600, "value": 8274 + i + (3565 if i > 9 else 0), "role": "mark" if i == 10 else "good",
+         "label": "11.843,07 kWh", "note": "Sprung", "time": "07.01. 12:00"} for i in range(20)
+    ]
+    chart = json.dumps({"points": points, "counter": True, "done": False})
+    out = subprocess.run(["node", "-e", SCRIPT, str(JS), str(width), chart], capture_output=True, text=True, check=True, timeout=20).stdout
+    match = re.search(r'<text x="([\d.]+)" y="[\d.]+" >11\.843,07 kWh', out)
+    assert match, out[-600:]
+    # Schmal gemessen braucht die Beschriftung rund 6,5 px je Zeichen.
+    assert float(match[1]) + 13 * 6.5 <= width

@@ -19,13 +19,14 @@ Fensters zählt gegen den letzten Wert davor. ``total_increasing`` rechnet wie H
 Werts ein Rücksetzer (der neue Wert zählt ab 0), ein kleinerer Rückgang zählt negativ, Stunden können also negativ
 sein. Andere Zähler (``total``) bleiben bei ``max(0, Δ)``. Ein Stunden-Rollup, das nach einer anderen Regel gebaut ist
 als der heutigen der Entität (``counter_rule.rollup_is_current``, etwa vor dem Neuaufbau nach dem Update), wird nicht
-gelesen; dann gelten die Rohwerte.
+gelesen; dann gelten die Rohwerte. Ausgeglichene Sprünge (``Index.counter_offsets``) sind auf beiden Wegen abgezogen.
 """
 
 from __future__ import annotations
 
 import bisect
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -243,19 +244,22 @@ def _raw_month(
 
 
 def _add_deltas(
-    ts: pa.Array, values: pa.Array, previous: float | None, slot: int, into: dict[int, float], rule: str,
-) -> float | None:
-    """Zählerzuwachs nach ``rule`` je Zeitschlitz; gibt den letzten Wert zurück (Bezug für den nächsten Monat)."""
+    ts: pa.Array, values: pa.Array, previous: tuple[float, float] | None, slot: int, into: dict[int, float], rule: str,
+    offsets: Sequence[tuple[float, float]] = (),
+) -> tuple[float, float] | None:
+    """Zählerzuwachs nach ``rule`` je Zeitschlitz, abzüglich ausgeglichener Sprünge; gibt den letzten Wert als
+    (Zeitpunkt, Wert) zurück (Bezug für den nächsten Monat)."""
     count = len(values)
     if count == 0:
         return previous
-    delta = counter_rule.counter_deltas(values, previous, rule)
+    previous_ts, previous_value = previous or (None, None)
+    delta = counter_rule.counter_deltas(values, previous_value, rule, ts=ts, previous_ts=previous_ts, offsets=offsets)
     slots = pc.multiply(pc.floor(pc.divide(ts, float(slot))), float(slot))
     grouped = pa.table({"slot": slots, "delta": delta}).group_by("slot").aggregate([("delta", "sum")])
     for start, total in zip(grouped.column("slot").to_pylist(), grouped.column("delta_sum").to_pylist()):
         key = int(start)
         into[key] = into.get(key, 0.0) + total
-    return values[count - 1].as_py()
+    return ts[count - 1].as_py(), values[count - 1].as_py()
 
 
 def _hourly_rollup_month(
@@ -287,10 +291,11 @@ def slot_increments(
     current_month = (now_local.year, now_local.month)
     result: dict[int, float] = {}
     from_rollup = False
-    previous: float | None = None
+    previous: tuple[float, float] | None = None
     known = False  # ist ``previous`` der letzte Wert vor dem nächsten Rohdatenmonat?
     entity = index.get_entity(entity_id)
     rule = counter_rule.rule_for_entity(entity)
+    offsets = index.counter_offsets(entity_id)
     # Ein Rollup nach einer anderen Regel (vor dem Neuaufbau im Wartungstakt) ergäbe andere Stunden als die Rohwerte.
     rollup_usable = entity is not None and counter_rule.rollup_is_current(data_dir, entity)
     for year, month, start, end in _app_months(lo, hi, app_tz):
@@ -303,10 +308,10 @@ def slot_increments(
                 known, from_rollup = False, True
                 continue
         if not known:
-            previous = query_mod._boundary_value(data_dir, entity_id, start, app_tz, read_cache, index=index)  # noqa: SLF001
+            previous = query_mod._boundary_point(data_dir, entity_id, start, app_tz, read_cache, index=index)  # noqa: SLF001
             known = True
         ts, values = _raw_month(data_dir, index, entity_id, app_tz, year, month, start, end, now_local, read_cache)
-        previous = _add_deltas(ts, values, previous, slot, result, rule)
+        previous = _add_deltas(ts, values, previous, slot, result, rule, offsets)
     return result, from_rollup
 
 

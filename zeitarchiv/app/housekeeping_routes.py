@@ -396,6 +396,7 @@ def create_housekeeping_router(deps: HousekeepingDependencies) -> APIRouter:
         "mark": N_("Markieren"), "undo": N_("Rückgängig"),
         "compact": N_("Verdichten"), "retention": N_("Aufbewahrung"),
         "duplicates_auto_run": N_("Duplikate automatisch entfernen"),
+        "jump_balance": N_("Zählersprung ausgleichen"), "jump_undo": N_("Sprungausgleich zurücknehmen"),
     }
     _ACTIVITY_STATUS_LABELS = {
         "success": N_("Erfolgreich"), "failed": N_("Fehlgeschlagen"), "interrupted": N_("Abgebrochen"),

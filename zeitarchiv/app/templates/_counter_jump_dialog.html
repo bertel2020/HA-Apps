@@ -1,0 +1,30 @@
+{# Dialog „Sprung ausgleichen“ für alle Einstiege (incidents.html, cleanup.html); Ablauf in js/counter-jump.js. #}
+<dialog class="detail-dialog jump-dialog" id="jump-dialog" aria-labelledby="jump-title" data-root="{{ app_root }}">
+  <div class="detail-dialog-header"><div><h2 id="jump-title">{{ _("Sprung ausgleichen") }}</h2><p class="hint" data-jump="about"></p></div></div>
+  <form novalidate>
+    <dl class="jump-steps">
+      <dt data-jump="previous-when"></dt><dd data-jump="previous"></dd>
+      <dt data-jump="row-when"></dt><dd data-jump="row"></dd>
+      <dt class="is-sum">{{ _("Sprung") }}</dt><dd class="is-sum" data-jump="size"></dd>
+    </dl>
+    <label for="jump-consumed">{{ _("Echter Verbrauch in dieser Zeit") }}</label>
+    <div class="jump-input"><input type="text" id="jump-consumed" inputmode="decimal" autocomplete="off" aria-describedby="jump-hint jump-invalid"><span data-jump="unit"></span></div>
+    <p class="jump-hint" id="jump-hint"></p>
+    <p class="jump-error" id="jump-invalid" role="alert" hidden></p>
+    <table class="jump-preview">
+      <thead><tr><th scope="col">{{ _("Verbrauch") }}</th><th scope="col">{{ _("vorher") }}</th><th scope="col">{{ _("danach") }}</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="jump-hint">{{ _("Die gespeicherten Werte bleiben unverändert. Du kannst das jederzeit rückgängig machen.") }}</p>
+    <p class="jump-error" data-jump="failed" role="alert" hidden></p>
+    <div class="jump-actions">
+      <button type="button" class="btn" data-jump-close>{{ _("Abbrechen") }}</button>
+      <button type="submit" class="btn primary">{{ _("Sprung ausgleichen") }}</button>
+    </div>
+  </form>
+</dialog>
+<dialog class="detail-dialog jump-dialog" id="jump-info" aria-labelledby="jump-info-title" aria-describedby="jump-info-text">
+  <h2 id="jump-info-title"></h2>
+  <p id="jump-info-text"></p>
+  <div class="jump-actions"><button type="button" class="btn primary" data-jump-close>{{ _("OK") }}</button></div>
+</dialog>

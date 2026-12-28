@@ -128,6 +128,17 @@ this, rollup rows of `standard` also carry `covered_seconds` (time covered, the 
   per month). The entity only leaves the queue when it is finished. Months without raw data stay untouched. A
   selective restore queues its entities again.
 
+**Offset counter jumps.** Each entry in the table `counter_jumps` records by how much (`offset_value`) the increase of the
+first value from `ts` on counts less. Raw values do not change, undo deletes the row.
+
+- **One place for the calculation:** `counter_rule.counter_deltas()` reduces the increase, identically for rollups and the
+  current month. In an archived month, its rollup is recalculated on offsetting and undoing (`storage/counter_jump.py`).
+- **`row_value`/`previous_value`** are the values at the time of offsetting. If they no longer match, the interface reports
+  the entry as outdated; at most the existing increase is subtracted.
+- **Part of the archive:** not derived data, cannot be restored from raw values.
+- **Following month:** the first increase of a month counts from the last value before it. If an archived month changes,
+  `rollup.following_month_current()` therefore recalculates the following one for counters too.
+
 `on_count` (`int32`) only exists in segments written since the count was
 introduced; older segments lack the column, and `read_rollup_table()` unifies
 the schemas, so missing values read as `null`. `null` means “not recorded”,

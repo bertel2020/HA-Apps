@@ -585,6 +585,7 @@ def findings_for_entity(data_dir: Path, index: Index, tz: ZoneInfo, entity, now:
         counter_decrease_enabled=counter_enabled,
         counter_resets_normal=cleanup_stats.counter_resets_normal(entity),
         outlier_mode=cleanup_stats.outlier_mode(entity),
+        accepted_jumps=cleanup.accepted_jumps(index, entity_id),
         # Duplikate: ein Zeitstempel belegt mindestens zwei Zeilen, deshalb mehr holen und unten je
         # Zeitstempel zu einem Eintrag zusammenfassen.
         collect={column["filter"]: 1000 if column["key"] == "duplicates" else DETAIL_LIMIT for column in wanted},

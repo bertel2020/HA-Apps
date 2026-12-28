@@ -515,6 +515,8 @@ table.dt tr.flag-act td{background:color-mix(in srgb, var(--warning-soft) 55%, v
 .flag-link{display:inline-block;margin-left:6px;font-size:calc(12px * var(--font-scale, 1));color:var(--accent);}
 button.flag-link{background:none;border:0;padding:0;font-family:inherit;text-align:left;text-decoration:underline;cursor:pointer;}
 .flag-badge.verdict-stays{background:var(--accent-line-soft);color:var(--accent-line);}
+/* Ausgeglichener Zählersprung: erledigt, kein Alarm. */
+.flag-badge.is-balanced{white-space:nowrap;background:var(--accent-line-soft);color:var(--accent-line);}
 .flag-badge.verdict-open{background:var(--surface-alt);color:var(--ink-muted);}
 /* Begründung zum Urteil eines Zählerrückgangs: am Desktop im Tooltip des Etiketts, auf dem
    Telefon (kein Hover) als ruhige Zeile darunter. */
@@ -522,6 +524,7 @@ button.flag-link{background:none;border:0;padding:0;font-family:inherit;text-ali
 @media (max-width:640px){
   .flag-note{display:block;}
   .flag-link{display:block;margin:3px 0 0;}
+  button.flag-link[data-jump-ts],button.flag-link[data-jump-undo],.rows-actionbar [data-jump-picked]{min-height:44px;}
 }
 .rows-hint{
   margin:0 0 8px;padding:8px 12px;border-radius:8px;background:var(--surface-alt);

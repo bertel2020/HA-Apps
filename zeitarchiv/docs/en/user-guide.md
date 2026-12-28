@@ -2617,6 +2617,25 @@ decrease, and a reason is in the tooltip (on the phone as a grey line below):
   step of the counter cannot be told apart reliably and often gets this label too.
 - **Still open** — there are too few subsequent values for an assessment.
 
+**Offset a jump.** If a counter jumps upwards and keeps counting from there, for example after a
+device was replaced, there is no wrong value to delete: all values after it are correct, only the
+jump counts as consumption. **Offset jump** takes it out of the consumption.
+
+- **Three ways to get there:**
+  - the button at the marked outlier in the list,
+  - **Offset jump …** above the list when exactly one value is selected: the first one after the
+    jump. This also works with outlier detection switched off and for old values,
+  - an event under [To check](#to-check).
+- **Actual consumption in this time:** what was really used between the two values. If you don't know, leave
+  it at 0. Below you can see what changes for the day, month and year.
+- **What changes:** consumption in charts, tables and the energy dashboard, also in archived
+  months. The stored values stay unchanged, and the counter reading still shows the jump.
+- **Undo** is in the row for as long as the offset exists. If the values at that point change
+  later, a note above the list says so; **Remove offset** takes it back.
+
+A single spike after which the reading is back at the old value is not such a jump: delete the
+wrong value there.
+
 The scheduled reset of a daily counter (“… today”) at midnight does not count
 as a counter decrease and is neither marked nor counted.
 
@@ -2853,7 +2872,7 @@ number on the tab always refers to the last 30 days.
 - **Please check**: cannot be decided for certain, e.g. a short jump, a counter
   falling back to an older reading, or too few values afterwards.
 - **No error**: a counter restarting, a new or temporarily different level.
-- **Done**: what you marked or confirmed.
+- **Done**: what you marked, offset or confirmed.
 
 If the same thing happens several times for one entity, it is one line
 (“3 times, last …”). Opened, it shows the most recent event.
@@ -2869,6 +2888,8 @@ If the same thing happens several times for one entity, it is one line
 - **Mark wrong values** marks exactly these values. Nothing is deleted, **Undo**
   restores them. In an archived month, daily and monthly values only change after
   the final cleanup.
+- **Offset jump** is available when a counter jumped upwards and keeps counting from
+  there. The jump then no longer counts as consumption, see [Clean up](#1-clean-up).
 - **Values are real** or **Acknowledge** changes no data, the entry counts as
   done. The cleanup page and “All findings” still show the values as an outlier or
   decrease.

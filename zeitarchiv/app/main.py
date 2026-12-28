@@ -166,6 +166,7 @@ from .restore_routes import RestoreDependencies, create_restore_router
 from .export_routes import ExportDependencies, create_export_router
 from .entity_delete_routes import EntityDeleteDependencies, create_entity_delete_router
 from .entity_facts_routes import EntityFacts, EntityFactsDependencies, create_entity_facts_router, visible_row_count as _visible_row_count
+from .counter_jump_routes import CounterJumpDependencies, create_counter_jump_router
 from .incident_routes import IncidentDependencies, create_incident_router
 from .marked_values_routes import MarkedValuesDependencies, create_marked_values_router
 from .switch_count_routes import SwitchCountDependencies, create_switch_count_router
@@ -2528,7 +2529,7 @@ _INDEX_DETAIL_GROUPS = [
         "description": (
             N_("Idempotenzstatus eingehender Ereignisse, vorgemerkte, noch nicht physisch entfernte Rohwerte und die festgehaltenen Pausen zwischen empfangenen Werten.")
         ),
-        "tables": ["ingested_events", "deleted_points", "receive_gaps", "value_outages"],
+        "tables": ["ingested_events", "deleted_points", "receive_gaps", "value_outages", "counter_jumps"],
     },
     {
         "label": N_("Charts, Tabellen und Dashboards"),
@@ -5240,7 +5241,7 @@ def _rows_fragment(
             counter_decrease_enabled=cleanup_stats.counter_decreases_flagged(entity),
             counter_resets_normal=cleanup_stats.counter_resets_normal(entity),
             outlier_mode=cleanup_stats.outlier_mode(entity),
-            sort=sort,
+            sort=sort, accepted_jumps=cleanup.accepted_jumps(index, entity_id),
             gap_tiers_since=(now.timestamp() - gap_recommendation.WINDOW_DAYS * 86400) if range_key == "all" else None,
             outlier_tiers_since=(
                 now.timestamp() - outlier_recommendation.WINDOW_DAYS * 86400
@@ -5929,6 +5930,7 @@ app.include_router(create_marked_values_router(MarkedValuesDependencies(
     load_purge_rows=lambda: _background.load_purge_preview()["rows"],
 )))
 app.include_router(cleanup_course.make_router(index, DATA_DIR, TZ, storage_coordinator))
+app.include_router(create_counter_jump_router(CounterJumpDependencies(index, DATA_DIR, TZ, storage_coordinator, templates)))
 app.include_router(create_incident_router(IncidentDependencies(
     index=index, data_dir=DATA_DIR, tz=TZ, coordinator=storage_coordinator, templates=templates,
     invalidate_purge_preview=_background.invalidate_purge_preview,

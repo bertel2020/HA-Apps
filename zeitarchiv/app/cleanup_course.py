@@ -86,7 +86,7 @@ def _counted(data_dir: Path, index: Index, tz: ZoneInfo, entity, range_key: str,
         filter_="none", page=1, page_size=1, gap_threshold_minutes=None, outlier_factor=factor, tz=tz,
         decimals=value_filter_decimals(entity), counter_decrease_enabled=cleanup_stats.counter_decreases_flagged(entity),
         counter_resets_normal=cleanup_stats.counter_resets_normal(entity), outlier_mode=cleanup_stats.outlier_mode(entity),
-        reasons=False,
+        reasons=False, accepted_jumps=cleanup.accepted_jumps(index, entity["entity_id"]),
     )
     remember(index, entity, range_key, offset, analysis)
     return analysis

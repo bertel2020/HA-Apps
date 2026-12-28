@@ -3,6 +3,7 @@
 {% block title %}{{ _("Zeitarchiv — Datenqualität") }}{% endblock %}
 {% block page_css %}
 <link rel="stylesheet" href="{{ asset('css/pages/incidents.css') }}">
+<link rel="stylesheet" href="{{ asset('css/counter-jump.css') }}">
 {% endblock %}
 {% block content %}
 <div class="page page-wide">
@@ -13,8 +14,11 @@
   {% include "_quality_tabs.html" %}
   <div id="incidents" data-filter-start="{{ active }}" data-url="{{ app_root }}/housekeeping/auffaellige-werte" hx-vals='{"days": {{ window_days }}}'>{% include "_incidents.html" %}</div>
 </div>
+{% include "_counter_jump_dialog.html" %}
 <script src="{{ asset('vendor/htmx.min.js') }}"></script>
+<script src="{{ asset('js/number-format.js') }}"></script>
 <script src="{{ asset('js/confirm-dialog.js') }}"></script>
+<script src="{{ asset('js/counter-jump.js') }}"></script>
 <script src="{{ asset('js/hint-toggle.js') }}"></script>
 <script src="{{ asset('js/pages/incidents.js') }}"></script>
 {% endblock %}

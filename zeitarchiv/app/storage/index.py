@@ -17,8 +17,9 @@ import subprocess
 import threading
 import time
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
+from typing import Any
 
 from ..limits import MAX_EVENT_TS
 from ..staleness import STALE_MODES
@@ -677,6 +678,24 @@ CREATE TABLE IF NOT EXISTS value_outages (
     PRIMARY KEY (entity_id, start_ts)
 );
 
+-- Ausgeglichene Zählersprünge (counter_jump.py): Der Zuwachs des ersten Werts ab ts zählt um offset_value weniger. Die
+-- Rohwerte bleiben, wie sie sind; Rückgängig löscht die Zeile. Wie value_outages Teil des Archivs, keine abgeleiteten Daten.
+-- unit = Einheit von offset_value und den Werten; row_ts/row_value = der Wert, an dem ausgeglichen wurde (ts liegt davor,
+-- wenn zwischen ihm und seinem Vorgänger markierte Werte liegen, die im Rollup noch mitzählen).
+CREATE TABLE IF NOT EXISTS counter_jumps (
+    entity_id TEXT NOT NULL,
+    ts REAL NOT NULL,
+    offset_value REAL NOT NULL,
+    unit TEXT,
+    row_ts REAL NOT NULL,
+    row_value REAL NOT NULL,
+    previous_ts REAL NOT NULL,
+    previous_value REAL NOT NULL,
+    consumed REAL NOT NULL DEFAULT 0,
+    created_at REAL NOT NULL,
+    PRIMARY KEY (entity_id, ts)
+);
+
 CREATE TABLE IF NOT EXISTS ingested_events (
     event_id TEXT PRIMARY KEY,
     entity_id TEXT NOT NULL,
@@ -997,6 +1016,12 @@ def _ts_ok(ts: float | None) -> bool:
     """Ein Zeitstempel, den der Index als Grenze übernehmen darf: keiner (NULL), oder endlich und nicht nach 2100.
     Ein Unsinnswert in ``first_ts``/``last_ts`` ließ Seiten mit einem 500 scheitern und bliebe durch MAX() stehen."""
     return ts is None or (math.isfinite(ts) and ts <= MAX_EVENT_TS)
+
+
+def _jump_unit_factor(stored: str | None, current: str | None) -> float:
+    """Faktor vom gespeicherten Versatz auf die heutige Einheit der Entität; 1, wenn nichts umzurechnen ist."""
+    factor = conversion_factor(stored, current)
+    return 1.0 if factor is None else factor
 
 
 class IndexBusy(RuntimeError):
@@ -2109,6 +2134,52 @@ class Index:
             return self._conn.execute(
                 "INSERT OR IGNORE INTO value_outages (entity_id, start_ts) VALUES (?, ?)", (entity_id, start_ts)
             ).rowcount == 1
+
+    def list_counter_jumps(self, entity_id: str | None = None) -> list[dict[str, Any]]:
+        """Ausgeglichene Zählersprünge, einer Entität oder aller, nach Zeitpunkt; Werte in der Einheit ``unit`` des Eintrags."""
+        query = (
+            "SELECT entity_id, ts, offset_value AS offset, unit, row_ts, row_value AS value, previous_ts, previous_value, "
+            "consumed, created_at FROM counter_jumps"
+        )
+        if entity_id is None:
+            rows = self._read_conn().execute(query + " ORDER BY entity_id, ts").fetchall()
+        else:
+            rows = self._read_conn().execute(query + " WHERE entity_id = ? ORDER BY ts", (entity_id,)).fetchall()
+        return [dict(row) for row in rows]
+
+    def counter_offsets(self, entity_id: str) -> tuple[tuple[float, float], ...]:
+        """(Zeitpunkt, Versatz) der ausgeglichenen Sprünge in der heutigen Einheit der Entität, für
+        ``counter_rule.counter_deltas``. Lässt sich die Einheit nicht umrechnen, gilt der gespeicherte Versatz."""
+        rows = self._read_conn().execute(
+            "SELECT j.ts, j.offset_value, j.unit AS stored, e.unit AS current FROM counter_jumps j "
+            "LEFT JOIN entities e ON e.entity_id = j.entity_id WHERE j.entity_id = ? ORDER BY j.ts", (entity_id,),
+        ).fetchall()
+        return tuple(
+            (row["ts"], row["offset_value"] * _jump_unit_factor(row["stored"], row["current"])) for row in rows
+        )
+
+    def add_counter_jumps(self, entity_id: str, jumps: Iterable[Mapping[str, Any]]) -> list[float]:
+        """Legt Einträge an (Felder wie ``list_counter_jumps``); ein vorhandener am selben Zeitpunkt bleibt. Gibt die
+        Zeitpunkte der neuen zurück."""
+        added = []
+        with self._lock, self._conn:
+            for jump in jumps:
+                cur = self._conn.execute(
+                    "INSERT OR IGNORE INTO counter_jumps (entity_id, ts, offset_value, unit, row_ts, row_value, "
+                    "previous_ts, previous_value, consumed, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (entity_id, jump["ts"], jump["offset"], jump["unit"], jump["row_ts"], jump["value"],
+                     jump["previous_ts"], jump["previous_value"], jump["consumed"], jump["created_at"]),
+                )
+                if cur.rowcount:
+                    added.append(jump["ts"])
+        return added
+
+    def delete_counter_jumps(self, entity_id: str, timestamps: Iterable[float]) -> int:
+        with self._lock, self._conn:
+            return sum(
+                self._conn.execute("DELETE FROM counter_jumps WHERE entity_id = ? AND ts = ?", (entity_id, ts)).rowcount
+                for ts in timestamps
+            )
 
     def list_value_outages(
         self, entity_id: str, from_ts: float | None = None, to_ts: float | None = None,
@@ -5285,6 +5356,7 @@ class Index:
             )
             self._conn.execute("DELETE FROM receive_gaps WHERE entity_id = ?", (entity_id,))
             self._conn.execute("DELETE FROM value_outages WHERE entity_id = ?", (entity_id,))
+            self._conn.execute("DELETE FROM counter_jumps WHERE entity_id = ?", (entity_id,))
             self._conn.execute(
                 """UPDATE entities
                    SET first_ts = NULL, last_ts = NULL, last_value = NULL, row_count = 0,
@@ -5301,6 +5373,7 @@ class Index:
             for table in (
                 "deleted_points", "ingested_events", "counter_mark_ignored", "duplicate_auto_ignored",
                 "compacted_months", "stats_snapshots", "receive_gaps", "value_outages",
+                "counter_jumps",
             ):
                 self._conn.execute(f"DELETE FROM {table}")  # noqa: S608 — feste Namen
             self._conn.execute(
@@ -5357,6 +5430,7 @@ class Index:
             self._conn.execute("DELETE FROM duplicate_auto_ignored WHERE entity_id = ?", (entity_id,))
             self._conn.execute("DELETE FROM receive_gaps WHERE entity_id = ?", (entity_id,))
             self._conn.execute("DELETE FROM value_outages WHERE entity_id = ?", (entity_id,))
+            self._conn.execute("DELETE FROM counter_jumps WHERE entity_id = ?", (entity_id,))
             self._conn.execute(
                 "DELETE FROM ingested_events WHERE entity_id = ?", (entity_id,)
             )

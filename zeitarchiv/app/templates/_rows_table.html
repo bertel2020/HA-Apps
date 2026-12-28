@@ -124,6 +124,11 @@
    Kreuz erscheint, verschöbe die Tabelle unter dem Finger. Stattdessen wird
    "0 ausgewählt" blass und "Löschen" gesperrt — dieselbe Entscheidung wie bei
    .toolbars in entity_detail.css (fester Platz, nur aktiviert/deaktiviert). #}
+{% set jumps = counter_jump_marks(entity_id, rows, window_start_ts, window_end_ts) if counter_jump_marks is defined else {"balanced": {}, "outdated": [], "risen": []} %}
+{# Ein Ausgleich, dessen Werte inzwischen korrigiert oder gelöscht sind, hat keine Zeile mehr, zu der er gehört. #}
+{% for jump in jumps.outdated %}
+<p class="rows-hint">{{ _("Der ausgeglichene Zählersprung vom {when} passt nicht mehr zu den Werten, weil sie sich geändert haben. Abgezogen werden dort noch bis zu {value}.", when=jump.when, value=jump.offset) }} <button type="button" class="flag-link" data-jump-undo="{{ jump.ts }}">{{ _("Ausgleich entfernen") }}</button></p>
+{% endfor %}
 {% if compacted_month_hint %}
 <p class="hint hint-status" style="margin:0 0 10px;">{{ compacted_month_hint }}</p>
 {% endif %}
@@ -144,6 +149,9 @@
           hx-confirm="{{ _('Ausgewählte Datensätze zur Löschung markieren? Sie werden noch nicht endgültig gelöscht und können mit „Letzte Löschung rückgängig“ oder im Reiter „Markiert“ wiederhergestellt werden.') }}">
     {{ _("Löschen") }}
   </button>
+  {% if jumps.counter %}
+  <button type="button" class="btn needs-single" disabled data-jump-picked aria-haspopup="dialog" title="{{ _('Genau einen Wert auswählen: den ersten nach dem Sprung') }}">{{ _("Sprung ausgleichen …") }}</button>
+  {% endif %}
   {# Rechts steht, was NICHT an der Auswahl hängt: "Rückgängig" gilt für die
      ganze Tabelle, die Sammelaktionen für den gerade gewählten Filter.
      Nebeneinander in einer Reihe sahen sie bisher genauso verbindlich aus wie
@@ -263,10 +271,13 @@
       <td>{{ row.formatted_value }}{% if row.state_raw %} <span class="value-unit">{{ row.state_raw }}</span>{% elif unit and not state_options %} <span class="value-unit">{{ unit }}</span>{% endif %}</td>
       {% endif %}
       <td>
+        {% set jump = jumps.balanced.get(row.ts) %}
+        {% if jump %}<span class="flag-badge is-balanced" data-tooltip="{{ _('{value} zählen nicht mehr als Verbrauch', value=jump.offset) }}">{{ _("Sprung ausgeglichen") }}</span>{% if mode != 'correct' %}<button type="button" class="flag-link" data-jump-undo="{{ jump.ts }}">{{ _("Rückgängig") }}</button>{% endif %}{% endif %}
         {% for flag in row.flags %}{% set verdict = counter_verdicts_map.get(row.ts) if flag.label == _("Zählerrückgang") and counter_verdicts_map else none %}<span class="flag-badge {{ ('verdict-returns' if verdict.returns else ('verdict-spike' if verdict.spike else ('verdict-long-high' if verdict.long_high else ('verdict-stays' if verdict.returns is false else 'verdict-open')))) if verdict else ('sev-act' if flag.label in act_labels else 'sev-info') }}" data-tooltip="{{ flag.reason }}{% if verdict %} {{ verdict.note }}{% endif %}">{{ flag.label }}{% if verdict %} · {{ _("Vermutlich Fehlwert") if verdict.returns else (_("Spitze davor") if verdict.spike else (_("Stand davor lange zu hoch") if verdict.long_high else (_("Vermutlich Reset") if verdict.returns is false else _("Noch offen")))) }}{% endif %}</span>{% if verdict %}<span class="flag-note">{{ verdict.note }}</span>{% if verdict.spike and verdict.spike_count %}<button type="button" class="flag-link" hx-post="{{ app_root }}/entities/{{ entity_id }}/counter-decreases/mark-spike" hx-vals='{"ts": "{{ row.ts }}", "from": "cleanup"}'
           hx-include="#controls, [name=page_size]" hx-target="#rows-table" hx-swap="innerHTML" hx-disabled-elt="this"
           hx-confirm="{{ _('Die {count} Werte vor diesem Rückgang zur Löschung markieren? Der Rückgang selbst bleibt. Es wird nichts endgültig gelöscht; im Reiter „Markiert“ lässt sich alles wiederherstellen.', count=verdict.spike_count) if verdict.spike_count > 1 else _('Den Wert vor diesem Rückgang zur Löschung markieren? Der Rückgang selbst bleibt. Es wird nichts endgültig gelöscht; im Reiter „Markiert“ lässt sich alles wiederherstellen.') }}">{{ _("Werte davor markieren ({count})", count=verdict.spike_count) if verdict.spike_count > 1 else _("Wert davor markieren") }}</button>{% endif %}{% if verdict.long_high and verdict.high_date %}<a class="flag-link" href="{{ app_root }}/entities/{{ entity_id }}/cleanup?filter=all&amp;range=day&amp;date={{ verdict.high_date }}">{{ _("Zeitraum ansehen") }}</a>{% endif %}{% endif %}{% endfor %}
-        {% if not row.flags %}&mdash;{% endif %}
+        {% if row.ts in jumps.risen and mode != 'correct' %}<button type="button" class="flag-link" data-jump-ts="{{ row.ts }}" aria-haspopup="dialog">{{ _("Sprung ausgleichen …") }}</button>{% endif %}
+        {% if not row.flags and not jump %}&mdash;{% endif %}
       </td>
     </tr>
     {% endfor %}

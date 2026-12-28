@@ -491,6 +491,7 @@
       const el = document.getElementById('selected-count');
       if (el) el.textContent = count;
       document.querySelectorAll('.needs-selection').forEach(btn => btn.disabled = count === 0);
+      document.querySelectorAll('.needs-single').forEach(btn => btn.disabled = count !== 1);
       // Der Zählstand steht ohne Auswahl blass da (siehe .rows-actionbar in
       // pages/cleanup.css) — die Leiste bleibt, damit die Tabelle darunter
       // beim ersten Kreuz nicht wegrutscht, soll aber auch nicht so aussehen,
@@ -507,6 +508,58 @@
     }
     document.body.addEventListener('change', e => { if (e.target.name === 'ts') updateSelectedCount(); });
     document.body.addEventListener('htmx:afterSwap', updateSelectedCount);
+
+    // Zählersprung ausgleichen (counter-jump.js): am Ausreißer, über die Auswahl in der Aktionsleiste, und „Rückgängig“.
+    // Nach dem Neuladen der Liste: Meldung darüber und Fokus auf „Rückgängig“ bzw. die Zeile des Sprungs.
+    let jumpNotice = null;
+    function reloadAfterJump(text, ts, balanced) {
+      jumpNotice = {text, ts, balanced};
+      const list = document.getElementById('rows-table');
+      list.querySelectorAll('[name=ts]:checked').forEach(box => { box.checked = false; box.dispatchEvent(new Event('change', {bubbles: true})); });
+      htmx.trigger('#controls', 'change');
+    }
+    document.body.addEventListener('htmx:afterSwap', event => {
+      if (!jumpNotice || !event.target || event.target.id !== 'rows-table') return;
+      const {text, ts, balanced} = jumpNotice;
+      jumpNotice = null;
+      const table = event.target;
+      const flash = document.createElement('p');
+      flash.className = 'rows-flash';
+      flash.setAttribute('role', 'status');
+      flash.tabIndex = -1;
+      flash.textContent = text;
+      table.querySelector('.rows-actionbar').before(flash);
+      let undo = [...table.querySelectorAll('[data-jump-undo]')].find(button => Number(button.dataset.jumpUndo) === ts);
+      if (balanced && !undo) {
+        // Der Filter zeigt die Zeile nicht mehr (kein Ausreißer mehr): „Rückgängig“ steht dann hier.
+        undo = document.createElement('button');
+        undo.type = 'button';
+        undo.className = 'flag-link';
+        undo.dataset.jumpUndo = ts;
+        undo.textContent = t('Rückgängig');
+        flash.append(' ', undo);
+      }
+      (balanced ? undo : flash).focus({preventScroll: true});
+    });
+    document.body.addEventListener('click', async event => {
+      const undo = event.target.closest('[data-jump-undo]');
+      if (undo) {
+        undo.disabled = true;
+        const ts = Number(undo.dataset.jumpUndo);
+        if (await CounterJump.undo(ENTITY_ID, ts)) reloadAfterJump(t('Ausgleich zurückgenommen.'), ts, false);
+        else undo.disabled = false;
+        return;
+      }
+      const button = event.target.closest('[data-jump-ts], [data-jump-picked]');
+      if (!button) return;
+      const picked = document.querySelector('[name=ts]:checked, #rows-picked [name=ts]');
+      CounterJump.open({
+        entity: ENTITY_ID, ts: button.dataset.jumpTs || picked.value.split(':')[0], trigger: button,
+        name: document.querySelector('.h1-row h1').textContent.trim(),
+        done: entry => reloadAfterJump(
+          t('Sprung ausgeglichen. {value} zählen nicht mehr als Verbrauch.', {value: entry.labels.offset}), entry.ts, true),
+      });
+    });
 
     // Scheitert eine Aktion, die in die Zeilentabelle schreibt (400 bei zu vielen Feldern, 503 bei
     // gesperrtem Speicher, 404, Verbindungsabbruch), tauscht htmx nichts aus: der Klick blieb ohne

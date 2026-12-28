@@ -22,14 +22,14 @@ import statistics
 import threading
 import time
 from collections import deque
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from datetime import datetime
 from pathlib import Path
 from weakref import WeakKeyDictionary
 from zoneinfo import ZoneInfo
 
 from . import cleanup_stats, counter_bulk
-from .storage import cleanup, counter_rule
+from .storage import cleanup, counter_jump, counter_rule
 from .storage.index import Index, effective_outlier_threshold, value_filter_decimals
 
 WINDOW_DAYS = 30
@@ -221,7 +221,7 @@ def scan_entity(
     threshold = effective_outlier_threshold(entity["aggregation_type"], entity["outlier_threshold"])
     runs = [] if threshold == "off" else _outlier_runs(rows(), cleanup.OutlierDetector(
         factor=float(threshold), mode=cleanup_stats.outlier_mode(entity), decimals=value_filter_decimals(entity), tz=tz,
-        reasons=False,
+        reasons=False, accepted_jumps=cleanup.accepted_jumps(index, entity["entity_id"]),
     ))
     decreases = cleanup.classify_counter_decreases(rows(), tz) if entity["state_class"] == "total_increasing" else []
     events = build(
@@ -373,12 +373,37 @@ def _entity_events(snapshot: dict | None, history: dict | None) -> list[dict]:
 # --- Übersicht -----------------------------------------------------------------------
 
 
+def balanced_id(ts: float) -> str:
+    return f"balanced-{round(ts * 1000)}"
+
+
+def _balanced_entries(index: Index) -> list[dict]:
+    """Ausgeglichene Zählersprünge als erledigte Ereignisse, unmittelbar aus ihrer Tabelle: Wird der Ausgleich an anderer
+    Stelle zurückgenommen, ist auch der Eintrag weg."""
+    entries = []
+    for jump in index.list_counter_jumps():
+        event = _event(
+            "step", jump["row_ts"], previous=jump["previous_value"], value=jump["value"], previous_ts=jump["previous_ts"],
+            count=1, base_type="step", last_bad=[], occurrences=[jump["row_ts"]], id=balanced_id(jump["ts"]),
+        )
+        entries.append({
+            "id": event["id"], "entity_id": jump["entity_id"], "event": event, "how": "balanced", "at": jump["created_at"],
+        })
+    return entries
+
+
 def _done_entries(index: Index, now: datetime, days: int = WINDOW_DAYS) -> list[dict]:
     """Erledigte Ereignisse, das jüngste zuerst. Wurden die Markierungen anderswo zurückgenommen (Reiter „Markiert“)
     oder endgültig entfernt, ist hier nichts mehr zurückzunehmen: Der Eintrag entfällt."""
     start = _window_start(now, days)
     entries = []
-    for entry in _load(index, _DONE_KEY, []):
+    balanced = _balanced_entries(index)
+    replaced = {(entry["entity_id"], entry["event"]["ts"]) for entry in balanced}
+    for entry in [*balanced, *_load(index, _DONE_KEY, [])]:
+        if entry["how"] == "kept" and entry["event"]["base_type"] == "step" and (
+            replaced.intersection((entry["entity_id"], ts) for ts in entry["event"]["occurrences"])
+        ):
+            continue  # erst zur Kenntnis genommen, dann ausgeglichen
         if entry["event"]["ts"] < start or index.get_entity(entry["entity_id"]) is None:
             continue
         if entry["how"] == "marked" and not index.count_deleted_by_batch(entry["entity_id"], [entry["batch"]]):
@@ -506,6 +531,11 @@ def report_again(data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, now
 
 
 def undo(data_dir: Path, index: Index, tz: ZoneInfo, entity_id: str, done_id: str, now: datetime) -> bool:
+    jump = next((j for j in index.list_counter_jumps(entity_id) if balanced_id(j["ts"]) == done_id), None)
+    if jump is not None:
+        counter_jump.undo(data_dir, index, tz, entity_id, jump["ts"])
+        refresh_entity(data_dir, index, tz, entity_id, now)
+        return True
     with _LOCK:
         entries = _load(index, _DONE_KEY, [])
         entry = next((e for e in entries if e["id"] == done_id and e["entity_id"] == entity_id), None)
@@ -573,23 +603,34 @@ def _thin(points: list[dict]) -> list[dict]:
     return [point for i, point in enumerate(points) if point["role"] != "bad" or i in keep_bad]
 
 
-def _effect(event: dict, points: list[dict], entity) -> dict:
+def _effect(event: dict, points: list[dict], entity, offsets: Sequence[tuple[float, float]] = ()) -> dict:
     """Was das Ereignis im gezeigten Ausschnitt ausmacht: Verbrauch (Zähler) oder Mittelwert mit und ohne die falschen
-    Werte; ``step`` ist bei einem Rückgang, was dieser eine Schritt zum Verbrauch beiträgt."""
+    Werte; ``step`` ist bei einem Rückgang oder Sprung, was dieser eine Schritt zum Verbrauch beiträgt, ``step_raw``
+    dasselbe ohne Ausgleich (``offsets``, ausgeglichene Sprünge)."""
+    good = [point for point in points if point["role"] != "bad"]
     values = [point["value"] for point in points]
-    clean = [point["value"] for point in points if point["role"] != "bad"]
+    clean = [point["value"] for point in good]
     if entity["aggregation_type"] == "counter":
         rule = counter_rule.rule_for_entity(entity)
-        step = None
+        step = step_raw = None
         if event["type"] in ("fallback", "restart", "step", "high") and event["previous"] is not None:
-            step = counter_rule.counter_delta(event["previous"], event["value"], rule)
+            step_raw = counter_rule.counter_delta(event["previous"], event["value"], rule)
+            step = counter_rule.counter_deltas(
+                [event["value"]], event["previous"], rule, ts=[event["ts"]], previous_ts=event.get("previous_ts"),
+                offsets=offsets,
+            )[0].as_py()
+
+        def total(shown: list[dict], stands: list[float]) -> float:
+            return sum(counter_rule.counter_deltas(
+                stands, None, rule, ts=[point["ts"] for point in shown], offsets=offsets,
+            ).to_pylist())
+
         return {
-            "measure": "sum", "step": step,
-            "dirty": sum(counter_rule.counter_deltas(values, None, rule).to_pylist()),
-            "clean": sum(counter_rule.counter_deltas(clean, None, rule).to_pylist()),
+            "measure": "sum", "step": step, "step_raw": step_raw,
+            "dirty": total(points, values), "clean": total(good, clean),
         }
     return {
-        "measure": "mean", "step": None,
+        "measure": "mean", "step": None, "step_raw": None,
         "dirty": statistics.fmean(values) if values else None, "clean": statistics.fmean(clean) if clean else None,
     }
 
@@ -615,7 +656,8 @@ def detail(
         key = round(ts, 3)
         role = "bad" if key in bad else "follow" if key == follow else "mark" if key in marks else "good"
         points.append({"ts": ts, "value": value, "role": role})
+    offsets = index.counter_offsets(entity_id)
     return {
-        "event": event, "points": _thin(points), "effect": _effect(event, points, index.get_entity(entity_id)),
+        "event": event, "points": _thin(points), "effect": _effect(event, points, index.get_entity(entity_id), offsets),
         "archived": archived(event, now, tz),
     }

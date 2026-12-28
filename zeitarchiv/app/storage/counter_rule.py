@@ -17,6 +17,11 @@ Zwei Regeln, nach ``state_class`` der Entität:
 
 Der erste Wert ohne Vorgänger zählt 0 (Anfangsstand), wie bei Home Assistant.
 
+Ausgeglichene Sprünge (Tabelle ``counter_jumps``, ``counter_jump.py``): Springt ein Zähler nach oben, ohne dass etwas
+verbraucht wurde, hält ein Eintrag Zeitpunkt und Versatz fest. ``counter_deltas`` zieht den Versatz vom Zuwachs des ersten
+Werts ab diesem Zeitpunkt ab, wenn der Wert davor vor ihm liegt. Dafür braucht es die Zeitpunkte der Werte und den des
+Vorgängers. Der Schritt sinkt nie unter 0, und einen Rücksetzer verändert der Abzug nicht.
+
 Rollups, die mit einer anderen Regel gebaut wurden als der heutigen der Entität (alle Rollups vor dieser Regel sind
 ``RULE_CLIP``), erkennt ``rollup_is_current``; die Kennung liegt als Datei ``RULE_MARKER`` im Rollup-Ordner der Entität
 (siehe ``rollup.append_completed_month`` und ``rollup.rebuild_entity_rollups``).
@@ -24,6 +29,7 @@ Rollups, die mit einer anderen Regel gebaut wurden als der heutigen der Entität
 
 from __future__ import annotations
 
+from bisect import bisect_left
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -55,9 +61,63 @@ def rule_for_entity(entity: Mapping[str, Any] | None) -> str:
     return rule_for(entity["state_class"])
 
 
-def counter_deltas(values: pa.Array | Sequence[float], previous: float | None, rule: str) -> pa.Array:
+def counter_deltas(
+    values: pa.Array | Sequence[float],
+    previous: float | None,
+    rule: str,
+    *,
+    ts: pa.Array | Sequence[float] | None = None,
+    previous_ts: float | None = None,
+    offsets: Sequence[tuple[float, float]] = (),
+) -> pa.Array:
     """Zuwachs je Wert nach ``rule``. ``previous`` ist der Wert davor (Bezug für den ersten Zuwachs); ohne ihn zählt
-    der erste Wert 0."""
+    der erste Wert 0.
+
+    ``offsets`` sind die ausgeglichenen Sprünge der Entität (Zeitpunkt, Versatz); dann müssen ``ts`` (aufsteigend, je Wert
+    einer) und zu ``previous`` auch ``previous_ts`` angegeben sein."""
+    deltas = _plain_deltas(values, previous, rule)
+    if not offsets or len(deltas) == 0:
+        return deltas
+    if ts is None:
+        raise ValueError("offsets brauchen die Zeitpunkte der Werte")
+    return _subtract_offsets(deltas, values, previous, ts, previous_ts, offsets)
+
+
+def _subtract_offsets(
+    deltas: pa.Array, values: pa.Array | Sequence[float], previous: float | None,
+    ts: pa.Array | Sequence[float], previous_ts: float | None, offsets: Sequence[tuple[float, float]],
+) -> pa.Array:
+    """Zieht jeden Versatz vom Zuwachs des ersten Werts ab seinem Zeitpunkt ab, siehe Modul-Docstring."""
+
+    def plain(sequence, position):
+        item = sequence[position]
+        return item.as_py() if isinstance(item, pa.Scalar) else item
+
+    count = len(deltas)
+    result: list[float] | None = None
+    for at, offset in offsets:
+        first = bisect_left(range(count), at, key=lambda position: plain(ts, position))
+        if first == count:
+            continue
+        before_ts = plain(ts, first - 1) if first else previous_ts
+        if before_ts is None or before_ts >= at:
+            continue  # kein Vorgänger, oder der Abzug gehört in das Fenster davor
+        if result is None:
+            result = deltas.to_pylist()
+        remaining, position, first_ts = offset, first, plain(ts, first)
+        # Mehrere Zeilen zum selben Zeitpunkt: Der Sprung kann in jeder von ihnen stecken.
+        while remaining > 0 and position < count and plain(ts, position) == first_ts:
+            before = plain(values, position - 1) if position else previous
+            if before is not None and plain(values, position) > before and result[position] > 0:
+                taken = min(result[position], remaining)
+                result[position] -= taken
+                remaining -= taken
+            position += 1
+    return deltas if result is None else pa.array(result, pa.float64())
+
+
+def _plain_deltas(values: pa.Array | Sequence[float], previous: float | None, rule: str) -> pa.Array:
+    """Der Zuwachs ohne ausgeglichene Sprünge."""
     if not isinstance(values, pa.Array):
         values = pa.array(values, pa.float64())
     count = len(values)

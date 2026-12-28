@@ -19028,6 +19028,86 @@
     "Bereiche": {
       "status": "machine",
       "source": "9207ae1a9893"
+    },
+    "Sprung ausgeglichen": {
+      "status": "machine",
+      "source": "0e35c3e9870d"
+    },
+    "Sprung ausgeglichen. {value} zählen nicht mehr als Verbrauch.": {
+      "status": "machine",
+      "source": "d59a103b2403"
+    },
+    "danach": {
+      "status": "machine",
+      "source": "484bff0e22a3"
+    },
+    "Sprung ausgleichen …": {
+      "status": "machine",
+      "source": "04b1b42e37b6"
+    },
+    "Sprung ausgleichen": {
+      "status": "machine",
+      "source": "441708e9e484"
+    },
+    "Der Sprung zählt nicht mehr als Verbrauch, auch nicht in Tag, Monat und Jahr. Die gespeicherten Werte bleiben unverändert, der Zählerstand zeigt den Sprung weiterhin.": {
+      "status": "machine",
+      "source": "f014452e6d2b"
+    },
+    "Was beim Ausgleichen passiert": {
+      "status": "machine",
+      "source": "67193059095e"
+    },
+    "{value} zählen nicht mehr als Verbrauch": {
+      "status": "machine",
+      "source": "83d4e3f8daf1"
+    },
+    "{value} zählen wieder als Verbrauch": {
+      "status": "machine",
+      "source": "d3b99c88bd9a"
+    },
+    "Ausgeglichen": {
+      "status": "machine",
+      "source": "abb2b23f81c0"
+    },
+    "Genau einen Wert auswählen: den ersten nach dem Sprung": {
+      "status": "machine",
+      "source": "7e166edfbe2e"
+    },
+    "Zählersprung ausgleichen": {
+      "status": "machine",
+      "source": "dda925d49d7b"
+    },
+    "Sprungausgleich zurücknehmen": {
+      "status": "machine",
+      "source": "5467a226f7a4"
+    },
+    "Ausgleich entfernen": {
+      "status": "machine",
+      "source": "8b73779d87ad"
+    },
+    "Die gespeicherten Werte bleiben unverändert. Du kannst das jederzeit rückgängig machen.": {
+      "status": "machine",
+      "source": "7bd2a54bdbfc"
+    },
+    "Zählersprung am {when} ausgeglichen": {
+      "status": "machine",
+      "source": "85ce395615f7"
+    },
+    "Ausgleich des Zählersprungs am {when} zurückgenommen": {
+      "status": "machine",
+      "source": "2aa36e85888b"
+    },
+    "Echter Verbrauch in dieser Zeit": {
+      "status": "machine",
+      "source": "e4929d6d981f"
+    },
+    "Der ausgeglichene Zählersprung vom {when} passt nicht mehr zu den Werten, weil sie sich geändert haben. Abgezogen werden dort noch bis zu {value}.": {
+      "status": "machine",
+      "source": "3c60cd079386"
+    },
+    "Zählersprung": {
+      "status": "machine",
+      "source": "f4a22071a68e"
     }
   },
   "js": {
@@ -24280,6 +24360,70 @@
     "{count} von höchstens {max}": {
       "status": "machine",
       "source": "24dcbd255d2b"
+    },
+    "Sprung ausgeglichen. {value} zählen nicht mehr als Verbrauch.": {
+      "status": "machine",
+      "source": "d59a103b2403"
+    },
+    "Der Zähler ist an diesem Wert nicht gestiegen. Wähle den ersten Wert nach dem Sprung.": {
+      "status": "machine",
+      "source": "b99a28fbf767"
+    },
+    "Das hat nicht geklappt": {
+      "status": "machine",
+      "source": "23de566eac55"
+    },
+    "Die Werte haben sich inzwischen geändert. Bitte die Seite neu laden.": {
+      "status": "machine",
+      "source": "03c590ce3d87"
+    },
+    "Hier gibt es nichts auszugleichen": {
+      "status": "machine",
+      "source": "ed2b89a685e5"
+    },
+    "Ausgleich zurückgenommen.": {
+      "status": "machine",
+      "source": "6e180927141f"
+    },
+    "Dieser Sprung ist schon ausgeglichen. Mit „Rückgängig“ in der Zeile nimmst du das zurück.": {
+      "status": "machine",
+      "source": "b8b03cc863f6"
+    },
+    "Ausgleichen lassen sich nur Sprünge von Zählern.": {
+      "status": "machine",
+      "source": "acf28203d8c5"
+    },
+    "Zwischen {from} und {to} gibt es keine Werte.": {
+      "status": "machine",
+      "source": "c7d2e1067c33"
+    },
+    "Letzter Wert davor, {when}": {
+      "status": "machine",
+      "source": "dc5b9820b39c"
+    },
+    "Erster Wert danach, {when}": {
+      "status": "machine",
+      "source": "fb070e2932dd"
+    },
+    "Ist der Verbrauch nicht bekannt, bleibt es bei 0.": {
+      "status": "machine",
+      "source": "24af17064a5b"
+    },
+    "Bitte eine Zahl ab 0 eingeben, zum Beispiel {example}.": {
+      "status": "machine",
+      "source": "a6e339464b39"
+    },
+    "Rückgängig": {
+      "status": "machine",
+      "source": "8eed833c3c90"
+    },
+    "Vor diesem Wert gibt es keinen weiteren. Wähle den ersten Wert nach dem Sprung.": {
+      "status": "machine",
+      "source": "2e6ff055e727"
+    },
+    "Der Wert muss kleiner sein als der Sprung ({value}).": {
+      "status": "machine",
+      "source": "77256fac2c50"
     }
   }
 }

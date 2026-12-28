@@ -2810,6 +2810,25 @@ Fällt ein Zählerstand, zum Beispiel auf 0, ist das kein Ausreißer, sondern ei
 Zählerrückgang; der Filter **Ausreißer** weist bei Zählern darauf hin, dass er unter
 **Zählerrückgänge** steht.
 
+**Sprung ausgleichen.** Springt ein Zähler nach oben und zählt von dort weiter, etwa nach
+einem Gerätetausch, gibt es keinen falschen Wert zum Löschen: Alle Werte danach stimmen, nur
+der Sprung zählt als Verbrauch. **Sprung ausgleichen** nimmt ihn aus dem Verbrauch heraus.
+
+- **Drei Wege dorthin:**
+  - der Knopf am markierten Ausreißer in der Liste,
+  - **Sprung ausgleichen …** über der Liste, wenn genau ein Wert ausgewählt ist: der erste nach
+    dem Sprung. Das geht auch bei ausgeschalteter Ausreißer-Erkennung und bei alten Werten,
+  - ein Ereignis unter [Zu prüfen](#zu-prüfen).
+- **Echter Verbrauch in dieser Zeit:** was zwischen den beiden Werten wirklich verbraucht wurde.
+  Ist das nicht bekannt, bleibt es bei 0. Darunter steht, was sich für Tag, Monat und Jahr ändert.
+- **Was sich ändert:** Verbrauch in Charts, Tabellen und Energiedashboard, auch in archivierten
+  Monaten. Die gespeicherten Werte bleiben unverändert, und der Zählerstand zeigt den Sprung weiterhin.
+- **Rückgängig** steht in der Zeile, solange der Ausgleich besteht. Ändern sich später die Werte
+  an dieser Stelle, weist ein Hinweis über der Liste darauf hin; **Ausgleich entfernen** nimmt ihn zurück.
+
+Eine einzelne Spitze, nach der der Stand wieder beim alten Wert liegt, ist kein solcher Sprung:
+Lösche dort den falschen Wert.
+
 Der planmäßige Reset eines Tageszählers („… heute“) um Mitternacht zählt nicht
 als Zählerrückgang und wird weder markiert noch gezählt.
 
@@ -3063,7 +3082,7 @@ Tage, und auch die Zahl am Reiter meint immer die letzten 30 Tage.
 - **Bitte ansehen**: nicht sicher zu entscheiden, z. B. ein kurzer Sprung, ein
   Zähler, der auf einen älteren Stand zurückfällt, oder zu wenige Werte danach.
 - **Kein Fehler**: Neustart eines Zählers, neues oder zeitweise anderes Niveau.
-- **Erledigt**: was du markiert oder bestätigt hast.
+- **Erledigt**: was du markiert, ausgeglichen oder bestätigt hast.
 
 Kommt dasselbe bei einer Entität mehrmals vor, steht es in einer Zeile
 („3-mal, zuletzt …“). Aufgeklappt zeigt sie das jüngste Ereignis.
@@ -3078,6 +3097,9 @@ Kommt dasselbe bei einer Entität mehrmals vor, steht es in einer Zeile
 - **Falsche Werte markieren** markiert genau diese Werte. Gelöscht wird nichts,
   **Rückgängig** holt sie zurück. In einem archivierten Monat ändern sich Tages-
   und Monatswerte erst nach der endgültigen Bereinigung.
+- **Sprung ausgleichen** gibt es, wenn ein Zähler nach oben gesprungen ist und von
+  dort weiterzählt. Der Sprung zählt dann nicht mehr als Verbrauch, siehe
+  [Bereinigen](#1-bereinigen).
 - **Werte sind echt** oder **Zur Kenntnis genommen** ändert keine Daten, der
   Eintrag gilt als erledigt. Auf der Bereinigungsseite und unter „Alle Befunde“
   werden die Werte weiter als Ausreißer oder Rückgang angezeigt.

@@ -169,6 +169,7 @@ def alltime_counts(
         counter_decrease_enabled=counter_decreases_flagged(entity),
         counter_resets_normal=counter_resets_normal(entity),
         outlier_mode=outlier_mode(entity),
+        accepted_jumps=cleanup.accepted_jumps(index, entity_id),
         reasons=False,
         gap_tiers_since=now.timestamp() - gap_recommendation.WINDOW_DAYS * 86400,
         outlier_tiers_since=(

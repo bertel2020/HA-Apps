@@ -29,7 +29,10 @@
     {% else %}<p>{{ d.effect.text }}</p>{% endif %}
   </div>
   <div>
-    {% if d.how == 'marked' or d.mark_label %}
+    {% if d.how == 'balanced' or d.jump_ts is not none %}
+    <h3>{{ _("Was beim Ausgleichen passiert") }}</h3>
+    <p>{{ _("Der Sprung zählt nicht mehr als Verbrauch, auch nicht in Tag, Monat und Jahr. Die gespeicherten Werte bleiben unverändert, der Zählerstand zeigt den Sprung weiterhin.") }}</p>
+    {% elif d.how == 'marked' or d.mark_label %}
     <h3>{{ _("Was beim Markieren passiert") }}</h3>
     <p>{{ _("Die Werte zählen nicht mehr mit und lassen sich zurückholen.") }}
       {% if d.archived %}{{ _("Der Monat ist schon archiviert: Tages- und Monatswerte ändern sich erst nach der endgültigen Bereinigung.") }}{% else %}{{ _("Das wirkt sofort auf Charts und Energiedashboard.") }}{% endif %}</p>
@@ -45,6 +48,7 @@
   {% else %}
   {% if d.mark_label %}{{ action('mark', d.mark_label, d.certain) }}{% endif %}
   {% if d.can_allow_restarts %}{{ action('restarts', _("Neustarts nicht mehr melden")) }}{{ action('allow', _("Rückgänge erlauben")) }}{% endif %}
+  {% if d.jump_ts is not none %}<button type="button" class="btn" data-jump-ts="{{ d.jump_ts }}" data-entity="{{ d.item.entity_id }}" data-name="{{ d.item.name }}" aria-haspopup="dialog">{{ _("Sprung ausgleichen …") }}</button>{% endif %}
   {{ action('keep', _("Werte sind echt") if d.has_bad else _("Zur Kenntnis genommen")) }}
   {% endif %}
   {% if d.many %}<a class="btn" href="{{ app_root }}/entities/{{ d.item.entity_id }}/config">{{ _("Schwelle anpassen") }}</a>{% endif %}

@@ -29,6 +29,7 @@ import json
 import logging
 import shutil
 import tempfile
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from itertools import pairwise
@@ -248,6 +249,8 @@ def compute_fine_rollup(
     window_end_ts: float,
     window_start_ts: float | None = None,
     counter_rule: str = counter_rule_mod.RULE_CLIP,
+    boundary_ts: float | None = None,
+    counter_offsets: Sequence[tuple[float, float]] = (),
 ) -> tuple[list[FineRow], float | None]:
     """Verdichtet sortierte (ts, value)-Rohzeilen auf benannte Buckets (tag/stunde/monat/jahr).
 
@@ -264,6 +267,8 @@ def compute_fine_rollup(
         bucket_next_fn=_named_bucket_next(level),
         window_start_ts=window_start_ts,
         counter_rule=counter_rule,
+        boundary_ts=boundary_ts,
+        counter_offsets=counter_offsets,
     )
 
 
@@ -276,6 +281,8 @@ def compute_fine_rollup_with_key(
     bucket_next_fn=None,
     window_start_ts: float | None = None,
     counter_rule: str = counter_rule_mod.RULE_CLIP,
+    boundary_ts: float | None = None,
+    counter_offsets: Sequence[tuple[float, float]] = (),
 ) -> tuple[list[FineRow], float | None]:
     """Wie compute_fine_rollup, aber mit einer frei wählbaren Bucket-Funktion —
     genutzt von query.py für die Sekunden-genauen Stunde/Tag-Ansichten.
@@ -298,6 +305,9 @@ def compute_fine_rollup_with_key(
 
     counter_rule gilt nur für Zähler: die Regel der Entität (``counter_rule.rule_for_entity``), der Zuwachs je Wert
     kommt aus ``counter_rule.counter_deltas``. Ohne Angabe ``max(0, Δ)``.
+
+    counter_offsets: ausgeglichene Sprünge eines Zählers (``Index.counter_offsets``). Dann gehört zu boundary_value auch
+    sein Zeitpunkt boundary_ts, sonst fehlte der Abzug beim ersten Wert des Fensters.
     """
     rows = _sane_rows(rows)
     if aggregation_type == STATE_TYPE:
@@ -320,7 +330,10 @@ def compute_fine_rollup_with_key(
 
     if aggregation_type == "counter":
         buckets: dict[datetime, float] = {}
-        deltas = counter_rule_mod.counter_deltas([row[1] for row in rows], boundary_value, counter_rule).to_pylist()
+        deltas = counter_rule_mod.counter_deltas(
+            [row[1] for row in rows], boundary_value, counter_rule,
+            ts=[row[0] for row in rows] if counter_offsets else None, previous_ts=boundary_ts, offsets=counter_offsets,
+        ).to_pylist()
         for row, delta in zip(rows, deltas):
             key = bucket_key_fn(row[0])
             buckets[key] = buckets.get(key, 0.0) + delta
@@ -870,11 +883,12 @@ def append_completed_month(
 
     # Zähler: Bezugswert für das erste Delta. Zustand und Schalter: der Zustand, der beim
     # Monatsanfang schon galt (siehe compute_fine_rollup_with_key).
-    boundary_value = (
-        last_value_before_month(data_dir, entity_id, year, month)
+    boundary_ts, boundary_value = (
+        (last_point_before_month(data_dir, entity_id, year, month) or (None, None))
         if aggregation_type in ("counter", "switch", STATE_TYPE)
-        else None
+        else (None, None)
     )
+    offsets = index.counter_offsets(entity_id) if aggregation_type == "counter" and index is not None else ()
 
     month_start = datetime(year, month, 1, tzinfo=tz)
     days_in_month = calendar.monthrange(year, month)[1]
@@ -892,6 +906,7 @@ def append_completed_month(
         fine_rows, _ = compute_fine_rollup(
             rows_raw, aggregation_type, level, tz, boundary_value, month_end.timestamp(),
             window_start_ts=month_start.timestamp(), counter_rule=counter_rule,
+            boundary_ts=boundary_ts, counter_offsets=offsets,
         )
     if fine_rows:
         _append_table(
@@ -903,6 +918,7 @@ def append_completed_month(
     if aggregation_type == "counter" and hourly_rollup and level != "stunde":
         hourly_rows, _ = compute_fine_rollup(
             rows_raw, aggregation_type, "stunde", tz, boundary_value, month_end.timestamp(), counter_rule=counter_rule,
+            boundary_ts=boundary_ts, counter_offsets=offsets,
         )
         if hourly_rows:
             _append_table(
@@ -1158,9 +1174,9 @@ def repair_pending(data_dir: Path, index, tz: ZoneInfo) -> int:
                         data_dir, entity["entity_id"], entity["aggregation_type"], year, month, tz,
                         hourly_rollup=hourly,
                     )
-                if entity["aggregation_type"] == "standard":
+                if entity["aggregation_type"] in _CARRIED_TYPES:
                     # Der Abbruch kann vor dem Nachziehen des Folgemonats passiert sein (following_month_current).
-                    _replace_following_month(data_dir, entity["entity_id"], year, month, tz, index)
+                    _replace_following_month(data_dir, entity["entity_id"], entity["aggregation_type"], year, month, tz, index)
             marker.unlink(missing_ok=True)
             repaired += 1
         except Exception:
@@ -1257,12 +1273,21 @@ def _following_archive_month(data_dir: Path, entity_id: str, year: int, month: i
     return min(later, key=lambda path: path.stem, default=None)
 
 
-def _replace_following_month(data_dir: Path, entity_id: str, year: int, month: int, tz: ZoneInfo, index: Index | None) -> None:
+#: Typen, bei denen der letzte Wert eines Monats in den nächsten hineinreicht: Ein Messwert gilt weiter, ein Zähler ist der
+#: Bezug für den ersten Zuwachs.
+_CARRIED_TYPES = ("standard", "counter")
+
+
+def _replace_following_month(
+    data_dir: Path, entity_id: str, aggregation_type: str, year: int, month: int, tz: ZoneInfo, index: Index | None,
+) -> None:
     following = _following_archive_month(data_dir, entity_id, year, month)
     if following is not None:
+        entity = index.get_entity(entity_id) if index is not None else None
         replace_month(
-            data_dir, entity_id, "standard", pq.read_table(following),
-            int(following.stem[:4]), int(following.stem[5:7]), tz, index=index,
+            data_dir, entity_id, aggregation_type, pq.read_table(following),
+            int(following.stem[:4]), int(following.stem[5:7]), tz,
+            hourly_rollup=entity is not None and bool(entity["hourly_rollup"]), index=index,
         )
 
 
@@ -1272,9 +1297,10 @@ def following_month_current(
 ):
     """Umschließt die Änderung eines Archivmonats und rechnet den nächsten Monat nach, wenn sich sein Anfangswert ändert.
 
-    Nur für Messwerte: Ihr letzter Wert gilt über den Monatswechsel weiter (compute_duration_rollup). Innerhalb von
-    pending() verwenden, dann holt repair_pending() beim Start auch den Folgemonat nach."""
-    following = _following_archive_month(data_dir, entity_id, year, month) if aggregation_type == "standard" else None
+    Für Messwerte und Zähler (_CARRIED_TYPES): Ein Messwert gilt über den Monatswechsel weiter (compute_duration_rollup), bei
+    einem Zähler zählt der erste Zuwachs seit diesem Wert. Innerhalb von pending() verwenden, dann holt repair_pending()
+    beim Start auch den Folgemonat nach."""
+    following = _following_archive_month(data_dir, entity_id, year, month) if aggregation_type in _CARRIED_TYPES else None
     if following is None:
         yield
         return
@@ -1282,7 +1308,7 @@ def following_month_current(
     before = last_point_before_month(data_dir, entity_id, *target)
     yield
     if last_point_before_month(data_dir, entity_id, *target) != before:
-        _replace_following_month(data_dir, entity_id, year, month, tz, index)
+        _replace_following_month(data_dir, entity_id, aggregation_type, year, month, tz, index)
 
 
 def replace_months_from(data_dir: Path, entity_id: str, start_ts: float, tz: ZoneInfo, index: Index) -> int:

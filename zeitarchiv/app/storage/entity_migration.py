@@ -405,6 +405,28 @@ def _move_link(index: Index, source_entity_id: str, target_entity_id: str) -> No
         index.set_config(target_entity_id, link_label=source["link_label"] or "", link_url=source["link_url"])
 
 
+def _copy_counter_jumps(
+    index: Index, source_entity_id: str, target: object, rows: list[tuple], factor: float,
+) -> list[float]:
+    """Nimmt die ausgeglichenen Zählersprünge der Quelle mit, in der Einheit des Ziels. Nur solche, deren Wert mit
+    übertragen wird und seinen Vorgänger behält: Sonst träfe der Abzug den ersten eigenen Wert des Ziels. Gibt die
+    Zeitpunkte der angelegten Einträge zurück."""
+    if target["aggregation_type"] != "counter" or factor <= 0 or not rows:
+        return []
+    first, last = rows[0][0], rows[-1][0]
+    offsets = dict(index.counter_offsets(source_entity_id))
+    copied = []
+    for jump in index.list_counter_jumps(source_entity_id):
+        if not first < jump["ts"] <= last or not jump["offset"]:
+            continue
+        scale = offsets[jump["ts"]] / jump["offset"] * factor
+        copied.append({
+            **jump, "unit": target["unit"],
+            **{key: jump[key] * scale for key in ("offset", "value", "previous_value", "consumed")},
+        })
+    return index.add_counter_jumps(target["entity_id"], copied)
+
+
 def execute_migration(
     data_dir: Path,
     index: Index,
@@ -438,10 +460,16 @@ def execute_migration(
         if overlap_resolution == "source" else set()
     )
 
-    import_result = import_rows(
-        data_dir, index, rows, target_entity_id, tz,
-        source_label=source_entity_id, factor=factor, include_existing_months=True,
-    )
+    # Vor dem Import: Er baut die Rollups des Ziels neu, und dabei müssen die Ausgleiche schon gelten.
+    jumps = _copy_counter_jumps(index, source_entity_id, target, rows, factor)
+    try:
+        import_result = import_rows(
+            data_dir, index, rows, target_entity_id, tz,
+            source_label=source_entity_id, factor=factor, include_existing_months=True,
+        )
+    except BaseException:
+        index.delete_counter_jumps(target_entity_id, jumps)
+        raise
     rows_transferred = (
         import_result.rows_imported + import_result.rows_merged + import_result.rows_updated
     )

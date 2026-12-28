@@ -23,6 +23,10 @@
   - On phones, tapping selects the period, with one link per entity below
 - **Tables**: Clicking a value opens the entity in the period of the column
 - **Dashboards**: Both also work in the popup of a tile, the “‹” button leads back to the chart or table
+- **Offset jump**: If a counter jumps upwards and keeps counting from there, the jump can be taken out of the consumption
+  - Under “To check” or in “Edit values”, also for old values
+  - You can enter the real consumption in that time, a preview shows day, month and year
+  - The stored values stay unchanged, and “Undo” works at any time
 - **Linked dashboards**: Links beside the title lead straight to other dashboards
   - Choose up to six destinations in the dashboard editor, including the energy and weather dashboards
   - The selected day carries over, and a link at the destination leads back
@@ -49,6 +53,8 @@
   - If the history of an older entry does not know all its entities, “Undo” is no longer offered there
 - **Charts**: Numbers on the Y axis are no longer cut off when series are shown or hidden via the legend
 - **Data quality**: Under “To check”, wrong values no longer cover the label in the chart on phones
+  - The last value to the right of the line is no longer cut off there
+- **Counters**: If you change the last value of an archived month, the consumption of the following month is now correct too
 - **Dashboards**
   - Rolling periods such as “Last 7 days” show all values on an earlier date as well
   - Tiles for states show the state at the end of an earlier period instead of the current one

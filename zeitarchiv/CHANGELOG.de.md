@@ -23,6 +23,10 @@
   - Auf dem Handy wählt Antippen den Zeitraum, darunter steht je Entität ein Link
 - **Tabellen**: Ein Klick auf einen Wert öffnet die Entität im Zeitraum der Spalte
 - **Dashboards**: Beides geht auch im Popup einer Kachel, der Knopf „‹“ führt zurück zum Chart oder zur Tabelle
+- **Sprung ausgleichen**: Springt ein Zähler nach oben und zählt von dort weiter, lässt sich der Sprung aus dem Verbrauch herausnehmen
+  - Unter „Zu prüfen“ oder in „Werte bearbeiten“, auch bei alten Werten
+  - Den echten Verbrauch in dieser Zeit kannst du eintragen, eine Vorschau zeigt Tag, Monat und Jahr
+  - Die gespeicherten Werte bleiben unverändert, „Rückgängig“ geht jederzeit
 - **Verknüpfte Dashboards**: Links neben dem Titel führen direkt zu anderen Dashboards
   - Bis zu sechs Ziele im Dashboard-Editor wählen, auch das Energie- und das Wetterdashboard
   - Der gewählte Tag wandert mit, am Ziel führt ein Link zurück
@@ -49,6 +53,8 @@
   - Kennt der Verlauf bei einem älteren Eintrag nicht alle Entitäten, wird „Rückgängig“ dort nicht mehr angeboten
 - **Charts**: Zahlen an der Y-Achse werden nicht mehr abgeschnitten, wenn Serien über die Legende ein- oder ausgeblendet werden
 - **Datenqualität**: Unter „Zu prüfen“ überdecken falsche Werte am Handy nicht mehr die Beschriftung im Verlauf
+  - Der letzte Wert rechts neben der Linie wird dort nicht mehr abgeschnitten
+- **Zähler**: Änderst du den letzten Wert eines archivierten Monats, stimmt jetzt auch der Verbrauch des Folgemonats
 - **Dashboards**
   - Fortlaufende Zeiträume wie „Letzte 7 Tage“ zeigen auch an einem früheren Datum alle Werte
   - Kacheln für Zustände zeigen in einem früheren Zeitraum den Zustand an dessen Ende statt den heutigen

@@ -137,6 +137,17 @@ Zusammenfassen) und `reports` (Zahl der Meldungen; 0 heißt, der Wert ist nur ge
   verlässt die Warteschlange erst, wenn sie fertig ist. Monate ohne Rohdaten bleiben unangetastet. Ein selektiver
   Restore stellt seine Entitäten erneut an.
 
+**Ausgeglichene Zählersprünge.** Die Tabelle `counter_jumps` hält je Eintrag fest, um wie viel (`offset_value`) der
+Zuwachs des ersten Werts ab `ts` kleiner zählt. Rohwerte ändern sich nicht, Rückgängig löscht die Zeile.
+
+- **Eine Rechenstelle:** `counter_rule.counter_deltas()` kürzt den Zuwachs, für Rollup und laufenden Monat gleich. In einem
+  archivierten Monat wird dessen Rollup beim Ausgleichen und Zurücknehmen neu gerechnet (`storage/counter_jump.py`).
+- **`row_value`/`previous_value`** sind die Werte beim Ausgleichen. Passen sie nicht mehr, meldet die Oberfläche den
+  Eintrag als veraltet; abgezogen wird höchstens der vorhandene Zuwachs.
+- **Teil des Archivs:** keine abgeleiteten Daten, aus Rohwerten nicht wiederherstellbar.
+- **Folgemonat:** Der erste Zuwachs eines Monats zählt ab dem letzten Wert davor. Ändert sich ein archivierter Monat,
+  rechnet `rollup.following_month_current()` deshalb auch bei Zählern den folgenden mit.
+
 **Einschaltungen (`on_count`).** Bei Schaltern trägt jede Rollup-Zeile zusätzlich `on_count`
 (`int32`): wie oft der Schalter im Bucket auf „an“ gewechselt hat. Gezählt wird nur ein
 Wechsel; der vom Fensteranfang übernommene Zustand und ein doppelt gemeldetes „an“ zählen

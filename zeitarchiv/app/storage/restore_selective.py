@@ -532,6 +532,12 @@ def _recount_deleted(conn: sqlite3.Connection, entity_id: str) -> None:
     )
 
 
+#: Spalten eines ausgeglichenen Zählersprungs neben entity_id, in der Reihenfolge der Rollback-Infos.
+_JUMP_COLUMNS = (
+    "ts", "offset_value", "unit", "row_ts", "row_value", "previous_ts", "previous_value", "consumed", "created_at",
+)
+
+
 def _snapshot_entity_db(conn: sqlite3.Connection, entity_id: str) -> dict:
     return {
         "existed": conn.execute("SELECT 1 FROM entities WHERE entity_id = ?", (entity_id,)).fetchone() is not None,
@@ -549,13 +555,16 @@ def _snapshot_entity_db(conn: sqlite3.Connection, entity_id: str) -> dict:
             (entity_id,))],
         "value_outages": [list(r) for r in conn.execute(
             "SELECT start_ts, end_ts FROM value_outages WHERE entity_id = ?", (entity_id,))],
+        "counter_jumps": [list(r) for r in conn.execute(
+            f"SELECT {', '.join(_JUMP_COLUMNS)} FROM counter_jumps WHERE entity_id = ?", (entity_id,))],  # noqa: S608
         "outages_since": next(
             (r[0] for r in conn.execute("SELECT outages_since FROM entities WHERE entity_id = ?", (entity_id,))), None),
     }
 
 
 def _clear_entity_db(conn: sqlite3.Connection, entity_id: str) -> None:
-    for table in ("deleted_points", "counter_mark_ignored", "compacted_months", "entity_states", "value_outages"):
+    for table in ("deleted_points", "counter_mark_ignored", "compacted_months", "entity_states", "value_outages",
+                  "counter_jumps"):
         conn.execute(f"DELETE FROM {table} WHERE entity_id = ?", (entity_id,))
 
 
@@ -655,7 +664,7 @@ def _swap_entities(
                 for table, where in (
                     ("deleted_points", "entity_id"), ("counter_mark_ignored", "entity_id"),
                     ("compacted_months", "entity_id"), ("entity_states", "entity_id"),
-                    ("value_outages", "entity_id"),
+                    ("value_outages", "entity_id"), ("counter_jumps", "entity_id"),
                 ):
                     if not source.has_table(table):
                         continue
@@ -760,6 +769,10 @@ def _restore_db_snapshots(
             for start_ts, end_ts in snap.get("value_outages", []):
                 conn.execute("INSERT OR REPLACE INTO value_outages (entity_id, start_ts, end_ts) VALUES (?, ?, ?)",
                              (entity_id, start_ts, end_ts))
+            for row in snap.get("counter_jumps", []):
+                conn.execute(
+                    f"INSERT OR REPLACE INTO counter_jumps (entity_id, {', '.join(_JUMP_COLUMNS)}) "  # noqa: S608
+                    f"VALUES (?, {', '.join('?' * len(_JUMP_COLUMNS))})", (entity_id, *row))
             conn.execute("UPDATE entities SET outages_since = ? WHERE entity_id = ?",
                          (snap.get("outages_since"), entity_id))
             if not snap["existed"]:

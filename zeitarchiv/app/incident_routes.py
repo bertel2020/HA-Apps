@@ -22,6 +22,7 @@ from .i18n import N_, tr, trn
 from .notices import counter_drop_labels, counter_value_label
 from .route_support import STORAGE_LOCKED_TIMEOUT_SECONDS
 from .storage.coordinator import CoordinatorBusy, StorageCoordinator
+from .storage.counter_jump import TS_TOLERANCE
 from .storage.index import Index
 
 logger = logging.getLogger(__name__)
@@ -203,6 +204,14 @@ def _effect_lines(event: dict, effect: dict, entity: dict) -> dict:
         }
     title = tr("Auswirkung auf den Verbrauch") if counter else tr("Auswirkung")
     step = effect["step"]
+    if event["done"] is not None and event["done"]["how"] == "balanced" and step is not None:
+        return {
+            "title": title,
+            "rows": [
+                {"value": label(effect["step_raw"]), "bad": True, "text": tr("vorher")},
+                {"value": label(step), "bad": False, "text": tr("jetzt")},
+            ],
+        }
     if step is None:
         return {"title": title, "text": tr("Steht noch nicht fest.") if event["type"] == "open"
                 else tr("Keine. Die Werte zählen wie gemeldet.")}
@@ -210,7 +219,7 @@ def _effect_lines(event: dict, effect: dict, entity: dict) -> dict:
         return {"title": title, "text": tr("Keine. Nach dem Neustart zählt der Verbrauch ab 0 weiter.")}
     if step < 0:
         return {"title": title, "text": tr("Dieser Schritt zählt mit {value}. Die Tagessumme ist dadurch zu niedrig.", value=label(step))}
-    if step == 0:
+    if step == 0 and event["type"] != "step":
         return {"title": title, "text": tr("Keine. Der Rückgang selbst zählt als 0.")}
     return {"title": title, "text": tr("Dieser Schritt zählt als Verbrauch von {value}.", value=label(step))}
 
@@ -225,6 +234,8 @@ def _role_text(point: dict, event: dict) -> str:
     if point["role"] == "follow":
         return tr("richtig, nicht markieren")
     if point["role"] == "mark":
+        if event["done"] is not None and event["done"]["how"] == "balanced":
+            return tr("Sprung ausgeglichen")
         return tr(MARKER_LABELS.get(event["type"], N_("Sprung")))
     return tr("richtig") if event["bad"] else tr("wie gemeldet")
 
@@ -381,6 +392,7 @@ def create_incident_router(deps: IncidentDependencies) -> APIRouter:
             "rows": near[:MAX_TABLE_ROWS], "more": max(0, len(near) - MAX_TABLE_ROWS),
             "day": datetime.fromtimestamp(event["since"] or event["ts"], deps.tz).strftime("%Y-%m-%d"),
             "many": event["type"] == "many",
+            "jump_ts": event["ts"] if event["type"] == "step" and event["done"] is None else None,
         }
 
     async def read_form(request: Request) -> tuple[list[tuple[str, str]], str]:
@@ -446,6 +458,17 @@ def create_incident_router(deps: IncidentDependencies) -> APIRouter:
             text = tr("Als erledigt vermerkt. Die Daten bleiben unverändert.")
         undo = json.dumps([[event["entity_id"], event["done"]["id"]] for event in done])
         return await fragment(request, {"text": text, "undo": undo}, opened=done[0]["done"]["id"] if len(done) == 1 else "")
+
+    @router.post("/housekeeping/auffaellige-werte/ausgeglichen", response_class=HTMLResponse)
+    async def incident_balanced(request: Request, entity_id: str = Form(...), ts: float = Form(...)) -> HTMLResponse:
+        """Die Liste, nachdem der Dialog den Sprung mit dem Eintrag ``ts`` ausgeglichen hat (counter_jump_routes.py)."""
+        entity = entity_or_404(entity_id)
+        jump = next((j for j in deps.index.list_counter_jumps(entity_id) if abs(j["ts"] - ts) <= TS_TOLERANCE), None)
+        if jump is None:
+            return await fragment(request, {"text": tr(changed)})
+        event_id = incidents.balanced_id(jump["ts"])
+        text = tr("Sprung ausgeglichen. {value} zählen nicht mehr als Verbrauch.", value=counter_value_label(jump["offset"], entity))
+        return await fragment(request, {"text": text, "undo": json.dumps([[entity_id, event_id]])}, opened=event_id)
 
     @router.post("/housekeeping/auffaellige-werte/zurueck", response_class=HTMLResponse)
     async def incident_undo(request: Request) -> HTMLResponse:

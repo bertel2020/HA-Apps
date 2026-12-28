@@ -24,7 +24,7 @@ from .i18n import N_, tr, trn
 FILTERS: dict[str, tuple[str, ...]] = {
     "all": (),
     "marked": ("mark", "undo"),
-    "correct": ("correct",),
+    "correct": ("correct", "jump_balance", "jump_undo"),
     "add": ("add",),
     "purge": ("purge",),
     "compact": ("compact",),
@@ -49,6 +49,8 @@ _TAGS = {
     "add": ("fix", N_("Hinzugefügt")),
     "purge": ("purge", N_("Entfernt")),
     "compact": ("misc", N_("Verdichtet")),
+    "jump_balance": ("fix", N_("Ausgeglichen")),
+    "jump_undo": ("undo", N_("Rückgängig")),
 }
 
 
@@ -134,6 +136,16 @@ def _event(row, tz: ZoneInfo, decimals: int | None, unit: str | None) -> dict:
             event["sub"] = _value_label(detail.get("value"), decimals, unit)
         else:
             event["title"] = tr("1 Wert hinzugefügt")
+    elif action in ("jump_balance", "jump_undo"):
+        event["title"] = (
+            tr("Zählersprung am {when} ausgeglichen", when=_when(detail["row_ts"], tz)) if action == "jump_balance"
+            else tr("Ausgleich des Zählersprungs am {when} zurückgenommen", when=_when(detail["row_ts"], tz))
+        ) if "row_ts" in detail else tr("Zählersprung")
+        value = _value_label(detail.get("offset"), decimals, detail.get("unit") or unit)
+        event["sub"] = (
+            tr("{value} zählen nicht mehr als Verbrauch", value=value) if action == "jump_balance"
+            else tr("{value} zählen wieder als Verbrauch", value=value)
+        )
     elif action == "purge":
         event["title"] = trn("{count} Wert endgültig entfernt", "{count} Werte endgültig entfernt", count)
     elif action == "compact":

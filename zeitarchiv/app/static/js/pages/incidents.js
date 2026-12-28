@@ -53,12 +53,26 @@
     if (chip) { filter = chip.dataset.filter; applyFilter(); return; }
     const retry = event.target.closest('[data-retry]');
     if (retry) { setOpen(retry.closest('.inc-item').querySelector('.inc-head'), true); return; }
+    const jump = event.target.closest('[data-jump-ts]');
+    if (jump) {
+      CounterJump.open({
+        entity: jump.dataset.entity, ts: jump.dataset.jumpTs, name: jump.dataset.name, trigger: jump,
+        done: function (entry) {
+          filter = 'done';  // dort steht der Fall jetzt, aufgeklappt
+          htmx.ajax('POST', root.dataset.url + '/ausgeglichen', {
+            source: root, target: root, swap: 'innerHTML', values: { entity_id: jump.dataset.entity, ts: entry.ts },
+          });
+        },
+      });
+      return;
+    }
     const head = event.target.closest('.inc-head');
     if (head) setOpen(head, head.getAttribute('aria-expanded') !== 'true');
   });
   ['htmx:responseError', 'htmx:sendError', 'htmx:timeout'].forEach(function (name) {
     root.addEventListener(name, function (event) {
       if (event.target.classList.contains('inc-head')) showError(event.target);
+      if (event.target === root) window.location.reload();  // ausgeglichen, nur die neue Liste fehlt
       const measuring = event.target;
       if (measuring.classList.contains('inc-measure')) setTimeout(function () { htmx.trigger(measuring, 'inc-again'); }, 5000);
     });
@@ -97,7 +111,8 @@
     const bottom = low - span * 0.45;
     const top = high + span * 0.45;
     const last = points[points.length - 1];
-    const left = 14, right = Math.min(width * 0.28, 24 + last.label.length * 7), head = 34, foot = 26;
+    // Der letzte Wert steht rechts neben der Linie und braucht seinen Platz auch am Handy („11.843,07 kWh“).
+    const left = 14, right = Math.min(width * 0.45, 24 + last.label.length * 7), head = 34, foot = 26;
     const start = points[0].ts;
     const duration = last.ts - start || 1;
     const x = function (ts) { return left + 6 + (ts - start) / duration * (width - left - right - 6); };
