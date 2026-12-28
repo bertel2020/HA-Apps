@@ -2145,12 +2145,7 @@ def purge_archived_months(
                 data_dir, entity_id, aggregation_type, year, month, tz, index
             ):
                 if kept:
-                    kept_table = pa.table({
-                        "ts": [r[0] for r in kept],
-                        "value": [r[1] for r in kept],
-                        "min_value": [r[2] for r in kept],
-                        "max_value": [r[3] for r in kept],
-                    })
+                    kept_table = _archive_month_table(path, kept)
                     rollup.write_archive_pending(marker, lambda path=path, table=kept_table: write_file_atomically(
                         path, lambda tmp: write_archive_table(table, tmp)
                     ))
@@ -2276,6 +2271,30 @@ def read_values_for_timestamps(
 # (derselbe Ablauf wie purge_archived_months() oben).
 
 
+def _archive_month_table(archive_path: Path, rows: list[tuple]) -> pa.Table:
+    """Die Zeilen (ts, value, min, max) als Tabelle, mit den Event-IDs aus der bisherigen Datei. Ohne sie wäre ein
+    empfangener Wert oder ein Lebenszeichen später nicht mehr von einem importierten zu unterscheiden."""
+    columns = {
+        "ts": [r[0] for r in rows],
+        "value": [r[1] for r in rows],
+        "min_value": [r[2] for r in rows],
+        "max_value": [r[3] for r in rows],
+    }
+    if archive_path.exists() and "event_id" in pq.read_schema(archive_path).names:
+        old = pq.read_table(archive_path, columns=["ts", "value", "event_id"])
+        exact: dict[tuple[float, float], list[str | None]] = {}
+        for ts, value, event_id in zip(*(old.column(name).to_pylist() for name in ("ts", "value", "event_id")), strict=True):
+            exact.setdefault((ts, value), []).append(event_id)
+        event_ids = [ids.pop(0) if (ids := exact.get((r[0], r[1]))) and r[2] is None else None for r in rows]
+        # Ein korrigierter Wert behält die ID seiner Zeile, wie im laufenden Monat.
+        left = {ts: ids for (ts, _value), ids in exact.items() if ids}
+        for position, row in enumerate(rows):
+            if event_ids[position] is None and row[2] is None and left.get(row[0]) and (row[0], row[1]) not in exact:
+                event_ids[position] = left[row[0]].pop(0)
+        columns["event_id"] = pa.array(event_ids, type=pa.string())
+    return pa.table(columns)
+
+
 def _rewrite_archive_month(
     data_dir: Path, index: Index, entity_id: str, aggregation_type: str,
     rows: list[tuple[float, float, float | None, float | None]],
@@ -2294,12 +2313,7 @@ def _rewrite_archive_month(
     archive_path = entity_dir(data_dir, "archive", entity_id) / f"{year:04d}-{month:02d}.parquet"
     old_size = archive_path.stat().st_size if archive_path.exists() else 0
     archive_path.parent.mkdir(parents=True, exist_ok=True)
-    table = pa.table({
-        "ts": [r[0] for r in rows],
-        "value": [r[1] for r in rows],
-        "min_value": [r[2] for r in rows],
-        "max_value": [r[3] for r in rows],
-    })
+    table = _archive_month_table(archive_path, rows)
     with rollup.pending(archive_path) as marker, rollup.following_month_current(
         data_dir, entity_id, aggregation_type, year, month, tz, index
     ):
@@ -2484,6 +2498,7 @@ def _compacted_rows_for_month(
     boundary: tuple[float, float] | None = None,
     outages: list[tuple[float, float | None]] | None = None,
     outages_known_from: float | None = None,
+    configured_window: float | None = None,
 ) -> list[tuple[float, float, float | None, float | None]]:
     """Bucketet einen sortierten Monat auf `interval` und aggregiert je
     Bucket typabhängig. Gemeinsam von compact_raw_values() und
@@ -2500,6 +2515,7 @@ def _compacted_rows_for_month(
     if aggregation_type != "counter":
         return _compacted_standard_rows(
             rows, interval, math.inf if month_end is None else month_end, boundary, outages, outages_known_from,
+            configured_window,
         )
     buckets: dict[float, list[tuple[float, float, float | None, float | None]]] = {}
     for row in rows:
@@ -2537,6 +2553,7 @@ def _compacted_standard_rows(
     boundary: tuple[float, float] | None,
     outages: list[tuple[float, float | None]] | None,
     outages_known_from: float | None,
+    configured_window: float | None = None,
 ) -> list[tuple[float, float, float | None, float | None]]:
     """Messwerte je Fenster nach Dauer gemittelt, mit derselben Rechnung wie die Stundenmittel. Liegen die Fenster
     innerhalb einer Stunde, ändert Verdichten die Stundenmittel deshalb nicht.
@@ -2553,7 +2570,7 @@ def _compacted_standard_rows(
         rows, boundary, start_of, lambda start: start + timedelta(seconds=interval),
         rows[0][0] - interval if rows else 0.0,
         month_end if math.isfinite(month_end) else (math.floor(last_row_ts / interval) + 1) * interval,
-        outages, outages_known_from, reported_only=True,
+        outages, outages_known_from, reported_only=True, configured_window=configured_window,
     )
     new_rows: list[tuple[float, float, float | None, float | None]] = []
     position = 0
@@ -2611,6 +2628,7 @@ def _compacted_month(
     return _compacted_rows_for_month(
         rows, aggregation_type, interval, month_end, rollup.last_point_before_month(data_dir, entity_id, year, month),
         *rollup.outage_context(index, entity_id, month_start, month_end),
+        configured_window=rollup.configured_window(index, entity_id, year, month),
     )
 
 

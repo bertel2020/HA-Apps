@@ -15,10 +15,8 @@ import sqlite3
 import subprocess
 import threading
 import time
-from bisect import bisect_left, bisect_right
 from collections import deque
 from collections.abc import Callable
-from itertools import pairwise
 from pathlib import Path
 
 from ..limits import MAX_EVENT_TS
@@ -119,8 +117,6 @@ RECEIVE_GAPS_MAX_AGE_DAYS = 730
 # Kürzere Ausfälle eines Messwerts (Sekunden) werden beim Schließen verworfen: Sie ändern ein Stundenmittel kaum, und
 # ein flatternder Sensor füllte sonst die Tabelle.
 MIN_VALUE_OUTAGE_SECONDS = 60
-# Längeres Loch (Sekunden) zwischen importierten Werten bleibt Ausfall; so lange wie rollup.HOLD_LIMIT_SECONDS.
-OUTAGE_IMPORT_HOLE_SECONDS = 12 * 3600
 
 
 def gap_method(entity) -> str:
@@ -2110,31 +2106,15 @@ class Index:
         with self._lock:
             return [(row["start_ts"], row["end_ts"]) for row in self._conn.execute(query + " ORDER BY start_ts", params)]
 
-    def cut_value_outages(self, entity_id: str, timestamps: list[float]) -> float | None:
-        """Nimmt die Zeit gemessener (importierter) Werte aus den Ausfällen heraus und liefert den Beginn des frühesten
-        geänderten Ausfalls, None ohne Änderung.
-
-        Vor dem ersten und nach dem letzten Wert bleibt der Ausfall bestehen, ebenso in einem Loch, das länger ist als
-        ein Wert ohne Ausfallmeldung gilt. Ein einzelner Wert deckt keine Zeit ab und ändert nichts."""
-        ordered = sorted(timestamps)
-        changed_from = None
+    def replace_value_outages(self, entity_id: str, remaining: dict[float, list[tuple[float, float | None]]]) -> None:
+        """Ersetzt Ausfälle (Schlüssel: ihr Beginn) durch das, was von ihnen übrig bleibt, alle in einer Transaktion."""
         with self._lock, self._conn:
-            outages = self._conn.execute(
-                "SELECT start_ts, end_ts FROM value_outages WHERE entity_id = ? ORDER BY start_ts", (entity_id,)
-            ).fetchall()
-            for start, end in outages:
-                inside = ordered[bisect_right(ordered, start):None if end is None else bisect_left(ordered, end)]
-                holes = [(a, b) for a, b in pairwise(inside) if b - a > OUTAGE_IMPORT_HOLE_SECONDS]
-                if len(holes) >= len(inside) - 1:
-                    continue
-                rest = [(start, inside[0]), *holes, (inside[-1], end)]
+            for start in remaining:
                 self._conn.execute("DELETE FROM value_outages WHERE entity_id = ? AND start_ts = ?", (entity_id, start))
-                self._conn.executemany(
-                    "INSERT OR REPLACE INTO value_outages (entity_id, start_ts, end_ts) VALUES (?, ?, ?)",
-                    [(entity_id, a, b) for a, b in rest if b is None or b - a >= MIN_VALUE_OUTAGE_SECONDS],
-                )
-                changed_from = start if changed_from is None else changed_from
-        return changed_from
+            self._conn.executemany(
+                "INSERT OR REPLACE INTO value_outages (entity_id, start_ts, end_ts) VALUES (?, ?, ?)",
+                [(entity_id, start, end) for rest in remaining.values() for start, end in rest],
+            )
 
     def reset_outage_reporting(self) -> None:
         """Nach dem Einspielen eines Backups: Zwischen Backup und jetzt fehlen Werte und Ausfälle. Bis die Integration

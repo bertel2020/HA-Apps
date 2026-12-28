@@ -41,7 +41,7 @@ import pyarrow.parquet as pq
 
 from . import counter_rule as counter_rule_mod
 from .atomic import replace_durably, write_file_atomically
-from .index import STATE_TYPE, Index
+from .index import STATE_TYPE, Index, resolution_seconds
 from .paths import entity_dir, parquet_files
 
 logger = logging.getLogger(__name__)
@@ -454,6 +454,7 @@ def compute_duration_rollup(
     outages_known_from: float | None = None,
     resolved_window: float | None = None,
     reported_only: bool = False,
+    configured_window: float | None = None,
 ) -> list[FineRow]:
     """Messwert-Buckets nach Dauer: Jeder Wert zählt so lange, wie er galt (UMSETZUNGSPLAN_MITTELWERTE_NACH_DAUER.md).
 
@@ -470,6 +471,8 @@ def compute_duration_rollup(
       höchstens HOLD_LIMIT_SECONDS (0: HOLD_LIMIT_ZERO_SECONDS); None heißt, dass die Grenze immer gilt.
     * Min/Max kommen nur aus Meldungen im Bucket. Nur ein Bucket ohne Meldung nimmt den gehaltenen Wert: Sonst
       erschiene ein Tageshöchstwert, der kurz nach Mitternacht auf 0 springt, als Höchstwert des neuen Tages.
+    * configured_window ist die eingestellte Fensterlänge nur für die Frage, ob eine zusammengefasste Zeile ganz im
+      Ausfall liegt. Bei wenigen Zeilen im Monat ist der Abstand, aus dem sie sonst folgt, der des Lebenszeichens.
     * reported_only liefert nur Buckets mit Meldung und überspringt die übrigen, statt jeden Bucket eines gehaltenen
       Werts zu durchlaufen. Die gelieferten Buckets sind bitgleich zu denen ohne den Schalter.
 
@@ -477,6 +480,8 @@ def compute_duration_rollup(
     rows = _sane_rows(rows)
     gaps = _merge_outages(outages or [])
     resolved_window = min((w for w in (_resolved_window_seconds(rows), resolved_window) if w), default=0.0)
+
+    inside_window = min((w for w in (resolved_window, configured_window) if w), default=0.0)
 
     # (gilt ab, Zeitstempel, Wert, Min, Max); Min/Max None bei Randwert und Haltezeile, sie sind keine Meldung im Fenster.
     timeline: list[tuple[float, float, float, float | None, float | None]] = []
@@ -500,7 +505,15 @@ def compute_duration_rollup(
             low = row[2] if resolved else value
             high = row[3] if resolved and len(row) > 3 and row[3] is not None else value
         valid_from = max(previous_ts, ts - resolved_window) if resolved else ts
-        if low is None:
+        if (
+            resolved and low is not None and inside_window and low == high and math.isclose(value, low, rel_tol=1e-9)
+            and gap_index < len(gaps) and gaps[gap_index][0] <= ts - inside_window
+        ):
+            # Das ganze Fenster liegt im Ausfall: zusammengefasste Lebenszeichen, keine Meldung für Min/Max. Der Wert
+            # bleibt aber bekannt: Kommt der Sensor unverändert zurück, speichert der Filter nichts, und er gilt weiter.
+            low = high = None
+            valid_from = max(previous_ts, ts - inside_window)
+        elif low is None:
             valid_from = max(previous_ts, ts - CARRY_OFFSET)  # Haltezeile: genau ab dem Fensterende
         timeline.append((valid_from, ts, value, low, high))
         previous_ts = ts
@@ -790,6 +803,15 @@ def outage_context(
     return index.list_value_outages(entity_id, start_ts, end_ts), entity["outages_since"]
 
 
+def configured_window(index: Index | None, entity_id: str, year: int, month: int) -> float | None:
+    """Fensterlänge eines Archivmonats laut Verdichtung oder Auflösung der Entität; None bei Rohwerten."""
+    entity = index.get_entity(entity_id) if index is not None else None
+    if entity is None:
+        return None
+    compacted = index.get_compacted_month(entity_id, year, month)
+    return resolution_seconds(compacted["target_resolution"] if compacted is not None else entity["resolution"])
+
+
 def append_completed_month(
     data_dir: Path,
     entity_id: str,
@@ -864,6 +886,7 @@ def append_completed_month(
             rows_raw, last_point_before_month(data_dir, entity_id, year, month),
             named_bucket_key(tz, level), named_bucket_next(tz, level),
             month_start.timestamp(), month_end.timestamp(), outages, known_from,
+            configured_window=configured_window(index, entity_id, year, month) if outages else None,
         )
     else:
         fine_rows, _ = compute_fine_rollup(

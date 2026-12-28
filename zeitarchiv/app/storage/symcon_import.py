@@ -1167,15 +1167,11 @@ def import_rows(
     else:
         rollup.clear_rebuild_pending(data_dir, entity_id)  # die Rollups wurden Monat für Monat fortgeschrieben
 
-    if aggregation_type == "standard":
-        # Auch mit schon vorhandenen Werten: Wer nach dem Fehler erneut importiert, bekommt den Verlauf zurück.
-        outage_trim.apply(
-            data_dir, index, entity_id,
-            [row[0] for *_, month_rows in (*to_import, *to_merge, *to_update) for row in month_rows], tz,
-        )
-
     if written_count:
         _backfill_index_stats(index, entity_id, written_first_ts, written_count)
+
+    # Zuletzt, wenn alle Werte stehen. Auch ohne neue Werte: Wer nach dem Fehler erneut importiert, bekommt den Verlauf zurück.
+    outage_trim.trim_after_import(data_dir, index, entity_id, tz, rows)
 
     return result
 
