@@ -11,7 +11,7 @@ window.PeriodJump = (() => {
   const LIMITS = [['hour', HOUR], ['day', DAY + HOUR], ['week', 7 * DAY + HOUR], ['month', 31 * DAY + HOUR], ['year', 366 * DAY + HOUR]];
   const FINER = {hour: 'hour', day: 'hour', week: 'day', month: 'day', year: 'month', decade: 'year'};
   // Balkenbreite ohne eigene Auflösung, wie der Server sie liefert (BAR_RESOLUTION in query.py).
-  const BAR_SECONDS = {hour: 300, day: HOUR, week: DAY, month: DAY, quarter: 30 * DAY, year: 30 * DAY, decade: 365 * DAY};
+  const BAR_SECONDS = {hour: 300, '12h': HOUR, day: HOUR, '3d': HOUR, week: DAY, month: DAY, quarter: 30 * DAY, year: 30 * DAY, decade: 365 * DAY};
 
   // Länge der Spalten einer Tabelle, gerundet: es zählt nur, dass die Mitte im Zeitraum liegt.
   const PERIOD_SECONDS = {hour: HOUR, day: DAY, week: 7 * DAY, month: 30 * DAY, quarter: 90 * DAY, year: 365 * DAY, decade: 3650 * DAY};

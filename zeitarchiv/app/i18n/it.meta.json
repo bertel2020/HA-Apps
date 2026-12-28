@@ -9548,6 +9548,10 @@
       "status": "machine",
       "source": "7a9594917994"
     },
+    "12 h": {
+      "status": "machine",
+      "source": "0ccc27ddca7b"
+    },
     "3 Tage": {
       "status": "machine",
       "source": "164d656cdcf5"
@@ -20202,9 +20206,17 @@
       "status": "machine",
       "source": "5204cd63a4af"
     },
+    "Vorherige 12 Stunden": {
+      "status": "machine",
+      "source": "81d1dbd6f8da"
+    },
     "Vortag": {
       "status": "machine",
       "source": "9e5f35cbc506"
+    },
+    "Vorherige 3 Tage": {
+      "status": "machine",
+      "source": "fd420403b8f0"
     },
     "Vorwoche": {
       "status": "machine",
@@ -20845,6 +20857,10 @@
     "1 Stunde": {
       "status": "machine",
       "source": "d3b64e28828b"
+    },
+    "3 Stunden": {
+      "status": "machine",
+      "source": "6dac152e13ea"
     },
     "6 Stunden": {
       "status": "machine",

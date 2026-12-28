@@ -10,6 +10,11 @@
   const HOUR_MS = 60 * 60 * 1000;
   const DAY_MS = 24 * HOUR_MS;
 
+  // Zeiträume ohne Kalendergrenze (nur in Charts): Das Fenster endet immer jetzt bzw. ganze Fenster davor.
+  // Wie ROLLING_RANGE_KEYS in storage/query.py.
+  const ROLLING_RANGES = ['12h', '3d'];
+  const isRolling = range => ROLLING_RANGES.includes(range);
+
   // Kalenderbestandteile in der Zeitzone des SERVERS (ServerTime, static/js/server-time.js): Der Server rechnet
   // jeden Zeitraum in seiner Zone, "heute" und das gewählte Datum müssen deshalb dort bestimmt werden. Mit der
   // Browserzone verschöbe sich bei abweichender Zone der Versatz um eine Periode (Browser noch beim Vortag). Ohne
@@ -23,10 +28,10 @@
     const st = serverTime();
     if (st) {
       const p = st.parts(ms / 1000);
-      return {year: p.year, month: p.month - 1, day: p.day, hour: p.hour, weekday: p.weekday};
+      return {year: p.year, month: p.month - 1, day: p.day, hour: p.hour, minute: p.minute, weekday: p.weekday};
     }
     const d = new Date(ms);
-    return {year: d.getFullYear(), month: d.getMonth(), day: d.getDate(), hour: d.getHours(), weekday: d.getDay()};
+    return {year: d.getFullYear(), month: d.getMonth(), day: d.getDate(), hour: d.getHours(), minute: d.getMinutes(), weekday: d.getDay()};
   }
 
   // Date.UTC wird hier absichtlich nur mit den KALENDERbestandteilen gefüttert. Dadurch ist die Differenz "ein
@@ -37,6 +42,11 @@
 
   function dayIndex(c) {
     return Math.floor(Date.UTC(c.year, c.month, c.day) / DAY_MS);
+  }
+
+  // Uhrzeit an der Wand in ms: drei Tage behalten sie über die Zeitumstellung, wie im Server (_rolling_step()).
+  function wallMs(c, ms) {
+    return Date.UTC(c.year, c.month, c.day, c.hour, c.minute) + ((ms % 60000) + 60000) % 60000;
   }
 
   function mondayIndex(c) {
@@ -72,6 +82,12 @@
       case 'hour':
         offset = hourIndex(anchor) - hourIndex(now);
         break;
+      case '12h':
+        offset = Math.ceil((anchorMs - nowMs) / (12 * HOUR_MS));
+        break;
+      case '3d':
+        offset = Math.ceil((wallMs(anchor, anchorMs) - wallMs(now, nowMs)) / (3 * DAY_MS));
+        break;
       case 'day':
         offset = dayIndex(anchor) - dayIndex(now);
         break;
@@ -94,5 +110,5 @@
     return Math.min(offset, 0);
   }
 
-  return {anchorForWindow, offsetForRange, dayAnchor, anchorDate};
+  return {anchorForWindow, offsetForRange, dayAnchor, anchorDate, isRolling};
 });

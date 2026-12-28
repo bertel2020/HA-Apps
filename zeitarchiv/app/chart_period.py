@@ -17,7 +17,7 @@ from fastapi import HTTPException
 from .i18n import tr
 from .limits import MAX_EVENT_TS, MIN_EVENT_TS
 from .storage.paths import validate_entity_id
-from .storage.query import RANGE_KEYS
+from .storage.query import RANGE_KEYS, ROLLING_RANGE_KEYS
 
 # Vergleich eines gespeicherten Charts (saved_charts.compare_settings, JSON):
 # an/aus, Art ("previous" = Vorperiode/Vorjahr, "year" = Vorjahres…,
@@ -27,11 +27,16 @@ COMPARE_MODES = ("previous", "year", "longterm")
 LONGTERM_YEARS = (0, 2, 5, 10)
 
 
-def period_anchor_or_400(value: str | None) -> str | None:
+def period_anchor_or_400(value: str | None, range_key: str | None = None) -> str | None:
     """JJJJ-MM-TT oder None (laufende Periode). Alles andere ist ein Fehler des
-    Aufrufers, kein Grund, still auf die laufende Periode zurückzufallen."""
+    Aufrufers, kein Grund, still auf die laufende Periode zurückzufallen.
+
+    „12 h“ und „3 Tage“ lassen sich nicht festhalten: Ein Tag nennt weder eine Tageshälfte noch, welche
+    drei Tage gemeint sind."""
     if value is None:
         return None
+    if range_key in ROLLING_RANGE_KEYS:
+        raise HTTPException(status_code=400, detail=tr("Ungültiger Zeitraum"))
     try:
         return datetime.strptime(value, "%Y-%m-%d").strftime("%Y-%m-%d")
     except ValueError:
@@ -94,7 +99,7 @@ def stichtag_window(range_key: str, continuous: bool, stichtag: date | None, now
     Ein Stichtag heute oder in der Zukunft ändert nichts."""
     if stichtag is None or stichtag >= now.date():
         return now, 0
-    if continuous:
+    if continuous or range_key in ROLLING_RANGE_KEYS:
         return datetime.combine(stichtag + timedelta(days=1), time.min, tzinfo=now.tzinfo), 0
     today = now.date()
     if range_key == "hour":

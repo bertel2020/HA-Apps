@@ -658,7 +658,9 @@ def test_query_raw_series_returns_unbucketed_points_not_aggregated() -> None:
 
 def test_bar_resolution_profile_matches_requested_periods() -> None:
     assert query.BAR_RESOLUTION == {
+        "12h": "stunde",
         "day": "stunde",
+        "3d": "stunde",
         "week": "tag",
         "month": "tag",
         "quarter": "monat",

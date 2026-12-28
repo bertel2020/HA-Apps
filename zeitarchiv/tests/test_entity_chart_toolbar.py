@@ -148,8 +148,10 @@ def test_the_year_comparison_is_offered_only_where_it_says_something_new() -> No
     bei „Dekade" eine, die das Jahrzehnt um ein Jahr verschiebt und damit den
     Zeitraum überlappt, gegen den sie vergleicht. Beides ist gemessen in
     tests/test_query.py."""
-    for name, js in (("entity_detail", DETAIL_JS), ("chart_editor", EDITOR_JS)):
-        assert "const COMPARE_YEAR_RANGES = ['hour', 'day', 'week', 'month'];" in js, name
+    # Die Chart-Seite kennt zusätzlich die beiden rollierenden Zeiträume (Roadmap 1.100).
+    for name, js, ranges in (("entity_detail", DETAIL_JS, "'hour', 'day', 'week', 'month'"),
+                             ("chart_editor", EDITOR_JS, "'hour', '12h', 'day', '3d', 'week', 'month'")):
+        assert f"const COMPARE_YEAR_RANGES = [{ranges}];" in js, name
     for name, vorlage in (("entity_detail", TEMPLATE), ("chart_editor", EDITOR_TEMPLATE)):
         zeile = [z for z in vorlage.splitlines() if "setCompareMode('year')" in z]
         assert len(zeile) == 1, name
