@@ -230,6 +230,55 @@ def stack_groups_clean(value: dict | None, entity_ids: list[str]) -> dict:
     return {"groups": groups, "members": members} if groups else {}
 
 
+#: Bereiche eines Charts: höchstens so viele, Titel höchstens so lang, Höhe klein/mittel/groß.
+CHART_AREAS_MAX = 8
+CHART_AREA_HEIGHTS = ("s", "m", "l")
+_CHART_AREA_TITLE_MAX = 60
+_CHART_AREA_ID = re.compile(r"a[1-9][0-9]{0,2}")
+
+
+def chart_areas_clean(value: object, entity_ids: list[str], *, drop_empty: bool = False) -> dict:
+    """Bereiche eines Charts (saved_charts.chart_areas): Zeichenflächen untereinander mit einer Zeitachse.
+
+    Form: ``{"areas": [{"id": "a1", "title": "Temperatur", "height": "m"}], "members": {entity_id: "a1"}}``.
+    Die Reihenfolge der Liste ist die Reihenfolge im Chart. Jede Serie wird ausdrücklich zugeordnet, ohne
+    gültige Angabe dem ersten Bereich: So verschiebt sich später nichts, wenn der erste aufgelöst wird.
+    Fremde Entitäten, ungültige und doppelte IDs, unbekannte Schlüssel und alles ab dem neunten Bereich
+    fallen still weg; eine unbekannte Höhe wird mittel.
+
+    Anders als bei stack_groups_clean() zählt „ohne Eintrag“ nicht als leer. Wirklich leere Bereiche
+    entfernt nur ``drop_empty`` (beim Speichern), nach der Zuordnung. Unter zwei Bereichen kommt ``{}``
+    zurück: dann ist es ein normales Chart."""
+    raw = value if isinstance(value, dict) else {}
+    raw_areas, raw_members = raw.get("areas"), raw.get("members")
+    areas: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for area in raw_areas if isinstance(raw_areas, list) else []:
+        aid = area.get("id") if isinstance(area, dict) else None
+        if not isinstance(aid, str) or not _CHART_AREA_ID.fullmatch(aid) or aid in seen:
+            continue
+        title, height = area.get("title"), area.get("height")
+        seen.add(aid)
+        areas.append({
+            "id": aid,
+            "title": title.strip()[:_CHART_AREA_TITLE_MAX] if isinstance(title, str) else "",
+            "height": height if height in CHART_AREA_HEIGHTS else "m",
+        })
+        if len(areas) == CHART_AREAS_MAX:
+            break
+    if len(areas) < 2:
+        return {}
+    wanted = raw_members if isinstance(raw_members, dict) else {}
+    members: dict[str, str] = {}
+    for entity_id in entity_ids:
+        aid = wanted.get(entity_id)
+        members[entity_id] = aid if isinstance(aid, str) and aid in seen else areas[0]["id"]
+    if drop_empty:
+        used = set(members.values())
+        areas = [a for a in areas if a["id"] in used]
+    return {"areas": areas, "members": members} if len(areas) > 1 else {}
+
+
 def series_colors_clean(value: dict | None, entity_ids: list[str]) -> dict[str, str]:
     """Eigene Serienfarbe je Entität (saved_charts.series_colors).
 

@@ -5044,7 +5044,8 @@
     "Ungültiges Dashboard": "Invalid dashboard",
     "Verknüpfte Dashboards": "Linked dashboards",
     "Zurück zu „{name}“": "Back to “{name}”",
-    "ausgeschaltet": "switched off"
+    "ausgeschaltet": "switched off",
+    "Bereiche": "Panels"
   },
   "js": {
     "Anzahl": "Count",

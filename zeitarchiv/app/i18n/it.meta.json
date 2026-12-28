@@ -19023,6 +19023,10 @@
     "ausgeschaltet": {
       "status": "machine",
       "source": "0f58ab62939f"
+    },
+    "Bereiche": {
+      "status": "machine",
+      "source": "9207ae1a9893"
     }
   },
   "js": {

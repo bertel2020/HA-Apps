@@ -5044,7 +5044,8 @@
     "Ungültiges Dashboard": "Panel no válido",
     "Verknüpfte Dashboards": "Paneles enlazados",
     "Zurück zu „{name}“": "Volver a «{name}»",
-    "ausgeschaltet": "desactivado"
+    "ausgeschaltet": "desactivado",
+    "Bereiche": "Subgráficos"
   },
   "js": {
     "Anzahl": "Cantidad",

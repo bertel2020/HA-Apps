@@ -172,6 +172,7 @@ _CHART_FIELD_LABELS = {
     "heatmap_states": N_("Typ"),
     "series_colors": N_("Farben"),
     "stack_groups": N_("Stapel"),
+    "chart_areas": N_("Bereiche"),
     "series_style": N_("Darstellung"),
     "thresholds": N_("Schwellen"),
     "resolution_preset": N_("Auflösung"),

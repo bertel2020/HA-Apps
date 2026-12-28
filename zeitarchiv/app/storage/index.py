@@ -7,6 +7,7 @@ Tabelle (state_class → Standard/Zähler, Domain → Schalter).
 
 from __future__ import annotations
 
+from ..chart_types import chart_areas_clean
 from ..i18n import N_, tr
 
 import json
@@ -1546,6 +1547,10 @@ class Index:
             # Schwellen je Serie als JSON {entity_id: {"items": [...], "above": ..., "curve": ...}} (ROADMAP 1.80).
             # '{}' = keine Schwellen. Siehe thresholds_clean() in chart_types.py.
             self._conn.execute("ALTER TABLE saved_charts ADD COLUMN thresholds TEXT NOT NULL DEFAULT '{}'")
+        if "chart_areas" not in sc_columns:
+            # Bereiche als JSON {"areas": [{"id","title","height"}], "members": {entity_id: id}}.
+            # '{}' = eine Zeichenfläche wie bisher. Siehe chart_areas_clean() in chart_types.py.
+            self._conn.execute("ALTER TABLE saved_charts ADD COLUMN chart_areas TEXT NOT NULL DEFAULT '{}'")
 
         if self._conn.execute("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='saved_tables'").fetchone()[0]:
             st_columns = {row["name"] for row in self._conn.execute("PRAGMA table_info(saved_tables)")}
@@ -3227,6 +3232,7 @@ class Index:
         stack_groups: dict | None = None,
         series_style: dict | None = None,
         thresholds: dict | None = None,
+        chart_areas: dict | None = None,
     ) -> int:
         now = time.time()
         with self._lock, self._conn:
@@ -3238,8 +3244,8 @@ class Index:
                 "dynamic_y_axis, dashboard_animation, chart_stats, legend_metrics, legend_style, legend_size, "
                 "chart_type, decimals, show_values, average_line, area_fill, show_points, raw, stacked, normalize, "
                 "average_style, horizontal, donut_aggregation, period_anchor, compare_settings, "
-                "heatmap_states, series_colors, stack_groups, series_style, thresholds, created_at, updated_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "heatmap_states, series_colors, stack_groups, series_style, thresholds, chart_areas, created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     name, json.dumps(entity_ids), range_key, int(continuous),
                     json.dumps(entity_names or {}), json.dumps(hidden_entity_ids or []),
@@ -3251,7 +3257,7 @@ class Index:
                     average_style, int(horizontal), donut_aggregation, period_anchor,
                     json.dumps(compare_settings or {}), json.dumps(heatmap_states or {}),
                     json.dumps(series_colors or {}), json.dumps(stack_groups or {}), json.dumps(series_style or {}),
-                    json.dumps(thresholds or {}), now, now,
+                    json.dumps(thresholds or {}), json.dumps(chart_areas or {}), now, now,
                 ),
             )
             return cur.lastrowid
@@ -3291,6 +3297,7 @@ class Index:
         stack_groups: dict | None = None,
         series_style: dict | None = None,
         thresholds: dict | None = None,
+        chart_areas: dict | None = None,
     ) -> None:
         with self._lock, self._conn:
             self._ensure_valid_name_locked("saved_charts", name, exclude_id=chart_id)
@@ -3301,7 +3308,7 @@ class Index:
                 "chart_stats = ?, legend_metrics = ?, legend_style = ?, legend_size = ?, chart_type = ?, decimals = ?, "
                 "show_values = ?, average_line = ?, area_fill = ?, show_points = ?, raw = ?, stacked = ?, normalize = ?, "
                 "average_style = ?, horizontal = ?, donut_aggregation = ?, period_anchor = ?, "
-                "compare_settings = ?, heatmap_states = ?, series_colors = ?, stack_groups = ?, series_style = ?, thresholds = ?, updated_at = ? WHERE id = ?",
+                "compare_settings = ?, heatmap_states = ?, series_colors = ?, stack_groups = ?, series_style = ?, thresholds = ?, chart_areas = ?, updated_at = ? WHERE id = ?",
                 (
                     name, json.dumps(entity_ids), range_key, int(continuous),
                     json.dumps(entity_names or {}), json.dumps(hidden_entity_ids or []),
@@ -3313,7 +3320,7 @@ class Index:
                     average_style, int(horizontal), donut_aggregation, period_anchor,
                     json.dumps(compare_settings or {}), json.dumps(heatmap_states or {}),
                     json.dumps(series_colors or {}), json.dumps(stack_groups or {}), json.dumps(series_style or {}),
-                    json.dumps(thresholds or {}), time.time(), chart_id,
+                    json.dumps(thresholds or {}), json.dumps(chart_areas or {}), time.time(), chart_id,
                 ),
             )
 
@@ -3346,6 +3353,12 @@ class Index:
         d["stack_groups"] = json.loads(d["stack_groups"]) if d.get("stack_groups") else {}
         d["series_style"] = json.loads(d["series_style"]) if d.get("series_style") else {}
         d["thresholds"] = json.loads(d["thresholds"]) if d.get("thresholds") else {}
+        # Beim Lesen bereinigt: ein kaputter Eintrag darf nicht die ganze Chart-Liste scheitern lassen.
+        try:
+            areas = json.loads(d.get("chart_areas") or "{}")
+        except ValueError:
+            areas = {}
+        d["chart_areas"] = chart_areas_clean(areas, d["entity_ids"])
         d["entity_names"] = json.loads(d["entity_names"]) if d.get("entity_names") else {}
         d["hidden_entity_ids"] = (
             json.loads(d["hidden_entity_ids"]) if d.get("hidden_entity_ids") else []

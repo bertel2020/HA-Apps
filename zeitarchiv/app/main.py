@@ -197,7 +197,7 @@ from . import notices as notices_mod
 from . import version_check
 from .notices import collect_notices
 from .chart_period import calendar_bounds, compare_settings_or_400, entity_start_period, period_anchor_or_400
-from .chart_types import CHART_EDITOR_CHART_TYPES, ENTITY_CHART_TYPES, chart_type_label, chart_type_key, editor_display_prefill, effective_chart_type, heatmap_states_clean, series_colors_clean, series_style_clean, stack_groups_clean, thresholds_clean
+from .chart_types import CHART_EDITOR_CHART_TYPES, ENTITY_CHART_TYPES, chart_areas_clean, chart_type_label, chart_type_key, editor_display_prefill, effective_chart_type, heatmap_states_clean, series_colors_clean, series_style_clean, stack_groups_clean, thresholds_clean
 from .progress import activity_snapshot, register_source
 
 logger = logging.getLogger(__name__)
@@ -3663,6 +3663,7 @@ def _chart_editor_context(chart: dict | None, prefill: dict | None = None) -> di
         "stack_groups": chart["stack_groups"] if chart else {},
         "series_style": chart["series_style"] if chart else {},
         "thresholds": chart["thresholds"] if chart else {},
+        "chart_areas": chart["chart_areas"] if chart else {},
     }
 
 
@@ -3732,6 +3733,7 @@ class _SaveChartBody(BaseModel):
     stack_groups: dict = {}  # Stapel und Zuordnung, siehe stack_groups_clean()
     series_style: dict = {}  # Darstellung je Serie, siehe series_style_clean()
     thresholds: dict = {}  # Schwellen je Serie, siehe thresholds_clean()
+    chart_areas: dict = {}  # Bereiche und Zuordnung, siehe chart_areas_clean()
 
 
 def _hidden_for(body: _SaveChartBody) -> list[str]:
@@ -3795,6 +3797,7 @@ def charts_create(body: _SaveChartBody) -> dict:
         stack_groups=stack_groups_clean(body.stack_groups, body.entity_ids),
         series_style=series_style_clean(body.series_style, body.entity_ids, _aggregation_types()),
         thresholds=thresholds_clean(body.thresholds, body.entity_ids, _aggregation_types()),
+        chart_areas=chart_areas_clean(body.chart_areas, body.entity_ids, drop_empty=True),
     )
     return {"id": chart_id}
 
@@ -3832,6 +3835,7 @@ def charts_update(chart_id: int, body: _SaveChartBody) -> dict:
         stack_groups=stack_groups_clean(body.stack_groups, body.entity_ids),
         series_style=series_style_clean(body.series_style, body.entity_ids, _aggregation_types()),
         thresholds=thresholds_clean(body.thresholds, body.entity_ids, _aggregation_types()),
+        chart_areas=chart_areas_clean(body.chart_areas, body.entity_ids, drop_empty=True),
     )
     return {"id": chart_id}
 
@@ -3875,7 +3879,7 @@ def charts_duplicate(chart_id: int) -> dict:
         period_anchor=chart["period_anchor"], compare_settings=chart["compare_settings"],
         heatmap_states=chart["heatmap_states"], series_colors=chart["series_colors"],
         stack_groups=chart["stack_groups"], series_style=chart["series_style"],
-        thresholds=chart["thresholds"],
+        thresholds=chart["thresholds"], chart_areas=chart["chart_areas"],
     )
     return {"id": new_id}
 

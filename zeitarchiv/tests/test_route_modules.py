@@ -170,7 +170,10 @@ def test_main_keeps_external_api_and_report_routes_out_of_the_monolith() -> None
     # Am 26. Dezember 2026 auf 5.965 angehoben: „Art der Erfassung“ (von Hand abgelesene Zähler) braucht in main.py
     # Kontext, Prüfung, Speichern und die Regeln für „angepasst“ (11 Zeilen); der Rest steht in capture_config.py.
     # main.py: 5.957. Der benannte Ausweg bleibt der Schnitt der Dashboard-Kontext-Bauer.
-    assert len(main.splitlines()) < 5_965
+    # Am 28. Dezember 2026 auf 5.975 angehoben: Bereiche eines Charts (chart_areas) sind ein weiteres Feld am
+    # gespeicherten Chart (Editor-Kontext, Speichermodell, Speichern, Ändern: vier Zeilen); die Bereinigung steht in
+    # chart_types.py. main.py: 5.968. Der benannte Ausweg bleibt der Schnitt der Dashboard-Kontext-Bauer.
+    assert len(main.splitlines()) < 5_975
 
 
 def test_api_router_has_explicit_runtime_dependencies_and_all_api_routes() -> None:

@@ -5044,7 +5044,8 @@
     "Ungültiges Dashboard": "Tableau de bord non valide",
     "Verknüpfte Dashboards": "Tableaux de bord liés",
     "Zurück zu „{name}“": "Retour à « {name} »",
-    "ausgeschaltet": "désactivé"
+    "ausgeschaltet": "désactivé",
+    "Bereiche": "Panneaux"
   },
   "js": {
     "Anzahl": "Nombre",
