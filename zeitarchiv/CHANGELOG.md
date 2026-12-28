@@ -44,9 +44,9 @@
   - Until now February and March could end up in one bar, and the tooltip often named the month or year before
   - In the month of a clock change, two days could share a bar or be named after the day before
   - Individual bars therefore show different values than before; also applies to dashboards
-- **Tooltip in charts and in the history of an entity**
-  - Dark instead of white in dark mode
-  - Shows the time of the server, even if the browser runs in a different time zone
+- **Tooltip in diagrams**
+  - Dark instead of white in dark mode: in charts, in the history of an entity, in the energy dashboard and in the statistics
+  - In charts and in the history, shows the time of the server, even if the browser runs in a different time zone
   - For the rolling average, the time appears instead of “Invalid Date”
 - **Comparison with an earlier period**: The tooltip shows the right period and all values
   - For bars, the heading names the period shown instead of the previous year

@@ -8,6 +8,7 @@ Tooltip breiter als das Diagramm.
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 
 import pytest
@@ -81,12 +82,17 @@ def test_missing_hidden_or_placed_tooltips_are_left_alone(tooltip: dict | None) 
     assert _run(**{**PHONE, "tooltip": tooltip}, x=90, w=300)["tip"] == tooltip
 
 
-@pytest.mark.parametrize("script", ["pages/chart_editor.js", "pages/entity_detail.js", "dashboard-tiles.js"])
+@pytest.mark.parametrize("script", ["pages/chart_editor.js", "pages/entity_detail.js", "pages/statistik.js", "dashboard-tiles.js", "energiedashboard.js"])
 def test_every_chart_instance_is_attached(script: str) -> None:
     source = (JS / script).read_text(encoding="utf-8")
-    assert source.count("TooltipHold.attach(") == source.count("echarts.init(") - source.count("VOR echarts.init(")
+    assert source.count("TooltipHold.attach(") == len(re.findall(r"= echarts\.init\(", source))
 
 
-def test_the_entity_page_loads_the_helper_before_its_script() -> None:
-    html = page_text(TEMPLATES / "entity_detail.html")
-    assert html.index("js/tooltip-hold.js") < html.index("js/pages/entity_detail.js")
+@pytest.mark.parametrize(("page", "script"), [
+    ("entity_detail.html", "js/pages/entity_detail.js"),
+    ("statistik.html", "js/pages/statistik.js"),
+    ("energiedashboard.html", "js/energiedashboard.js"),
+])
+def test_a_page_loads_the_helper_before_its_script(page: str, script: str) -> None:
+    html = page_text(TEMPLATES / page)
+    assert html.index("js/tooltip-hold.js") < html.index(script)

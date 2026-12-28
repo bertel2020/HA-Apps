@@ -28,7 +28,10 @@
     let growthChart = null;
     function renderGrowth(points) {
       if (points.length < 2) return;
-      if (!growthChart) growthChart = echarts.init(document.getElementById('growth-chart'));
+      if (!growthChart) {
+        growthChart = echarts.init(document.getElementById('growth-chart'));
+        TooltipHold.attach(growthChart);
+      }
       const rowsData = points.map(p => [p.ts * 1000, p.total_rows]);
       const sizeData = points.map(p => [p.ts * 1000, p.total_size_bytes]);
       const inkMuted = getComputedStyle(document.body).getPropertyValue('--ink-muted');
@@ -125,6 +128,7 @@
         el.style.background = STORAGE_COLORS[el.dataset.key] || 'var(--ink-faint)';
       });
       const pie = echarts.init(document.getElementById('storage-pie'));
+      TooltipHold.attach(pie);
       const inkMuted = getComputedStyle(document.body).getPropertyValue('--ink-muted');
       const fontMono = getComputedStyle(document.body).getPropertyValue('--font-mono');
       const surface = getComputedStyle(document.body).getPropertyValue('--surface');

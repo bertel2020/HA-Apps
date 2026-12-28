@@ -1024,7 +1024,10 @@
         const el = this.$refs.tileChartEl;
         const data = this.tile.data;
         if (!el || typeof echarts === 'undefined' || !data) return;
-        if (!tileChartInstance) tileChartInstance = echarts.init(el);
+        if (!tileChartInstance) {
+          tileChartInstance = echarts.init(el);
+          TooltipHold.attach(tileChartInstance);
+        }
         const ink = cssVar('--ink-faint');
         const gridLine = cssVar('--border');
         const palette = colors();
@@ -1430,7 +1433,10 @@
       renderHeatmap(data) {
         const el = this.$refs.heatmapEl;
         if (!el || typeof echarts === 'undefined' || !data.rows || !data.rows.length) return;
-        if (!heatmapChartInstance) heatmapChartInstance = echarts.init(el);
+        if (!heatmapChartInstance) {
+          heatmapChartInstance = echarts.init(el);
+          TooltipHold.attach(heatmapChartInstance);
+        }
         const palette = colors();
         heatmapChartInstance.setOption(energyHeatmap(data, {
           colors: {ink: palette.ink, accent: cssVar('--accent-line'), surfaceAlt: cssVar('--surface-alt'), surface: cssVar('--surface'), mono: fontMono()},
@@ -1583,7 +1589,10 @@
         lastSankeyIsNarrow = isNarrow;
         const palette = colors();
         this.buildLegend(data, palette);
-        if (!chartInstance) chartInstance = echarts.init(el);
+        if (!chartInstance) {
+          chartInstance = echarts.init(el);
+          TooltipHold.attach(chartInstance);
+        }
         const nodeByName = {};
         data.nodes.forEach(n => { nodeByName[n.name] = n; });
         const links = data.links
@@ -1873,7 +1882,10 @@
       renderShareChart(breakdown) {
         const el = this.$refs.shareChartEl;
         if (!el || typeof echarts === 'undefined' || !breakdown.length) return;
-        if (!shareChartInstance) shareChartInstance = echarts.init(el);
+        if (!shareChartInstance) {
+          shareChartInstance = echarts.init(el);
+          TooltipHold.attach(shareChartInstance);
+        }
         shareChartInstance.setOption(energyShares(breakdown, {
           colorAt: (idx) => this.shareColor(idx), surface: cssVar('--surface'),
         }), true);
@@ -1912,7 +1924,10 @@
       renderVersorgungChart(breakdown) {
         const el = this.$refs.versorgungChartEl;
         if (!el || typeof echarts === 'undefined' || !breakdown.length) return;
-        if (!versorgungChartInstance) versorgungChartInstance = echarts.init(el);
+        if (!versorgungChartInstance) {
+          versorgungChartInstance = echarts.init(el);
+          TooltipHold.attach(versorgungChartInstance);
+        }
         // Negative/Null-Werte (Speichernutzung in einer überwiegend ladenden Periode) ergäben ein negatives Tortenstück;
         // sie fehlen nur im Ring, die Tabelle zeigt die Zeile weiter (absteigend sortiert, die Farben bleiben konsistent).
         versorgungChartInstance.setOption(energyShares(breakdown.filter((item) => item.value > 0), {

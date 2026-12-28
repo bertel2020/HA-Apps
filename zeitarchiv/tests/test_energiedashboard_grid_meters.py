@@ -330,7 +330,7 @@ def _popup(series: list[dict], *, mode: str = "bar", resolution: str = "day", kp
         globalThis.document = {{documentElement: {{}}, addEventListener() {{}}, querySelector: () => null, getElementById: () => null}};
         globalThis.getComputedStyle = () => ({{getPropertyValue: (n) => n}});
         globalThis.t = (k, p) => k.replace(/\\{{(\\w+)\\}}/g, (_, n) => (p || {{}})[n]); t.n = t;
-        globalThis.NumberFormat = {{fmt: String}}; globalThis.ElementChartRender = {{}};
+        globalThis.NumberFormat = {{fmt: String}}; globalThis.ElementChartRender = {{}}; globalThis.TooltipHold = {{attach() {{}}}};
         let option; globalThis.echarts = {{init: () => ({{setOption: (o) => {{ option = o; }}, resize() {{}}}})}};
         {(APP / "static" / "js" / "energiedashboard.js").read_text(encoding="utf-8")}
         const f = window.energieFlow(); f.$refs = {{tileChartEl: {{}}}}; f.fmt = String;
