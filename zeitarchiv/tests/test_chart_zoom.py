@@ -311,6 +311,17 @@ def test_the_chart_page_zoom_bounds_are_the_real_axis_bounds() -> None:
     assert "ChartZoom.visibleWindow(zoom, this._zoomFrom, this._zoomTo)" in CHART_EDITOR_JS
 
 
+def test_the_entity_page_starts_its_axis_before_a_bar_that_begins_earlier() -> None:
+    """Der angeschnittene erste Monat eines rollierenden Jahres beginnt vor dem Fenster; dort werden Balken nicht
+    beschnitten und lägen sonst über der y-Achse. Der Zoom rechnet mit derselben Grenze."""
+    js = (APP / "static/js/pages/entity_detail.js").read_text(encoding="utf-8")
+    assert "this._zoomFrom = axisMinForBars(series," in js and "min: this._zoomFrom ?? undefined," in js
+    start = js.index("    function axisMinForBars(")
+    fn = js[start:js.index("\n    }\n", start) + 7]
+    assert fn in CHART_EDITOR_JS
+    assert js.index("this._zoomFrom = this.windowStart") < js.index("this._zoomFrom = axisMinForBars(")
+
+
 def test_a_redraw_drops_the_chart_page_zoom_before_any_early_return() -> None:
     """setOption(…, true) wirft die dataZoom-Komponente ohnehin weg; der Chip
     muss mit, und zwar auch dann, wenn ein früher Zweig (Donut, Zeitstrahl, …)

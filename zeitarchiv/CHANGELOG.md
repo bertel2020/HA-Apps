@@ -41,7 +41,11 @@
   - If the history of an older entry does not know all its entities, “Undo” is no longer offered there
 - **Charts**: Numbers on the Y axis are no longer cut off when series are shown or hidden via the legend
 - **Data quality**: Under “To check”, wrong values no longer cover the label in the chart on phones
-- **Dashboards**: Rolling periods such as “Last 7 days” show all values on an earlier date as well
+- **Dashboards**
+  - Rolling periods such as “Last 7 days” show all values on an earlier date as well
+  - Tiles for states show the state at the end of an earlier period instead of the current one
+- **Charts**: A rolling quarter, year or decade now also counts the partial first month
+  - Until now it was missing, totals were too low and rise accordingly after the update
 - **Charts**: The tooltip is no longer cut off at the left edge on phones, long names wrap
 - **Charts**: All resolutions from “1 day” to “2 years” now follow the calendar
   - Until now February and March could end up in one bar, and the tooltip often named the month or year before

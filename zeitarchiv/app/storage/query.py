@@ -20,7 +20,7 @@ from ..limits import MAX_EVENT_TS, MIN_EVENT_TS
 
 import threading
 from collections import OrderedDict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -893,28 +893,41 @@ def _month_rows_until(
     now_local: datetime,
     read_cache: QueryReadCache | None = None,
 ) -> list[rollup.FineRow]:
-    """Monats-Rollup-Zeilen für [start, end) — der angeschnittene letzte Monat
-    wird aus feineren Daten bis ``end`` zusammengesetzt statt als GANZER Monat zu
-    zählen (siehe _fine_rows_until). Er entsteht aus denselben Tages-/Stunden-
-    Zeilen und derselben Verdichtung wie die Monatszeile im Rollup selbst."""
-    tail_month = rollup.named_bucket_key(tz, "monat")(end.timestamp())
-    whole_end = end if tail_month >= end else tail_month
-    rows = _read_rollup_rows(
-        data_dir, entity_id, "monat", start.timestamp(), whole_end.timestamp(), read_cache
-    )
-    if aggregation_type == "standard":
-        rows = _with_silent_months(
-            rows, data_dir, index, entity_id, "monat", start, whole_end, tz, now_local, read_cache
-        )
-    if tail_month >= end:
-        return rows
-    if tail_month >= start:
+    """Monats-Rollup-Zeilen für [start, end) — ein angeschnittener erster oder
+    letzter Monat wird aus feineren Daten zusammengesetzt, statt zu fehlen bzw. als
+    GANZER Monat zu zählen (siehe _fine_rows_until). Er entsteht aus denselben Tages-/
+    Stunden-Zeilen und derselben Verdichtung wie die Monatszeile im Rollup selbst und
+    trägt wie sie den Monatsanfang als Zeitstempel, auch wenn der vor ``start`` liegt."""
+    if start >= end:
+        return []
+    month_key = rollup.named_bucket_key(tz, "monat")
+
+    def partial_month(month: datetime, part_start: datetime, part_end: datetime) -> list[rollup.FineRow]:
         fine = _fine_rows_until(
             data_dir, index, entity_id, aggregation_type, FINE_LEVEL[aggregation_type],
-            tail_month, end, tz, now_local, read_cache,
+            part_start, part_end, tz, now_local, read_cache,
         )
-        if fine:
-            rows.append(rollup.aggregate_fine_to_month(fine, aggregation_type, tail_month.timestamp()))
+        return [rollup.aggregate_fine_to_month(fine, aggregation_type, month.timestamp())] if fine else []
+
+    head_month, tail_month = month_key(start.timestamp()), month_key(end.timestamp())
+    rows: list[rollup.FineRow] = []
+    whole_start = start
+    if head_month < start:
+        whole_start = rollup.named_bucket_next(tz, "monat")(head_month)
+        rows += partial_month(head_month, start, min(whole_start, end))
+        if whole_start >= end:
+            return rows
+    if whole_start < tail_month:
+        whole = _read_rollup_rows(
+            data_dir, entity_id, "monat", whole_start.timestamp(), tail_month.timestamp(), read_cache
+        )
+        if aggregation_type == "standard":
+            whole = _with_silent_months(
+                whole, data_dir, index, entity_id, "monat", whole_start, tail_month, tz, now_local, read_cache
+            )
+        rows += whole
+    if tail_month < end:
+        rows += partial_month(tail_month, tail_month, end)
     return rows
 
 
@@ -1645,6 +1658,12 @@ def query_series(
             data_dir, index, entity_id, aggregation_type, range_key, resolved_chart_type,
             window_start, window_end, tz, now_local, read_cache
         )
+        if resolved_chart_type == "line":
+            # Der angeschnittene erste Monat trägt den Monatsanfang. Ein Balken darf davor beginnen (die Achse
+            # rückt mit), eine Linie beginnt am Fensteranfang.
+            fine = [
+                replace(row, bucket_start=max(row.bucket_start, window_start.timestamp())) for row in fine
+            ]
 
     points = [
         {

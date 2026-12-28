@@ -82,6 +82,22 @@
       return total;
     }
 
+    // Beginnt ein rollierendes Fenster mitten im ersten Bucket, liegt dessen Anfang vor
+    // dem Fenster: Die Achse rückt mit, damit der Balken ganz im Diagramm liegt.
+    // Gleiche Funktion in chart_editor.js und chart-tile-render.js.
+    function axisMinForBars(seriesList, windowStartMs) {
+      if (windowStartMs == null) return undefined;
+      let min = windowStartMs;
+      seriesList.filter(s => s.type === 'bar' && s.data && s.data.length > 1).forEach(s => {
+        const xs = s.data.map(p => p[0]).filter(Number.isFinite).sort((a, b) => a - b);
+        if (xs.length < 2 || xs[0] >= windowStartMs) return;
+        let step = Infinity;
+        for (let i = 1; i < xs.length; i++) if (xs[i] > xs[i - 1]) step = Math.min(step, xs[i] - xs[i - 1]);
+        if (Number.isFinite(step)) min = Math.min(min, xs[0] - step / 2);
+      });
+      return min;
+    }
+
     // Eigenständige Funktion statt Alpine-Getter, damit sie sowohl für die
     // aktuelle Periode (Toolbar-Label) als auch für die Vorperiode (Legenden-
     // Beschriftung des Vergleichs-Serie in render()) genutzt werden kann.
@@ -1442,7 +1458,7 @@
               const [zoom] = chartInstance.getOption().dataZoom || [];
               this.zoomRange = ChartZoom.visibleWindow(
                 zoom,
-                this.windowStart != null ? this.windowStart * 1000 : null,
+                this._zoomFrom ?? null,
                 this.periodEnd != null ? this.periodEnd * 1000 - 1000 : null,
               );
               this._refine.schedule();
@@ -1468,7 +1484,7 @@
             this._refine = ZoomRefine.createController({
               ctx: () => this._refineCtx,
               visible: () => this.zoomRange,
-              axis: () => [this.windowStart != null ? this.windowStart * 1000 : null, this.periodEnd != null ? this.periodEnd * 1000 - 1000 : null],
+              axis: () => [this._zoomFrom ?? null, this.periodEnd != null ? this.periodEnd * 1000 - 1000 : null],
               width: () => {
                 const el = document.getElementById('chart');
                 return Math.max(60, Math.round((el ? el.clientWidth : 600) - 30));
@@ -1494,6 +1510,7 @@
           // das sich beim Neuzeichnen geändert haben kann. setOption(…, true)
           // weiter unten wirft die dataZoom-Komponente ohnehin weg (notMerge),
           // hier zieht nur der Chip nach.
+          this._zoomFrom = this.windowStart != null ? this.windowStart * 1000 : null;
           this.zoomRange = null;
           // Nachladen gehört zum alten Zeichnen: Kontext, Entprellung und laufende Anfrage verwerfen.
           this._refineCtx = null;
@@ -1754,6 +1771,8 @@
               data: [{yAxis: durchschnitt}],
             };
           }
+          // Auch die Grenze beim Zoomen: Der Anfang kann bei Balken vor windowStart liegen.
+          this._zoomFrom = axisMinForBars(series, this.windowStart != null ? this.windowStart * 1000 : null);
           const option = {
             textStyle: {
               fontFamily: getComputedStyle(document.body).getPropertyValue('--font-mono'),
@@ -1778,7 +1797,7 @@
             // Fensterende (bei t("Heute") also bis zur aktuellen Uhrzeit) zu reichen.
             xAxis: {
               type: 'time',
-              min: this.windowStart != null ? this.windowStart * 1000 : undefined,
+              min: this._zoomFrom ?? undefined,
               // periodEnd statt windowEnd: eine laufende Periode (z. B. Woche)
               // zeigt so bis zur vollen Kalendergrenze (Sonntag), auch für die
               // noch datenlose Zukunft — windowEnd (an "jetzt" gedeckelt) bleibt

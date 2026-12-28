@@ -399,22 +399,26 @@ def _tile_aggregates(result: dict) -> dict[str, float | None]:
 
 def _tile_state(
     deps: "ApiDependencies", entity_id: str, range_key: str, continuous: bool, now: datetime, anchor: datetime, offset: int,
-    read_cache: query_mod.QueryReadCache,
+    window_end: float | None, read_cache: query_mod.QueryReadCache,
 ) -> dict | None:
     """Alles, was eine Zustands-Kachel zeigt (ROADMAP 1.29): aktueller Zustand
     und seit wann, der Streifen der letzten 24 Stunden, die Anteile der
     letzten sieben Tage (Kachel ab zwei Spalten) und die Dauer je Zustand im
     gewählten Zeitraum (Donut). Alles in einer Runde, damit eine Kachel
-    keinen zweiten Request braucht."""
+    keinen zweiten Request braucht.
+
+    ``window_end``: Ende des gezeigten Zeitraums. Liegt er als Versatz in der
+    Vergangenheit, gehören auch Zustand, Streifen und Tage an dieses Ende."""
+    state_at = anchor if offset == 0 or window_end is None else datetime.fromtimestamp(window_end, deps.tz)
     strip = query_mod.query_raw_series(
-        deps.data_dir, deps.index, entity_id, "day", deps.tz, now, continuous=True, anchor=anchor,
+        deps.data_dir, deps.index, entity_id, "day", deps.tz, now, continuous=True, anchor=state_at,
     )
     points = [p for p in strip["points"] if p["value"] is not None]
     if not points:
         return None
     days = query_mod.query_state_shares(
         deps.data_dir, deps.index, entity_id, "week", deps.tz, now, continuous=True, read_cache=read_cache,
-        anchor=anchor,
+        anchor=state_at,
     )
     period = query_mod.query_series(
         deps.data_dir, deps.index, entity_id, range_key, deps.tz, now,
@@ -1141,7 +1145,7 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
                     last_value, last_ts = fresh[-1]["value"], fresh[-1]["ts"]
 
             state = (
-                _tile_state(deps, entity_id, range, continuous, now, anchor, offset, read_cache)
+                _tile_state(deps, entity_id, range, continuous, now, anchor, offset, window_end, read_cache)
                 if aggregation_type == "state" else None
             )
             if state is not None:

@@ -41,7 +41,11 @@
   - Kennt der Verlauf bei einem älteren Eintrag nicht alle Entitäten, wird „Rückgängig“ dort nicht mehr angeboten
 - **Charts**: Zahlen an der Y-Achse werden nicht mehr abgeschnitten, wenn Serien über die Legende ein- oder ausgeblendet werden
 - **Datenqualität**: Unter „Zu prüfen“ überdecken falsche Werte am Handy nicht mehr die Beschriftung im Verlauf
-- **Dashboards**: Fortlaufende Zeiträume wie „Letzte 7 Tage“ zeigen auch an einem früheren Datum alle Werte
+- **Dashboards**
+  - Fortlaufende Zeiträume wie „Letzte 7 Tage“ zeigen auch an einem früheren Datum alle Werte
+  - Kacheln für Zustände zeigen in einem früheren Zeitraum den Zustand an dessen Ende statt den heutigen
+- **Charts**: Fortlaufendes Quartal, Jahr und Jahrzehnt zählen den angeschnittenen ersten Monat jetzt mit
+  - Bisher fehlte er, Summen waren zu niedrig und steigen nach dem Update entsprechend
 - **Charts**: Der Tooltip wird am Handy nicht mehr am linken Rand abgeschnitten, lange Namen brechen um
 - **Charts**: Alle Auflösungen von „1 Tag“ bis „2 Jahre“ folgen jetzt dem Kalender
   - Bisher konnten Februar und März in einem Balken landen, und der Tooltip nannte oft den Monat oder das Jahr davor
