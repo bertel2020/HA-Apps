@@ -1705,8 +1705,9 @@ consumption below.
 - **Zoom:** with the mouse, a section can be moved here without Ctrl.
 - **Not together with panels:** comparing, shares (%), horizontal, resolution
   "Full", donut, timeline, state views, "Show values" and thresholds on bars.
-- Dashboard tiles and the Lovelace card still show such a chart in a single
-  plot.
+- Dashboard tiles and the Lovelace card show all panels, but without zoom.
+  On a tile, a click opens the history with zoom. If the tile is too low,
+  panels are dropped from the bottom and "+N panels" says so.
 
 ### Order, names and visibility
 

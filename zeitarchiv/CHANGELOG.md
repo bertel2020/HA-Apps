@@ -18,7 +18,7 @@
   - Each panel has its own Y axes, title and height; lines and bars can be mixed
   - Assign series in the editor by dragging or with a select field, up to eight panels
   - The legend is grouped by panel
-  - Dashboard and card still show such a chart in a single plot
+  - Dashboard tiles and the card show all panels, without zoom
 - **Charts and history**: Buttons to zoom in, zoom out and reset
 - **Custom link per entity**: A button in the history opens an address of your choice, matching the period shown
   - Label and address are in the entity's configuration, placeholders insert the period, entity ID and name

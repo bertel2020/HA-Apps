@@ -1857,8 +1857,9 @@ oben und Verbrauch darunter.
 - **Nicht zusammen mit Bereichen:** Vergleichen, Anteile (%), Horizontal,
   Auflösung „Voll“, Donut, Zeitstrahl, Zustandsansichten, „Werte anzeigen“ und
   Schwellen an Balken.
-- Dashboard-Kacheln und die Lovelace-Karte zeigen ein solches Chart noch in
-  einer Fläche.
+- Dashboard-Kacheln und die Lovelace-Karte zeigen alle Bereiche, aber ohne
+  Zoom. Auf der Kachel öffnet ein Klick den Verlauf mit Zoom. Ist die Kachel
+  zu niedrig, entfallen Bereiche von unten, und „+N Bereiche“ weist darauf hin.
 
 ### Reihenfolge, Namen und Sichtbarkeit
 

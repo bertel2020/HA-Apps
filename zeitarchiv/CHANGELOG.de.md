@@ -18,7 +18,7 @@
   - Je Bereich eigene Y-Achsen, Titel und Höhe; Linien und Balken lassen sich mischen
   - Zuordnen im Editor per Ziehen oder Auswahlfeld, höchstens acht Bereiche
   - Die Legende ist nach Bereichen gegliedert
-  - Dashboard und Karte zeigen ein solches Chart noch in einer Fläche
+  - Dashboard-Kacheln und Karte zeigen alle Bereiche, ohne Zoom
 - **Charts und Verlauf**: Knöpfe zum Hinein- und Herauszoomen und zum Zurücksetzen
 - **Eigener Link je Entität**: Ein Knopf im Verlauf öffnet eine Adresse deiner Wahl, passend zum angezeigten Zeitraum
   - Beschriftung und Adresse stehen in der Konfiguration der Entität, Platzhalter setzen Zeitraum, Entity-ID und Namen ein
