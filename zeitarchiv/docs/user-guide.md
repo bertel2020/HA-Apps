@@ -59,6 +59,7 @@ für Schritt, aufgabenorientiert, jede Seite im Detail. Für einen kurzen
   - [Donut statt Zeitverlauf](#donut-statt-zeitverlauf)
   - [Zeitraum und Vergleich](#zeitraum-und-vergleich)
   - [Unterschiede zur Verlaufsansicht einer einzelnen Entität](#unterschiede-zur-verlaufsansicht-einer-einzelnen-entität)
+  - [Mehrere Bereiche](#mehrere-bereiche)
   - [Reihenfolge, Namen und Sichtbarkeit](#reihenfolge-namen-und-sichtbarkeit)
   - [CSV- und Bild-Export](#csv--und-bild-export)
   - [Was wird gespeichert — und was nicht](#was-wird-gespeichert--und-was-nicht)
@@ -1549,6 +1550,8 @@ auseinanderhalten kann. Dann lässt sich ein Ausschnitt vergrößern:
 - **Einen Bereich direkt aufziehen:** **Umschalt** gedrückt halten und mit der
   Maus über den gewünschten Zeitraum ziehen. Beim Loslassen zeigt das Diagramm
   genau diesen Ausschnitt.
+- **Mit den Knöpfen** in der Werkzeugleiste: **+** halbiert den Ausschnitt,
+  **−** verdoppelt ihn, der dritte Knopf zeigt wieder alles.
 - **Am Trackpad und auf dem Telefon:** mit zwei Fingern auseinander- bzw.
   zusammenziehen. Ein Wisch mit einem Finger scrollt wie überall sonst die
   Seite.
@@ -1760,7 +1763,10 @@ weiter.
 
 ### Zeitraum und Vergleich
 
-Dieselbe Zeitraum-Leiste wie in der Verlaufsansicht (Stunde bis Dekade), mit
+Dieselbe Zeitraum-Leiste wie in der Verlaufsansicht (Stunde bis Dekade), dazu
+nur in Charts **12 h** und **3 Tage**. Diese beiden enden immer jetzt
+(„Rollierend“ ist dort fest an); Vergleichen geht, ein fester Zeitraum in der
+Vergangenheit lässt sich nicht speichern. Mit
 einem **Rollierend**-Schalter für ein rollierendes statt kalendarisches
 Fenster (z. B. „letzte 24 Stunden" statt „heute").
 
@@ -1834,10 +1840,28 @@ Periode zurück. Gespeichert wird die angezeigte Periode: ein Chart, das bei
 Dashboard. Ein Chart, das in der laufenden Periode gespeichert wird, zeigt
 immer die jeweils aktuelle. Wer einen Vergleich wählt (etwa „Vorjahr“ oder
 „Langzeit“), landet wieder in der laufenden Periode. Vergleiche beziehen sich auf die angezeigte
-Periode. Anders als dort fehlt das Hineinzoomen in einen Ausschnitt (siehe
-[In einen Ausschnitt hineinzoomen](#in-einen-ausschnitt-hineinzoomen)) — ein
-Chart lässt sich nur über Zeitraum und Auflösung, nicht per Maus/Touch
-eingrenzen.
+Periode. [Hineinzoomen](#in-einen-ausschnitt-hineinzoomen) geht beim
+**Anpassen** und im Popup einer Dashboard-Kachel.
+
+### Mehrere Bereiche
+
+Ein Chart lässt sich in bis zu acht **Bereiche** teilen: eigene Zeichenflächen
+untereinander mit gemeinsamer Zeitachse und gemeinsamem Zoom, etwa Temperatur
+oben und Verbrauch darunter.
+
+- **Anlegen:** beim Anpassen unter **Ausgewählt** mit **+ Bereich**. Jeder
+  Bereich hat einen Titel, eine Höhe (Klein, Mittel, Groß) und eigene Y-Achsen.
+- **Zuordnen:** den Griff einer Zeile auf einen Bereich ziehen oder das Feld
+  **Bereich im Chart** nutzen. Leere Bereiche entfallen beim Speichern,
+  **auflösen** legt die Serien in den Nachbarbereich.
+- **Legende:** je Bereich eine Kopfzeile, zum Einklappen.
+- **Zoom:** Mit der Maus lässt sich ein Ausschnitt hier auch ohne Strg
+  verschieben.
+- **Nicht zusammen mit Bereichen:** Vergleichen, Anteile (%), Horizontal,
+  Auflösung „Voll“, Donut, Zeitstrahl, Zustandsansichten, „Werte anzeigen“ und
+  Schwellen an Balken.
+- Dashboard-Kacheln und die Lovelace-Karte zeigen ein solches Chart noch in
+  einer Fläche.
 
 ### Reihenfolge, Namen und Sichtbarkeit
 

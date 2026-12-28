@@ -14,6 +14,13 @@
 
 ### Neu
 
+- **Charts mit Bereichen**: Mehrere Bereiche untereinander teilen sich Zeitachse und Zoom
+  - Je Bereich eigene Y-Achsen, Titel und Höhe; Linien und Balken lassen sich mischen
+  - Zuordnen im Editor per Ziehen oder Auswahlfeld, höchstens acht Bereiche
+  - Die Legende ist nach Bereichen gegliedert
+  - Dashboard und Karte zeigen ein solches Chart noch in einer Fläche
+- **Charts**: Neue Zeiträume „12 h“ und „3 Tage“, sie enden immer jetzt
+- **Charts und Verlauf**: Knöpfe zum Hinein- und Herauszoomen und zum Zurücksetzen
 - **Eigener Link je Entität**: Ein Knopf im Verlauf öffnet eine Adresse deiner Wahl, passend zum angezeigten Zeitraum
   - Beschriftung und Adresse stehen in der Konfiguration der Entität, Platzhalter setzen Zeitraum, Entity-ID und Namen ein
   - Geht für Webseiten wie Grafana und für Seiten in Home Assistant, etwa die Aufnahmen einer Kamera vom selben Tag

@@ -372,6 +372,13 @@ No chart renderer of our own — ECharts instances are filled directly from the
 `/api/query[-multi]` responses. Several entities with different units
 automatically get separate Y axes.
 
+### Panels: several plots in one chart
+
+`static/js/chart-areas.js` (`window.ChartAreas`) computes the layout, the custom-drawn bars (`custom`), Y scales, legend rows and
+the incompatible options; `chart_types.chart_area_conflicts()` applies the same rule on the server. So far only the chart page and
+the tile popup draw panels; the tile renderer and the card ignore `chart_areas`. A chart without panels produces the same ECharts
+option as before.
+
 ### Zoom: a magnifier within the period, not a second period
 
 Only the entity detail page (`entity_detail.js`) has a `dataZoom`. This is

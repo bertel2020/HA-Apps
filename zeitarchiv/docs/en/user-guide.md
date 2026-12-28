@@ -59,6 +59,7 @@ internals for developers are in the other documents of this folder (see
   - [Donut instead of time series](#donut-instead-of-time-series)
   - [Period and comparison](#period-and-comparison)
   - [Differences from the history view of a single entity](#differences-from-the-history-view-of-a-single-entity)
+  - [Several panels](#several-panels)
   - [Order, names and visibility](#order-names-and-visibility)
   - [CSV and image export](#csv-and-image-export)
   - [What is saved — and what is not](#what-is-saved--and-what-is-not)
@@ -1430,6 +1431,8 @@ apart. Then a section can be magnified:
   the Ctrl key held moves the section.
 - **Dragging out an area directly:** hold **Shift** and drag the mouse across
   the desired period. On release, the diagram shows exactly that section.
+- **With the buttons** in the toolbar: **+** halves the section, **−** doubles
+  it, the third button shows everything again.
 - **On the trackpad and on the phone:** pinch with two fingers apart or
   together. A swipe with one finger scrolls the page as everywhere else.
 
@@ -1617,7 +1620,9 @@ places continue to apply unchanged.
 
 ### Period and comparison
 
-The same period bar as in the history view (hour to decade), with a
+The same period bar as in the history view (hour to decade), plus **12 h** and
+**3 days** in charts only. These two always end now ("Rolling" is fixed on
+there); comparing works, a fixed period in the past cannot be saved. With a
 **Rolling** switch for a rolling instead of calendar window (e.g. "last 24
 hours" instead of "today").
 
@@ -1684,9 +1689,26 @@ the current period. The period shown is saved: a chart saved at 2025 still
 shows 2025 later, when viewing and on the dashboard. A chart saved in the
 current period always shows whatever is current. Choosing a comparison (such
 as "Previous year" or "Long-term") returns to the current period. Comparisons refer to the period shown.
-Unlike there, zooming into a section is missing (see [Zooming into a
-section](#zooming-into-a-section)) — a chart can only be narrowed via period
-and resolution, not by mouse/touch.
+[Zooming into a section](#zooming-into-a-section) works while **customizing**
+and in the popup of a dashboard tile.
+
+### Several panels
+
+A chart can be split into up to eight **panels**: separate plots below each
+other with one time axis and one zoom, for example temperature above and
+consumption below.
+
+- **Create:** while customizing, under **Selected** with **+ Panel**. Each
+  panel has a title, a height and its own Y axes.
+- **Assign:** drag the handle of a row onto a panel or use the field **Panel in
+  the chart**. Empty panels are removed when saving; removing a panel moves its
+  series into the neighboring one.
+- **Legend:** one header per panel, which can be collapsed.
+- **Zoom:** with the mouse, a section can be moved here without Ctrl.
+- **Not together with panels:** comparing, shares (%), horizontal, resolution
+  "Full", donut, timeline, state views, "Show values" and thresholds on bars.
+- Dashboard tiles and the Lovelace card still show such a chart in a single
+  plot.
 
 ### Order, names and visibility
 

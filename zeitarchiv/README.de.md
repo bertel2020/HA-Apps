@@ -213,7 +213,8 @@ mehrere davon für ihre Dauer alle Schreibzugriffe pausieren, ist die Glocke
 die Antwort auf die Frage, warum die App gerade wartet.
 
 **Charts und Tabellen.** Eigene Charts können mehrere Entitäten mit
-unterschiedlichen Einheiten überlagern. Vergleichstabellen kombinieren
+unterschiedlichen Einheiten überlagern oder in mehrere Bereiche mit gemeinsamer
+Zeitachse aufteilen. Vergleichstabellen kombinieren
 einzelne Entitäten, Summengruppen und Formeln über frei gewählte
 Zeitspalten (z. B. Monat für Monat über mehrere Jahre). Bei Schaltern lassen
 sich Einschaltdauer, Anzahl der Einschaltungen oder beides zeigen.

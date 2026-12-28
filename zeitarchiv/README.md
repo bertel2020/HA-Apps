@@ -202,7 +202,8 @@ pause all write access for their duration, the bell answers the question of
 why the app is waiting right now.
 
 **Charts and tables.** Custom charts can overlay several entities with
-different units. Comparison tables combine individual entities, sum groups and
+different units, or split them into several panels with a shared time axis.
+Comparison tables combine individual entities, sum groups and
 formulas across freely chosen time columns (e.g. month by month over several
 years). For switches, charts, tiles and tables show the time switched on, the
 number of switch-ons, or both.

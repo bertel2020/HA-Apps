@@ -373,6 +373,13 @@ Kein eigener Chart-Renderer — ECharts-Instanzen werden direkt aus den
 `/api/query[-multi]`-Antworten befüllt. Mehrere Entitäten mit
 unterschiedlichen Einheiten bekommen automatisch getrennte Y-Achsen.
 
+### Bereiche: mehrere Zeichenflächen in einem Chart
+
+`static/js/chart-areas.js` (`window.ChartAreas`) rechnet Layout, selbst gezeichnete Balken (`custom`), Y-Skalen, Legendenzeilen und die
+unverträglichen Optionen; `chart_types.chart_area_conflicts()` hält serverseitig dieselbe Regel. Gezeichnet wird bisher nur auf der
+Chart-Seite und im Kachel-Popup; Kachel-Renderer und Karte ignorieren `chart_areas`. Ein Chart ohne Bereiche erzeugt dieselbe
+ECharts-Option wie zuvor.
+
 ### Zoom: eine Lupe im Zeitraum, kein zweiter Zeitraum
 
 Die Entitäts-Detailseite (`entity_detail.js`) und die Chart-Seite samt Kachel-Popup (`pages/chart_editor.js`) haben einen `dataZoom`.
