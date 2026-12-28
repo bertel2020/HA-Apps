@@ -102,9 +102,11 @@ erzeugten API-Token kopieren. Der Token kann dort später neu generiert werden.
 ### 3. Integration verbinden
 
 Die [Zeitarchiv-Integration](https://github.com/bertel2020/HA-Zeitarchiv)
-installieren (über HACS oder manuell, siehe deren README) und in Home
-Assistant über **Einstellungen → Geräte & Dienste → Integration hinzufügen →
-Zeitarchiv** einrichten. Benötigt werden Host, Port `8127` und der API-Token.
+installieren (über HACS oder manuell, siehe [Integration
+installieren](https://github.com/bertel2020/HA-Zeitarchiv/blob/main/README.de.md#2-integration-installieren))
+und in Home Assistant über **Einstellungen → Geräte & Dienste → Integration
+hinzufügen → Zeitarchiv** einrichten. Benötigt werden Host, Port `8127` und der
+API-Token.
 
 ### 4. Archivfilter festlegen
 
@@ -145,9 +147,8 @@ Stunde-/Tag-/Woche-/Monat-/Jahr-Navigation:
 
 - **Kennzahlen und Ringe:** Erzeugung, Verbrauch, Netzbezug, Speicher und
   Einspeisung als KPI-Kacheln (bei mehreren Speichern/Erzeugern als Summe mit
-  Aufschlüsselung im Tooltip) — ein Klick führt zum Chart der jeweiligen
-  Entität mit dem gerade gewählten Zeitraum, bei mehreren möglichen
-  Entitäten über ein kurzes Auswahlfenster; Autarkie-, Eigenverbrauchs-,
+  Aufschlüsselung im Tooltip) — ein Klick öffnet ein Diagramm für den gewählten
+  Zeitraum, von dort geht es weiter zur Entität; Autarkie-, Eigenverbrauchs-,
   Speicher-SOC- und Wirkungsgrad-Ringe (bei mehreren Speichern
   kapazitätsgewichtet zusammengefasst) mit anklickbarem Monatstrend über die
   letzten drei Jahre.
@@ -156,25 +157,38 @@ Stunde-/Tag-/Woche-/Monat-/Jahr-Navigation:
   Bilanz im Plus (mehr erlöst/vermieden als bezahlt/verursacht), wird das
   eigens hervorgehoben statt nur als Zahl gezeigt.
 - **PV-Ertragsprognose** und ein **Tageslastprofil** (stündlicher Verbrauch
-  der letzten 7 Tage; bei Monat/Jahr stattdessen nach Wochentag gemittelt).
+  der letzten 7 Tage oder der gewählten Woche; bei Monat/Jahr nach Wochentag
+  gemittelt).
 - **Status-Check:** prüft die Energiebilanz auf Plausibilität, meldet
   veraltete Sensorwerte statt sie unbemerkt zu glätten, und markiert
   Verbraucher/Gruppen, die deutlich über ihrem üblichen Schnitt liegen
   (Schwelle einstellbar, auch abschaltbar).
+- **Langzeit und Bericht:** Der Reiter Langzeit vergleicht Zeiträume mit dem
+  Vorjahr und über mehrere Jahre. Der Energiebericht fasst einen Monat oder ein
+  Jahr zum Drucken oder als PDF zusammen.
+
+**Wetterdashboard.** Eigenständige Wetterseite, wie das Energiedashboard per
+Kachel aktivierbar: Wetterlage und aktuelle Werte, Vergleich mit dem Vorjahr,
+Niederschlag, Sonne und Tageslicht, Kenntage je Jahr sowie Heizgradtage und
+Heizkurve, wenn Energiezähler der Heizung zugeordnet sind.
 
 **Entitäten und Verläufe.** Jede archivierte Entität besitzt eine eigene
 Verlaufsansicht mit Zeitraum-Navigation von Stunde bis Dekade, Vergleich mit
-Vorperiode oder Vorjahr sowie individuell einstellbarer Auflösung,
-Aufbewahrung und Rundung. Ein optionaler, rein app-interner Anzeigename
-überschreibt bei Bedarf Home Assistants eigenen Namen nur in der
-Darstellung.
+Vorperiode oder Vorjahr sowie individuell einstellbarer Auflösung, Aufbewahrung
+und Rundung. Ein optionaler, rein app-interner Anzeigename überschreibt bei
+Bedarf Home Assistants eigenen Namen nur in der Darstellung. Textwerte wie das
+Programm einer Waschmaschine erscheinen als Zeitstrahl mit Dauer und Anteil je
+Zustand. Kategorien ordnen die Entitäten nach Thema, der Auswahl-Assistent
+schlägt weitere zum Archivieren vor.
 
-**Housekeeping.** Eigener Bereich für Dinge, die sonst leicht übersehen
-werden: erkannte Duplikate, inaktive Entitäten (bewusst stillgelegte lassen sich als „Historisch“ ausnehmen), widersprüchliche
-Konfigurationskombinationen (z. B. eine Lücken-Erkennung, die durch
-Auflösung oder Wertänderungsfilter nie zutreffen kann), ungenutzte
-Charts/Tabellen, freier Speicherplatz auf dem Host-Dateisystem, sowie
-Speicherplatz-, Aufbewahrungs- und Rotations-Verwaltung an einer Stelle.
+**Housekeeping.** Eigener Bereich für Dinge, die sonst leicht übersehen werden:
+Datenqualität über alle Entitäten, Beurteilung und Empfehlung der Schwellen für
+Ausreißer und Lücken, erkannte Duplikate, inaktive Entitäten (bewusst
+stillgelegte lassen sich als „Historisch“ ausnehmen), widersprüchliche
+Konfigurationskombinationen (z. B. eine Lücken-Erkennung, die durch Auflösung
+oder Wertänderungsfilter nie zutreffen kann), ungenutzte Charts/Tabellen, freier
+Speicherplatz auf dem Host-Dateisystem, sowie Speicherplatz-, Aufbewahrungs- und
+Rotations-Verwaltung an einer Stelle.
 
 **Meldungen.** Die Glocke in der Kopfzeile bündelt Systemhinweise —
 empfohlene Wartung, fehlgeschlagene Backup-/Aufbewahrungs-/Importläufe,
@@ -204,14 +218,14 @@ einzelne Entitäten, Summengruppen und Formeln über frei gewählte
 Zeitspalten (z. B. Monat für Monat über mehrere Jahre). Bei Schaltern lassen
 sich Einschaltdauer, Anzahl der Einschaltungen oder beides zeigen.
 
-**Datenpflege.** Ausreißer, Lücken, doppelte Zeitstempel und gerundet
-gleiche Wiederholungen werden erkannt und lassen sich einzeln korrigieren
-oder als zunächst rückgängig machbare Soft-Delete-Markierung entfernen.
-Physisch entfernt werden markierte Werte erst durch einen separaten,
+**Datenpflege.** Ausreißer, Lücken, Zählerrückgänge, doppelte Zeitstempel und
+gerundet gleiche Wiederholungen werden erkannt und lassen sich einzeln
+korrigieren oder als zunächst rückgängig machbare Soft-Delete-Markierung
+entfernen. Physisch entfernt werden markierte Werte erst durch einen separaten,
 endgültigen Schritt.
 
-**Statistik.** Zeigt Bestand, Speicherbedarf, Zuwachs und Wachstum über die
-Zeit; der SQLite-Index kann bei Bedarf kontrolliert optimiert werden.
+**Statistik.** Zeigt Bestand, Speicherbedarf und Wachstum über die Zeit; der
+SQLite-Index kann bei Bedarf kontrolliert optimiert werden.
 
 **Demo-Modus.** Eine App-Option lässt die App komplett getrennt von den
 echten Daten mit synthetischen Vorführ-/Testdaten laufen — ein simulierter
@@ -224,16 +238,25 @@ Demo-Modus](docs/user-guide.md#demo-modus).
 
 **Import und Export.** Bestehende Historie lässt sich direkt aus der laufenden
 Home-Assistant-Instanz, aus InfluxDB, VictoriaMetrics, Symcon-Exporten oder frei
-zuordenbaren CSV-Dateien übernehmen. Der empfohlene Vollimport aus Home Assistant verbindet ältere
-Stundenstatistik automatisch und ohne zeitliche Überschneidung mit der jüngeren
-Rohhistorie; beide Quellen bleiben auch einzeln importierbar.
-Jeder Import bleibt als Report nachvollziehbar; bereits vorhandene
-Zeitstempel werden dabei nie dupliziert. Der laufende Monat wird automatisch
-im Hot Buffer ergänzt; historische Lücken in abgeschlossenen Archiven lassen
-sich optional schließen. Der Dry Run stellt zusätzlich eine ausführliche
-Debug-Datei zur Diagnose bereit. Unter System → Export führt ein
-Assistent zur CSV-Datei (mehrere Entitäten als ZIP): mit Zeitraum und wahlweise
-gröberer Auflösung (Minute, Stunde, Tag) statt der kompletten Rohwerte.
+zuordenbaren CSV-Dateien übernehmen. Der empfohlene Vollimport aus Home
+Assistant verbindet ältere Stundenstatistik automatisch und ohne zeitliche
+Überschneidung mit der jüngeren Rohhistorie; beide Quellen bleiben auch einzeln
+importierbar. Jeder Import bleibt als Report nachvollziehbar; bereits vorhandene
+Zeitstempel werden dabei nie dupliziert. Der laufende Monat wird automatisch im
+Hot Buffer ergänzt; historische Lücken in abgeschlossenen Archiven lassen sich
+optional schließen. Der Dry Run stellt zusätzlich eine ausführliche Debug-Datei
+zur Diagnose bereit. Unter System → Export führt ein Assistent zur CSV-Datei
+(mehrere Entitäten als ZIP): mit Zeitraum und wahlweise gröberer Auflösung
+(Minute, Stunde, Tag) statt der kompletten Rohwerte.
+
+**Schnittstellen.** Eigene Skripte und Grafana lesen freigegebene Entitäten über
+die [Export-API](docs/api-reference.md#export-api-für-skripte-und-grafana-port-8127).
+KI-Dienste können über den MCP Server von Home Assistant auf das Archiv
+zugreifen. Beides ist nur lesend und standardmäßig ausgeschaltet
+(**Einstellungen → Verbindung** und **Einstellungen → KI-Zugriff**).
+
+**Sprachen.** Deutsch und Englisch; Französisch, Spanisch, Portugiesisch,
+Polnisch, Niederländisch und Italienisch als Beta.
 
 ## Speicherung und Aufbewahrung
 
@@ -285,10 +308,12 @@ Beschreibung der Export-API (`/api/v1/export/openapi.json`, enthält keine Daten
 und antwortet nur bei eingeschaltetem Lesezugriff). Der API-Token berechtigt zum
 Lesen und zum Schreiben; er gehört nur in die Integration. Für eigene Skripte
 gibt es einen Lese-Token für den Verbindungstest und die Export-API
-freigegebener Entitäten (Einstellungen → Verbindung, standardmäßig aus).
-Oberfläche, freie Abfragen, CSV-Export der Oberfläche, Backups, Importe und
-Verwaltungsrouten antworten dort mit HTTP 404. Importpfade werden normalisiert, Archive auf Zip-Bomb-Muster geprüft
-und dynamische Inhalte mit restriktiven Sicherheitsheadern ausgeliefert.
+freigegebener Entitäten (Einstellungen → Verbindung, standardmäßig aus); den
+API-Token der Integration nimmt die Export-API nicht an. Oberfläche, freie
+Abfragen, CSV-Export der Oberfläche, Backups, Importe und Verwaltungsrouten
+antworten dort mit HTTP 404. Importpfade werden normalisiert, Archive auf
+Zip-Bomb-Muster geprüft und dynamische Inhalte mit restriktiven
+Sicherheitsheadern ausgeliefert.
 
 ## Einstellungen und Konfiguration
 

@@ -96,7 +96,8 @@ to appear) and copy the automatically generated API token under
 ### 3. Connect the integration
 
 Install the [Zeitarchiv integration](https://github.com/bertel2020/HA-Zeitarchiv)
-(via HACS or manually, see its README) and set it up in Home Assistant via
+(via HACS or manually, see
+[Install the integration](https://github.com/bertel2020/HA-Zeitarchiv/blob/main/README.md#2-install-the-integration)) and set it up in Home Assistant via
 **Settings → Devices & services → Add integration → Zeitarchiv**. You need the
 host, port `8127` and the API token.
 
@@ -137,10 +138,9 @@ grouped into freely named groups), each with hour/day/week/month/year navigation
 
 - **Key figures and rings:** Generation, consumption, grid import, storage and
   feed-in as KPI tiles (with several storage units/generators as a sum with a
-  breakdown in the tooltip) — a click leads to the chart of the respective
-  entity with the currently selected period, or via a short selection dialog
-  when several entities are possible; rings for self-sufficiency, self-
-  consumption, storage SOC and efficiency (combined capacity-weighted with
+  breakdown in the tooltip) — a click opens a chart for the selected period,
+  from which you can go on to the entity; rings for self-sufficiency,
+  self-consumption, storage SOC and efficiency (combined capacity-weighted with
   several storage units) with a clickable monthly trend over the last three
   years.
 - **Costs and CO₂:** Balance from an electricity price or CO₂ entity, or from
@@ -148,24 +148,37 @@ grouped into freely named groups), each with hour/day/week/month/year navigation
   plus (more earned/avoided than paid/caused), this is highlighted
   specifically rather than just shown as a number.
 - **PV yield forecast** and a **daily load profile** (hourly consumption of
-  the last 7 days; for month/year, averaged by weekday instead).
+  the last 7 days or of the chosen week; averaged by weekday for month/year).
 - **Status check:** checks the energy balance for plausibility, reports
   stale sensor values instead of silently smoothing them over, and flags
   consumers/groups that are well above their usual average (threshold
   adjustable, can also be switched off).
+- **Long-term and report:** The Long-term tab compares periods with last year and
+  across several years. The energy report sums up a month or a year for printing
+  or as a PDF.
 
-**Entities and histories.** Every archived entity has its own history view
-with period navigation from hour to decade, comparison with the previous
-period or previous year, and individually configurable resolution, retention
-and rounding. An optional, purely app-internal display name overrides Home
-Assistant's own name in the presentation only, if needed.
+**Weather dashboard.** A standalone weather page, activated via a tile like the
+energy dashboard: weather summary and current values, comparison with last year,
+precipitation, sun and daylight, characteristic days per year, plus heating
+degree days and heating curve once energy counters of the heating are assigned.
+
+**Entities and histories.** Every archived entity has its own history view with
+period navigation from hour to decade, comparison with the previous period or
+previous year, and individually configurable resolution, retention and rounding.
+An optional, purely app-internal display name overrides Home Assistant's own
+name in the presentation only, if needed. Text values such as a washing
+machine's program appear as a timeline with duration and share per state.
+Categories arrange the entities by topic, and the selection assistant suggests
+further ones to archive.
 
 **Housekeeping.** A dedicated area for things that are otherwise easy to
-overlook: detected duplicates, inactive entities (deliberately retired ones can be excluded as “Historic”), contradictory configuration
-combinations (e.g. a gap detection that can never trigger because of the
-resolution or a value-change filter), unused charts/tables, free space on the
-host file system, as well as storage, retention and rotation management in one
-place.
+overlook: data quality across all entities, assessment and recommendation of the
+thresholds for outliers and gaps, detected duplicates, inactive entities
+(deliberately retired ones can be excluded as “Historic”), contradictory
+configuration combinations (e.g. a gap detection that can never trigger because
+of the resolution or a value-change filter), unused charts/tables, free space on
+the host file system, as well as storage, retention and rotation management in
+one place.
 
 **Notices.** The bell in the header bundles system notices — recommended
 maintenance, failed backup/retention/import runs, available app and
@@ -194,13 +207,13 @@ formulas across freely chosen time columns (e.g. month by month over several
 years). For switches, charts, tiles and tables show the time switched on, the
 number of switch-ons, or both.
 
-**Data maintenance.** Outliers, gaps, duplicate timestamps and repeats that
-are equal after rounding are detected and can be corrected individually or
-removed via an initially reversible soft-delete mark. Marked values are only
-physically removed by a separate, final step.
+**Data maintenance.** Outliers, gaps, counter decreases, duplicate timestamps
+and repeats that are equal after rounding are detected and can be corrected
+individually or removed via an initially reversible soft-delete mark. Marked
+values are only physically removed by a separate, final step.
 
-**Statistics.** Shows inventory, storage requirements, growth and growth over
-time; the SQLite index can be optimized in a controlled way when needed.
+**Statistics.** Shows inventory, storage requirements and growth over time; the
+SQLite index can be optimized in a controlled way when needed.
 
 **Demo mode.** An app option lets the app run completely separated from
 the real data with synthetic showcase/test data — a simulated household with
@@ -210,17 +223,27 @@ regenerated manually at any time, and removed without a trace — handy for a
 first impression or a permanent shop-window instance. Details: [User guide →
 Demo mode](docs/en/user-guide.md#demo-mode).
 
-**Import and export.** Existing history can be taken over directly from the running Home
-Assistant instance, from InfluxDB, VictoriaMetrics, Symcon exports or freely
-mappable CSV files. The recommended full import from Home Assistant automatically joins older hourly
-statistics with the more recent raw history without temporal overlap; both
-sources can also still be imported individually. Every import remains
-traceable as a report; timestamps that already exist are never duplicated. The
-current month is automatically supplemented in the hot buffer; historical gaps
-in completed archives can optionally be closed. The dry run additionally
-provides a detailed debug file for diagnosis. Under System → Export, a wizard
-leads to the CSV file (several entities as a ZIP): with a period and optionally
-a coarser resolution (minute, hour, day) instead of the complete raw values.
+**Import and export.** Existing history can be taken over directly from the
+running Home Assistant instance, from InfluxDB, VictoriaMetrics, Symcon exports
+or freely mappable CSV files. The recommended full import from Home Assistant
+automatically joins older hourly statistics with the more recent raw history
+without temporal overlap; both sources can also still be imported individually.
+Every import remains traceable as a report; timestamps that already exist are
+never duplicated. The current month is automatically supplemented in the hot
+buffer; historical gaps in completed archives can optionally be closed. The dry
+run additionally provides a detailed debug file for diagnosis. Under System →
+Export, a wizard leads to the CSV file (several entities as a ZIP): with a
+period and optionally a coarser resolution (minute, hour, day) instead of the
+complete raw values.
+
+**Interfaces.** Your own scripts and Grafana read shared entities through the
+[export API](docs/en/api-reference.md#export-api-for-scripts-and-grafana-port-8127).
+AI services can access the archive through the MCP Server of Home Assistant.
+Both are read-only and off by default (**Settings → Connection** and
+**Settings → AI access**).
+
+**Languages.** German and English; French, Spanish, Portuguese, Polish, Dutch
+and Italian as a beta.
 
 ## Storage and retention
 
@@ -267,12 +290,14 @@ transfer is then handled by an automation of your own, e.g. using `rclone`.
 
 All endpoints on port `8127` require a bearer token, except the description of
 the export API (`/api/v1/export/openapi.json`, which holds no data and answers
-only while read access is on). The API token allows both reading and writing;
-it belongs only in the integration. For your own scripts there is a read token
-for the connection test and the export API for shared entities (Settings →
-Connection, off by default). The interface, free queries, the interface's CSV
-export, backups, imports and administration routes respond with HTTP 404 there. Import paths are normalized, archives are checked for zip-bomb
-patterns, and dynamic content is served with restrictive security headers.
+only while read access is on). The API token allows both reading and writing; it
+belongs only in the integration. For your own scripts there is a read token for
+the connection test and the export API for shared entities (Settings →
+Connection, off by default); the export API does not accept the API token of the
+integration. The interface, free queries, the interface's CSV export, backups,
+imports and administration routes respond with HTTP 404 there. Import paths are
+normalized, archives are checked for zip-bomb patterns, and dynamic content is
+served with restrictive security headers.
 
 ## Settings and configuration
 
