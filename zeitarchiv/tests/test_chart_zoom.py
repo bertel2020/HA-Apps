@@ -245,7 +245,7 @@ def test_releasing_shift_mid_drag_does_not_cut_the_rectangle() -> None:
 
 def test_the_hint_names_the_new_gesture() -> None:
     """Ohne Hinweis ist eine Tastenkombination unauffindbar."""
-    assert "mit Umschalt einen Bereich aufziehen" in ENTITY
+    assert "mit Umschalt einen Ausschnitt aufziehen" in ENTITY
 
 
 def test_the_reset_chip_sits_in_the_chart_not_in_the_toolbar() -> None:

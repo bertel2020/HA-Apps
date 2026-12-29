@@ -1547,7 +1547,7 @@ auseinanderhalten kann. Dann lässt sich ein Ausschnitt vergrößern:
 - **Am Rechner:** **Strg** gedrückt halten und das Mausrad drehen. Das Rad
   allein scrollt weiter die Seite, es passiert also nichts versehentlich. Mit
   gedrückter Strg-Taste ziehen verschiebt den Ausschnitt.
-- **Einen Bereich direkt aufziehen:** **Umschalt** gedrückt halten und mit der
+- **Einen Ausschnitt direkt aufziehen:** **Umschalt** gedrückt halten und mit der
   Maus über den gewünschten Zeitraum ziehen. Beim Loslassen zeigt das Diagramm
   genau diesen Ausschnitt.
 - **Mit den Knöpfen** in der Werkzeugleiste: **+** halbiert den Ausschnitt,

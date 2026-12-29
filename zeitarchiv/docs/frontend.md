@@ -449,7 +449,7 @@ wird von seinem Anfang bis zu seinem Ende gezeichnet, und bei „Monat" auf rund
 900 px entspricht ein Pixel etwa 48 Minuten — jedes kürzere Schaltereignis ist
 schmaler als ein Pixel. Die Zahl der Segmente sagt darüber nichts.
 
-### Bereich aufziehen (Umschalt + Ziehen)
+### Ausschnitt aufziehen (Umschalt + Ziehen)
 
 Ein Ausschnitt lässt sich auch direkt aufziehen: Umschalttaste halten, mit der
 Maus einen Bereich über der Zeitachse markieren, loslassen. Die Geste war

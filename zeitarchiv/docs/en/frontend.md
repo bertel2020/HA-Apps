@@ -420,7 +420,7 @@ its end, and with "Month" at about 900 px, one pixel corresponds to about 48
 minutes — every shorter switching event is narrower than a pixel. The number of
 segments says nothing about that.
 
-### Dragging out an area (Shift + drag)
+### Dragging out a section (Shift + drag)
 
 A section can also be dragged out directly: hold the Shift key, mark an area
 over the time axis with the mouse, release. The gesture was free — plain

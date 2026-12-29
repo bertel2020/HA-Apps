@@ -1429,7 +1429,7 @@ apart. Then a section can be magnified:
 - **On a computer:** hold **Ctrl** and turn the mouse wheel. The wheel alone
   continues to scroll the page, so nothing happens by accident. Dragging with
   the Ctrl key held moves the section.
-- **Dragging out an area directly:** hold **Shift** and drag the mouse across
+- **Dragging out a section directly:** hold **Shift** and drag the mouse across
   the desired period. On release, the diagram shows exactly that section.
 - **With the buttons** in the toolbar: **+** halves the section, **−** doubles
   it, the third button shows everything again.

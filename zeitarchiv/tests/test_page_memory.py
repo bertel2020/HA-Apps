@@ -22,7 +22,7 @@ const store = {};
 const visit = (url, type, sessionOk = true) => {
   const u = new URL(url);
   const sandbox = {
-    location: {pathname: u.pathname, href: u.href},
+    location: {pathname: u.pathname, search: u.search, href: u.href},
     performance: {getEntriesByType: () => [{type}]},
     sessionStorage: sessionOk
       ? {getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = v; }}
@@ -41,6 +41,9 @@ out.otherQuery = visit('http://h/entities/a/cleanup?filter=outliers', 'navigate'
 out.onward = visit('http://h/entities/a', 'navigate');
 out.back = visit('http://h/entities/a/cleanup?filter=outliers', 'back_forward');
 out.afterBack = visit('http://h/housekeeping', 'navigate');
+out.board = visit('http://h/dashboards/1', 'navigate');
+out.popup = visit('http://h/charts/1?from_dashboard=1&popup=1', 'navigate');
+out.afterPopup = visit('http://h/charts/27', 'navigate');
 out.noStorage = visit('http://h/charts', 'navigate', false);
 console.log(JSON.stringify(out));
 """
@@ -68,6 +71,12 @@ def test_the_next_page_gets_the_page_before_it(result) -> None:
 
 def test_the_back_button_invents_no_origin(result) -> None:
     assert result["back"] is None
+
+
+def test_a_tile_popup_is_not_a_visited_page(result) -> None:
+    """Das Popup ist ein iframe und teilt den sessionStorage: Sonst führte „zurück“ auf die Popup-Seite ohne Menü."""
+    assert result.get("popup") is None
+    assert result["afterPopup"] == "http://h/dashboards/1"
 
 
 def test_without_storage_the_script_does_not_fail(result) -> None:
