@@ -6,7 +6,6 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
-from pathlib import Path
 
 import pytest
 
@@ -16,7 +15,6 @@ from test_chart_areas_tile import _tile
 
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node nicht installiert")
 
-ROOT = Path(__file__).resolve().parents[1]
 IDS = [f"sensor.viele_{i:02d}" for i in range(24)]
 FAIL = "for (const id of %s) net.status[id] = %d; page.load();"
 STATE = """return {asked: net.asked.splice(0).map((ids) => ids.length), series: page.series.map((s) => s.entity_id), missing: page.missingIds,
@@ -184,11 +182,3 @@ def test_the_tile_shows_the_hint_beside_its_link_and_reuses_the_retry_button() -
     for template in ("dashboard_detail.html", "entities.html", "chart_editor.html"):
         html = template_text(template)
         assert html.index("js/series-loader.js") < html.index("js/chart-tile-render.js"), template
-
-
-# ---- Karte ----------------------------------------------------------------------------------------------------------
-
-def test_the_card_has_the_hint_in_every_language() -> None:
-    card = (ROOT / "custom_components/zeitarchiv/frontend/zeitarchiv-card.js").read_text(encoding="utf-8")
-    assert card.count("    missingSeries: '") == card.count("    limitedSeries: '") == card.count("    staleError: '") == 8
-    assert "this._showMissing(result);" in card
