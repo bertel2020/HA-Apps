@@ -412,14 +412,13 @@
             <!-- Derselbe Rückweg wie ein erneuter Klick auf den aktiven
                  Zeitraum, aber sichtbar — nur außerhalb der laufenden
                  Periode. -->
-            <button type="button" class="chip now-chip" x-show="offset !== 0" x-cloak @click="goToNow()">{{ _("Zurück zu jetzt") }}</button>
+            <button type="button" class="btn navbtn now-btn" x-show="offset !== 0" x-cloak @click="goToNow()" title="{{ _('Zurück zu jetzt') }}" aria-label="{{ _('Zurück zu jetzt') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h12M11 7l5 5-5 5M20 5v14"/></svg></button>
           </span>
           <!-- Die Menüs rechtsbündig ans Ende der Leiste, wie im
                Entitäts-Chart (.toolbar-right in app.css). -->
           <div class="toolbar-right">
-            {# Zoom-Knöpfe zuerst: erscheinen oder verschwinden sie, bleiben die Menüs am rechten Rand stehen. Die Gruppierung
-               gibt es nur mit mehreren Bereichen; am Handy teilen sich beide eine Zeile. #}
-            <div class="toolbar-line" x-show="groupingActive || (hasData && zoomAvailable)">
+            {# Gruppierung gibt es nur mit mehreren Bereichen. #}
+            <div class="toolbar-line" x-show="groupingActive">
               <div class="menu-wrap grouping-menu" x-show="groupingActive" x-cloak @click.outside="groupingMenuOpen = false" @keydown.escape="groupingMenuOpen = false">
                 <button type="button" class="chip menu-btn" :class="{active: groupingMenuOpen}" :aria-expanded="groupingMenuOpen.toString()" @click="groupingMenuOpen = !groupingMenuOpen">
                   <span x-text="groupingButtonLabel"></span> <span class="chevron">▾</span>
@@ -433,7 +432,6 @@
                   </template>
                 </div>
               </div>
-              {% include "_zoom_buttons.html" %}
             </div>
             <div class="menu-wrap" @click.outside="compareMenuOpen = false">
               <button type="button" class="chip menu-btn" :class="{active: compare}" :disabled="raw || resolutionPreset === 'full' || donut" @click="compareMenuOpen = !compareMenuOpen">
@@ -917,15 +915,17 @@
 
         <p class="hint hint-status" role="status" x-show="groupingHint && (editing || popup || groupingNotice)" x-cloak x-text="groupingHint"></p>
         <div class="card">
-          {# Ausschnitts-Chip (Zoom, chart-zoom.js): schwebt oben rechts über der Zeichenfläche und erscheint nur,
-             solange ein Ausschnitt gewählt ist. Wie auf der Entitätsseite; Regeln in app.css. #}
+          {# Zoom sitzt am Diagramm, wie auf der Entitätsseite; Regeln in app.css. #}
           <div class="chart-wrap">
+            <div class="chart-tools" x-show="hasData && zoomAvailable" x-cloak>
+              <button type="button" class="chip chip-zoom active" x-show="zoomRange" x-cloak
+                      @click="resetZoom()" title="{{ _('Gezeigten Ausschnitt zurücksetzen') }}">
+                <span x-text="zoomLabel"></span>
+                <span class="chip-zoom-x" aria-hidden="true">&times;</span>
+              </button>
+              {% include "_zoom_buttons.html" %}
+            </div>
             <div id="chart" x-show="hasData"></div>
-            <button type="button" class="chip chip-zoom active" x-show="zoomRange" x-cloak
-                    @click="resetZoom()" title="{{ _('Gezeigten Ausschnitt zurücksetzen') }}">
-              <span x-text="zoomLabel"></span>
-              <span class="chip-zoom-x" aria-hidden="true">&times;</span>
-            </button>
           </div>
           {% include "_chart_pick.html" %}
           <p class="hint hint-status zoom-hint" x-show="hasData && zoomHint" x-cloak x-text="zoomHint"></p>

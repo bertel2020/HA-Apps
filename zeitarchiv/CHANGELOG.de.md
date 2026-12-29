@@ -49,6 +49,10 @@
 
 ### Geändert
 
+- **Leiste über dem Chart** (Entitätsseite und Chart-Editor): aufgeräumter bei mittleren Breiten
+  - Die Zoom-Knöpfe sitzen direkt über dem Diagramm
+  - „Zurück zu jetzt“ ist ein Symbol neben den Pfeilen
+  - Auf schmalen Bildschirmen stehen die Menüs in einer eigenen Zeile
 - **Charts**: „Werte anzeigen“ beschriftet beim Vergleich auch die Balken von Vorperiode oder Vorjahr
   - Nur wenn alle Zahlen nebeneinander passen, sonst wie bisher nur über den aktuellen Balken
 - **Lücken-Erkennung**: Das Popup warnt, wenn eine eigene Schwelle feiner ist als empfohlen

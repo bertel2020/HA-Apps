@@ -86,7 +86,7 @@
           {# Sichtbarer Rückweg zur laufenden Periode, wie im Chart-Editor — der
              erneute Klick auf den aktiven Zeitraum (setRange()) bleibt als
              Zweitweg bestehen. Nur außerhalb der laufenden Periode. #}
-          <button type="button" class="chip now-chip" x-show="offset !== 0" x-cloak @click="goToNow()">{{ _("Zurück zu jetzt") }}</button>
+          <button type="button" class="btn navbtn now-btn" x-show="offset !== 0" x-cloak @click="goToNow()" title="{{ _('Zurück zu jetzt') }}" aria-label="{{ _('Zurück zu jetzt') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h12M11 7l5 5-5 5M20 5v14"/></svg></button>
         </div>
         {# Markierungs-Chip. Nur wenn die Anzeige läuft und es im Zeitraum
            tatsächlich Markierungen gibt — sonst stünde dort dauerhaft ein
@@ -129,8 +129,6 @@
            Platz, und der zweite bricht in die nächste Zeile — die Gruppe wäre
            auseinandergerissen statt zusammengerückt. #}
         <div class="toolbar-right">
-        {# Zoom-Knöpfe zuerst: erscheinen oder verschwinden sie, bleiben die Menüs am rechten Rand stehen. #}
-        {% include "_zoom_buttons.html" %}
         {% if own_link %}
         {# Eigener Link (Konfiguration): gilt immer für den gezeigten Zeitraum, siehe entity-link.js. #}
         <a class="btn own-link" x-show="ownLink" x-cloak :href="ownLink?.href" :target="ownLink?.target" :rel="ownLink?.rel"
@@ -409,31 +407,23 @@
     </div>
 
     <div class="card">
-      {# Der Ausschnitts-Chip liegt IM Chart, oben rechts, und erscheint nur bei
-         aktivem Zoom. Er stand vorher in der Werkzeugleiste und war dort
-         gemessen die Ursache für deren Umbruch: bei 1000 px Fensterbreite
-         brauchte die Leiste mit ihm 1003 von 952 verfügbaren Pixeln, ohne ihn
-         843. Dabei ist er das Element mit dem seltensten Anlass — sichtbar
-         immer, gemeint nur während eines Zooms.
-
-         Hier überdeckt er keine Daten: die Zeichenfläche beginnt erst bei
-         grid.top (36 px), und dieser Streifen ist rechts leer — links steht
-         dort die Einheiten-Beschriftung der y-Achse. Der Behälter .chart-wrap
-         existiert nur, damit "oben rechts" sich auf den Chart bezieht und
-         nicht auf die Karte samt ihrer je nach Breite unterschiedlichen
-         Polsterung. #}
+      {# Zoom sitzt am Diagramm, nicht in der Zeitraum-Leiste: eigene Zeile in der Karte, damit er weder Kurve
+         noch Achsenbeschriftung verdeckt. Der Behälter .chart-wrap trägt auch das Aufzieh-Rechteck. #}
       <div class="chart-wrap" x-show="hasData">
+        <div class="chart-tools" x-show="hasData && zoomAvailable" x-cloak>
+          <button type="button" class="chip chip-zoom active" x-show="zoomRange" x-cloak
+                  @click="resetZoom()" title="{{ _('Gezeigten Ausschnitt zurücksetzen') }}">
+            <span x-text="zoomLabel"></span>
+            <span class="chip-zoom-x" aria-hidden="true">&times;</span>
+          </button>
+          {% include "_zoom_buttons.html" %}
+        </div>
         {# touch-action: ein Finger scrollt die Seite, zwei zoomen das Chart (chart-zoom.js). #}
         <div id="chart" :style="(chartIsTimeline ? 'height:150px;' : '') + (zoomAvailable ? 'touch-action:pan-y;' : '')"></div>
         {# Statisch "active": der Chip existiert nur, wenn es einen Ausschnitt
            gibt — ein deaktivierter Zustand wäre unerreichbar. Aus demselben
            Grund keine feste Mindestbreite mehr: die wechselnde Beschriftung
            kann hier niemanden mehr verschieben. #}
-        <button type="button" class="chip chip-zoom active" x-show="zoomRange" x-cloak
-                @click="resetZoom()" title="{{ _('Gezeigten Ausschnitt zurücksetzen') }}">
-          <span x-text="zoomLabel"></span>
-          <span class="chip-zoom-x" aria-hidden="true">&times;</span>
-        </button>
       </div>
       {% include "_chart_pick.html" %}
       <div class="empty" x-show="!hasData" x-text="loading ? t('Lädt …') : (loadError ? loadErrorText : t('Keine Daten für diesen Zeitraum.'))"></div>

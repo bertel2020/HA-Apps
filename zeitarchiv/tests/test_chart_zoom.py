@@ -263,7 +263,7 @@ def test_the_reset_chip_sits_in_the_chart_not_in_the_toolbar() -> None:
     assert 'class="chip chip-zoom active"' in template
     # Die Regeln stehen seit 1.98 in app.css, weil auch die Chart-Seite den Chip zeigt.
     assert ".chart-wrap{position:relative;}" in APP_CSS
-    assert "position:absolute;top:2px;right:6px" in APP_CSS
+    assert ".chart-tools{display:flex;justify-content:flex-end" in APP_CSS
 
 
 def test_the_chip_only_exists_while_something_is_zoomed() -> None:
@@ -597,10 +597,10 @@ def test_moving_a_window_stops_at_both_edges() -> None:
         [11 * HOUR, 15 * HOUR], [0, 4 * HOUR], [20 * HOUR, DAY]]
 
 
-def test_the_buttons_sit_in_the_toolbar_of_both_pages() -> None:
+def test_the_buttons_sit_above_the_chart_on_both_pages() -> None:
     for name in ("chart_editor.html", "entity_detail.html"):
-        group = template_text(name).split('<div class="toolbar-right">')[1].split('@click.outside="compareMenuOpen')[0]
-        assert '{% include "_zoom_buttons.html" %}' in group, name
+        tools = template_text(name).split('<div class="chart-tools"')[1].split('<div id="chart"')[0]
+        assert '{% include "_zoom_buttons.html" %}' in tools, name
     buttons = template_text("_zoom_buttons.html")
     assert buttons.count("<button") == buttons.count("aria-label=") == 3
     assert 'x-show="hasData && zoomAvailable"' in buttons

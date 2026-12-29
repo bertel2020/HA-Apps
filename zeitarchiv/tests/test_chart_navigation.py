@@ -27,12 +27,12 @@ def test_navigation_only_while_customizing_and_plain_label_when_viewing() -> Non
     assert 'x-show="offset !== 0"' in toolbar and '@click="goToNow()"' in toolbar
 
 
-def test_entity_page_has_the_same_back_to_now_chip() -> None:
+def test_entity_page_has_the_same_back_to_now_button() -> None:
     tpl = (TEMPLATES / "entity_detail.html").read_text(encoding="utf-8")
     nav = tpl.split('<div class="nav">', 1)[1]
     nav = nav[:nav.index('Zurück zu jetzt') + 40]
-    assert '<button type="button" class="chip now-chip" x-show="offset !== 0" x-cloak @click="goToNow()">' in nav
-    assert nav.index("goForward()") < nav.index("now-chip")
+    assert '<button type="button" class="btn navbtn now-btn" x-show="offset !== 0" x-cloak @click="goToNow()"' in nav
+    assert nav.index("goForward()") < nav.index("now-btn")
 
 
 def test_saving_keeps_the_shown_period_without_jumping_back() -> None:

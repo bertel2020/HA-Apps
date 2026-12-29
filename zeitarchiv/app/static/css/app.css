@@ -2395,43 +2395,47 @@ table.dt tbody tr.has-pending-purge:hover td{background:var(--warning-soft);}
    Kartenbeschriftungen sind gar keine Hinweise; sie heißen .status-card-label. */
 .hint,.hint-warn,.hint-status{margin:8px 0 0;font-size:calc(12.5px * var(--font-scale, 1));line-height:1.55;color:var(--ink-faint);}
 /* Zoom (chart-zoom.js), gemeinsam für die Entitätsseite und die Chart-Seite samt Kachel-Popup. */
-/* Ausschnitts-Chip (Zoom) — schwebt oben rechts über der Zeichenfläche.
-   Er lag vorher in der Werkzeugleiste und war dort gemessen die Ursache für
-   deren Umbruch (1003 von 952 px). Hier kostet er keine Zeilenbreite und
-   steht dort, wo der Ausschnitt entstanden ist.
-
-   top:2px hält ihn im oberen Rand der Chart-Fläche: ECharts beginnt erst bei
-   grid.top (36 px) zu zeichnen, ein rund 30 px hoher Chip passt vollständig
-   in diesen Streifen. Der Schatten hebt ihn von der Kurve ab, falls sie doch
-   einmal bis dorthin reicht.
-
-   Keine feste Mindestbreite mehr: die gab es nur, damit die zwischen
-   "Ausschnitt" und einer Zeitspanne wechselnde Beschriftung die Nachbarn in
-   der Leiste nicht verschiebt. Nachbarn hat er hier keine. */
+/* Zoom-Zeile über dem Diagramm: Ausschnitts-Chip (nur beim Zoom) und die drei Knöpfe, rechtsbündig. Eigene Zeile
+   statt schwebend, weil oben rechts je nach Chart die Beschriftung einer zweiten y-Achse steht. */
 .chart-wrap{position:relative;}
+.chart-tools{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-bottom:4px;}
 .chip-zoom{
-  position:absolute;top:2px;right:6px;z-index:2;
   display:inline-flex;align-items:center;gap:6px;
   font-family:var(--font-mono);font-size:calc(12px * var(--font-scale, 1));
-  padding:5px 11px;box-shadow:var(--shadow);
+  padding:5px 11px;
 }
 .chip-zoom-x{opacity:.75;line-height:1;}
-/* Gruppierung und Zoom-Knöpfe: am Handy eine eigene Zeile, sonst Teil der Gruppe. */
+/* Gruppierung: am Handy eine eigene Zeile, sonst Teil der Gruppe. */
 .toolbar-line{display:contents;}
-/* Zoom-Knöpfe in der Leiste (_zoom_buttons.html), am Handy groß genug für den Finger. */
+/* Zoom-Knöpfe über dem Diagramm (_zoom_buttons.html), am Handy groß genug für den Finger. */
 .zoom-buttons{display:inline-flex;gap:4px;}
 .zoom-buttons svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
 @media (max-width:640px),(pointer:coarse){
   .zoom-buttons .navbtn{width:40px;height:40px;}
   .zoom-buttons svg{width:18px;height:18px;}
 }
-/* Eigene Zeile, sonst reißt die Gruppe die drei Menüs auseinander. */
+/* „Zurück zu jetzt“ als Symbol neben den Pfeilen: als Text brach die Leiste beim Blättern um. */
+.now-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;}
+/* Am Handy eigene Zeilen über die ganze Breite: die drei Menüs teilen sich eine. */
 @media (max-width:480px){
-  .toolbar-right{justify-content:flex-end;}
-  .zoom-buttons{flex-basis:100%;justify-content:flex-end;}
+  .toolbar-right{flex-basis:100%;}
+  .toolbar-right > .menu-wrap{flex:1 1 0;}
+  .toolbar-right > .menu-wrap > .menu-btn{width:100%;justify-content:center;}
   .toolbar-line{display:flex;gap:8px;flex-basis:100%;align-items:center;}
-  .toolbar-line .zoom-buttons{flex:none;margin-left:auto;}
 }
+/* Zeitraum-Leiste der Chart- und Entitätsseite: etwas enger, damit sie auch mit einer langen Zeitraumangabe
+   (Woche) in eine Zeile passt. */
+@media (min-width:641px){
+  .toolbar:has(> .toolbar-right) .seg button{padding-left:9px;padding-right:9px;}
+  .toolbar:has(> .toolbar-right) .nav{gap:4px;}
+  .toolbar:has(> .toolbar-right) > .toolbar-right > .menu-wrap > .menu-btn{padding-left:11px;padding-right:11px;}
+}
+/* Passen die Menüs nicht mehr in die Zeile, beginnen sie in der nächsten links. Den Abstand nach rechts hält
+   deshalb nicht margin-left der Menügruppe, sondern margin-right des Elements davor: das wirkt nur, solange beide
+   in derselben Zeile stehen, und das bei jeder Fenster- oder Popup-Breite und jeder Menüzahl. */
+.toolbar > .nav ~ .toolbar-right{margin-left:0;}
+.toolbar > .nav:has(~ .toolbar-right):not(:has(~ .menu-wrap)),
+.toolbar > .nav ~ .menu-wrap{margin-right:auto;}
 /* Aufziehen eines Ausschnitts über alle Bereiche eines Charts (chart-zoom.js). */
 .chart-zoom-box{
   display:none;position:absolute;z-index:1;box-sizing:border-box;pointer-events:none;

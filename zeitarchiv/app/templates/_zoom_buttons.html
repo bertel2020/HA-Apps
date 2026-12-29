@@ -1,4 +1,4 @@
-{# Zoom-Knöpfe in der Leiste von Chart- und Entitätsseite. Die Seite liefert zoomBy(), resetZoom(), canZoomIn, zoomRange und
+{# Zoom-Knöpfe über dem Diagramm von Chart- und Entitätsseite. Die Seite liefert zoomBy(), resetZoom(), canZoomIn, zoomRange und
    zoomAvailable; gerechnet wird in chart-zoom.js. Nur zu sehen, wo es etwas zu vergrößern gibt. #}
 <div class="zoom-buttons" x-show="hasData && zoomAvailable" x-cloak>
   <button type="button" class="btn navbtn" :disabled="!zoomRange" @click="zoomBy(2)" title="{{ _('Herauszoomen') }}" aria-label="{{ _('Herauszoomen') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>

@@ -43,6 +43,11 @@
     if (pop.offsetParent === null) return;
 
     const box = pop.getBoundingClientRect();
+    // Rechts verankert (right:0) in einer links stehenden Menügruppe ragt es links hinaus.
+    if (box.left < RAND) {
+      pop.style.left = pop.offsetLeft + RAND - box.left + 'px';
+      return;
+    }
     // documentElement.clientWidth, nicht innerWidth: geklemmt wird gegen genau
     // die Box, an der <html>s overflow-x:hidden abschneidet. innerWidth zählt
     // eine sichtbare Bildlaufleiste mit und liegt damit je nach Plattform ein

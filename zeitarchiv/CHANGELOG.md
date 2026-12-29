@@ -49,6 +49,10 @@
 
 ### Changed
 
+- **Chart toolbar** (entity page and chart editor): tidier at medium widths
+  - Zoom buttons sit directly above the chart
+  - “Back to now” is an icon next to the arrows
+  - On narrow screens the menus get their own line
 - **Charts**: With a comparison, “Show values” now also labels the bars of the previous period or previous year
   - Only if all numbers fit next to each other, otherwise only above the current bars as before
 - **Gap detection**: The pop-up warns if your own threshold is finer than recommended
