@@ -112,7 +112,7 @@ _BEFORE = {
 @pytest.mark.parametrize("name", PLAIN)
 def test_a_tile_without_areas_draws_as_before(name) -> None:
     series, saved = PLAIN[name]
-    out = _tile(series, _OPTION, saved=saved)
+    out = _tile(series, _OPTION, saved=saved, width=1000)  # schmal blendet Achsen aus, siehe test_chart_narrow_axes.py
     text = json.dumps(out["option"], ensure_ascii=False, sort_keys=True)
     assert "Fehler:" not in text
     assert hashlib.sha256(text.encode()).hexdigest()[:16] == _BEFORE[name], text

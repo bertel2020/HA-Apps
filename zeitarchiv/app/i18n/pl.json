@@ -6830,6 +6830,13 @@
     "{count} von {total} Serien: zu viele Rohwerte": "Serie: {count} z {total} – zbyt wiele wartości surowych",
     "{count} von {total} Serien fehlen: zu viele Rohwerte. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": "Brakuje serii: {count} z {total} – zbyt wiele wartości surowych. Wybierz krótszy okres lub wyłącz „Wartości surowe”.",
     "+{count} in anderen Bereichen": "+{count} w innych panelach",
-    "+{count} in anderen Bereichen — Klick auf eine freie Stelle: Alle anzeigen": "+{count} w innych panelach — kliknięcie w wolne miejsce: pokaż wszystko"
+    "+{count} in anderen Bereichen — Klick auf eine freie Stelle: Alle anzeigen": "+{count} w innych panelach — kliknięcie w wolne miejsce: pokaż wszystko",
+    "{count} weitere Einheit ohne Achse": {
+      "source_other": "{count} weitere Einheiten ohne Achse",
+      "one": "Jeszcze {count} jednostka bez osi",
+      "few": "Jeszcze {count} jednostki bez osi",
+      "many": "Jeszcze {count} jednostek bez osi",
+      "other": "Jeszcze {count} jednostki bez osi"
+    }
   }
 }

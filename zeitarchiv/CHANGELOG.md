@@ -85,6 +85,7 @@
   - For bars, the heading names the period shown instead of the previous year
   - After a leap year, the previous year's value is no longer missing from March on; also applies to the history of an entity
   - Daily values no longer lose their comparison on the days after a clock change
+- **Charts**: On phones, charts with three or more units now show only two axes, so the curves have enough room
 
 ## 1.71.0 - 2026-12-26
 

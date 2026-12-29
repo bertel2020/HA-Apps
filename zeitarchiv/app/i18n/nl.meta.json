@@ -24576,6 +24576,10 @@
     "+{count} in anderen Bereichen — Klick auf eine freie Stelle: Alle anzeigen": {
       "status": "machine",
       "source": "f1116d7d5d57"
+    },
+    "{count} weitere Einheit ohne Achse": {
+      "status": "machine",
+      "source": "047df1b19059"
     }
   }
 }

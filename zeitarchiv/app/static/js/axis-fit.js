@@ -29,7 +29,8 @@ window.AxisFit = (() => {
     const counts = {left: 0, right: 0};
     for (const axisModel of chart.getModel().queryComponents({mainType: 'yAxis'})) {
       const axis = axisModel.axis;
-      if (!axis || !(axis.position in widths)) continue;
+      // Überzählige Achsen am Handy (ChartTileRender.axisFrame()) sind ausgeblendet und brauchen keinen Rand.
+      if (!axis || !(axis.position in widths) || axisModel.option?.surplus) continue;
       counts[axis.position] += 1;
       const labelModel = axisModel.getModel('axisLabel');
       if (axisModel.get('show') === false || labelModel.get('show') === false) continue;

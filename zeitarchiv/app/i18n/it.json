@@ -6602,6 +6602,11 @@
     "{count} von {total} Serien: zu viele Rohwerte": "{count} serie su {total}: troppi valori grezzi",
     "{count} von {total} Serien fehlen: zu viele Rohwerte. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": "Mancano {count} serie su {total}: troppi valori grezzi. Scegli un periodo più breve o disattiva «Valori grezzi».",
     "+{count} in anderen Bereichen": "+{count} in altre sezioni",
-    "+{count} in anderen Bereichen — Klick auf eine freie Stelle: Alle anzeigen": "+{count} in altre sezioni — clic su un punto libero: mostra tutto"
+    "+{count} in anderen Bereichen — Klick auf eine freie Stelle: Alle anzeigen": "+{count} in altre sezioni — clic su un punto libero: mostra tutto",
+    "{count} weitere Einheit ohne Achse": {
+      "source_other": "{count} weitere Einheiten ohne Achse",
+      "one": "{count} altra unità senza asse",
+      "other": "{count} altre unità senza asse"
+    }
   }
 }

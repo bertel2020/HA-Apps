@@ -6602,6 +6602,11 @@
     "{count} von {total} Serien: zu viele Rohwerte": "{count} de {total} series: demasiados valores brutos",
     "{count} von {total} Serien fehlen: zu viele Rohwerte. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": "Faltan {count} de {total} series: demasiados valores brutos. Elige un periodo más corto o desactiva «Valores brutos».",
     "+{count} in anderen Bereichen": "+{count} en otros subgráficos",
-    "+{count} in anderen Bereichen — Klick auf eine freie Stelle: Alle anzeigen": "+{count} en otros subgráficos — clic en un espacio libre: mostrar todo"
+    "+{count} in anderen Bereichen — Klick auf eine freie Stelle: Alle anzeigen": "+{count} en otros subgráficos — clic en un espacio libre: mostrar todo",
+    "{count} weitere Einheit ohne Achse": {
+      "source_other": "{count} weitere Einheiten ohne Achse",
+      "one": "{count} unidad más sin eje",
+      "other": "{count} unidades más sin eje"
+    }
   }
 }

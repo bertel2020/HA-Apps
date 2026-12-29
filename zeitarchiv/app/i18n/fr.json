@@ -6602,6 +6602,11 @@
     "{count} von {total} Serien: zu viele Rohwerte": "{count} séries sur {total} : trop de valeurs brutes",
     "{count} von {total} Serien fehlen: zu viele Rohwerte. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": "{count} séries sur {total} manquent : trop de valeurs brutes. Choisissez une période plus courte ou désactivez « Valeurs brutes ».",
     "+{count} in anderen Bereichen": "+{count} dans d’autres panneaux",
-    "+{count} in anderen Bereichen — Klick auf eine freie Stelle: Alle anzeigen": "+{count} dans d’autres panneaux — clic sur un endroit libre : tout afficher"
+    "+{count} in anderen Bereichen — Klick auf eine freie Stelle: Alle anzeigen": "+{count} dans d’autres panneaux — clic sur un endroit libre : tout afficher",
+    "{count} weitere Einheit ohne Achse": {
+      "source_other": "{count} weitere Einheiten ohne Achse",
+      "one": "{count} autre unité sans axe",
+      "other": "{count} autres unités sans axe"
+    }
   }
 }

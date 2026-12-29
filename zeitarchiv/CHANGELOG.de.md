@@ -85,6 +85,7 @@
   - Bei Balken nennt die Überschrift den gezeigten Zeitraum statt des Vorjahres
   - Nach einem Schaltjahr fehlt der Vorjahreswert ab März nicht mehr; gilt auch im Verlauf einer Entität
   - Tageswerte verlieren ihren Vergleich an den Tagen nach einer Zeitumstellung nicht mehr
+- **Charts**: Charts mit drei oder mehr Einheiten zeigen am Handy nur noch zwei Achsen, damit die Kurven Platz haben
 
 ## 1.71.0 - 2026-12-26
 

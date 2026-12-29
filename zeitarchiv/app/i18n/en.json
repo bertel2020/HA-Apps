@@ -6602,6 +6602,11 @@
     "{count} von {total} Serien: zu viele Rohwerte": "{count} of {total} series: too many raw values",
     "{count} von {total} Serien fehlen: zu viele Rohwerte. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": "{count} of {total} series are missing: too many raw values. Choose a shorter period or switch off \"Raw values\".",
     "+{count} in anderen Bereichen": "+{count} in other panels",
-    "+{count} in anderen Bereichen — Klick auf eine freie Stelle: Alle anzeigen": "+{count} in other panels — click an empty spot: show all"
+    "+{count} in anderen Bereichen — Klick auf eine freie Stelle: Alle anzeigen": "+{count} in other panels — click an empty spot: show all",
+    "{count} weitere Einheit ohne Achse": {
+      "source_other": "{count} weitere Einheiten ohne Achse",
+      "one": "{count} more unit without an axis",
+      "other": "{count} more units without an axis"
+    }
   }
 }

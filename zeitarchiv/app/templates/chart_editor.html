@@ -929,6 +929,8 @@
           <p class="hint hint-status" x-show="!loading && limitedIds.length" x-cloak x-text="limitedText"></p>
           {# Schwellen (ROADMAP 1.80): die Achse wird für sie nicht erweitert, deshalb der Hinweis. #}
           <p class="hint hint-status" x-show="hasData && thresholdOutside" x-cloak x-text="thresholdOutside"></p>
+          {# Am Handy hat je Seite nur eine Y-Achse Platz; die übrigen Werte nennen Tooltip und Legende. #}
+          <p class="hint hint-status" x-show="hasData && surplusAxes" x-cloak x-text="surplusAxesText"></p>
         </div>
         <!-- Ersetzt ECharts' eigene Legende komplett (dort per legend.show:false
              stummgeschaltet, siehe render()) — ein Klick auf einen Chip

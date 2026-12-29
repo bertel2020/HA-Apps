@@ -511,6 +511,8 @@
     // Gezeichnete Bereiche: {areas, mobile, height, bars, rows (Serienindex -> Rechtecke), axisAreas (Bereich je Y-Achse)},
     // null = ungeteiltes Chart. Wie chartInstance außerhalb von x-data: ECharts bekäme sonst Alpines Proxys als Daten.
     let areaCtx = null;
+    // Achsen und Ränder eines ungeteilten Charts mit mehr als zwei Einheiten (ChartTileRender.axisFrame()), sonst null.
+    let axisCtx = null;
 
     // Zeitraum aus der Adresse, den rememberPeriod() vor einem Sprung hineingeschrieben hat: der Rückweg zeigt wieder ihn.
     // Eine Stunde steht als Uhrzeit darin, ein Versatz ab jetzt wäre nach der nächsten vollen Stunde ein anderer.
@@ -656,6 +658,8 @@
         thresholdsOpen: [],
         thresholdPickerFor: null,
         thresholdOutside: '',
+        // Zahl der Einheiten, deren Achse am Handy keinen Platz hat.
+        surplusAxes: 0,
         thresholdLineOptions: [
           {value: 'dashed', label: t('gestrichelt')},
           {value: 'dotted', label: t('gepunktet')},
@@ -2684,6 +2688,7 @@
         resizeChart() {
           if (!chartInstance) return;
           chartInstance.resize();
+          this.refitAxes();
           if (!areaCtx) return;
           // Über die Handy-Grenze hinweg ändert sich die Höhe der Bereiche, sonst nur ihre Ränder.
           if (areaCtx.mobile === narrowScreen()) { this.fitAreas(); return; }
@@ -2691,6 +2696,18 @@
           const zoom = this.zoomRange;
           this.render();
           if (zoom && areaCtx) this.zoomAreas(zoom);
+        },
+        // Gedrehtes Handy, geänderte Fensterbreite: je Seite eine oder alle Achsen; Ausschnitt und Legende bleiben.
+        refitAxes() {
+          if (!axisCtx) return;
+          const width = chartInstance.getDom().clientWidth;
+          const surplus = ChartTileRender.surplusAxes(axisCtx.yAxis.length, width);
+          if (surplus === this.surplusAxes) return;
+          this.surplusAxes = surplus;
+          chartInstance.setOption(ChartTileRender.axisFrame(axisCtx, width));
+        },
+        get surplusAxesText() {
+          return t.n('{count} weitere Einheit ohne Achse', '{count} weitere Einheiten ohne Achse', this.surplusAxes);
         },
         // Gezeichnete Bereiche mit ihren Serien, leer = ein Chart wie immer. Optionen, die sich mit Bereichen nicht vertragen
         // (ChartAreas.conflicts()), gehen vor: ein so gespeichertes Chart erscheint ungeteilt statt falsch.
@@ -2844,6 +2861,8 @@
           // Mehrere Bereiche: Ein offener Tooltip muss vor dem Ersetzen der Option zu sein, sonst greift sein Zeitgeber ins Leere.
           if (areaCtx && chartInstance) chartInstance.dispatchAction({type: 'hideTip'});
           areaCtx = null;
+          axisCtx = null;
+          this.surplusAxes = 0;
           // Gilt nur für den Zeitverlauf; render-Pfade ohne Schwellen (Kreis, Zeitstrahl, …) lassen ihn leer.
           this.thresholdOutside = '';
           if (!chartInstance) {
@@ -3897,6 +3916,10 @@
             this.layoutAreaBars();
             areaBars.forEach(bar => { echartsSeries[bar.index].data = areaCtx.rows.get(bar.index); });
             this.applyAreas(option);
+          } else if (multiAxisSide && !horizontalActive) {
+            const {left, right, containLabel} = option.grid;
+            axisCtx = {yAxis, wide: {left, right, containLabel}, narrow: {left: 24, right: 10, containLabel: true}};
+            this.surplusAxes = ChartTileRender.fitAxes(option, axisCtx, chartInstance.getDom().clientWidth);
           }
           chartInstance.setOption(option, true);
           chartInstance.resize();
