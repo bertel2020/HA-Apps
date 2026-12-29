@@ -8,6 +8,7 @@ beiden Zeitumstellungen."""
 from __future__ import annotations
 
 import datetime as _dt
+import itertools
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -40,19 +41,20 @@ def _local(*args: int) -> float:
 
 
 class Setup:
-    def __init__(self, tmp: Path, now: _dt.datetime, first: _dt.datetime, switch_day: _dt.date) -> None:
+    def __init__(self, tmp: Path, now: _dt.datetime, first: _dt.datetime, switch_day: _dt.date, pace: int = 1) -> None:
+        """``pace``: so viel seltener melden alle Entitäten (für Tests über mehr als ein Jahr)."""
         self.tmp, self.now, self.first, self.switch_day = tmp, now, first.timestamp(), switch_day
         self.index = Index(tmp / "index.sqlite")
         self.rows: dict[str, list[tuple[float, float]]] = {}
         end = now.timestamp()
         # Alle 7 Minuten 13 Sekunden ein Zählerwert: trifft nie auf eine Abschnittsgrenze. Einmal läuft er zurück.
-        steps = int((end - self.first) // 433)
+        steps = int((end - self.first) // (433 * pace))
         counter, value = [], 100.0
         for i in range(steps):
             value += 0.01 * (i % 5)
             if i == steps // 3:
                 value = 0.3  # Rücksetzer
-            counter.append((self.first + i * 433, round(value, 4)))
+            counter.append((self.first + i * 433 * pace, round(value, 4)))
         self._write(COUNTER, "sensor", "total_increasing", "kWh", counter)
         self.index.get_or_create_entity(ROLE, "sensor", "total_increasing", "kWh")
         self.index.set_entity_hourly_rollup(ROLE, True)
@@ -62,21 +64,22 @@ class Setup:
         switch, ts, on = [], self.first + 60, True
         while ts < end:
             switch.append((ts, 1.0 if on else 0.0))
-            ts += 47 * 60 if on else 74 * 60
+            ts += (47 * 60 if on else 74 * 60) * pace
             on = not on
         self._write(SWITCH, "binary_sensor", None, None, switch)
         self._write(SENSOR, "sensor", "measurement", "°C", [
-            (self.first + i * 97, float((i * 7) % 50)) for i in range(int((end - self.first) // 97))
+            (self.first + i * 97 * pace, float((i * 7) % 50)) for i in range(int((end - self.first) // (97 * pace)))
         ])
         rotate_all_stale(tmp, self.index, TZ, now=now)
 
     def _write(self, entity_id: str, domain: str, state_class, unit, rows) -> None:
         self.index.get_or_create_entity(entity_id, domain, state_class, unit)
         # append_many() schreibt alles in die Monatsdatei der ersten Zeile.
-        month = self.now.replace(day=1, hour=0, minute=0, second=0, microsecond=0).timestamp()
-        for part in ([row for row in rows if row[0] < month], [row for row in rows if row[0] >= month]):
-            if part:
-                hotbuffer.append_many(self.tmp, entity_id, part, TZ)
+        for _month, group in itertools.groupby(rows, key=lambda row: f"{_dt.datetime.fromtimestamp(row[0], TZ):%Y-%m}"):
+            part = list(group)
+            # Monat für Monat archivieren wie im Betrieb: Das Rollup eines Monats braucht den letzten Wert davor.
+            rotate_all_stale(self.tmp, self.index, TZ, now=_dt.datetime.fromtimestamp(part[0][0], TZ))
+            hotbuffer.append_many(self.tmp, entity_id, part, TZ)
         self.index.record_write(entity_id, rows[0][0])
         self.index.record_write(entity_id, rows[-1][0])
         self.rows[entity_id] = rows
@@ -111,8 +114,26 @@ def setup(request, tmp_path: Path):
     built.index.close()
 
 
+@pytest.fixture(params=list(CASES))
+def long_setup(request, tmp_path: Path):
+    """Wie ``setup``, aber mit 15 Monaten Vorlauf, damit auch ein rollierendes Jahr mitten im Archiv beginnt."""
+    now, _first, switch_day = CASES[request.param]
+    built = Setup(tmp_path, now, now - _dt.timedelta(days=450), switch_day, pace=7)
+    yield built
+    built.index.close()
+
+
 @pytest.fixture
 def client(setup: Setup, monkeypatch: pytest.MonkeyPatch):
+    yield from _client(setup, monkeypatch)
+
+
+@pytest.fixture
+def long_client(long_setup: Setup, monkeypatch: pytest.MonkeyPatch):
+    yield from _client(long_setup, monkeypatch)
+
+
+def _client(setup: Setup, monkeypatch: pytest.MonkeyPatch):
     now = setup.now
 
     class _FixedClock(_dt.datetime):
@@ -212,6 +233,105 @@ def test_the_sum_of_a_period_does_not_depend_on_the_grouping(setup: Setup, clien
     for entity_id, by_bucket in sums.items():
         expected = setup.on_seconds(lo, hi) if entity_id == SWITCH else setup.growth(entity_id, lo, hi)
         assert by_bucket == {bucket: pytest.approx(expected, abs=1e-3) for bucket in BUCKET_SECONDS}, entity_id
+
+
+# --- Automatische Gruppierung: der angeschnittene Anfang im Archiv -------------------------------------------------
+
+
+def _integral_of(points: list[dict], start: float, end: float) -> float:
+    """Wert mal Dauer: Jeder Punkt gilt vom Beginn seines Abschnitts (im Fenster) bis zum nächsten."""
+    stamps = [max(p["ts"], start) for p in points] + [end]
+    return sum(p["value"] * (b - a) for p, a, b in zip(points, stamps, stamps[1:], strict=False))
+
+
+@pytest.mark.parametrize("params", [
+    {"range": "week"}, {"range": "week", "offset": -1}, {"range": "month"}, {"range": "month", "offset": -1},
+    {"range": "quarter"}, {"range": "year"},
+], ids=str)
+def test_the_automatic_grouping_counts_the_cut_first_section(long_setup: Setup, long_client, params: dict) -> None:
+    """Ein rollierender Zeitraum beginnt mitten am Tag. Liegt sein Anfang in einem archivierten Monat, fehlte der erste
+    Tag (Zähler) oder die erste Stunde (Schalter, Messwert): Das Rollup kennt nur ganze Abschnitte."""
+    ids = [COUNTER, ROLE, METER, SWITCH, SENSOR]
+    for kind in ("line", "bar"):
+        query = {
+            "entity_ids": ",".join(ids), "continuous": "true", "kinds": ",".join(f"{x}:{kind}" for x in ids), **params,
+        }
+        response = long_client.get("/api/query-multi", params=query)
+        assert response.status_code == 200, response.text
+        data = response.json()
+        lo, hi = data["window_start"], data["window_end"]
+        assert lo > long_setup.first
+        series = {entry["entity_id"]: entry["points"] for entry in data["series"]}
+        fixed = {
+            entry["entity_id"]: entry["points"]
+            for entry in _query(long_client, ",".join(ids), 86400, continuous="true", **params)["series"]
+        } if params["range"] != "quarter" else None
+        for entity_id in (COUNTER, ROLE, METER, SWITCH):
+            total = sum(p["value"] for p in series[entity_id])
+            expected = long_setup.on_seconds(lo, hi) if entity_id == SWITCH else long_setup.growth(entity_id, lo, hi)
+            assert total == pytest.approx(expected, abs=1e-3), (entity_id, kind)
+            if fixed is not None:
+                assert total == pytest.approx(sum(p["value"] for p in fixed[entity_id]), abs=1e-3), (entity_id, kind)
+        stamps = [p["ts"] for p in series[SENSOR]]
+        assert len(stamps) == len(set(stamps)) and not series[SENSOR][0].get("held")
+        assert _integral_of(series[SENSOR], lo, hi) == pytest.approx(long_setup.integral(lo, hi), rel=1e-6), kind
+
+
+@pytest.mark.parametrize("name", ["im selben Abschnitt", "bis zur Grenze", "über mehrere", "ab der Grenze"])
+def test_a_cut_start_is_counted_once(setup: Setup, name: str) -> None:
+    """Auch an der Zeitumstellung, wo zwei Ortszeiten derselben Zone nicht nach ihrer Uhrzeit vergleichbar sind."""
+    day = setup.switch_day
+    half_past_one = _local(day.year, day.month, day.day, 1, 30)
+    for start in (half_past_one + i * 1800 for i in range(5)):
+        if name == "ab der Grenze":
+            start += 1800 if start % 3600 else 0
+        ends = {
+            "im selben Abschnitt": [start + 600], "bis zur Grenze": [start + 1800],
+            "über mehrere": [start + 3600, start + 3 * 3600 + 600, start + 20 * 3600], "ab der Grenze": [start + 3600, start + 5000],
+        }[name]
+        for end in ends:
+            bounds = [_dt.datetime.fromtimestamp(ts, TZ) for ts in (start, end)]
+
+            def rows(entity_id: str, kind: str, level: str, bounds=bounds):
+                found = query_mod._fine_rows_until(setup.tmp, setup.index, entity_id, kind, level, *bounds, TZ, setup.now)
+                stamps = [row.bucket_start for row in found]
+                assert stamps == sorted(set(stamps))
+                return found
+
+            for level, entity_id in (("tag", COUNTER), ("stunde", ROLE)):
+                total = sum(row.value for row in rows(entity_id, "counter", level))
+                assert total == pytest.approx(setup.growth(entity_id, start, end), abs=1e-6)
+            assert sum(row.on_seconds for row in rows(SWITCH, "switch", "stunde")) == pytest.approx(setup.on_seconds(start, end))
+            hours = rows(SENSOR, "standard", "stunde")
+            assert sum(row.covered_seconds for row in hours) == pytest.approx(end - start)
+            assert sum(row.value * row.covered_seconds for row in hours) == pytest.approx(setup.integral(start, end))
+
+
+def test_only_the_cut_section_is_read_from_the_raw_values(long_setup: Setup, monkeypatch) -> None:
+    read: list[tuple[float, float]] = []
+    original = query_mod._raw_sections
+
+    def spy(data_dir, index, entity_id, aggregation_type, start, end, *rest):
+        read.append((start.timestamp(), end.timestamp()))
+        return original(data_dir, index, entity_id, aggregation_type, start, end, *rest)
+
+    monkeypatch.setattr(query_mod, "_raw_sections", spy)
+    for entity_id, seconds in ((COUNTER, 86400), (SWITCH, 3600), (SENSOR, 3600)):
+        read.clear()
+        query_mod.query_series(long_setup.tmp, long_setup.index, entity_id, "year", TZ, long_setup.now, continuous=True)
+        assert len(read) == 1 and 0 < read[0][1] - read[0][0] < seconds, entity_id
+        read.clear()
+        query_mod.query_series(long_setup.tmp, long_setup.index, entity_id, "year", TZ, long_setup.now)
+        assert read == [], "ein Kalenderzeitraum beginnt auf einer Grenze"
+
+
+def test_a_dense_first_day_does_not_break_the_chart(setup: Setup, monkeypatch) -> None:
+    """Der angeschnittene Tag darf mehr Rohwerte haben als die Rohwert-Ansicht zeigt (100.000)."""
+    monkeypatch.setattr(query_mod, "MAX_RAW_QUERY_POINTS", 10)
+    start = _dt.datetime.fromtimestamp(setup.first + 3 * 86400 + 4321, TZ)
+    end = _dt.datetime(start.year, start.month, start.day, tzinfo=TZ) + _dt.timedelta(days=2)
+    rows = query_mod._fine_rows_until(setup.tmp, setup.index, COUNTER, "counter", "tag", start, end, TZ, setup.now)
+    assert sum(row.value for row in rows) == pytest.approx(setup.growth(COUNTER, start.timestamp(), end.timestamp()), abs=1e-6)
 
 
 def test_the_change_of_clocks_gives_days_of_23_and_25_hours(setup: Setup, client) -> None:

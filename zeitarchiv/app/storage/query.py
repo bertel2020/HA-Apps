@@ -852,7 +852,7 @@ def _fine_rows_until(
     read_cache: QueryReadCache | None = None,
 ) -> list[rollup.FineRow]:
     """Feine Rollup-Zeilen (tag/stunde) für [start, end) — auch dann exakt, wenn
-    ``end`` MITTEN in einem Bucket liegt.
+    ``start`` oder ``end`` MITTEN in einem Bucket liegt.
 
     Ein Rollup kennt nur ganze Buckets: ein Fenster, das um 17:51 Uhr des 6.
     Oktobers endet, würde mit ``bucket_start < end`` den GANZEN 6. Oktober
@@ -861,20 +861,43 @@ def _fine_rows_until(
     Vorjahresvergleich ("2025 YTD bis 06.10.") und den "Gleichen Zeitpunkt"-
     Vergleich einer Vorperiode. Der angeschnittene letzte Bucket wird deshalb
     aus den Rohdaten bis ``end`` neu berechnet, alle davor kommen weiter aus dem
-    Rollup. Liegt ``end`` auf einer Grenze, bleibt es beim reinen Rollup-Lesen."""
-    key_fn = rollup.named_bucket_key(tz, level)
-    tail_start = key_fn(end.timestamp())
-    whole_end = end if tail_start >= end else tail_start
-    rows = _read_rollup_rows(
+    Rollup. Liegt ``end`` auf einer Grenze, bleibt es beim reinen Rollup-Lesen.
+
+    Ebenso der Anfang (rollierende Zeiträume): Der Bucket, in dem ``start`` liegt, beginnt
+    davor und fehlte mit ``bucket_start >= start`` ganz. Er kommt ab ``start`` aus den
+    Rohdaten und trägt wie jeder andere seinen eigenen Beginn, auch wenn der vor ``start``
+    liegt. Verglichen wird die absolute Zeit, siehe _bucket_rows()."""
+    start_ts, end_ts = start.timestamp(), end.timestamp()
+    if start_ts >= end_ts:
+        return []
+    key_fn, next_fn = rollup.named_bucket_key(tz, level), rollup.named_bucket_next(tz, level)
+    rows: list[rollup.FineRow] = []
+    first = key_fn(start_ts)
+    if first.timestamp() < start_ts:
+        following = next_fn(first).astimezone(tz)
+        head_end = following if following.timestamp() < end_ts else end
+        # Zeilengrenze wie bei fester Gruppierung: Ein dichter erster Tag darf mehr Werte haben, als die Rohansicht zeigt.
+        rows += _raw_sections(
+            data_dir, index, entity_id, aggregation_type, start.astimezone(tz), head_end, tz, now_local, key_fn, next_fn,
+            read_cache or QueryReadCache(), RowBudget(MAX_RAW_SCAN_ROWS),
+        )
+        if head_end is end:
+            return rows
+        start = following
+    tail_start = key_fn(end_ts)
+    cut_end = tail_start.timestamp() < end_ts
+    whole_end = tail_start if cut_end else end
+    whole = _read_rollup_rows(
         data_dir, entity_id, level, start.timestamp(), whole_end.timestamp(), read_cache
     )
     if aggregation_type == "standard":
-        rows = _with_silent_months(
-            rows, data_dir, index, entity_id, level, start, whole_end, tz, now_local, read_cache
+        whole = _with_silent_months(
+            whole, data_dir, index, entity_id, level, start, whole_end, tz, now_local, read_cache
         )
-    if tail_start >= end:
+    rows += whole
+    if not cut_end:
         return rows
-    raw_start = max(start, tail_start)
+    raw_start = tail_start
     if aggregation_type == "standard":
         raw = _raw_standard_rows(
             data_dir, index, entity_id, raw_start.timestamp(), end.timestamp(), tz, now_local, read_cache
@@ -1484,9 +1507,9 @@ def _raw_sections(
     now_local: datetime, key_fn: Callable, next_fn: Callable, read_cache: QueryReadCache, budget: RowBudget,
 ) -> list[rollup.FineRow]:
     """Abschnitte von [start, end) innerhalb eines Monats aus den Rohwerten."""
-    if start >= end:
-        return []
     start_ts, end_ts = start.timestamp(), end.timestamp()
+    if start_ts >= end_ts:  # über die absolute Zeit, siehe _bucket_rows()
+        return []
     if aggregation_type == "counter":
         return _counter_sections(data_dir, index, entity_id, start, end, tz, now_local, key_fn, read_cache, budget)
     if aggregation_type == "standard":
