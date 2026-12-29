@@ -18,7 +18,10 @@ DISPLAY_MODE_METRICS = {"count": "count", "both": "both"}
 def _counted(points: list[dict] | None) -> list[dict] | None:
     if points is None:
         return None
-    return [{"ts": p["ts"], "value": p.get("count"), "min": None, "max": None} for p in points]
+    return [
+        {"ts": p["ts"], "value": p.get("count"), "min": None, "max": None, **({"partial": True} if p.get("partial") else {})}
+        for p in points
+    ]
 
 
 def default_metric(display_mode: str | None) -> str:

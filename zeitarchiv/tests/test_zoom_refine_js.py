@@ -1,5 +1,6 @@
 """Reine Logik des Nachladens beim Zoom (static/js/zoom-refine.js, Roadmap 1.100), unter node ausgeführt."""
 import json
+import os
 import shutil
 import subprocess
 
@@ -207,3 +208,126 @@ def test_the_controller_reports_thinned_and_limit_answers() -> None:
 
 def test_cancel_stops_a_pending_debounce() -> None:
     assert _flow("const t = make(); t.ctl.schedule(); t.ctl.cancel(); await sleep(40); return t.log.fetches.length;") == 0
+
+
+# --- Balken der Bereiche (createBarController) ------------------------------------------------------------------------
+# Der Ersatz-Server zählt je Minute einen festen Wert: Die Summe der Balken muss vor und nach dem Verfeinern dieselbe sein.
+
+BARS = r"""
+const z = require(%(module)s);
+const areas = require(%(areas)s);
+globalThis.window = globalThis; globalThis.document = {documentElement: {dataset: {tz: 'Europe/Berlin'}}};
+(0, eval)(require('fs').readFileSync(%(time)s, 'utf8'));
+const cal = ServerTime.calendarSpan;
+const at = (...p) => ServerTime.toEpoch(...p);
+const HOUR = 3600, H = 3600e3;
+const minute = (id, ts) => (id === 'sensor.b' ? 2 : 1) * (1 + (ts / 60) %% 7);
+const amount = (id, from, to) => { let sum = 0; for (let t = from; t < to; t += 60) sum += minute(id, t); return sum; };
+const spanOf = (ts, step, origin) => step.seconds ? [Math.floor(ts / step.seconds) * step.seconds, (Math.floor(ts / step.seconds) + 1) * step.seconds] : cal(ts, step, origin);
+function sections(id, from, to, step, origin) {
+  const out = [];
+  for (let [a, b] = spanOf(from, step, origin); a < to; [a, b] = spanOf(b, step, origin)) out.push({ts: a, value: amount(id, a, b)});
+  return out;
+}
+function make({start, end, step, bars = [['sensor.a', null]], visible, opts = {}, ...ctx}) {
+  const log = {fetches: [], states: [], sets: 0}, state = {};
+  state.ctx = {windowStart: start, periodEnd: end, bars: bars.map(([entityId, stackKey, own]) => ({
+    id: 'm:' + entityId, entityId, stackKey, step: own || step, origin: start, coarse: sections(entityId, start, end, own || step, start),
+  })), ...ctx};
+  state.visible = visible; state.shown = new Map(state.ctx.bars.map(b => [b.id, b.coarse]));
+  const host = {
+    ctx: () => state.ctx, visible: () => state.visible && {start: state.visible[0] * 1000, end: state.visible[1] * 1000},
+    axis: () => [start * 1000, end * 1000 - 1000], small: () => !!opts.small,
+    fetchWindow: async params => {
+      log.fetches.push(params);
+      if (opts.fail) throw new Error('500');
+      const own = areas.stepOf(+params.bucket);
+      return {series: params.entity_ids.split(',').filter(id => id !== opts.missing).map(id => (id === opts.limited
+        ? {entity_id: id, limit_exceeded: true, points: []}
+        : {entity_id: id, points: sections(id, +params.from_ts, Math.min(+params.to_ts, end), own, start)}))};
+    },
+    setBars: (points, step) => { log.sets += 1; log.step = step; state.shown = points; }, setState: s => log.states.push(s),
+  };
+  const sum = id => state.shown.get('m:' + id).reduce((n, p) => n + p.value, 0);
+  // Balken stehen lückenlos und ohne Überlappung nebeneinander.
+  const tidy = id => {
+    const bar = state.ctx.bars.find(b => b.entityId === id);
+    const spans = areas.barLayout([{areaId: 'a', step: bar.step, origin: start, points: state.shown.get(bar.id)}])[0];
+    return spans.every((s, i) => !i || s[0] === spans[i - 1][1]);
+  };
+  const steps = id => [...new Set(state.shown.get('m:' + id).map(p => p.step ? areas.stepSeconds(p.step) : 0))].sort((a, b) => a - b);
+  return {ctl: z.createBarController(host, {delayMs: 1, failureHoldMs: 40}), log, state, sum, tidy, steps};
+}
+(async () => { %(body)s })().then(r => console.log(JSON.stringify(r)));
+"""
+
+
+def _bars(body: str):
+    script = BARS % {
+        "module": json.dumps(str(MODULE)), "areas": json.dumps(str(APP / "static/js/chart-areas.js")),
+        "time": json.dumps(str(APP / "static/js/server-time.js")), "body": body,
+    }
+    run = subprocess.run(["node", "-e", script], capture_output=True, text=True, timeout=60, env={**os.environ, "TZ": "America/New_York"})
+    assert run.returncode == 0, run.stderr[-2000:]
+    return json.loads(run.stdout)
+
+
+@pytest.mark.parametrize("start, end, step, visible, expected", [
+    # Woche, sechs Stunden über Mitternacht: zwei ganze Tage in Stunden
+    ("at(2024,5,6)", "at(2024,5,13)", "{days: 1}", "[at(2024,5,8,22), at(2024,5,9,4)]", [0, 3600]),
+    # Tag der Zeitumstellung im Frühjahr und im Herbst
+    ("at(2024,3,25)", "at(2024,4,1)", "{days: 1}", "[at(2024,3,31,1), at(2024,3,31,6)]", [0, 900]),
+    ("at(2024,10,21)", "at(2024,10,28)", "{days: 1}", "[at(2024,10,27,1), at(2024,10,27,3)]", [0, 300]),
+    # Tag: Stunden zu Minuten; am Rand des Zeitraums
+    ("at(2024,5,6)", "at(2024,5,7)", "{seconds: 3600}", "[at(2024,5,6), at(2024,5,6,0,40)]", [0, 60]),
+    ("at(2024,5,6)", "at(2024,5,7)", "{seconds: 3600}", "[at(2024,5,6,23,20), at(2024,5,7) - 1]", [0, 60]),
+    # Jahr: Monate zu Tagen, und zu Minuten mit Tagen für den Rest des Monats
+    ("at(2024,1,1)", "at(2025,1,1)", "{months: 1}", "[at(2024,3,20), at(2024,4,10)]", [0, 86400]),
+    ("at(2024,1,1)", "at(2025,1,1)", "{months: 1}", "[at(2024,3,31,1), at(2024,3,31,2)]", [0, 60, 86400]),
+])
+def test_finer_bars_add_up_to_the_same_sum_without_gaps_or_overlap(start, end, step, visible, expected) -> None:
+    out = _bars(f"""const t = make({{start: {start}, end: {end}, step: {step}, visible: {visible}}});
+      const before = t.sum('sensor.a'); await t.ctl.run();
+      return {{before, after: t.sum('sensor.a'), tidy: t.tidy('sensor.a'), steps: t.steps('sensor.a'), states: t.log.states,
+        points: Math.max(...t.log.fetches.map(f => (f.to_ts - f.from_ts) / f.bucket))}};""")
+    assert out["after"] == pytest.approx(out["before"]) and out["tidy"]
+    assert out["steps"] == expected and out["states"] == ["loading", "bars"]
+    assert out["points"] < 3500, "auch in einem Jahr bleibt die Abfrage klein"
+
+
+def test_all_members_of_a_stack_change_together_or_not_at_all() -> None:
+    call = """const t = make({start: at(2024,5,6), end: at(2024,5,13), step: {days: 1}, visible: [at(2024,5,8,22), at(2024,5,9,4)],
+      bars: [['sensor.a', 's'], ['sensor.b', 's'], ['sensor.c', null]], opts: %s}); await t.ctl.run();
+      return [t.steps('sensor.a'), t.steps('sensor.b'), t.steps('sensor.c'), t.log.states.at(-1)];"""
+    assert _bars(call % "{}") == [[0, 3600], [0, 3600], [0, 3600], "bars"]
+    assert _bars(call % "{limited: 'sensor.b'}") == [[0], [0], [0, 3600], "limit"]
+    assert _bars(call % "{missing: 'sensor.b'}") == [[0], [0], [0, 3600], "error"]
+
+
+def test_a_member_that_is_fine_enough_already_counts_as_loaded() -> None:
+    out = _bars("""const t = make({start: at(2024,5,6,10), end: at(2024,5,6,11), step: {seconds: 300}, visible: [at(2024,5,6,10,10), at(2024,5,6,10,30)],
+      bars: [['sensor.a', 's'], ['sensor.b', 's', {seconds: 60}]]}); await t.ctl.run();
+      return [t.log.fetches.map(f => f.entity_ids), t.steps('sensor.a'), t.steps('sensor.b')];""")
+    assert out == [["sensor.a"], [0, 60], [0]]
+
+
+def test_leaving_the_zoom_brings_the_coarse_bars_back_and_a_redraw_forgets_them() -> None:
+    out = _bars("""const t = make({start: at(2024,5,6), end: at(2024,5,13), step: {days: 1}, visible: [at(2024,5,8,22), at(2024,5,9,4)]});
+      await t.ctl.run(); t.state.visible = null; await t.ctl.run();
+      const first = [t.log.sets, t.log.step, t.steps('sensor.a'), t.log.states.at(-1)];
+      t.ctl.cancel(); await t.ctl.run(); return [...first, t.log.sets];""")
+    assert out == [2, None, [0], "", 2]
+
+
+def test_a_repeated_window_comes_from_the_cache_and_a_failure_is_not_repeated_at_once() -> None:
+    call = """const t = make({start: at(2024,5,6), end: at(2024,5,13), step: {days: 1}, visible: [at(2024,5,8,22), at(2024,5,9,4)], opts: %s});
+      await t.ctl.run(); await t.ctl.run(); return [t.log.fetches.length, t.log.states.at(-1), t.sum('sensor.a') > 0];"""
+    assert _bars(call % "{}") == [1, "bars", True]
+    assert _bars(call % "{fail: true}") == [1, "error", True]
+
+
+def test_a_rolling_period_does_not_reach_in_front_of_its_beginning() -> None:
+    out = _bars("""const start = at(2024,5,6,10,7);
+      const t = make({start, end: at(2024,5,13,10,7), step: {days: 1}, visible: [start, start + 4 * HOUR]}); await t.ctl.run();
+      return [+t.log.fetches[0].from_ts - start, t.tidy('sensor.a'), t.steps('sensor.a')];""")
+    assert out == [0, True, [0, 900]]

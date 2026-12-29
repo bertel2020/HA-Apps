@@ -1,5 +1,5 @@
 // Nachladen beim Zoom (Roadmap 1.100): reine Hilfsfunktionen, ohne DOM und ohne ECharts, damit sie unter node
-// getestet werden können. Der Ablauf (Entprellen, Anfrage, Anwenden) steht in pages/chart_editor.js.
+// getestet werden können. Was wo gezeichnet wird, wissen nur die Seiten (host).
 (function (root) {
   'use strict';
 
@@ -11,8 +11,8 @@
   const GRID = 20;
 
   // Fenster [from, to) in Unix-Sekunden für den Server, oder null, wenn kein Ausschnitt gewählt ist oder er
-  // größer ist als die Rohwerte-Grenze. visible = {start, end} in ms; axisMin/axisMax = Grenzen der x-Achse in ms.
-  function requestWindow(visible, axisMin, axisMax) {
+  // größer ist als maxSeconds (Rohwerte-Grenze). visible = {start, end} in ms; axisMin/axisMax = Grenzen der x-Achse in ms.
+  function requestWindow(visible, axisMin, axisMax, maxSeconds = MAX_WINDOW_SECONDS) {
     if (!visible || axisMin == null || axisMax == null) return null;
     const span = visible.end - visible.start;
     if (!(span > 0)) return null;
@@ -23,7 +23,7 @@
     // Das Ende ist beim Server ausgeschlossen: eine Sekunde mehr, damit ein Wert genau auf dem Rand dazugehört.
     const from = Math.floor(a / 1000);
     const to = Math.ceil(b / 1000) + 1;
-    if (to - from > MAX_WINDOW_SECONDS || to <= from) return null;
+    if (to - from > maxSeconds || to <= from) return null;
     return {from, to};
   }
 
@@ -71,20 +71,14 @@
     };
   }
 
-  // Der Ablauf „Zoom → feinere Werte holen → in die Serien einsetzen“ für Seiten mit einer einfachen Serienstruktur
-  // (Entitätsseite). Die Seite liefert über `host` nur, was sie weiß; Entprellen, höchstens eine Anfrage zugleich,
-  // Cache, Fehlersperre und das Zusammensetzen der Daten stehen hier und sind unter node getestet.
+  // Der Ablauf hinter beiden Steuerungen unten: Entprellen, höchstens eine Anfrage zugleich, Cache und Fehlersperre.
   //
-  // host.ctx()          aktueller Kontext {series: [...], windowEnd} oder null; ein neuer Kontext (neues Zeichnen) macht
-  //                     laufende Anfragen ungültig. Je Serie: {id, entityId, coarse, bucketSeconds, mapRow, refined}.
-  // host.visible()      gezeigter Ausschnitt {start, end} in ms oder null (kein Zoom)
-  // host.axis()         [min, max] der x-Achse in ms
-  // host.width()        Breite der Zeichenfläche in Pixeln
-  // host.fetchWindow(params, signal)  -> Promise der geparsten Antwort von /api/query-multi (wirft bei Fehlern);
-  //                     incomplete: ein Teil der Serien wurde nicht geladen (series-loader.js)
-  // host.setData(updates, refined)    updates = [{series, data}]; refined = irgendeine Serie zeigt Rohwerte
-  // host.setState(state)              '' | 'loading' | 'raw' | 'thinned' | 'toolarge' | 'error' | 'limit'
-  function createController(host, options) {
+  // host: ctx() aktueller Kontext oder null; ein neuer (neues Zeichnen) macht laufende Anfragen ungültig.
+  //       fetchWindow(params, signal) -> Promise der geparsten Antwort von /api/query-multi (wirft bei Fehlern);
+  //       incomplete: ein Teil der Serien wurde nicht geladen (series-loader.js). setState(state).
+  // plan(ctx) -> {idle: Zustand} (nichts zu laden) oder {parts: [{key, params}], …}, restore(ctx) setzt die groben Daten
+  // wieder ein, apply(ctx, answers, job) die feinen; answers in der Reihenfolge von parts.
+  function createRunner(host, options, {plan, restore, apply}) {
     const delay = options && options.delayMs != null ? options.delayMs : 300;
     const failureHoldMs = options && options.failureHoldMs != null ? options.failureHoldMs : 30000;
     let timer = null;
@@ -94,34 +88,13 @@
     let cache = null;
     let failed = null;
 
-    function restore(ctx) {
-      const updates = [];
-      for (const x of ctx.series) {
-        if (!x.refined) continue;
-        x.refined = false;
-        updates.push({series: x, data: x.coarse});
-      }
-      if (updates.length) host.setData(updates, false);
-    }
-
-    function apply(ctx, rows, win, incomplete) {
-      const updates = [];
-      let anyRaw = false, anyThinned = false, anyLimit = false;
-      for (const x of ctx.series) {
-        const entry = rows.get(x.entityId);
-        if (!entry) continue;
-        if (entry.limit_exceeded) { anyLimit = true; continue; }
-        const data = merge(
-          x.coarse, entry.points || [], win.from * 1000, win.to * 1000,
-          ctx.windowEnd != null ? ctx.windowEnd * 1000 : null, x.mapRow,
-        );
-        x.refined = true;
-        anyRaw = true;
-        if (entry.thinned) anyThinned = true;
-        updates.push({series: x, data});
-      }
-      if (updates.length) host.setData(updates, ctx.series.some(x => x.refined));
-      host.setState(incomplete ? 'error' : anyLimit ? 'limit' : (anyThinned ? 'thinned' : (anyRaw ? 'raw' : '')));
+    async function fetchPart(part, signal) {
+      const known = cache.get(part.key);
+      if (known) return known;
+      const data = await host.fetchWindow(part.params, signal);
+      // Fehlt ein Teil der Serien, holt der nächste Zoomschritt ihn neu.
+      if (!data.incomplete && cache) cache.set(part.key, data);
+      return data;
     }
 
     async function run() {
@@ -129,33 +102,23 @@
       if (!ctx) return;
       // Höchstens eine Anfrage zugleich; was währenddessen gezoomt wird, kommt danach in einem Zug.
       if (busy) { pending = true; return; }
-      const visible = host.visible();
-      const width = host.width();
-      const span = visible ? visible.end - visible.start : 0;
-      const wanted = visible ? ctx.series.filter(x => needsRefine(x.bucketSeconds, span, width)) : [];
-      const axis = host.axis();
-      const win = wanted.length ? requestWindow(visible, axis[0], axis[1]) : null;
-      if (!win) {
-        // Kein Ausschnitt, nichts zu verfeinern oder Ausschnitt über der Rohwerte-Grenze: grobe Daten zurück.
+      const job = plan(ctx);
+      if (!job.parts) {
         restore(ctx);
-        host.setState(visible && wanted.length ? 'toolarge' : '');
+        host.setState(job.idle);
         return;
       }
-      const key = `${wanted.map(x => x.entityId).join(',')}|${win.from}|${win.to}|${width}`;
+      const key = job.parts.map(part => part.key).join('|');
       if (failed && failed.key === key && Date.now() < failed.until) { host.setState('error'); return; }
       cache = cache || createCache(8);
-      let data = cache.get(key);
-      if (!data) {
+      let answers = job.parts.map(part => cache.get(part.key));
+      if (answers.some(answer => !answer)) {
         busy = true;
         host.setState('loading');
         abort = typeof AbortController !== 'undefined' ? new AbortController() : null;
         try {
-          data = await host.fetchWindow({
-            entity_ids: wanted.map(x => x.entityId).join(','), raw: 'true',
-            from_ts: String(win.from), to_ts: String(win.to), px: String(width),
-          }, abort ? abort.signal : undefined);
-          // Fehlt ein Teil der Serien, holt der nächste Zoomschritt ihn neu.
-          if (!data.incomplete) cache.set(key, data);
+          const signal = abort ? abort.signal : undefined;
+          answers = await Promise.all(job.parts.map(part => fetchPart(part, signal)));
         } catch (error) {
           if (error && error.name === 'AbortError') return;
           if (ctx === host.ctx()) {
@@ -171,7 +134,7 @@
       }
       // Inzwischen neu gezeichnet oder neu geladen: die Antwort gehört zum alten Chart.
       if (ctx !== host.ctx()) return;
-      apply(ctx, new Map((data.series || []).map(x => [x.entity_id, x])), win, !!data.incomplete);
+      apply(ctx, answers, job);
     }
 
     function schedule() {
@@ -194,7 +157,164 @@
     };
   }
 
-  const api = {MAX_WINDOW_SECONDS, requestWindow, needsRefine, merge, createCache, createController};
+  const byEntity = data => new Map((data.series || []).map(x => [x.entity_id, x]));
+
+  // „Zoom → feinere Werte holen → in die Serien einsetzen“ für Linien, als Rohwerte. Die Seite liefert über `host` nur, was
+  // sie weiß; das Zusammensetzen der Daten steht hier und ist unter node getestet.
+  //
+  // host wie in createRunner(), dazu:
+  // host.ctx()          {series: [...], windowEnd}. Je Serie: {id, entityId, coarse, bucketSeconds, mapRow, refined}.
+  // host.visible()      gezeigter Ausschnitt {start, end} in ms oder null (kein Zoom)
+  // host.axis()         [min, max] der x-Achse in ms
+  // host.width()        Breite der Zeichenfläche in Pixeln
+  // host.setData(updates, refined)    updates = [{series, data}]; refined = irgendeine Serie zeigt Rohwerte
+  // host.setState(state)              '' | 'loading' | 'raw' | 'thinned' | 'toolarge' | 'error' | 'limit'
+  function createController(host, options) {
+    function restore(ctx) {
+      const updates = [];
+      for (const x of ctx.series) {
+        if (!x.refined) continue;
+        x.refined = false;
+        updates.push({series: x, data: x.coarse});
+      }
+      if (updates.length) host.setData(updates, false);
+    }
+
+    function plan(ctx) {
+      const visible = host.visible();
+      const width = host.width();
+      const span = visible ? visible.end - visible.start : 0;
+      const wanted = visible ? ctx.series.filter(x => needsRefine(x.bucketSeconds, span, width)) : [];
+      const axis = host.axis();
+      const win = wanted.length ? requestWindow(visible, axis[0], axis[1]) : null;
+      // Kein Ausschnitt, nichts zu verfeinern oder Ausschnitt über der Rohwerte-Grenze: grobe Daten zurück.
+      if (!win) return {idle: visible && wanted.length ? 'toolarge' : ''};
+      const ids = wanted.map(x => x.entityId).join(',');
+      return {
+        win,
+        parts: [{
+          key: `${ids}|${win.from}|${win.to}|${width}`,
+          params: {entity_ids: ids, raw: 'true', from_ts: String(win.from), to_ts: String(win.to), px: String(width)},
+        }],
+      };
+    }
+
+    function apply(ctx, [data], {win}) {
+      const rows = byEntity(data);
+      const updates = [];
+      let anyRaw = false, anyThinned = false, anyLimit = false;
+      for (const x of ctx.series) {
+        const entry = rows.get(x.entityId);
+        if (!entry) continue;
+        if (entry.limit_exceeded) { anyLimit = true; continue; }
+        const merged = merge(
+          x.coarse, entry.points || [], win.from * 1000, win.to * 1000,
+          ctx.windowEnd != null ? ctx.windowEnd * 1000 : null, x.mapRow,
+        );
+        x.refined = true;
+        anyRaw = true;
+        if (entry.thinned) anyThinned = true;
+        updates.push({series: x, data: merged});
+      }
+      if (updates.length) host.setData(updates, ctx.series.some(x => x.refined));
+      host.setState(data.incomplete ? 'error' : anyLimit ? 'limit' : (anyThinned ? 'thinned' : (anyRaw ? 'raw' : '')));
+    }
+
+    return createRunner(host, options, {plan, restore, apply});
+  }
+
+  const DAY = 86400;
+
+  // Dasselbe für die Balken eines Charts mit Bereichen: kürzere Abschnitte, je weiter hineingezoomt ist
+  // (ChartAreas.barStep()). Rohwerte helfen hier nicht, ein Balken braucht einen Zeitabschnitt.
+  //
+  // Ersetzt werden nur ganze Balken: Das Fenster wächst bis an die Ränder aller, die es berührt. Sonst stünde neben den feinen
+  // ein Balken, der einen Teil ihrer Werte noch einmal enthält. Mitglieder eines Stapels wechseln nur gemeinsam; fehlt eins,
+  // bleibt der ganze Stapel grob.
+  //
+  // host wie in createRunner(), dazu visible() und axis() wie oben und:
+  // host.ctx()          {bars: [...], windowStart, periodEnd} in Sekunden. Je Serie: {id, entityId, coarse: Punkte, step,
+  //                     origin, stackKey, factor: Umrechnung der Einheit}
+  // host.small()        schmale Zeichenfläche: Stunden erst bei kürzeren Ausschnitten
+  // host.setBars(points, step)        points: Map id -> Punkte aller Serien, step: Sekunden der feinen Balken oder null
+  // host.setState(state)              '' | 'loading' | 'bars' | 'error' | 'limit'
+  function createBarController(host, options) {
+    const areas = () => root.ChartAreas;
+    let refined = false;
+
+    function restore(ctx) {
+      if (refined) host.setBars(new Map(ctx.bars.map(x => [x.id, x.coarse])), null);
+      refined = false;
+    }
+
+    function plan(ctx) {
+      const {barStep, wholeBars, stepSeconds, stepOf} = areas();
+      const visible = host.visible();
+      const span = visible ? visible.end - visible.start : 0;
+      const wanted = visible ? ctx.bars.filter(x => barStep(span, x.step, host.small())) : [];
+      const axis = host.axis();
+      const shown = wanted.length ? requestWindow(visible, axis[0], axis[1], Infinity) : null;
+      if (!shown) return {idle: ''};
+      const step = barStep(span, wanted[0].step, host.small());
+      const limit = [ctx.windowStart, ctx.periodEnd];
+      const outer = wholeBars(wanted.map(x => ({points: x.coarse, step: x.step, origin: x.origin})), shown, limit);
+      const windows = [{step, win: outer}];
+      // Monats- und Jahresbalken: Ein ganzer Monat in Minuten wären 44.640 Balken je Serie. Der Rest des Balkens kommt in Tagen.
+      if (step < DAY && wanted.some(x => stepSeconds(x.step) > DAY)) {
+        const days = [{points: [{ts: shown.from}, {ts: shown.to - 1}], step: stepOf(DAY), origin: ctx.windowStart}];
+        windows.splice(0, 1, {step: DAY, win: outer}, {step, win: wholeBars(days, shown, outer.from < outer.to ? [outer.from, outer.to] : limit)});
+      }
+      const ids = wanted.map(x => x.entityId).join(',');
+      return {
+        step, windows, wanted: new Set(wanted),
+        parts: windows.map(({step: bucket, win}) => ({
+          key: `${ids}|${bucket}|${win.from}|${win.to}`,
+          params: {entity_ids: ids, bucket: String(bucket), from_ts: String(win.from), to_ts: String(win.to)},
+        })),
+      };
+    }
+
+    function apply(ctx, answers, job) {
+      const {replaceBars, stepOf} = areas();
+      const rows = answers.map(byEntity);
+      let anyLimit = false, anyMissing = answers.some(data => data.incomplete), anyFine = false;
+      // Punkte einer Serie mit den feinen Abschnitten, null = sie sind nicht vollständig da.
+      const finer = x => {
+        if (!job.wanted.has(x)) return x.coarse;
+        let points = x.coarse;
+        for (let i = 0; i < job.windows.length; i++) {
+          const entry = rows[i].get(x.entityId);
+          if (!entry) { anyMissing = true; return null; }
+          if (entry.limit_exceeded) { anyLimit = true; return null; }
+          const step = stepOf(job.windows[i].step);
+          const fine = (entry.points || []).map(p => ({...p, step, value: Number.isFinite(p.value) ? p.value * (x.factor || 1) : null}));
+          points = replaceBars({points, step: x.step, origin: x.origin}, fine, job.windows[i].win);
+        }
+        return points;
+      };
+      const groups = new Map();
+      for (const x of ctx.bars) {
+        const key = x.stackKey == null ? x : x.stackKey;
+        groups.set(key, [...(groups.get(key) || []), x]);
+      }
+      const next = new Map();
+      for (const members of groups.values()) {
+        const points = members.map(finer);
+        const whole = points.every(Boolean);
+        if (whole && members.some(x => job.wanted.has(x))) anyFine = true;
+        members.forEach((x, i) => next.set(x.id, whole ? points[i] : x.coarse));
+      }
+      if (anyFine || refined) host.setBars(next, anyFine ? job.step : null);
+      refined = anyFine;
+      host.setState(anyMissing ? 'error' : anyLimit ? 'limit' : (anyFine ? 'bars' : ''));
+    }
+
+    const runner = createRunner(host, options, {plan, restore, apply});
+    // Neu gezeichnet: Die Seite hat die groben Balken schon eingesetzt.
+    return {...runner, cancel() { refined = false; runner.cancel(); }};
+  }
+
+  const api = {MAX_WINDOW_SECONDS, requestWindow, needsRefine, merge, createCache, createController, createBarController};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.ZoomRefine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

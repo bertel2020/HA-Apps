@@ -18,6 +18,8 @@
   - Each panel has its own Y axes, title and height; lines and bars can be mixed
   - Assign series in the editor by dragging or with a select field, up to eight panels
   - The legend is grouped by panel
+  - Selectable grouping, from raw values to 1 day
+    - With “Automatic”, bars become finer when you zoom in
   - Dashboard tiles and the card show all panels, without zoom
 - **Charts**: Up to 50 entities in one chart
   - Large charts load in parts; if one fails, the rest stays and the missing series can be loaded again

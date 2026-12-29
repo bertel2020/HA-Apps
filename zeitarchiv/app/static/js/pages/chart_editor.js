@@ -447,6 +447,11 @@
       return seconds && length(chosen) > length(auto) ? {step: chosen, preset} : {step: auto, preset: 'auto'};
     }
 
+    // Zeitraum im Satz „Zu fein für …“.
+    const PERIOD_NAMES = {
+      hour: t('eine Stunde'), day: t('einen Tag'), week: t('eine Woche'), month: t('einen Monat'), year: t('ein Jahr'), decade: t('eine Dekade'),
+    };
+
     // Handy: niedrigere Bereiche. Dieselbe Grenze wie in app.css.
     const narrowScreen = () => window.matchMedia('(max-width: 640px)').matches;
 
@@ -703,6 +708,9 @@
         zoomPointCount: 0,
         // Nachladen beim Zoom (zoom-refine.js): '' | 'loading' | 'raw' | 'thinned' | 'toolarge' | 'error' | 'limit'.
         refineState: '',
+        // Dasselbe für die Balken der Bereiche: '' | 'loading' | 'bars' | 'error' | 'limit', und die Stufe, die sie zeigen.
+        refineBarState: '',
+        barStepLabel: '',
         refineAvailable: false,
         // Explizit in load() gesetzt statt als Getter über this.series
         // berechnet — ein Getter, der this.series nur verschachtelt über
@@ -840,6 +848,9 @@
         optionsMenuOpen: false,
         legendMenuOpen: false,
         compareMenuOpen: false,
+        groupingMenuOpen: false,
+        // Hinweis unter der Leiste, wenn die gewählte Gruppierung nicht mehr passte und auf „Automatisch“ gesprungen ist.
+        groupingNotice: '',
         // Ein bereits gespeichertes Chart öffnet sich im reinen Anzeige-Modus
         // (nur Chart + Zeitraum/Vergleich) — der "Anpassen"-Button schaltet
         // erst dann Entitäts-Auswahl und Speichern/Löschen sichtbar. Ein noch
@@ -1647,6 +1658,7 @@
           // Wechsel z. B. zu "Woche" auf einem Wert stehen, den die dortige
           // Auswahlliste gar nicht mehr anbietet.
           if (this.resolutionPreset === 'full' && !(RESOLUTION_LABELS[key] || {}).full) this.resolutionPreset = 'auto';
+          this.groupingNotice = '';
         },
         toggleContinuous() { this.continuous = !this.continuous; this.load(); },
         // "Tag"-Auflösung (ein Balken je Entität, s. render()/singleBucket)
@@ -2156,9 +2168,68 @@
         get fullResolutionLabel() { return (RESOLUTION_LABELS[this.range] || {}).full || ''; },
         // Vor dem Einschalten von „Gestapelt“: Ein von früher gewähltes „Anteile (%)“ lebt nicht auf, wenn Bereiche es sperren.
         beforeStacking() { if (!this.stacked && this.areaLocks('normalize')) this.normalize = false; },
+        // ---- Feste Gruppierung (nur mit mehreren Bereichen, saved_charts.chart_areas.bucket) -----------------
+        get groupingActive() {
+          return ChartAreas.active(this.filledAreas) && !this.timeline && !this.donut && !this.compare && this.resolutionPreset !== 'full';
+        },
+        // Wirksame Stufe: 'auto', 'raw' oder Sekunden.
+        get grouping() { return this.groupingActive ? ChartAreas.grouping(this.chartAreas) : 'auto'; },
+        get groupingButtonLabel() { return t('Gruppierung: {step}', {step: ChartTileRender.stepLabel(this.grouping)}); },
+        // Zeilen des Menüs: {step, label, note, locked}. note = Erklärung oder der Grund der Sperre.
+        get groupingRows() {
+          const notes = {auto: t('Passt sich Zeitraum und Zoom an'), raw: t('Jeder einzelne Messwert')};
+          return ['auto', 'raw', ...ChartAreas.BUCKETS].map(step => {
+            const lock = this.groupingLock(step);
+            return {step, label: ChartTileRender.stepLabel(step), locked: !!lock, note: lock ? this.groupingLockText(lock) : (notes[step] || '')};
+          });
+        },
+        groupingLock(step) { return ChartAreas.groupingLock(step, {range: this.range, series: this.visibleEntityIds.length}); },
+        groupingLockText({reason, points, count}) {
+          if (reason === 'raw') return t('Jeden einzelnen Messwert gibt es nur bis {days} Tage.', {days: ZoomRefine.MAX_WINDOW_SECONDS / 86400});
+          const values = {points: fmtNum(points, 0), max: fmtNum(reason === 'series' ? ChartAreas.MAX_POINTS : ChartAreas.MAX_CHART_POINTS, 0)};
+          return reason === 'series'
+            ? t('Zu fein für {period}: {points} Werte je Entität, möglich sind {max}.', {...values, period: PERIOD_NAMES[this.range]})
+            : t('Zu fein für {count} Entitäten: zusammen {points} Werte, möglich sind {max}.', {...values, count});
+        },
+        setGrouping(step) {
+          this.groupingMenuOpen = false;
+          this.groupingNotice = '';
+          if (step === this.grouping || this.groupingLock(step)) return;
+          this.chartAreas = ChartAreas.withGrouping(this.chartAreas, step);
+          this.load();
+        },
+        // „Auflösung“ und „Rohwerte“ gibt es mit Bereichen nicht. Eine Wahl von vorher geht in die gleiche Stufe über.
+        adoptGrouping() {
+          if (!this.groupingActive || (!this.raw && this.resolutionPreset === 'auto')) return;
+          const same = {
+            hour: {medium: 300, coarse: 900}, day: {coarse: 3600}, week: {coarse: 86400}, month: {medium: 86400},
+          }[this.range] || {};
+          const step = this.raw ? 'raw' : same[this.resolutionPreset];
+          if (step && this.grouping === 'auto') this.chartAreas = ChartAreas.withGrouping(this.chartAreas, step);
+          this.raw = false;
+          this.resolutionPreset = 'auto';
+        },
+        // Passt die Stufe nicht (mehr) zu Zeitraum oder Zahl der Entitäten, gilt „Automatisch“. Beim Zurückwechseln bleibt es dabei.
+        checkGrouping() {
+          const lock = this.groupingLock(this.grouping);
+          if (!lock) return;
+          const step = ChartTileRender.stepLabel(this.grouping);
+          this.chartAreas = ChartAreas.withGrouping(this.chartAreas, 'auto');
+          this.groupingNotice = lock.reason === 'chart'
+            ? t('„{step}“ ist für {count} Entitäten zu fein. Die Gruppierung steht jetzt auf „Automatisch“.', {step, count: lock.count})
+            : t('„{step}“ ist für {period} zu fein. Die Gruppierung steht jetzt auf „Automatisch“.', {step, period: PERIOD_NAMES[this.range]});
+        },
+        get groupingHint() {
+          if (this.groupingNotice) return this.groupingNotice;
+          return this.grouping === 'raw' && this.series.some(s => s.chart_type === 'bar')
+            ? t('Die Linien zeigen jeden Messwert. Balken brauchen einen Abschnitt und stehen auf der feinsten Stufe, {step}.', {step: ChartTileRender.stepLabel(ChartAreas.BUCKETS[0])}) : '';
+        },
         writeAreas(next) {
           const divided = ChartAreas.active(this.filledAreas);
+          const before = `${this.grouping}|${this.raw}`;
           this.chartAreas = next;
+          this.adoptGrouping();
+          if (`${this.grouping}|${this.raw}` !== before) { this.load({silent: true}); return; }
           // Reine Schalter-Charts sind ungeteilt ein Zeitstrahl mit Rohwerten und geteilt ein Zeitverlauf, siehe load().
           if (this.allSwitch && divided !== ChartAreas.active(this.filledAreas)) this.load({silent: true}); else this.render();
         },
@@ -2319,6 +2390,7 @@
           // auf "Vorjahr" zurück, statt einen nicht mehr möglichen Modus
           // weiterzutragen. Ein Ort statt je einer Prüfung in jedem Umschalter.
           if (this.compare && this.compareMode === 'longterm' && !this.longtermAvailable) this.compareMode = 'previous';
+          this.checkGrouping();
           const requestId = ++this._requestId;
           if (!silent) {
             this.closePick();
@@ -2375,6 +2447,7 @@
               compare: String(this.compare), compare_mode: this.compareMode,
               raw: String(this.raw),
             });
+            if (this.grouping !== 'auto') params.set('bucket', String(this.grouping));
             const kinds = this.kindsParam(ids);
             if (kinds) params.set('kinds', kinds);
             const metrics = this.metricsParam(ids);
@@ -2427,6 +2500,11 @@
           return t('{count} von {total} Serien nicht geladen', {count: this.missingIds.length, total: this.visibleEntityIds.length});
         },
         get limitedText() {
+          if (this.grouping !== 'auto') {
+            return t('{count} von {total} Serien fehlen: zu viele Rohwerte. Wähle einen kürzeren Zeitraum oder eine gröbere Gruppierung.', {
+              count: this.limitedIds.length, total: this.visibleEntityIds.length,
+            });
+          }
           return t('{count} von {total} Serien fehlen: zu viele Rohwerte. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.', {
             count: this.limitedIds.length, total: this.visibleEntityIds.length,
           });
@@ -2507,7 +2585,17 @@
             error: t('Feinere Werte konnten nicht geladen werden.'),
             limit: t('Für einen Teil der Serien sind es zu viele Rohwerte, sie bleiben grob.'),
           }[this.refineState];
-          if (stand) return stand;
+          const bars = {
+            loading: t('Lädt feinere Werte …'),
+            bars: t('Im Ausschnitt: ein Balken je {step}.', {step: this.barStepLabel}),
+            error: t('Feinere Werte konnten nicht geladen werden.'),
+            limit: t('Für einen Teil der Serien sind es zu viele Rohwerte, sie bleiben grob.'),
+          }[this.refineBarState];
+          // Linien und Balken laden getrennt nach. Feinere Balken gibt es auch in längeren Ausschnitten als Rohwerte.
+          if (stand || bars) {
+            const both = this.refineBarState === 'bars' && this.refineState === 'toolarge' ? [bars] : [stand, bars];
+            return [...new Set(both.filter(Boolean))].join(' ');
+          }
           if (this.zoomAvailable && this.refineAvailable) return t('{punkte} — {geste}; beim Hineinzoomen werden feinere Werte nachgeladen.', {punkte, geste});
           if (this.zoomAvailable) return t('{punkte} — {geste}.', {punkte, geste});
           return n === 1
@@ -2553,6 +2641,52 @@
         // Nachladen beim Zoom (Roadmap 1.100): Ablauf und Zusammensetzen stehen in ZoomRefine.createController()
         // (zoom-refine.js), die Seite sagt ihm nur, wo Ausschnitt, Achse und Serien liegen und wie Daten ersetzt werden.
         createRefineController() {
+          const lines = this.createLineController();
+          const bars = this.createBarController();
+          return {
+            schedule() { lines.schedule(); bars.schedule(); },
+            run() { lines.run(); bars.run(); },
+            cancel() { lines.cancel(); bars.cancel(); },
+            reset() { lines.reset(); bars.reset(); },
+          };
+        },
+        async fetchRefined(params, signal) {
+          const main = ids => {
+            const query = new URLSearchParams({...params, entity_ids: ids.join(',')});
+            // Ob eine Serie ein Balken ist und was ein Schalter zählt, entscheidet über die Abschnitte.
+            const kinds = params.bucket && this.kindsParam(ids);
+            if (kinds) query.set('kinds', kinds);
+            const metrics = params.bucket && this.metricsParam(ids);
+            if (metrics) query.set('metrics', metrics);
+            return `${BASE}/api/query-multi?${query}`;
+          };
+          const result = await SeriesLoader.load({ids: params.entity_ids.split(','), urls: {main}, rolling: true, signal});
+          if (!result.data) throw new Error(String(result.status));
+          return {...result.data, incomplete: result.failed.length > 0};
+        },
+        // Kürzere Balken im Ausschnitt, nur mit mehreren Bereichen und „Automatisch“ (Kontext aus render()).
+        createBarController() {
+          return ZoomRefine.createBarController({
+            ctx: () => this._barCtx,
+            visible: () => this.zoomRange,
+            axis: () => [this._zoomFrom, this._zoomTo],
+            small: () => narrowScreen(),
+            fetchWindow: (params, signal) => this.fetchRefined(params, signal),
+            setBars: (points, step) => {
+              const ctx = this._barCtx;
+              if (!chartInstance || !areaCtx || !ctx) return;
+              ctx.bars.forEach(bar => bar.show(points.get(bar.id), step));
+              ctx.setBucket(step);
+              this.updateAreaBars();
+              if (this._pickAt != null) this.updatePick();
+            },
+            setState: state => {
+              this.barStepLabel = state === 'bars' ? ChartTileRender.stepLabel(this._barCtx.step()) : '';
+              this.refineBarState = state;
+            },
+          });
+        },
+        createLineController() {
           return ZoomRefine.createController({
             ctx: () => this._refineCtx,
             visible: () => this.zoomRange,
@@ -2561,12 +2695,7 @@
               const chartEl = document.getElementById('chart');
               return Math.max(60, Math.round((chartEl ? chartEl.clientWidth : 600) - 30));
             },
-            fetchWindow: async (params, signal) => {
-              const main = ids => `${BASE}/api/query-multi?${new URLSearchParams({...params, entity_ids: ids.join(',')})}`;
-              const result = await SeriesLoader.load({ids: params.entity_ids.split(','), urls: {main}, rolling: true, signal});
-              if (!result.data) throw new Error(String(result.status));
-              return {...result.data, incomplete: result.failed.length > 0};
-            },
+            fetchWindow: (params, signal) => this.fetchRefined(params, signal),
             // Nur die Daten der Hauptserien wechseln (setOption OHNE true): Achse und dataZoom bleiben.
             setData: (updates, refined) => {
               const ctx = this._refineCtx;
@@ -2576,8 +2705,7 @@
                 const entry = clickSeries.find(c => c.id === u.series.id);
                 if (entry) entry.data = u.data;
               }
-              // 0 = Rohwerte: der Tooltip nennt dann auch die Sekunde.
-              ctx.setBucket(refined ? 0 : ctx.baseBucket);
+              ctx.setBucket(refined);
               chartInstance.setOption({animationDurationUpdate: 0, series: updates.map(u => ({id: u.series.id, data: u.data}))});
               // Rohwerte haben andere Höchstwerte als die Mittelwerte davor.
               if (areaCtx) { chartInstance.setOption({yAxis: this.areaScales()}); this.fitAreas(); }
@@ -2798,7 +2926,7 @@
           const {left, right} = plan;
           areaCtx.margins = {left, right};
           // Beim Zoomen ändert sich hier meist nichts, dann ist es nur ein Zeichendurchgang.
-          const fitted = [chartInstance.getDom().clientWidth, left, right, ...plan.axes.map(axis => axis.offset)].join();
+          const fitted = [chartInstance.getDom().clientWidth, left, right, ...plan.axes.map(axis => axis.offset), ...this.areaNotes()].join();
           if (areaCtx.fitted === fitted) return;
           areaCtx.fitted = fitted;
           chartInstance.setOption({
@@ -2807,17 +2935,18 @@
             yAxis: plan.axes.map(({offset}) => ({offset})),
           });
         },
+        // Hinter dem Namen eines Bereichs steht, wofür ein Balken gerade steht („Σ je 1 Tag“).
+        areaNotes() { return ChartTileRender.barNotes(areaCtx.areas, areaCtx.bars); },
         areaTitles(plan) {
           const css = getComputedStyle(document.body);
           const chartEl = document.getElementById('chart');
-          return areaCtx.areas.map((area, i) => ({
-            text: area.title, padding: 0, left: plan.left + 8, top: plan.grids[i].top - 20,
-            textStyle: {
-              fontFamily: css.getPropertyValue('--font-display'), fontWeight: 600, color: css.getPropertyValue('--ink').trim(),
-              fontSize: Math.round(12 * UI_FONT_SCALE * 10) / 10, overflow: 'truncate',
-              width: Math.max(40, (chartEl ? chartEl.clientWidth : 0) - plan.left - plan.right - 16),
-            },
-          }));
+          const fontSize = Math.round(12 * UI_FONT_SCALE * 10) / 10;
+          const fontFamily = css.getPropertyValue('--font-display');
+          return ChartAreas.titles({
+            areas: areaCtx.areas, plan, notes: this.areaNotes(), width: chartEl ? chartEl.clientWidth : 0, fontSize, fontFamily,
+            ink: css.getPropertyValue('--ink').trim(), muted: css.getPropertyValue('--ink-muted').trim(),
+            measure: text => echarts.format.getTextRect(text, `600 ${fontSize}px ${fontFamily}`).width,
+          });
         },
         // Macht aus der Option eines ungeteilten Charts die mehrerer Bereiche: je Bereich Zeichenfläche, Zeitachse und
         // eigene Y-Achsen. Alle Zeitachsen haben dieselben Grenzen, beschriftet ist nur die unterste.
@@ -2825,7 +2954,10 @@
           const {areas, axisAreas, rows} = areaCtx;
           const plan = this.areaLayout(axisAreas.map(() => 50));
           const starts = [...rows.values()].filter(list => list.length).map(list => list[0][0]);
-          const time = {...option.xAxis, min: option.xAxis.min == null ? undefined : Math.min(option.xAxis.min, ...starts)};
+          // Der erste Balken eines rollierenden Zeitraums beginnt davor. Bei fester Gruppierung wird er abgeschnitten: „1 Tag“ zöge
+          // eine Stunde sonst auf einen Tag auseinander.
+          const min = option.xAxis.min;
+          const time = {...option.xAxis, min: min == null ? undefined : (this.grouping === 'auto' ? Math.min(min, ...starts) : min)};
           option.grid = plan.grids.map(({left, right, top, height, containLabel}) => ({left, right, top, height, containLabel}));
           option.title = this.areaTitles(plan);
           this._zoomFrom = time.min ?? null;
@@ -2916,7 +3048,9 @@
           this._timelineActive = false;
           // Nachladen beim Zoom gehört zum alten Zeichnen: Kontext, Entprellung und laufende Anfrage verwerfen.
           this._refineCtx = null;
+          this._barCtx = null;
           this.refineState = '';
+          this.refineBarState = '';
           this.refineAvailable = false;
           this._refine.cancel();
           // Ein noch ausstehendes Neuverdichten gehört zum alten Ausschnitt.
@@ -3123,7 +3257,11 @@
           // unten im Haupt-Loop) — die Prozent-Normierung braucht die Werte
           // ALLER Serien einer Achse zum selben Bucket-Zeitpunkt, bevor die
           // erste Serie fertig gebaut werden kann.
-          const areaBarStep = s => (areas.length && s.chart_type === 'bar' ? barResolution(this.range, this.resolutionPreset, s.aggregation_type) : null);
+          const grouping = this.grouping;
+          // Eine Anzahl kommt je Abschnitt des Schalters, auch wenn sie sonst ein Zähler ist.
+          const resolutionOf = s => (grouping === 'auto' ? barResolution(this.range, this.resolutionPreset, s.source_type || s.aggregation_type)
+            : {step: ChartAreas.stepOf(grouping), preset: 'auto'});
+          const areaBarStep = s => (areas.length && s.chart_type === 'bar' ? resolutionOf(s) : null);
           const preparedPoints = chartSeries.map(s => resamplePoints(
             s.points, this.range, (areaBarStep(s) || {preset: this.resolutionPreset}).preset, s.aggregation_type, this.windowStart
           ));
@@ -3264,7 +3402,7 @@
           // Klick öffnet den Zeitraum: Kennwerte je Haupt- und Vergleichsserie, die Daten kommen nach dem Auffüllen dazu.
           const clickable = [];
           const windowMs = (this.periodEnd ?? this.windowEnd) * 1000 - this.windowStart * 1000;
-          const barSeconds = Math.max(PeriodJump.barSeconds(this.range), (RESOLUTION_SECONDS[this.range] || {})[this.resolutionPreset] || 0);
+          const barSeconds = grouping !== 'auto' ? ChartAreas.stepSeconds(ChartAreas.stepOf(grouping)) : Math.max(PeriodJump.barSeconds(this.range), (RESOLUTION_SECONDS[this.range] || {})[this.resolutionPreset] || 0);
           const clickText = row => formatPointValue(row[6] != null ? [row[0], row[6], row[2], row[7], row[8], false] : row);
           const clickEntry = (s, line, name, color, startSeconds) => ({
             index: echartsSeries.length, entityId: s.entity_id, name, color, line, full: singleBucket,
@@ -3275,17 +3413,22 @@
             ...(areas.length ? {area: areaIndex(s), ...(!line || s.source_type ? {slot: barSlot(s)} : {})} : {}),
           });
           // Mit mehreren Bereichen deckt ein Balken seinen Zeitabschnitt ab, die Anzahl eines Schalters gilt für denselben.
+          // fineSteps: Schrittweite der beim Zoom nachgeladenen Balken je Serie und Beginn.
+          const fineSteps = new Map();
           const barSlot = s => {
-            const {step} = barResolution(this.range, this.resolutionPreset, s.aggregation_type);
-            const span = ChartAreas.spanner({step, origin: this.windowStart});
-            return row => span(row[2] / 1000).map(edge => edge * 1000);
+            const span = ChartAreas.pointSpanner({step: resolutionOf(s).step, origin: this.windowStart});
+            return row => {
+              const ts = row[2] / 1000;
+              return span({ts, step: (fineSteps.get(s.entity_id) || new Map()).get(ts)}).map(edge => edge * 1000);
+            };
           };
           // Linien- und Balken-Serien, deren Tooltip-Zeile auch dann erscheint,
           // wenn die Serie am Cursor keinen eigenen Punkt hat (tooltip-hold.js).
           const holdSeries = [];
           // Serien, die beim Zoom feiner nachgeladen werden dürfen (s. u.).
           const refineSeries = [];
-          const refineBase = !singleBucket && !horizontalActive && !this.raw && !this.timeline && !this.compare
+          const refineBars = [];
+          const refineBase = grouping === 'auto' && !singleBucket && !horizontalActive && !this.raw && !this.timeline && !this.compare
             && !this.showValues && this.resolutionPreset === 'auto' && ['hour', 'day', 'week', 'month'].includes(this.range);
           // Schwellen (ROADMAP 1.80): „Kurve einfärben“ je Serie ein visualMap-Eintrag; thresholdAxes merkt sich,
           // welche Schwellen auf welcher Achse liegen, für den Hinweis „außerhalb des sichtbaren Bereichs“.
@@ -3555,10 +3698,27 @@
             }
             if (areas.length && chartType === 'bar') {
               const {step} = areaBarStep(s);
-              areaBars.push({
-                index: echartsSeries.length, id: main.id, entityId: s.entity_id, stackKey: stackKeys[i],
+              const bar = {
+                index: echartsSeries.length, id: main.id, entityId: s.entity_id, stackKey: stackKeys[i], step, mean: s.aggregation_type === 'standard',
                 item: {areaId: areaOf(s), points: mainPoints, step, origin: this.windowStart},
-              });
+              };
+              areaBars.push(bar);
+              // Feinere Balken beim Hineinzoomen: ChartAreas.barStep() wählt die Stufe, bei fester Gruppierung wechselt sie nie.
+              if (grouping === 'auto' && this.resolutionPreset === 'auto' && ChartAreas.barStep(ChartZoom.minSpan, step, false)) {
+                const holdEntry = holdSeries[holdSeries.length - 1];
+                refineBars.push({
+                  id: main.id, entityId: s.entity_id, coarse: mainPoints, step, origin: this.windowStart, stackKey: stackKeys[i], factor: s.unit_factor || 1,
+                  show: (points, seconds) => {
+                    const fine = points.filter(p => p.step);
+                    fineSteps.set(s.entity_id, new Map(fine.map(p => [p.ts, p.step])));
+                    bar.item.points = points;
+                    bar.step = fine.length && seconds ? ChartAreas.stepOf(seconds) : step;
+                    holdEntry.data = points.map(p => [p.ts * 1000, p.value, p.ts * 1000, s.unit, seriesDecimals, isDurationSeries(s)]);
+                    const entry = clickSeries.find(c => c.id === main.id);
+                    if (entry) entry.data = holdEntry.data;
+                  },
+                });
+              }
               // Eigene Rechtecke statt type 'bar': ECharts verschöbe die Zeitachse dieses Bereichs um die Balkenbreite. Die
               // Daten kommen aus layoutAreaBars(), gestapelt ist dort schon. Ohne Namen, damit die Legende von ECharts sie nicht
               // ausblendet: ausgeblendete haben keine Daten, und beides zusammen bringt ECharts beim Einblenden zum Absturz.
@@ -3697,7 +3857,7 @@
           this._zoomFrom = axisMinForBars(echartsSeries, this.windowStart != null ? this.windowStart * 1000 : null);
           this._zoomTo = (this.periodEnd ?? this.windowEnd) != null ? (this.periodEnd ?? this.windowEnd) * 1000 - 1000 : null;
           if (!singleBucket) this.zoomPointCount = Math.max(0, ...echartsSeries.map(s => (s.data || []).length));
-          const zoomOn = !singleBucket && (this.zoomPointCount > ChartZoom.minPoints || refineSeries.length > 0);
+          const zoomOn = !singleBucket && (this.zoomPointCount > ChartZoom.minPoints || refineSeries.length > 0 || refineBars.length > 0);
           this.zoomAvailable = zoomOn;
           const stackOfParam = p => (areas.length ? (areaBars.find(bar => bar.index === p.seriesIndex) || {}).stackKey : (echartsSeries[p.seriesIndex] || {}).stack);
           // Zeilen des Tooltips über alle Bereiche. ECharts rundet auf den nächsten Datenpunkt und nimmt bei eigenen Balken den
@@ -3931,13 +4091,21 @@
             return (rawEnd != null && v >= rawEnd * 1000) ? '' : fmt(v / 1000);
           };
           this.updateThresholdOutside(thresholdAxes);
+          // Der Tooltip nennt die Zeit so genau wie die feinste Serie; 0 = Rohwerte, dann auch die Sekunde.
+          const baseBucket = tooltipBucketSeconds;
+          let rawShown = false;
+          let barSecondsShown = null;
+          const showBucket = () => { tooltipBucketSeconds = rawShown ? 0 : Math.min(barSecondsShown ?? Infinity, baseBucket ?? Infinity); };
           if (zoomOn && refineSeries.length) {
-            this._refineCtx = {
-              series: refineSeries, baseBucket: tooltipBucketSeconds, windowEnd: this.windowEnd,
-              setBucket: v => { tooltipBucketSeconds = v; },
-            };
-            this.refineAvailable = true;
+            this._refineCtx = {series: refineSeries, windowEnd: this.windowEnd, setBucket: raw => { rawShown = raw; showBucket(); }};
           }
+          if (zoomOn && refineBars.length) {
+            this._barCtx = {
+              bars: refineBars, windowStart: this.windowStart, periodEnd: this.periodEnd ?? this.windowEnd,
+              setBucket: seconds => { barSecondsShown = seconds; showBucket(); }, step: () => barSecondsShown,
+            };
+          }
+          this.refineAvailable = !!(this._refineCtx || this._barCtx);
         },
 
         // Mehrspuriger Zeitstrahl — eine Kategorie-Zeile je Entität, sonst
@@ -4833,6 +5001,7 @@
           // clientseitig verhindern) — hier einmalig vor dem ersten load()
           // bereinigen, statt das bei jedem Rendern erneut zu maskieren.
           if (this.resolutionPreset === 'full' && this.continuous) this.continuous = false;
+          this.adoptGrouping();
           const shown = periodFromUrl();
           if (shown) {
             this.continuous = shown.continuous;

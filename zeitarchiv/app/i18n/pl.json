@@ -4965,7 +4965,6 @@
     "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": "Dozwolone: /api/health i /api/v1/export/…. Inne ścieżki, także /api/energy, odpowiadają kodem 403 i read_only_token.",
     "Beginn und Ende des Fensters gehören zusammen": "Początek i koniec okna należą do siebie",
     "Ungültiges Zeitfenster": "Nieprawidłowe okno czasowe",
-    "Ein freies Zeitfenster gibt es nur für Rohwerte": "Dowolne okno czasowe jest dostępne tylko dla wartości surowych",
     "Das Zeitfenster ist zu kurz": "Okno czasowe jest za krótkie",
     "Das Zeitfenster ist zu lang (höchstens {days} Tage)": "Okno czasowe jest za długie (najwyżej {days} dni)",
     "API ausprobieren": "Wypróbuj API",
@@ -5231,7 +5230,12 @@
     "Zeitstrahl und Donut nicht mit mehreren Bereichen": "Oś czasu i wykres pierścieniowy nie przy kilku panelach",
     "Vergleichen geht nicht mit mehreren Bereichen.": "Porównanie nie działa przy kilku panelach.",
     "Mit mehreren Bereichen gibt es Schwellen nur an Linien.": "Przy kilku panelach progi są dostępne tylko na liniach.",
-    "Maximal {max} Entitäten pro Chart.": "Maksymalnie {max} encji na wykres."
+    "Maximal {max} Entitäten pro Chart.": "Maksymalnie {max} encji na wykres.",
+    "Gruppierung": "Grupowanie",
+    "Ungültige Gruppierung": "Nieprawidłowe grupowanie",
+    "Die Gruppierung ist zu fein für diesen Zeitraum": "Grupowanie jest zbyt drobne dla tego okresu",
+    "Ein freies Zeitfenster gibt es nur für Rohwerte oder mit fester Gruppierung": "Dowolne okno czasowe jest dostępne tylko dla wartości surowych lub przy stałym grupowaniu",
+    "Eine feste Gruppierung geht nicht mit Rohwerten, Vergleich, Heatmap oder Spalten": "Stałe grupowanie nie działa z wartościami surowymi, porównaniem, mapą cieplną ani kolumnami"
   },
   "js": {
     "Anzahl": "Liczba",
@@ -6837,6 +6841,29 @@
       "few": "Jeszcze {count} jednostki bez osi",
       "many": "Jeszcze {count} jednostek bez osi",
       "other": "Jeszcze {count} jednostki bez osi"
-    }
+    },
+    "Gruppierung: {step}": "Grupowanie: {step}",
+    "Roh": "Surowe",
+    "{n} min": "{n} min",
+    "{n} Std": "{n} godz.",
+    "Σ je {step}": "Σ na {step}",
+    "Ø je {step}": "Ø na {step}",
+    "je {step}": "na {step}",
+    "eine Stunde": "jednej godziny",
+    "einen Tag": "jednego dnia",
+    "eine Woche": "jednego tygodnia",
+    "einen Monat": "jednego miesiąca",
+    "ein Jahr": "jednego roku",
+    "eine Dekade": "jednej dekady",
+    "Passt sich Zeitraum und Zoom an": "Dopasowuje się do okresu i powiększenia",
+    "Jeder einzelne Messwert": "Każdy pojedynczy pomiar",
+    "Jeden einzelnen Messwert gibt es nur bis {days} Tage.": "Pojedyncze pomiary są dostępne tylko do {days} dni.",
+    "Zu fein für {period}: {points} Werte je Entität, möglich sind {max}.": "Zbyt drobne dla {period}: {points} wartości na encję, możliwe jest {max}.",
+    "Zu fein für {count} Entitäten: zusammen {points} Werte, möglich sind {max}.": "Zbyt drobne dla {count} encji: łącznie {points} wartości, możliwe jest {max}.",
+    "„{step}“ ist für {period} zu fein. Die Gruppierung steht jetzt auf „Automatisch“.": "„{step}” jest zbyt drobne dla {period}. Grupowanie jest teraz ustawione na „Automatycznie”.",
+    "„{step}“ ist für {count} Entitäten zu fein. Die Gruppierung steht jetzt auf „Automatisch“.": "„{step}” jest zbyt drobne dla {count} encji. Grupowanie jest teraz ustawione na „Automatycznie”.",
+    "Die Linien zeigen jeden Messwert. Balken brauchen einen Abschnitt und stehen auf der feinsten Stufe, {step}.": "Linie pokazują każdy pomiar. Słupki potrzebują przedziału i używają najdrobniejszego, {step}.",
+    "Im Ausschnitt: ein Balken je {step}.": "W tym wycinku: jeden słupek na {step}.",
+    "{count} von {total} Serien fehlen: zu viele Rohwerte. Wähle einen kürzeren Zeitraum oder eine gröbere Gruppierung.": "Brakuje {count} z {total} serii: zbyt wiele wartości surowych. Wybierz krótszy okres lub grubsze grupowanie."
   }
 }

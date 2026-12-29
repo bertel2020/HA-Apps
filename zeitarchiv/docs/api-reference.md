@@ -211,10 +211,10 @@ es in Blöcken zu 10, im Browser höchstens zwei Anfragen zugleich.
 fehlen.
 
 **Freies Rohwert-Fenster** (Zoom auf der Chart-Seite): `from_ts` und `to_ts` (Unix-Sekunden, Ende ausgeschlossen)
-liefern die Rohwerte genau dieses Fensters, nur zusammen mit `raw=true`.
+liefern die Rohwerte genau dieses Fensters, zusammen mit `raw=true`. Mit `bucket` siehe „Feste Gruppierung“.
 
 - Das Fenster ist mindestens 1 Sekunde und höchstens `MAX_RAW_WINDOW_SECONDS` (8 Tage) lang. Verstöße ergeben `400`: nur
-  einer der beiden Werte, nicht endlich, ohne `raw`, zusammen mit `compare`, `heatmap` oder `columns`.
+  einer der beiden Werte, nicht endlich, ohne `raw` und ohne `bucket`, zusammen mit `compare`, `heatmap` oder `columns`.
 - `range`, `offset`, `continuous`, `previous_years`, `kinds` und `metrics` haben dann keine Wirkung. Das Ende wird bei „jetzt“ gekappt
   (`window_end`), `period_end` ist das angefragte Ende. Liegt der erste Wert nach dem Beginn, steht davor ein Haltepunkt (`held: true`).
 - Zusätzliche Felder je Serie: `raw_count` (gelieferte Rohwerte ohne Haltepunkt), `thinned`, `limit_exceeded`, `window_start`, `window_end`.
@@ -222,6 +222,18 @@ liefern die Rohwerte genau dieses Fensters, nur zusammen mit `raw=true`.
   kleinste und größte Wert, also nur echte Rohwerte (`thinned: true`). Statt `413` bei mehr als `MAX_RAW_QUERY_POINTS` Werten
   durchläuft der Server bis zu `MAX_RAW_SCAN_ROWS` (1 Mio.) Zeilen je Entität; darüber ist nur diese Serie leer
   (`limit_exceeded: true`). Zustände werden nie ausgedünnt. Ohne `px` gilt unverändert die Grenze mit `413`.
+
+**Feste Gruppierung** (Charts mit Bereichen): `bucket` = `60`, `300`, `900`, `3600`, `86400` (Sekunden) oder `raw` ersetzt die Abschnitte,
+die sonst der Zeitraum vorgibt.
+
+- Je Abschnitt: Messwerte als Mittel, Zähler als Zuwachs mit ihrer Zählerregel, Schalter als Einschaltdauer. Stunde und Tag folgen dem
+  Kalender der App (Tage mit 23 oder 25 Stunden).
+- `raw`: Linien von Messwerten ungruppiert, alles andere in Minuten; höchstens 8 Tage.
+- Höchstens `MAX_BUCKET_POINTS` = 50.000 Abschnitte je Serie und `MAX_CHART_BUCKET_POINTS` = 500.000 je Abfrage, sonst `400`. Ebenfalls
+  `400`: unbekannte Stufe, zusammen mit `raw=true`, `compare`, `heatmap` oder `columns`.
+- Mit `from_ts` und `to_ts` (Balken beim Zoomen) wächst das Fenster nach außen auf ganze Abschnitte; `kinds` und `metrics` gelten weiter.
+- `partial: true` am Punkt: Der Abschnitt ist nicht vollständig, weil er noch läuft oder über den Beginn des Zeitraums hinausragt. Der Wert
+  zählt nur den Teil im Fenster.
 
 `metrics` (optional, kommagetrennt `entity_id:wert`) wählt je Schalter, was die
 Serie zeigt: `duration` (Einschaltdauer in Sekunden, Vorgabe), `count` (Anzahl

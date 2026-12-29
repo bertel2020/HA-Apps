@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 
 from .i18n import N_, tr
+from .limits import BUCKET_SECONDS, MAX_BUCKET_POINTS, MAX_CHART_BUCKET_POINTS
 
 # "timeline" nur clientseitig erzwingbar, wenn tatsächlich alle Serien
 # Schalter oder Zustände sind (siehe allSwitch-Getter in chart_editor.js) — hier nur
@@ -251,7 +252,10 @@ def chart_areas_clean(value: object, entity_ids: list[str], *, drop_empty: bool 
 
     Anders als bei stack_groups_clean() zählt „ohne Eintrag“ nicht als leer. Wirklich leere Bereiche
     entfernt nur ``drop_empty`` (beim Speichern), nach der Zuordnung. Unter zwei Bereichen kommt ``{}``
-    zurück: dann ist es ein normales Chart."""
+    zurück: dann ist es ein normales Chart.
+
+    ``"bucket"`` ist die feste Gruppierung: „raw“ oder Sekunden aus BUCKET_SECONDS. Der Schlüssel fehlt bei
+    „Automatisch“ und bei allem Ungültigen."""
     raw = value if isinstance(value, dict) else {}
     raw_areas, raw_members = raw.get("areas"), raw.get("members")
     areas: list[dict[str, str]] = []
@@ -279,7 +283,29 @@ def chart_areas_clean(value: object, entity_ids: list[str], *, drop_empty: bool 
     if drop_empty:
         used = set(members.values())
         areas = [a for a in areas if a["id"] in used]
-    return {"areas": areas, "members": members} if len(areas) > 1 else {}
+    if len(areas) < 2:
+        return {}
+    bucket = raw.get("bucket")
+    fixed = bucket == "raw" or (type(bucket) is int and bucket in BUCKET_SECONDS)
+    return {"areas": areas, "members": members, **({"bucket": bucket} if fixed else {})}
+
+
+#: Längster Fall je Zeitraum in Sekunden, wie RANGE_SECONDS in static/js/chart-areas.js.
+_RANGE_SECONDS = {"hour": 3600, "day": 86400, "week": 7 * 86400, "month": 31 * 86400, "year": 366 * 86400, "decade": 3653 * 86400}
+
+
+def chart_grouping(chart: dict, chart_type: str, range_key: str, series: int, compare: bool) -> str | None:
+    """Wirksame feste Gruppierung eines Charts als Wert für ``bucket`` von /api/query-multi, None = „Automatisch“.
+
+    Dieselbe Regel wie groupingOf() in static/js/chart-tile-render.js, sonst passten auf der Karte Daten und Balkenbreite
+    nicht zusammen. Eine für den Zeitraum zu feine Stufe gilt als „Automatisch“ (ChartAreas.groupingLock())."""
+    step = (chart.get("chart_areas") or {}).get("bucket")
+    if step is None or compare or chart.get("resolution_preset") == "full" or chart_type in ("timeline", "donut", *STATE_VIEW_CHART_TYPES):
+        return None
+    if step == "raw":
+        return "raw" if range_key in ("hour", "day", "week") else None
+    points = _RANGE_SECONDS[range_key] // step
+    return None if points > MAX_BUCKET_POINTS or points * series > MAX_CHART_BUCKET_POINTS else str(step)
 
 
 #: Optionen, die nicht neben mehreren Bereichen gehen, mit ihrem Namen in der Oberfläche. Kennungen wie in

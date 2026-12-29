@@ -4839,7 +4839,6 @@
     "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": "Allowed: /api/health and /api/v1/export/…. Other paths, including /api/energy, answer with 403 and the code read_only_token.",
     "Beginn und Ende des Fensters gehören zusammen": "The start and the end of the window belong together",
     "Ungültiges Zeitfenster": "Invalid time window",
-    "Ein freies Zeitfenster gibt es nur für Rohwerte": "A free time window is only available for raw values",
     "Das Zeitfenster ist zu kurz": "The time window is too short",
     "Das Zeitfenster ist zu lang (höchstens {days} Tage)": "The time window is too long (at most {days} days)",
     "API ausprobieren": "Try the API",
@@ -5087,7 +5086,12 @@
     "Zeitstrahl und Donut nicht mit mehreren Bereichen": "Timeline and donut not with several panels",
     "Vergleichen geht nicht mit mehreren Bereichen.": "Comparing is not possible with several panels.",
     "Mit mehreren Bereichen gibt es Schwellen nur an Linien.": "With several panels, thresholds are only available on lines.",
-    "Maximal {max} Entitäten pro Chart.": "At most {max} entities per chart."
+    "Maximal {max} Entitäten pro Chart.": "At most {max} entities per chart.",
+    "Gruppierung": "Grouping",
+    "Ungültige Gruppierung": "Invalid grouping",
+    "Die Gruppierung ist zu fein für diesen Zeitraum": "The grouping is too fine for this period",
+    "Ein freies Zeitfenster gibt es nur für Rohwerte oder mit fester Gruppierung": "A free time window is only available for raw values or with a fixed grouping",
+    "Eine feste Gruppierung geht nicht mit Rohwerten, Vergleich, Heatmap oder Spalten": "A fixed grouping does not work with raw values, comparison, heatmap or columns"
   },
   "js": {
     "Anzahl": "Count",
@@ -6607,6 +6611,29 @@
       "source_other": "{count} weitere Einheiten ohne Achse",
       "one": "{count} more unit without an axis",
       "other": "{count} more units without an axis"
-    }
+    },
+    "Gruppierung: {step}": "Grouping: {step}",
+    "Roh": "Raw",
+    "{n} min": "{n} min",
+    "{n} Std": "{n} hr",
+    "Σ je {step}": "Σ per {step}",
+    "Ø je {step}": "Avg per {step}",
+    "je {step}": "per {step}",
+    "eine Stunde": "one hour",
+    "einen Tag": "one day",
+    "eine Woche": "one week",
+    "einen Monat": "one month",
+    "ein Jahr": "one year",
+    "eine Dekade": "one decade",
+    "Passt sich Zeitraum und Zoom an": "Adapts to period and zoom",
+    "Jeder einzelne Messwert": "Every single reading",
+    "Jeden einzelnen Messwert gibt es nur bis {days} Tage.": "Every single reading is only available for up to {days} days.",
+    "Zu fein für {period}: {points} Werte je Entität, möglich sind {max}.": "Too fine for {period}: {points} values per entity, the limit is {max}.",
+    "Zu fein für {count} Entitäten: zusammen {points} Werte, möglich sind {max}.": "Too fine for {count} entities: {points} values in total, the limit is {max}.",
+    "„{step}“ ist für {period} zu fein. Die Gruppierung steht jetzt auf „Automatisch“.": "\"{step}\" is too fine for {period}. Grouping is now set to \"Automatic\".",
+    "„{step}“ ist für {count} Entitäten zu fein. Die Gruppierung steht jetzt auf „Automatisch“.": "\"{step}\" is too fine for {count} entities. Grouping is now set to \"Automatic\".",
+    "Die Linien zeigen jeden Messwert. Balken brauchen einen Abschnitt und stehen auf der feinsten Stufe, {step}.": "The lines show every reading. Bars need a time span and use the finest step, {step}.",
+    "Im Ausschnitt: ein Balken je {step}.": "In this section: one bar per {step}.",
+    "{count} von {total} Serien fehlen: zu viele Rohwerte. Wähle einen kürzeren Zeitraum oder eine gröbere Gruppierung.": "{count} of {total} series are missing: too many raw values. Choose a shorter period or a coarser grouping."
   }
 }

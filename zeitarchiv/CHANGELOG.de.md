@@ -18,6 +18,8 @@
   - Je Bereich eigene Y-Achsen, Titel und Höhe; Linien und Balken lassen sich mischen
   - Zuordnen im Editor per Ziehen oder Auswahlfeld, höchstens acht Bereiche
   - Die Legende ist nach Bereichen gegliedert
+  - Gruppierung wählbar, von Rohwerten bis 1 Tag
+    - Mit „Automatisch“ werden Balken beim Hineinzoomen feiner
   - Dashboard-Kacheln und Karte zeigen alle Bereiche, ohne Zoom
 - **Charts**: Bis zu 50 Entitäten in einem Chart
   - Große Charts laden in Teilen; fällt einer aus, bleibt der Rest stehen und die fehlenden Serien lassen sich nachladen

@@ -6,6 +6,7 @@ chart_spec() wie bei der Karte."""
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
 import re
 import shutil
@@ -14,7 +15,8 @@ import pytest
 
 from _paths import APP, APP_JS, STATIC, template_text
 from app.card_routes import ad_hoc_chart, chart_spec
-from test_chart_areas_page import A, B, C, D, END, PLAIN, START, _areas, _bar, _GROUPS, _line, _THRESHOLDS, page  # noqa: F401
+from app.chart_types import chart_grouping
+from test_chart_areas_page import A, B, C, D, END, PLAIN, START, _areas, _bar, _grouped, _GROUPS, _line, _THRESHOLDS, page  # noqa: F401
 from test_period_jump import _node, _reply
 
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node nicht installiert")
@@ -49,7 +51,7 @@ const pixels = () => all('xAxis').map((_a, n) => Array.from({length: 51}, (_, i)
 const look = () => {
   const o = chart.getOption();
   return {
-    titles: (o.title || []).map((t) => t.text), grids: o.grid.map((g) => [g.left, g.right, g.top, g.height]), pixels: pixels(),
+    titles: (o.title || []).map((t) => t.text).filter((x) => x && !x.includes(' je ')), notes: (o.title || []).map((t) => t.text).filter((x) => x.includes(' je ')), grids: o.grid.map((g) => [g.left, g.right, g.top, g.height]), pixels: pixels(),
     x: o.xAxis.map((a) => [a.gridIndex, a.min, a.max, a.axisLabel.show !== false]),
     y: o.yAxis.map((a, i) => ({grid: a.gridIndex, position: a.position, offset: a.offset, lines: a.splitLine.show,
       extent: all('yAxis')[i].axis.scale.getExtent(), labels: all('yAxis')[i].axis.getViewLabels().map((l) => l.formattedLabel)})),
@@ -158,7 +160,7 @@ def test_the_areas_share_one_time_axis() -> None:
 
 _PAGE_LOOK = """const o = chart.getOption(), from = page.windowStart * 1000, to = page.periodEnd * 1000;
   return {pixels: o.xAxis.map((_a, n) => Array.from({length: 51}, (_, i) => chart.convertToPixel({xAxisIndex: n}, from + (to - from) * i / 50))),
-    grids: o.grid.map((g) => [g.left, g.right, g.top, g.height]), titles: o.title.map((t) => t.text), series: o.series.map((s) => [s.type, s.xAxisIndex, s.yAxisIndex]),
+    grids: o.grid.map((g) => [g.left, g.right, g.top, g.height]), titles: o.title.map((t) => t.text).filter((x) => x && !x.includes(' je ')), series: o.series.map((s) => [s.type, s.xAxisIndex, s.yAxisIndex]),
     bars: o.series.filter((s) => s.type === 'custom').map((s) => s.data)};"""
 
 
@@ -357,3 +359,28 @@ def test_tile_and_chart_page_agree_on_the_width_of_a_bar() -> None:
     sources = [(APP / f"static/js/{name}").read_text(encoding="utf-8") for name in ("chart-tile-render.js", "pages/chart_editor.js")]
     found = [re.search(r"function barResolution\(.*?\n {2,4}\}\n", source, re.S).group(0) for source in sources]
     assert re.sub(r"\s+", " ", found[0]) == re.sub(r"\s+", " ", found[1])
+
+
+# ---- Feste Gruppierung ---------------------------------------------------------------------------------------------
+
+def test_tile_and_card_agree_on_the_step_in_effect() -> None:
+    """groupingOf() hier, chart_grouping() für die Karte: Bei verschiedenen Antworten passten Daten und Balkenbreite nicht."""
+    cases = list(itertools.product(("raw", 60, 900, 86400, None), ("hour", "week", "month", "year", "decade"), ("auto", "full"),
+                                   ("bar", "auto", "timeline", "donut", "heatmap"), (1, 20), (False, True)))
+    areas = _areas(a="a1", c="a2")["chart_areas"]
+    specs = [{"chartAreas": {**areas, **({"bucket": step} if step else {})}, "range": range_key, "resolutionPreset": preset,
+              "chartType": kind, "entityIds": ["sensor.x"] * count, "compare": {"mode": "previous"} if compare else None}
+             for step, range_key, preset, kind, count, compare in cases]
+    seen = _tile([_bar(A), _line(C)], f"return {json.dumps(specs)}.map((s) => R.groupingOf(s));")
+    expected = [chart_grouping({"chart_areas": {**areas, "bucket": step} if step else areas, "resolution_preset": preset}, kind, range_key, count, compare)
+                for step, range_key, preset, kind, count, compare in cases]
+    assert [None if value == "auto" else str(value) for value in seen] == expected and len(set(expected)) == 5
+
+
+def test_the_tile_asks_for_the_step_and_draws_it() -> None:
+    code = """const seen = []; Object.assign(ctx, {URLSearchParams, SeriesLoader: {load: ({ids, urls}) => { seen.push(urls.main(ids)); return new Promise(() => {}); }}});
+      R.fetchChartData(spec); return seen;"""
+    series = [_bar(A), _line(C)]
+    assert "bucket=3600" in _tile(series, code, saved=_grouped(3600, a="a1", c="a2"))[0]
+    assert "bucket" not in _tile(series, code, saved=_areas(a="a1", c="a2"))[0] and "bucket" not in _tile(series, code)[0]
+    assert _tile(series, saved=_grouped(86400, a="a1", c="a2"))["notes"] == ["\u03a3 je 1 Tag"]

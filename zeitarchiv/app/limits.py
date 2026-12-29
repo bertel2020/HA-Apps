@@ -83,3 +83,10 @@ MAX_SETTINGS_UPLOAD_BYTES = 16 * 1024 * 1024
 MAX_ZIP_MEMBERS = 500_000
 MAX_ZIP_UNCOMPRESSED_BYTES = 5 * 1024 * 1024 * 1024
 MAX_ZIP_COMPRESSION_RATIO = 200
+# Feste Gruppierung der Charts mit Bereichen (bucket in /api/query-multi): Abschnitte in Sekunden. Eine Stunde und ein Tag
+# folgen dem Kalender der App (Tage mit 23 oder 25 Stunden).
+BUCKET_SECONDS = (60, 300, 900, 3600, 86400)
+# Abschnitte je Serie und je Chart. Mehr zeichnet der Browser nicht flüssig, und kein Bildschirm hat so viele Spalten.
+# Gleiche Zahlen in static/js/chart-areas.js, dort steht auch, welche Stufen das Menü sperrt.
+MAX_BUCKET_POINTS = 50_000
+MAX_CHART_BUCKET_POINTS = 500_000

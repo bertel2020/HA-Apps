@@ -135,7 +135,17 @@ def test_a_supported_chart_runs_the_same_query_as_the_tile() -> None:
         "entity_ids": "sensor.a,sensor.b", "range": "month", "offset": 0, "continuous": True,
         "year_over_year": False, "compare": True, "compare_mode": "previous", "raw": False,
         "previous_years": 1, "at": "2026-10-01", "heatmap": False, "columns": False, "px": 0, "kinds": "", "metrics": "",
+        "bucket": None,
     }]
+
+
+def test_a_fixed_step_goes_into_the_query() -> None:
+    areas = {"areas": [{"id": "a1", "title": "", "height": "m"}, {"id": "a2", "title": "", "height": "m"}], "members": {"sensor.b": "a2"}, "bucket": 3600}
+    for changes, bucket in (({}, "3600"), ({"range_key": "decade", "chart_areas": {**areas, "bucket": 60}}, None),
+                            ({"chart_areas": {**areas, "bucket": "raw"}, "range_key": "week"}, "raw")):
+        client, calls = _client([_chart(1, ["sensor.a", "sensor.b"], **{"chart_areas": areas, "compare_settings": {}, **changes})])
+        assert client.get("/api/card/chart", params={"id": 1}, headers=AUTH).status_code == 200
+        assert [call["bucket"] for call in calls] == [bucket]
 
 
 def test_a_fixed_period_becomes_an_offset_like_on_the_tile() -> None:

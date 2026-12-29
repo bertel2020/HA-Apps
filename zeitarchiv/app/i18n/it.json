@@ -4839,7 +4839,6 @@
     "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": "Consentiti: /api/health e /api/v1/export/…. Gli altri percorsi, anche /api/energy, rispondono con 403 e il codice read_only_token.",
     "Beginn und Ende des Fensters gehören zusammen": "L'inizio e la fine della finestra vanno insieme",
     "Ungültiges Zeitfenster": "Finestra temporale non valida",
-    "Ein freies Zeitfenster gibt es nur für Rohwerte": "Una finestra temporale libera esiste solo per i valori grezzi",
     "Das Zeitfenster ist zu kurz": "La finestra temporale è troppo breve",
     "Das Zeitfenster ist zu lang (höchstens {days} Tage)": "La finestra temporale è troppo lunga (al massimo {days} giorni)",
     "API ausprobieren": "Prova l’API",
@@ -5087,7 +5086,12 @@
     "Zeitstrahl und Donut nicht mit mehreren Bereichen": "Linea temporale e donut non con più sezioni",
     "Vergleichen geht nicht mit mehreren Bereichen.": "Il confronto non è possibile con più sezioni.",
     "Mit mehreren Bereichen gibt es Schwellen nur an Linien.": "Con più sezioni le soglie sono disponibili solo sulle linee.",
-    "Maximal {max} Entitäten pro Chart.": "Massimo {max} entità per grafico."
+    "Maximal {max} Entitäten pro Chart.": "Massimo {max} entità per grafico.",
+    "Gruppierung": "Raggruppamento",
+    "Ungültige Gruppierung": "Raggruppamento non valido",
+    "Die Gruppierung ist zu fein für diesen Zeitraum": "Il raggruppamento è troppo fine per questo periodo",
+    "Ein freies Zeitfenster gibt es nur für Rohwerte oder mit fester Gruppierung": "Una finestra temporale libera esiste solo per i valori grezzi o con un raggruppamento fisso",
+    "Eine feste Gruppierung geht nicht mit Rohwerten, Vergleich, Heatmap oder Spalten": "Un raggruppamento fisso non è possibile con valori grezzi, confronto, mappa di calore o colonne"
   },
   "js": {
     "Anzahl": "Numero",
@@ -6607,6 +6611,29 @@
       "source_other": "{count} weitere Einheiten ohne Achse",
       "one": "{count} altra unità senza asse",
       "other": "{count} altre unità senza asse"
-    }
+    },
+    "Gruppierung: {step}": "Raggruppamento: {step}",
+    "Roh": "Grezzo",
+    "{n} min": "{n} min",
+    "{n} Std": "{n} h",
+    "Σ je {step}": "Σ per {step}",
+    "Ø je {step}": "Ø per {step}",
+    "je {step}": "per {step}",
+    "eine Stunde": "un’ora",
+    "einen Tag": "un giorno",
+    "eine Woche": "una settimana",
+    "einen Monat": "un mese",
+    "ein Jahr": "un anno",
+    "eine Dekade": "un decennio",
+    "Passt sich Zeitraum und Zoom an": "Si adatta al periodo e allo zoom",
+    "Jeder einzelne Messwert": "Ogni singola misura",
+    "Jeden einzelnen Messwert gibt es nur bis {days} Tage.": "Le singole misure sono disponibili solo fino a {days} giorni.",
+    "Zu fein für {period}: {points} Werte je Entität, möglich sind {max}.": "Troppo fine per {period}: {points} valori per entità, il massimo è {max}.",
+    "Zu fein für {count} Entitäten: zusammen {points} Werte, möglich sind {max}.": "Troppo fine per {count} entità: {points} valori in totale, il massimo è {max}.",
+    "„{step}“ ist für {period} zu fein. Die Gruppierung steht jetzt auf „Automatisch“.": "«{step}» è troppo fine per {period}. Il raggruppamento è ora su «Automatico».",
+    "„{step}“ ist für {count} Entitäten zu fein. Die Gruppierung steht jetzt auf „Automatisch“.": "«{step}» è troppo fine per {count} entità. Il raggruppamento è ora su «Automatico».",
+    "Die Linien zeigen jeden Messwert. Balken brauchen einen Abschnitt und stehen auf der feinsten Stufe, {step}.": "Le linee mostrano ogni misura. Le barre hanno bisogno di un intervallo e usano il più fine, {step}.",
+    "Im Ausschnitt: ein Balken je {step}.": "In questa sezione: una barra per {step}.",
+    "{count} von {total} Serien fehlen: zu viele Rohwerte. Wähle einen kürzeren Zeitraum oder eine gröbere Gruppierung.": "Mancano {count} serie su {total}: troppi valori grezzi. Scegli un periodo più breve o un raggruppamento più ampio."
   }
 }

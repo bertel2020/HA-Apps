@@ -306,7 +306,7 @@ def test_the_chart_page_zooms_only_on_the_general_time_axis() -> None:
     """
     # Allgemeine Zeitachse und Zeitstrahl (P4); alle anderen Pfade haben vorher ein eigenes return.
     assert CHART_EDITOR_JS.count("ChartZoom.config(") == 2
-    assert "const zoomOn = !singleBucket && (this.zoomPointCount > ChartZoom.minPoints || refineSeries.length > 0);" in CHART_EDITOR_JS
+    assert "const zoomOn = !singleBucket && (this.zoomPointCount > ChartZoom.minPoints || refineSeries.length > 0 || refineBars.length > 0);" in CHART_EDITOR_JS
     # Mit mehreren Bereichen immer „none“, alle Zeitachsen und ohne brush (Verhalten: test_chart_areas_page.py). Ohne Bereiche
     # ist die Achsenliste leer und die Option dieselbe wie zuvor (Fingerabdrücke dort).
     assert ("...(zoomOn ? {dataZoom: [ChartZoom.config(!areas.length && dynamicYAxis && !axisHasBar.size ? 'filter' : 'none', "
@@ -434,7 +434,7 @@ def test_refined_data_replaces_only_the_series_data_never_the_whole_option() -> 
     assert "chartInstance.setOption({animationDurationUpdate: 0, series: updates.map(u => ({id: u.series.id, data: u.data}))});" in body
     assert ", true)" not in body
     assert "u.series.holdEntry.data = u.data;" in body, "der Tooltip-Halter braucht die neuen Daten"
-    assert "ctx.setBucket(refined ? 0 : ctx.baseBucket);" in body
+    assert "ctx.setBucket(refined);" in body
 
 
 def test_main_series_have_a_stable_id_and_only_plain_lines_are_refined() -> None:
@@ -451,7 +451,7 @@ def test_the_chart_page_refines_through_the_shared_controller() -> None:
     body = _method("createRefineController() {", "// Grund, warum das Nachladen gerade ruht")
     assert "return ZoomRefine.createController({" in body
     # Viele Serien kommen auch hier in Blöcken (test_series_loader_js.py).
-    assert "`${BASE}/api/query-multi?${new URLSearchParams({...params, entity_ids: ids.join(',')})}`" in body
+    assert "new URLSearchParams({...params, entity_ids: ids.join(',')})" in body and "`${BASE}/api/query-multi?${query}`" in body
     assert "SeriesLoader.load({ids: params.entity_ids.split(','), urls: {main}, rolling: true, signal})" in body
     for forbidden in ("_refineBusy", "_refinePending", "_refineTimer", "_refineCache"):
         assert forbidden not in CHART_EDITOR_JS

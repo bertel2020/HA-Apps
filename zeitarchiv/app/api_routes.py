@@ -30,7 +30,11 @@ from .chart_types import SERIES_STYLE_KINDS, SERIES_STYLE_TYPES
 from .switch_counts import SERIES_METRICS, default_metric, switch_count_entries
 from .formatting import decimals_to_int, entity_display_name
 from .limits import (
+    BUCKET_SECONDS,
+    MAX_BUCKET_POINTS,
+    MAX_CHART_BUCKET_POINTS,
     MAX_EVENT_TEXT_LENGTH,
+    MAX_EVENT_TS,
     MAX_MARKED_RANGES,
     MAX_MULTI_QUERY_ENTITIES,
     MAX_RAW_REQUEST_ROWS,
@@ -553,11 +557,11 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
             out[entity_id] = kind
         return out
 
-    def validate_raw_window_or_400(
-        from_ts: float | None, to_ts: float | None, raw: bool, compare: bool, heatmap: bool, columns: bool,
+    def validate_window_or_400(
+        from_ts: float | None, to_ts: float | None, raw: bool, bucket: int | None, compare: bool, heatmap: bool, columns: bool,
     ) -> bool:
-        """True, wenn ein freies Fenster [from_ts, to_ts) angefragt ist. Es gibt nur für Rohwerte: ein gruppiertes
-        freies Fenster bräuchte eine Bucket-Größe je Fensterlänge (Roadmap 1.25), und Vergleich, Heatmap und Spalten
+        """True, wenn ein freies Fenster [from_ts, to_ts) angefragt ist. Es gibt nur für Rohwerte und mit fester
+        Gruppierung (bucket): Sonst bräuchte es eine Bucket-Größe je Fensterlänge, und Vergleich, Heatmap und Spalten
         haben eigene Fenster."""
         if from_ts is None and to_ts is None:
             return False
@@ -565,16 +569,45 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
             raise HTTPException(status_code=400, detail=tr("Beginn und Ende des Fensters gehören zusammen"))
         if not (math.isfinite(from_ts) and math.isfinite(to_ts)):
             raise HTTPException(status_code=400, detail=tr("Ungültiges Zeitfenster"))
-        if not raw or compare or heatmap or columns:
-            raise HTTPException(status_code=400, detail=tr("Ein freies Zeitfenster gibt es nur für Rohwerte"))
+        if not (raw or bucket is not None) or compare or heatmap or columns:
+            raise HTTPException(status_code=400, detail=tr("Ein freies Zeitfenster gibt es nur für Rohwerte oder mit fester Gruppierung"))
+        if not (0 <= from_ts and to_ts <= MAX_EVENT_TS) and bucket is not None:
+            raise HTTPException(status_code=400, detail=tr("Ungültiges Zeitfenster"))
         if to_ts - from_ts < 1:
             raise HTTPException(status_code=400, detail=tr("Das Zeitfenster ist zu kurz"))
-        if to_ts - from_ts > MAX_RAW_WINDOW_SECONDS:
+        if raw and to_ts - from_ts > MAX_RAW_WINDOW_SECONDS:
             raise HTTPException(
                 status_code=400,
                 detail=tr("Das Zeitfenster ist zu lang (höchstens {days} Tage)", days=MAX_RAW_WINDOW_SECONDS // 86400),
             )
         return True
+
+    def bucket_seconds_or_400(bucket: str | None) -> int | None:
+        """Feste Gruppierung in Sekunden. „raw“ liest Linien von Messwerten ungruppiert; Balken brauchen einen Abschnitt und
+        stehen auf der feinsten Stufe, deren Sekunden hier zurückkommen."""
+        if bucket is None:
+            return None
+        if bucket == "raw":
+            return BUCKET_SECONDS[0]
+        if bucket not in {str(step) for step in BUCKET_SECONDS}:
+            raise HTTPException(status_code=400, detail=tr("Ungültige Gruppierung"))
+        return int(bucket)
+
+    def validate_bucket_or_400(
+        bucket: int, unbucketed: bool, seconds: float, entities: int, raw: bool, compare: bool, heatmap: bool, columns: bool,
+    ) -> None:
+        """Feste Gruppierung: nicht mit anderen Darstellungen und nicht zu fein für das Fenster."""
+        if raw or compare or heatmap or columns:
+            raise HTTPException(status_code=400, detail=tr("Eine feste Gruppierung geht nicht mit Rohwerten, Vergleich, Heatmap oder Spalten"))
+        points = seconds / bucket
+        # Eine Stunde Luft: Die Woche der Zeitumstellung im Herbst ist länger als sieben Tage, ein Tag länger als 24 Stunden.
+        if unbucketed and seconds > MAX_RAW_WINDOW_SECONDS + 3600:
+            raise HTTPException(
+                status_code=400,
+                detail=tr("Das Zeitfenster ist zu lang (höchstens {days} Tage)", days=MAX_RAW_WINDOW_SECONDS // 86400),
+            )
+        if points > MAX_BUCKET_POINTS or points * entities > MAX_CHART_BUCKET_POINTS:
+            raise HTTPException(status_code=400, detail=tr("Die Gruppierung ist zu fein für diesen Zeitraum"))
 
     def series_kind(entity, kind: str | None) -> str | None:
         """Linie oder Balken für eine Serie: nur Zähler und Messwerte lassen es zu, sonst gilt die Entitätsart."""
@@ -913,8 +946,10 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
         metrics: str = "",
         from_ts: float | None = None,
         to_ts: float | None = None,
+        bucket: str | None = None,
     ) -> dict:
-        # from_ts/to_ts: freies Fenster [from_ts, to_ts) in Unix-Sekunden, nur für Rohwerte (Zoom auf der Chart-Seite).
+        # from_ts/to_ts: freies Fenster [from_ts, to_ts) in Unix-Sekunden, nur für Rohwerte und mit bucket (Zoom auf der
+        # Chart-Seite). bucket: feste Abschnitte in Sekunden (BUCKET_SECONDS) statt der des Zeitraums oder „raw“.
         # kinds: Darstellung je Serie („entity_id:bar,entity_id:line“); ohne Eintrag gilt die Entitätsart.
         # metrics: Schalter als Anzahl der Einschaltungen („entity_id:count“) oder Dauer und Anzahl („entity_id:both“).
         # at: Stichtag der Zeitraum-Navigation eines Dashboards — verschiebt
@@ -929,7 +964,16 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
             _validate_entity_id_or_400(entity_id)
         kind_of = parse_series_kinds_or_400(kinds)
         metric_of = parse_series_kinds_or_400(metrics, SERIES_METRICS)
-        free_window = validate_raw_window_or_400(from_ts, to_ts, raw, compare, heatmap, columns)
+        unbucketed = bucket == "raw"
+        bucket_seconds = bucket_seconds_or_400(bucket)
+        free_window = validate_window_or_400(from_ts, to_ts, raw, bucket_seconds, compare, heatmap, columns)
+        if bucket_seconds is not None:
+            if free_window:
+                seconds = to_ts - from_ts
+            else:
+                period = query_mod.period_window(range, anchor, deps.tz, offset, continuous)
+                seconds = period[1] - period[0]
+            validate_bucket_or_400(bucket_seconds, unbucketed, seconds, len(ids), raw, compare, heatmap, columns)
         if heatmap and range not in query_mod.STATE_HEATMAP_RANGES:
             raise HTTPException(status_code=400, detail=tr("Die Heatmap gibt es erst ab dem Zeitraum Monat"))
         if columns and range not in query_mod.STATE_COLUMNS_RANGES:
@@ -955,22 +999,25 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
             entity = deps.index.get_entity(entity_id)
             return entity is not None and entity["aggregation_type"] == query_mod.STATE_TYPE
 
+        def read_raw_entity(entity_id: str, budget, moment: datetime, width: int) -> dict:
+            if free_window:
+                return query_mod.query_raw_window(
+                    deps.data_dir, deps.index, entity_id, from_ts, to_ts, deps.tz, moment, px=width, budget=budget,
+                )
+            return query_mod.query_raw_series(
+                deps.data_dir, deps.index, entity_id, range, deps.tz, moment,
+                offset=offset, continuous=continuous, anchor=anchor, budget=budget,
+            )
+
         def read_raw(wanted: list[str]) -> dict[str, dict]:
             budget = query_mod.RowBudget(MAX_RAW_REQUEST_ROWS)
             results: dict[str, dict] = {}
             first_error: ResultLimitExceeded | None = None
             for entity_id in query_mod.by_density(deps.index, wanted):
                 try:
-                    if free_window:
-                        results[entity_id] = query_mod.query_raw_window(
-                            deps.data_dir, deps.index, entity_id, from_ts, to_ts, deps.tz, datetime.now(deps.tz),
-                            px=thin_mod.clamp_px(px) if px > 0 else 0, budget=budget,
-                        )
-                    else:
-                        results[entity_id] = query_mod.query_raw_series(
-                            deps.data_dir, deps.index, entity_id, range, deps.tz, now,
-                            offset=offset, continuous=continuous, anchor=anchor, budget=budget,
-                        )
+                    results[entity_id] = read_raw_entity(
+                        entity_id, budget, datetime.now(deps.tz) if free_window else now, thin_mod.clamp_px(px) if px > 0 else 0,
+                    )
                 except ResultLimitExceeded as exc:
                     first_error = first_error or exc
                     results[entity_id] = query_mod.raw_limit_result(deps.index, entity_id)
@@ -987,6 +1034,28 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
                 raise first_error
             return results
 
+        def read_buckets() -> dict[str, dict]:
+            """Feste Gruppierung mit gemeinsamem Zeilenbudget: Was nicht hineinpasst, bleibt leer, der Rest kommt."""
+            budget = query_mod.RowBudget(MAX_RAW_REQUEST_ROWS)
+            moment = datetime.now(deps.tz) if free_window else now
+            options = {"offset": offset, "continuous": continuous, "anchor": anchor, "window": (from_ts, to_ts) if free_window else None}
+            results: dict[str, dict] = {}
+            for entity_id in query_mod.by_density(deps.index, ids):
+                entity = deps.index.get_entity(entity_id)
+                kind = series_kind(entity, kind_of.get(entity_id))
+                line = entity is not None and entity["aggregation_type"] == "standard" and kind != "bar"
+                try:
+                    if unbucketed and line:
+                        results[entity_id] = read_raw_entity(entity_id, budget, moment, 0)
+                        continue
+                    results[entity_id] = query_mod.query_bucket_series(
+                        deps.data_dir, deps.index, entity_id, range, bucket_seconds, deps.tz, moment, chart_type=kind, budget=budget, **options,
+                    )
+                except ResultLimitExceeded:
+                    results[entity_id] = query_mod.bucket_limit_result(deps.index, entity_id, range, bucket_seconds, deps.tz, moment, **options)
+                    results[entity_id].update(limit_exceeded=True, **({"chart_type": kind} if kind else {}))
+            return results
+
         series = []
         window_start = window_end = period_end = None
         is_current = True
@@ -994,6 +1063,7 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
         raw_results = read_raw([
             entity_id for entity_id in ids if not ((heatmap or columns) and is_state(entity_id))
         ]) if raw else {}
+        bucket_results = read_buckets() if bucket_seconds is not None else {}
         for entity_id in ids:
             entity = deps.index.get_entity(entity_id)
             # Hauptabfrage, Vergleichsreihe und „Summe bis zum gleichen Tag“ lesen dieselbe Monats-CSV und dieselben
@@ -1016,6 +1086,8 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
                 )
             elif raw:
                 result = raw_results[entity_id]
+            elif bucket_seconds is not None:
+                result = bucket_results[entity_id]
             else:
                 result = query_mod.query_series(
                     deps.data_dir, deps.index, entity_id, range, deps.tz, now,
@@ -1038,7 +1110,12 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
             }
             # Zustands-Entitäten: Zuordnung Index → Text für Legende, Tooltip
             # und CSV (die Oberfläche zeigt nie den Index).
-            if free_window:
+            if free_window and bucket_seconds is not None:
+                entry.update(
+                    limit_exceeded=bool(result.get("limit_exceeded")),
+                    window_start=result["window_start"], window_end=result["window_end"],
+                )
+            elif free_window:
                 entry.update(
                     raw_count=result["raw_count"], thinned=result["thinned"], limit_exceeded=result["limit_exceeded"],
                     window_start=result["window_start"], window_end=result["window_end"],

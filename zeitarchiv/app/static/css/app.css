@@ -2416,6 +2416,8 @@ table.dt tbody tr.has-pending-purge:hover td{background:var(--warning-soft);}
   padding:5px 11px;box-shadow:var(--shadow);
 }
 .chip-zoom-x{opacity:.75;line-height:1;}
+/* Gruppierung und Zoom-Knöpfe: am Handy eine eigene Zeile, sonst Teil der Gruppe. */
+.toolbar-line{display:contents;}
 /* Zoom-Knöpfe in der Leiste (_zoom_buttons.html), am Handy groß genug für den Finger. */
 .zoom-buttons{display:inline-flex;gap:4px;}
 .zoom-buttons svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
@@ -2427,6 +2429,8 @@ table.dt tbody tr.has-pending-purge:hover td{background:var(--warning-soft);}
 @media (max-width:480px){
   .toolbar-right{justify-content:flex-end;}
   .zoom-buttons{flex-basis:100%;justify-content:flex-end;}
+  .toolbar-line{display:flex;gap:8px;flex-basis:100%;align-items:center;}
+  .toolbar-line .zoom-buttons{flex:none;margin-left:auto;}
 }
 /* Aufziehen eines Ausschnitts über alle Bereiche eines Charts (chart-zoom.js). */
 .chart-zoom-box{

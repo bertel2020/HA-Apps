@@ -44,7 +44,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Header, HTTPException, Query, Request
 
 from . import card_elements
-from .chart_types import effective_chart_type
+from .chart_types import chart_grouping, effective_chart_type
 from .i18n import tr
 from .chart_period import stichtag_or_400, stichtag_window
 from .limits import CHART_BLOCK_ENTITIES
@@ -354,14 +354,16 @@ def create_card_router(
         else:
             offset = 0
 
+        bucket = chart_grouping(chart, chart_type, range_key, len(visible), compare is not None)
+
         def block(ids: list[str]) -> dict:
-            return query_block(chart, chart_type, ids, compare, range_key, offset, at, px)
+            return query_block(chart, chart_type, ids, compare, range_key, offset, at, px, bucket)
 
         return load_blocks(visible, block, rolling=bool(chart["continuous"]))
 
     def query_block(
         chart: dict, chart_type: str, visible: list[str], compare: dict | None, range_key: str, offset: int,
-        at: str | None, px: int,
+        at: str | None, px: int, bucket: str | None = None,
     ) -> dict:
         base = {
             "entity_ids": ",".join(visible), "range": range_key, "offset": offset, "continuous": chart["continuous"],
@@ -385,7 +387,7 @@ def create_card_router(
             data = query_multi(
                 **base, compare=compare is not None, compare_mode=compare["mode"] if compare else "previous",
                 raw=timeline, previous_years=compare["years"] if compare and compare["longterm"] else 1,
-                heatmap=False, columns=False, px=0,
+                heatmap=False, columns=False, px=0, bucket=bucket,
             )
         except ResultLimitExceeded:
             # Zu viele Rohwechsel (die App antwortet sonst mit 413): in Jahr und Dekade tragen die Spalten

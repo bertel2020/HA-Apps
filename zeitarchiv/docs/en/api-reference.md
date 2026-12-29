@@ -199,10 +199,10 @@ blocks of 10, with at most two requests at a time in the browser.
 `/api/card/chart` lists missing entities in `data.failed` and `data.limited`.
 
 **Free raw-value window** (zoom on the chart page): `from_ts` and `to_ts` (Unix seconds, end excluded) return the raw values of
-exactly that window, only together with `raw=true`.
+exactly that window, together with `raw=true`. With `bucket` see “Fixed grouping”.
 
 - The window is at least 1 second and at most `MAX_RAW_WINDOW_SECONDS` (8 days) long. Violations give `400`: only one of the two
-  values, not finite, without `raw`, together with `compare`, `heatmap` or `columns`.
+  values, not finite, without `raw` and without `bucket`, together with `compare`, `heatmap` or `columns`.
 - `range`, `offset`, `continuous`, `previous_years`, `kinds` and `metrics` have no effect then. The end is capped at "now"
   (`window_end`), `period_end` is the requested end. If the first value lies after the start, a hold point (`held: true`) precedes it.
 - Additional fields per series: `raw_count` (raw values returned, without the hold point), `thinned`, `limit_exceeded`,
@@ -211,6 +211,18 @@ exactly that window, only together with `raw=true`.
   value per pixel, so only real raw values (`thinned: true`). Instead of `413` above `MAX_RAW_QUERY_POINTS` values, the server
   scans up to `MAX_RAW_SCAN_ROWS` (1 million) rows per entity; above that only this series is empty (`limit_exceeded: true`).
   States are never thinned. Without `px` the limit with `413` applies unchanged.
+
+**Fixed grouping** (charts with panels): `bucket` = `60`, `300`, `900`, `3600`, `86400` (seconds) or `raw` replaces the sections the
+period would otherwise determine.
+
+- Per section: measurements as mean, counters as increase with their counter rule, switches as on-time. Hour and day follow the
+  calendar of the app (days of 23 or 25 hours).
+- `raw`: lines of measurements ungrouped, everything else in minutes; at most 8 days.
+- At most `MAX_BUCKET_POINTS` = 50,000 sections per series and `MAX_CHART_BUCKET_POINTS` = 500,000 per query, otherwise `400`. Also
+  `400`: an unknown step, or together with `raw=true`, `compare`, `heatmap` or `columns`.
+- With `from_ts` and `to_ts` (bars while zooming) the window grows outwards to whole sections; `kinds` and `metrics` still apply.
+- `partial: true` on a point: the section is incomplete because it is still running or reaches beyond the start of the period. The value
+  covers only the part within the window.
 
 Here `compare_mode` additionally accepts `longterm` (“Long-term” in the
 chart editor), together with `previous_years` (default `1`, `0` = all

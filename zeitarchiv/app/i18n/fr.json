@@ -4839,7 +4839,6 @@
     "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": "Autorisés : /api/health et /api/v1/export/…. Les autres chemins, y compris /api/energy, répondent par 403 avec le code read_only_token.",
     "Beginn und Ende des Fensters gehören zusammen": "Le début et la fin de la fenêtre vont ensemble",
     "Ungültiges Zeitfenster": "Fenêtre de temps non valide",
-    "Ein freies Zeitfenster gibt es nur für Rohwerte": "Une fenêtre de temps libre n'existe que pour les valeurs brutes",
     "Das Zeitfenster ist zu kurz": "La fenêtre de temps est trop courte",
     "Das Zeitfenster ist zu lang (höchstens {days} Tage)": "La fenêtre de temps est trop longue (au maximum {days} jours)",
     "API ausprobieren": "Essayer l’API",
@@ -5087,7 +5086,12 @@
     "Zeitstrahl und Donut nicht mit mehreren Bereichen": "Chronologie et anneau pas avec plusieurs panneaux",
     "Vergleichen geht nicht mit mehreren Bereichen.": "La comparaison est impossible avec plusieurs panneaux.",
     "Mit mehreren Bereichen gibt es Schwellen nur an Linien.": "Avec plusieurs panneaux, les seuils n’existent que sur les lignes.",
-    "Maximal {max} Entitäten pro Chart.": "{max} entités maximum par graphique."
+    "Maximal {max} Entitäten pro Chart.": "{max} entités maximum par graphique.",
+    "Gruppierung": "Regroupement",
+    "Ungültige Gruppierung": "Regroupement non valide",
+    "Die Gruppierung ist zu fein für diesen Zeitraum": "Le regroupement est trop fin pour cette période",
+    "Ein freies Zeitfenster gibt es nur für Rohwerte oder mit fester Gruppierung": "Une fenêtre de temps libre n’existe que pour les valeurs brutes ou avec un regroupement fixe",
+    "Eine feste Gruppierung geht nicht mit Rohwerten, Vergleich, Heatmap oder Spalten": "Un regroupement fixe est impossible avec les valeurs brutes, la comparaison, la carte thermique ou les colonnes"
   },
   "js": {
     "Anzahl": "Nombre",
@@ -6607,6 +6611,29 @@
       "source_other": "{count} weitere Einheiten ohne Achse",
       "one": "{count} autre unité sans axe",
       "other": "{count} autres unités sans axe"
-    }
+    },
+    "Gruppierung: {step}": "Regroupement : {step}",
+    "Roh": "Brut",
+    "{n} min": "{n} min",
+    "{n} Std": "{n} h",
+    "Σ je {step}": "Σ par {step}",
+    "Ø je {step}": "Ø par {step}",
+    "je {step}": "par {step}",
+    "eine Stunde": "une heure",
+    "einen Tag": "un jour",
+    "eine Woche": "une semaine",
+    "einen Monat": "un mois",
+    "ein Jahr": "une année",
+    "eine Dekade": "une décennie",
+    "Passt sich Zeitraum und Zoom an": "S’adapte à la période et au zoom",
+    "Jeder einzelne Messwert": "Chaque mesure individuelle",
+    "Jeden einzelnen Messwert gibt es nur bis {days} Tage.": "Les mesures individuelles ne sont disponibles que jusqu’à {days} jours.",
+    "Zu fein für {period}: {points} Werte je Entität, möglich sind {max}.": "Trop fin pour {period} : {points} valeurs par entité, {max} au maximum.",
+    "Zu fein für {count} Entitäten: zusammen {points} Werte, möglich sind {max}.": "Trop fin pour {count} entités : {points} valeurs au total, {max} au maximum.",
+    "„{step}“ ist für {period} zu fein. Die Gruppierung steht jetzt auf „Automatisch“.": "« {step} » est trop fin pour {period}. Le regroupement est maintenant sur « Automatique ».",
+    "„{step}“ ist für {count} Entitäten zu fein. Die Gruppierung steht jetzt auf „Automatisch“.": "« {step} » est trop fin pour {count} entités. Le regroupement est maintenant sur « Automatique ».",
+    "Die Linien zeigen jeden Messwert. Balken brauchen einen Abschnitt und stehen auf der feinsten Stufe, {step}.": "Les lignes montrent chaque mesure. Les barres ont besoin d’un intervalle et utilisent le plus fin, {step}.",
+    "Im Ausschnitt: ein Balken je {step}.": "Dans cette section : une barre par {step}.",
+    "{count} von {total} Serien fehlen: zu viele Rohwerte. Wähle einen kürzeren Zeitraum oder eine gröbere Gruppierung.": "{count} séries sur {total} manquent : trop de valeurs brutes. Choisis une période plus courte ou un regroupement plus grossier."
   }
 }

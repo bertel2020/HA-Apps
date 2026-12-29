@@ -4839,7 +4839,6 @@
     "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": "Permitido: /api/health y /api/v1/export/…. Las demás rutas, también /api/energy, responden con 403 y el código read_only_token.",
     "Beginn und Ende des Fensters gehören zusammen": "El inicio y el final de la ventana van juntos",
     "Ungültiges Zeitfenster": "Ventana de tiempo no válida",
-    "Ein freies Zeitfenster gibt es nur für Rohwerte": "Una ventana de tiempo libre solo existe para valores brutos",
     "Das Zeitfenster ist zu kurz": "La ventana de tiempo es demasiado corta",
     "Das Zeitfenster ist zu lang (höchstens {days} Tage)": "La ventana de tiempo es demasiado larga (como máximo {days} días)",
     "API ausprobieren": "Probar la API",
@@ -5087,7 +5086,12 @@
     "Zeitstrahl und Donut nicht mit mehreren Bereichen": "Línea de tiempo y anillo no con varios subgráficos",
     "Vergleichen geht nicht mit mehreren Bereichen.": "No se puede comparar con varios subgráficos.",
     "Mit mehreren Bereichen gibt es Schwellen nur an Linien.": "Con varios subgráficos, los umbrales solo existen en líneas.",
-    "Maximal {max} Entitäten pro Chart.": "Máximo {max} entidades por gráfico."
+    "Maximal {max} Entitäten pro Chart.": "Máximo {max} entidades por gráfico.",
+    "Gruppierung": "Agrupación",
+    "Ungültige Gruppierung": "Agrupación no válida",
+    "Die Gruppierung ist zu fein für diesen Zeitraum": "La agrupación es demasiado fina para este periodo",
+    "Ein freies Zeitfenster gibt es nur für Rohwerte oder mit fester Gruppierung": "Una ventana de tiempo libre solo existe para valores brutos o con una agrupación fija",
+    "Eine feste Gruppierung geht nicht mit Rohwerten, Vergleich, Heatmap oder Spalten": "Una agrupación fija no es posible con valores brutos, comparación, mapa de calor o columnas"
   },
   "js": {
     "Anzahl": "Cantidad",
@@ -6607,6 +6611,29 @@
       "source_other": "{count} weitere Einheiten ohne Achse",
       "one": "{count} unidad más sin eje",
       "other": "{count} unidades más sin eje"
-    }
+    },
+    "Gruppierung: {step}": "Agrupación: {step}",
+    "Roh": "Bruto",
+    "{n} min": "{n} min",
+    "{n} Std": "{n} h",
+    "Σ je {step}": "Σ por {step}",
+    "Ø je {step}": "Ø por {step}",
+    "je {step}": "por {step}",
+    "eine Stunde": "una hora",
+    "einen Tag": "un día",
+    "eine Woche": "una semana",
+    "einen Monat": "un mes",
+    "ein Jahr": "un año",
+    "eine Dekade": "una década",
+    "Passt sich Zeitraum und Zoom an": "Se adapta al periodo y al zoom",
+    "Jeder einzelne Messwert": "Cada medición individual",
+    "Jeden einzelnen Messwert gibt es nur bis {days} Tage.": "Las mediciones individuales solo están disponibles hasta {days} días.",
+    "Zu fein für {period}: {points} Werte je Entität, möglich sind {max}.": "Demasiado fina para {period}: {points} valores por entidad, el máximo es {max}.",
+    "Zu fein für {count} Entitäten: zusammen {points} Werte, möglich sind {max}.": "Demasiado fina para {count} entidades: {points} valores en total, el máximo es {max}.",
+    "„{step}“ ist für {period} zu fein. Die Gruppierung steht jetzt auf „Automatisch“.": "«{step}» es demasiado fina para {period}. La agrupación está ahora en «Automático».",
+    "„{step}“ ist für {count} Entitäten zu fein. Die Gruppierung steht jetzt auf „Automatisch“.": "«{step}» es demasiado fina para {count} entidades. La agrupación está ahora en «Automático».",
+    "Die Linien zeigen jeden Messwert. Balken brauchen einen Abschnitt und stehen auf der feinsten Stufe, {step}.": "Las líneas muestran cada medición. Las barras necesitan un intervalo y usan el más fino, {step}.",
+    "Im Ausschnitt: ein Balken je {step}.": "En este tramo: una barra por {step}.",
+    "{count} von {total} Serien fehlen: zu viele Rohwerte. Wähle einen kürzeren Zeitraum oder eine gröbere Gruppierung.": "Faltan {count} de {total} series: demasiados valores brutos. Elige un periodo más corto o una agrupación más amplia."
   }
 }

@@ -332,7 +332,7 @@ window.ChartZoom = (() => {
   }
 
   return {
-    minPoints: ZOOM_MIN_POINTS, config: zoomConfig, brush: selectBrush, visibleWindow, rangeLabel, reset, select, scaled, moved, canZoomIn,
+    minPoints: ZOOM_MIN_POINTS, minSpan: MIN_SPAN, config: zoomConfig, brush: selectBrush, visibleWindow, rangeLabel, reset, select, scaled, moved, canZoomIn,
     gestureHint, attachGestures, attachAreaGestures, keepPageScroll,
   };
 })();

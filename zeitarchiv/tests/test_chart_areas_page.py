@@ -144,12 +144,19 @@ def _areas(heights: str = "mm", titles: tuple = ("Heizkreis", "Energie", "Dritte
                             "members": {names[k]: v for k, v in members.items()}}}
 
 
+def _grouped(step, **members: str) -> dict:
+    """Zwei Bereiche mit fester Gruppierung."""
+    saved = _areas(**members)
+    saved["chart_areas"]["bucket"] = step
+    return saved
+
+
 # Gezeichneter Zustand: Zeichenflächen, Achsen, Serien und die Pixel gleicher Zeitpunkte.
 _DRAWN = r"""
   const o = chart.getOption(), model = chart.getModel(), all = (type) => model.queryComponents({mainType: type});
   const from = page.windowStart * 1000, to = page.periodEnd * 1000;
   return {
-    height: chartEl.style.height, titles: (o.title || []).map((t) => t.text),
+    height: chartEl.style.height, titles: o.title.slice(0, o.grid.length).map((t) => t.text), notes: o.title.slice(o.grid.length).map((t) => t.text),
     grids: o.grid.map((g) => [g.left, g.right, g.top, g.height]),
     x: o.xAxis.map((a) => [a.gridIndex, a.min, a.max, a.axisLabel.show !== false]),
     y: o.yAxis.map((a, i) => ({grid: a.gridIndex, position: a.position, offset: a.offset, lines: a.splitLine.show,
@@ -198,17 +205,13 @@ def test_bars_cover_their_time_slice(page) -> None:
     ("year", "auto", [(2025, m, 1) for m in range(1, 13)], (2026, 1, 1)),
     ("month", "auto", [(2026, 10, d) for d in range(1, 32)], (2026, 11, 1)),  # 25. Oktober: 25 Stunden
     ("week", "medium", [(2026, 10, d) for d in range(19, 26)], (2026, 10, 26)),  # 6 Stunden sind feiner als der Tag des Servers
-    ("month", "coarse", [(2026, 10, d) for d in (1, 8, 15, 22, 29)], (2026, 11, 5)),
+    ("month", "coarse", [(2026, 10, d) for d in range(1, 32)], (2026, 11, 1)),  # Wochen gibt es mit Bereichen nicht
     ("decade", "auto", [(y, 1, 1) for y in range(2010, 2020)], (2020, 1, 1)),
 ])
 def test_the_width_of_a_bar_follows_the_calendar(page, range_key, preset, starts, end) -> None:
     edges = [datetime(*day, tzinfo=TZ).timestamp() * 1000 for day in [*starts, end]]
     first, last = datetime(*starts[0], tzinfo=TZ), datetime(*end, tzinfo=TZ)
-    if (range_key, preset) == ("month", "coarse"):
-        last = datetime(2026, 11, 1, tzinfo=TZ)
-        points = _points(first, 31)
-    else:
-        points = [{"ts": ts / 1000, "value": 2} for ts in edges[:-1]]
+    points = [{"ts": ts / 1000, "value": 2} for ts in edges[:-1]]
     saved = {**_areas(a="a1", c="a2"), "range_key": range_key, "resolution_preset": preset, "period_anchor": str(datetime(*starts[1]).date())}
     series = [_series(A, "bar", points), _series(C, "line", points, unit="W")]
     rows = page(series, _DRAWN, saved=saved, window=(first, last), tz="Europe/Berlin")[0]["series"][0]["data"]
@@ -506,7 +509,7 @@ def test_wheel_and_swipe_belong_to_the_page(page) -> None:
     assert out == [[{"stopped": True}, {}, "pan-y", False, "ctrl"], [{"stopped": True}, "pan-y"]]
     # Nichts zu vergrößern: das Chart lässt alles, wie es ist.
     assert page([_bar(A), _bar(B)], "return [page.zoomAvailable, chart.getOption().dataZoom, chartEl.fire('wheel', {}), chartEl.style.touchAction];",
-                saved=_areas(a="a1", b="a2")) == [[False, [], {}, ""]]
+                saved=_grouped(86400, a="a1", b="a2")) == [[False, [], {}, ""]]
 
 
 @pytest.mark.parametrize("saved", [{}, _areas(c="a1", a="a2")])
@@ -604,11 +607,16 @@ def test_the_hint_names_the_buttons_and_dragging_where_they_work(page) -> None:
         assert all("mit Strg und Mausrad zoomen" in hint and ("mit der Maus verschieben" in hint) is moves for hint in (view, editing))
 
 
-# Antwort des Servers auf das Nachladen: Rohwerte alle 10 Minuten im angefragten Fenster, einer davon eine Spitze.
+# Antwort des Servers auf das Nachladen: Rohwerte alle 10 Minuten im angefragten Fenster, einer davon eine Spitze; mit
+# bucket Abschnitte, die zusammen den Tageswert ergeben (5, 6, 7, …).
 _REFINE = _ZOOM + r"""
   globalThis.asked = [];
   page.render.constructor('f', 'globalThis.fetch = f')(async (to) => {
     const q = Object.fromEntries(new URL(to, 'http://x').searchParams); asked.push(q);
+    if (q.bucket) {
+      const step = Number(q.bucket), rows = []; for (let ts = Number(q.from_ts); ts < Number(q.to_ts); ts += step) rows.push({ts, value: (5 + Math.floor((ts - page.windowStart) / 86400)) * step / 86400});
+      return {ok: true, json: async () => ({series: q.entity_ids.split(',').map((entity_id) => ({entity_id, points: rows}))})};
+    }
     const points = []; for (let ts = Math.ceil(q.from_ts / 600) * 600; ts < Number(q.to_ts); ts += 600) points.push({ts, value: ts === page.windowStart + 51 * 3600 ? 77 : 21});
     return {ok: true, json: async () => ({series: q.entity_ids.split(',').map((entity_id) => ({entity_id, points}))})};
   });
@@ -617,18 +625,102 @@ _REFINE = _ZOOM + r"""
 
 
 def test_lines_load_finer_values_and_the_scale_follows(page) -> None:
-    look = _ZOOM + "const o = chart.getOption(); return {asked: globalThis.asked.length, ids: (globalThis.asked[0] || {}).entity_ids, state: page.refineState, y: extents(), line: o.series[0].data.length, bars: o.series[1].data.length, range: hours()};"
+    look = _ZOOM + "const o = chart.getOption(); return {asked: globalThis.asked.length, ids: globalThis.asked.filter((q) => q.raw).map((q) => q.entity_ids).join(), state: page.refineState, y: extents(), line: o.series[0].data.length, bars: o.series[1].data.length, range: hours()};"
     out = page([_line(C), _bar(A)], _REFINE, look, _ZOOM + "page.resetZoom(); page._refine.run();", look, saved={**_areas(c="a1", a="a2"), **DYNAMIC})
     before, fine, _, coarse = out
     assert before[0][1] <= 24
-    assert (fine["asked"], fine["ids"], fine["state"], fine["bars"]) == (1, C, "raw", 7)
+    assert (fine["asked"], fine["ids"], fine["state"]) == (2, C, "raw")
     assert fine["line"] > 200 and fine["y"][0][1] >= 77 and fine["range"] == pytest.approx([48, 54])
     assert coarse["line"] == 169 and coarse["state"] == "" and coarse["y"][0][1] <= 24
 
 
 def test_the_tooltip_names_the_finer_value(page) -> None:
     out = page([_line(C), _bar(A)], _REFINE, _TIP % (51.05, 1), saved=_areas(c="a1", a="a2"))[1]
-    assert any("77,0 °C" in line for line in out["text"]) and any(line.startswith("PV 7,0 kWh") for line in out["text"]) and out["off"] < 0.5
+    assert any("77,0 °C" in line for line in out["text"]) and any(line.startswith("PV 0,3 kWh") for line in out["text"]) and out["off"] < 0.5
+
+
+# ---- Balken im Ausschnitt ------------------------------------------------------------------------------------------
+
+_BARS = _ZOOM + """const o = chart.getOption(), n = o.grid.length, sum = (rows) => rows.reduce((s, r) => s + r[4], 0);
+  return {state: page.refineBarState, hint: page.zoomHint, notes: o.title.slice(n).map((t) => t.text), y: extents().map((e) => e[1]), asked: (globalThis.asked || []).map((q) => [q.bucket, q.entity_ids]),
+    bars: o.series.filter((s) => s.type === 'custom').map((s) => [s.data.length, Math.round(sum(s.data) * 1e6) / 1e6, s.data.every((r, i) => !i || r[0] === s.data[i - 1][1])]), range: hours()};"""
+
+
+def test_bars_become_finer_in_the_section_and_coarse_again(page) -> None:
+    fine, coarse = page([_bar(A), _bar(B, 5)], _REFINE, _BARS, _ZOOM + "page.resetZoom(); page._refine.run();", _BARS,
+                        saved={**_areas(a="a1", b="a2"), **DYNAMIC})[1::2]
+    # Stunde 48 bis 54 samt Rand berührt zwei Tage: nur sie werden ersetzt, die Summe bleibt, nichts überlappt.
+    assert fine["state"] == "bars" and len(fine["asked"]) == 1 and fine["asked"][0][1] == f"{A},{B}"
+    step = int(fine["asked"][0][0])
+    assert step < 86400 and fine["bars"] == [[5 + 2 * 86400 // step, 41, True]] * 2 and fine["range"] == pytest.approx([48, 54])
+    assert "ein Balken je" in fine["hint"] and fine["notes"][0] == fine["notes"][1] != "Σ je 1 Tag" and fine["y"][0] < 1
+    assert coarse["bars"] == [[7, 41, True]] * 2 and coarse["state"] == "" and coarse["notes"] == ["Σ je 1 Tag"] * 2 and coarse["y"][0] >= 7
+
+
+def test_few_day_bars_have_the_zoom_buttons_and_a_fixed_step_never_changes(page) -> None:
+    look = "return [page.zoomAvailable, page.refineAvailable];"
+    assert page([_bar(A), _bar(B)], look, saved=_areas(a="a1", b="a2")) == [[True, True]]
+    assert page([_bar(A), _bar(B)], look, saved=_grouped(86400, a="a1", b="a2")) == [[False, False]]
+    out = page([_line(C), _bar(A)], _REFINE, _BARS, saved=_grouped(86400, c="a1", a="a2"))[1]
+    assert out["asked"] == [] and out["bars"] == [[7, 41, True]] and out["state"] == "" and out["notes"] == ["", "Σ je 1 Tag"]
+
+
+# ---- Feste Gruppierung ---------------------------------------------------------------------------------------------
+
+# Merkt sich die Abfragen ab hier; die Antwort bleibt dieselbe.
+_ASK = """globalThis.urls = [];
+  page.render.constructor('f', 'const old = globalThis.fetch; globalThis.fetch = (to, init) => { f(to); return old(to, init); };')((to) => { if (to.includes('query-multi')) urls.push(Object.fromEntries(new URL(to, 'http://x').searchParams)); });
+"""
+_GROUPING = "return {step: page.grouping, notice: page.groupingNotice, hint: page.groupingHint, raw: page.raw, preset: page.resolutionPreset, label: page.groupingButtonLabel, asked: (globalThis.urls || []).map((q) => [q.bucket, q.raw === 'true'])};"
+
+
+def test_choosing_a_step_loads_it_and_automatic_leaves_it_out(page) -> None:
+    out = page([_line(C), _bar(A)], _ASK + "page.setGrouping(900);", _GROUPING, "page.setGrouping('auto');", _GROUPING, saved=_areas(c="a1", a="a2"))
+    assert (out[1]["step"], out[1]["label"], out[1]["asked"]) == (900, "Gruppierung: 15 min", [["900", False]])
+    assert out[3]["step"] == "auto" and out[3]["asked"][1:] == [[None, False]]
+
+
+def test_raw_values_say_what_the_bars_show(page) -> None:
+    out = page([_line(C), _bar(A)], _GROUPING, saved=_grouped("raw", c="a1", a="a2"))[0]
+    assert out["step"] == "raw" and "1 min" in out["hint"]
+    assert page([_line(C), _line(D)], _GROUPING, saved=_grouped("raw", c="a1", d="a2"))[0]["hint"] == ""
+
+
+def test_too_fine_steps_are_locked_with_a_reason(page) -> None:
+    rows = "return page.groupingRows.map((r) => [r.step, r.locked, r.note]);"
+    week = page([_line(C), _bar(A)], rows, saved=_areas(c="a1", a="a2"))[0]
+    assert [row[0] for row in week] == ["auto", "raw", 60, 300, 900, 3600, 86400] and not any(row[1] for row in week)
+    year = page([_line(C), _bar(A)], "page.range = 'year'; page.setGrouping(60); return [page.grouping, page.groupingRows.map((r) => [r.step, r.locked, r.note])];",
+                saved=_areas(c="a1", a="a2"))[0]
+    assert year[0] == "auto" and [row[0] for row in year[1] if row[1]] == ["raw", 60, 300]
+    assert "8 Tage" in year[1][1][2] and "ein Jahr" in year[1][2][2] and "50.000" in year[1][2][2]
+
+
+def test_a_longer_period_falls_back_to_automatic_and_says_so(page) -> None:
+    out = page([_line(C), _bar(A)], _ASK + "page.range = 'month'; page.load();", _GROUPING, "page.range = 'week'; page.load();", _GROUPING,
+               saved=_grouped("raw", c="a1", a="a2"))
+    assert out[1]["step"] == "auto" and "einen Monat" in out[1]["notice"] and out[1]["asked"] == [[None, False]]
+    assert out[3]["step"] == "auto", "beim Zurückwechseln bleibt es bei Automatisch"
+
+
+@pytest.mark.parametrize(("saved", "step"), [({"raw": True}, "raw"), ({"resolution_preset": "coarse"}, 86400), ({"resolution_preset": "medium"}, "auto")])
+def test_raw_values_and_resolution_become_the_grouping(page, saved, step) -> None:
+    out = page([_line(C), _line(D)], _GROUPING, saved={**_areas(c="a1", d="a2"), **saved})[0]
+    assert (out["step"], out["raw"], out["preset"]) == (step, False, "auto")
+
+
+def test_a_chart_without_areas_knows_no_grouping(page) -> None:
+    out = page([_line(C), _bar(A)], _ASK + "page.load();", "return [page.groupingActive, urls.map((q) => q.bucket || null)];", saved={"raw": True})
+    assert out[1] == [False, [None]]
+
+
+def test_the_menu_replaces_resolution_and_raw_values(client) -> None:
+    from _paths import TEMPLATES
+
+    html = (TEMPLATES / "chart_editor.html").read_text(encoding="utf-8")
+    assert html.count("!groupingActive") == 2
+    menu = html.split('class="menu-wrap grouping-menu"')[1].split("_zoom_buttons.html")[0]
+    assert 'x-show="groupingActive"' in menu and ":disabled=\"row.locked\"" in menu and 'x-text="row.note"' in menu
 
 
 def test_turning_the_phone_keeps_the_window(page) -> None:
@@ -653,7 +745,7 @@ def test_a_bar_that_begins_before_the_window_belongs_to_the_whole_view(page) -> 
 _EDITOR = r"""
   const o = chart.getOption();
   return {cards: page.areaCards.map((a) => [a.id, page.areaName(a.id), a.height, a.members]), value: page.areaValue('sensor.area_a'),
-    grids: o.grid.length, titles: (o.title || []).map((x) => x.text).filter(Boolean), types: o.series.map((s) => s.type), at: o.series.map((s) => s.xAxisIndex || 0),
+    grids: o.grid.length, titles: (o.title || []).slice(0, o.grid.length).map((x) => x.text).filter(Boolean), types: o.series.map((s) => s.type), at: o.series.map((s) => s.xAxisIndex || 0),
     height: chartEl.style.height || '', locked: page.addAreaLocked};
 """
 _SAVE = """const bodies = [], run = page.render.constructor;

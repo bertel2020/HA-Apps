@@ -4839,7 +4839,6 @@
     "Erlaubt: /api/health und /api/v1/export/…. Andere Pfade, auch /api/energy, antworten mit 403 und dem Code read_only_token.": "Toegestaan: /api/health en /api/v1/export/…. Andere paden, ook /api/energy, antwoorden met 403 en de code read_only_token.",
     "Beginn und Ende des Fensters gehören zusammen": "Begin en einde van het venster horen bij elkaar",
     "Ungültiges Zeitfenster": "Ongeldig tijdvenster",
-    "Ein freies Zeitfenster gibt es nur für Rohwerte": "Een vrij tijdvenster bestaat alleen voor ruwe waarden",
     "Das Zeitfenster ist zu kurz": "Het tijdvenster is te kort",
     "Das Zeitfenster ist zu lang (höchstens {days} Tage)": "Het tijdvenster is te lang (maximaal {days} dagen)",
     "API ausprobieren": "API uitproberen",
@@ -5087,7 +5086,12 @@
     "Zeitstrahl und Donut nicht mit mehreren Bereichen": "Tijdlijn en donut niet met meerdere panelen",
     "Vergleichen geht nicht mit mehreren Bereichen.": "Vergelijken kan niet met meerdere panelen.",
     "Mit mehreren Bereichen gibt es Schwellen nur an Linien.": "Met meerdere panelen zijn drempels alleen bij lijnen mogelijk.",
-    "Maximal {max} Entitäten pro Chart.": "Maximaal {max} entiteiten per grafiek."
+    "Maximal {max} Entitäten pro Chart.": "Maximaal {max} entiteiten per grafiek.",
+    "Gruppierung": "Groepering",
+    "Ungültige Gruppierung": "Ongeldige groepering",
+    "Die Gruppierung ist zu fein für diesen Zeitraum": "De groepering is te fijn voor deze periode",
+    "Ein freies Zeitfenster gibt es nur für Rohwerte oder mit fester Gruppierung": "Een vrij tijdvenster bestaat alleen voor ruwe waarden of met een vaste groepering",
+    "Eine feste Gruppierung geht nicht mit Rohwerten, Vergleich, Heatmap oder Spalten": "Een vaste groepering werkt niet met ruwe waarden, vergelijking, heatmap of kolommen"
   },
   "js": {
     "Anzahl": "Aantal",
@@ -6607,6 +6611,29 @@
       "source_other": "{count} weitere Einheiten ohne Achse",
       "one": "{count} andere eenheid zonder as",
       "other": "{count} andere eenheden zonder as"
-    }
+    },
+    "Gruppierung: {step}": "Groepering: {step}",
+    "Roh": "Ruw",
+    "{n} min": "{n} min",
+    "{n} Std": "{n} uur",
+    "Σ je {step}": "Σ per {step}",
+    "Ø je {step}": "Ø per {step}",
+    "je {step}": "per {step}",
+    "eine Stunde": "een uur",
+    "einen Tag": "een dag",
+    "eine Woche": "een week",
+    "einen Monat": "een maand",
+    "ein Jahr": "een jaar",
+    "eine Dekade": "een decennium",
+    "Passt sich Zeitraum und Zoom an": "Past zich aan periode en zoom aan",
+    "Jeder einzelne Messwert": "Elke afzonderlijke meetwaarde",
+    "Jeden einzelnen Messwert gibt es nur bis {days} Tage.": "Afzonderlijke meetwaarden zijn er maar tot {days} dagen.",
+    "Zu fein für {period}: {points} Werte je Entität, möglich sind {max}.": "Te fijn voor {period}: {points} waarden per entiteit, mogelijk zijn {max}.",
+    "Zu fein für {count} Entitäten: zusammen {points} Werte, möglich sind {max}.": "Te fijn voor {count} entiteiten: samen {points} waarden, mogelijk zijn {max}.",
+    "„{step}“ ist für {period} zu fein. Die Gruppierung steht jetzt auf „Automatisch“.": "\"{step}\" is te fijn voor {period}. De groepering staat nu op \"Automatisch\".",
+    "„{step}“ ist für {count} Entitäten zu fein. Die Gruppierung steht jetzt auf „Automatisch“.": "\"{step}\" is te fijn voor {count} entiteiten. De groepering staat nu op \"Automatisch\".",
+    "Die Linien zeigen jeden Messwert. Balken brauchen einen Abschnitt und stehen auf der feinsten Stufe, {step}.": "De lijnen tonen elke meetwaarde. Balken hebben een tijdvak nodig en gebruiken de fijnste stap, {step}.",
+    "Im Ausschnitt: ein Balken je {step}.": "In dit gedeelte: één balk per {step}.",
+    "{count} von {total} Serien fehlen: zu viele Rohwerte. Wähle einen kürzeren Zeitraum oder eine gröbere Gruppierung.": "{count} van {total} reeksen ontbreken: te veel ruwe waarden. Kies een kortere periode of een grovere groepering."
   }
 }

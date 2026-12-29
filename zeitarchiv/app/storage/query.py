@@ -20,12 +20,13 @@ from ..limits import MAX_EVENT_TS, MIN_EVENT_TS
 
 import threading
 from collections import OrderedDict
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
@@ -313,6 +314,14 @@ def _window(
     raise ValueError(tr("Unbekannter Zeitraum: {range_key}", range_key=range_key))
 
 
+def period_window(range_key: str, anchor: datetime, tz: ZoneInfo, offset: int = 0, continuous: bool = False) -> tuple[float, float]:
+    """Beginn und ungekapptes Ende eines Zeitraums in Unix-Sekunden."""
+    if range_key not in RANGE_KEYS:
+        raise ValueError(tr("Unbekannter Zeitraum: {range_key}", range_key=range_key))
+    start, _end, period_end = _window(range_key, anchor.astimezone(tz), offset, continuous)
+    return start.timestamp(), period_end.timestamp()
+
+
 def _read_hot_rows_filtered(
     data_dir: Path, entity_id: str, index: Index, anchor_ts: float, start_ts: float, end_ts: float, tz: ZoneInfo,
     read_cache: QueryReadCache | None = None, extremes: bool = False,
@@ -513,17 +522,21 @@ _LONGEST_RESOLVED_WINDOW = 3600.0
 
 def _raw_standard_rows(
     data_dir: Path, index: Index, entity_id: str, start_ts: float, end_ts: float, tz: ZoneInfo, now_local: datetime,
-    read_cache: QueryReadCache | None,
+    read_cache: QueryReadCache | None, budget: RowBudget | None = None,
 ) -> list[tuple]:
-    """Rohzeilen eines Messwerts in [start_ts, end_ts) als (ts, value, min_value, max_value).
+    """Rohzeilen eines Messwerts in [start_ts, end_ts) als (ts, value, min_value, max_value). Mit ``budget`` gilt dessen
+    Grenze statt MAX_RAW_QUERY_POINTS (feste Gruppierung: durchlaufen, nicht ausliefern).
 
     Eine zusammengefasste Zeile trägt das Ende ihres Fensters. Sind die Zeilen zusammengefasst, kommt deshalb die erste
     Fensterzeile ab end_ts dazu; compute_duration_rollup() zählt davon nur den Teil vor dem Ende."""
     def read(from_ts: float, to_ts: float):
-        return cleanup.iter_raw_rows(
-            data_dir, index, entity_id, from_ts, to_ts, tz, now=now_local, max_rows=MAX_RAW_QUERY_POINTS,
+        rows = cleanup.iter_raw_rows(
+            data_dir, index, entity_id, from_ts, to_ts, tz, now=now_local,
+            max_rows=MAX_RAW_QUERY_POINTS if budget is None else min(MAX_RAW_SCAN_ROWS, max(0, budget.left)),
             hot_rows_loader=read_cache.read_hot_rows_with_extremes if read_cache is not None else None, extremes=True,
+            hot_window_loader=read_cache.hot_window if read_cache is not None else None,
         )
+        return rows if budget is None else budget.count(rows)
 
     rows = list(read(start_ts, end_ts))
     if end_ts < now_local.timestamp() and (not rows or any(row[2] is not None for row in rows)):
@@ -1390,6 +1403,229 @@ def query_daily_series(
     return points
 
 
+# --- Feste Gruppierung (bucket) ---------------------------------------------------------------------------------------
+#
+# Charts mit Bereichen gruppieren in festen Abschnitten (limits.BUCKET_SECONDS), und die Summe darf nicht davon abhängen,
+# welche Stufe gewählt ist. Deshalb rechnet dieser Weg jeden Monat für sich: ganze Stunden und Tage kommen aus dem Rollup,
+# wenn er dasselbe ergibt wie die Rohwerte (_rollup_matches_raw), alles andere aus den Rohwerten, auch der Anfang und das
+# Ende eines Fensters, die einen Abschnitt anschneiden.
+
+
+def _bucket_functions(tz: ZoneInfo, bucket_seconds: int) -> tuple[Callable, Callable]:
+    """(Beginn des Abschnitts eines Zeitpunkts, Beginn des nächsten). Tag und Stunde folgen dem Kalender in ``tz``."""
+    level = {86400: "tag", 3600: "stunde"}.get(bucket_seconds)
+    if level is not None:
+        return rollup.named_bucket_key(tz, level), rollup.named_bucket_next(tz, level)
+    return rollup.seconds_bucket_key(tz, bucket_seconds), rollup.seconds_bucket_next(bucket_seconds)
+
+
+def bucket_window(start_ts: float, end_ts: float, bucket_seconds: int, tz: ZoneInfo) -> tuple[float, float]:
+    """[start_ts, end_ts) nach außen auf Abschnittsgrenzen erweitert: Jeder gezeigte Abschnitt ist ganz."""
+    key_fn, next_fn = _bucket_functions(tz, bucket_seconds)
+    end = key_fn(end_ts)
+    return key_fn(start_ts).timestamp(), (end if end.timestamp() >= end_ts else next_fn(end)).timestamp()
+
+
+def _rollup_matches_raw(data_dir: Path, index: Index, entity, start: datetime, following: datetime, tz: ZoneInfo) -> bool:
+    """Ergibt das Rollup dieses abgeschlossenen Monats dasselbe wie die Rohwerte? Nicht mit einer liegen gebliebenen
+    Hot-Datei (verspätete Werte), nicht mit Löschmarken und nicht nach einer alten Zählerregel (wie energy_series.py)."""
+    entity_id = entity["entity_id"]
+    return (
+        (entity_dir(data_dir, "archive", entity_id) / f"{start:%Y-%m}.parquet").exists()
+        and not hot_path(data_dir, entity_id, start.timestamp(), tz).exists()
+        and not index.get_deleted_counts(entity_id, start.timestamp(), following.timestamp())
+        and counter_rule_mod.rollup_is_current(data_dir, entity)
+    )
+
+
+def _counter_sections(
+    data_dir: Path, index: Index, entity_id: str, start: datetime, end: datetime, tz: ZoneInfo, now_local: datetime,
+    key_fn: Callable, read_cache: QueryReadCache, budget: RowBudget,
+) -> list[rollup.FineRow]:
+    """Zuwachs je Abschnitt in [start, end) innerhalb eines Monats, aus den Rohwerten.
+
+    Archivmonate ohne Löschmarken rechnet Arrow spaltenweise und zählen deshalb nicht zum Zeilenbudget: Ein Jahr eines
+    dichten Zählers in Stunden (ohne Stunden-Rollup) hat Millionen Zeilen."""
+    start_ts, end_ts = start.timestamp(), end.timestamp()
+    archive = entity_dir(data_dir, "archive", entity_id) / f"{start:%Y-%m}.parquet"
+    current = (start.year, start.month) == (now_local.year, now_local.month)
+    if not current and archive.exists() and not index.get_deleted_counts(entity_id, start_ts, end_ts):
+        table = pq.read_table(archive, columns=["ts", "value"], filters=[("ts", ">=", start_ts), ("ts", "<", end_ts)])
+        table = table.filter(pc.is_valid(table.column("value"))).sort_by([("ts", "ascending"), ("value", "ascending")])
+        ts, values = table.column("ts").combine_chunks(), table.column("value").combine_chunks()
+    else:
+        rows = list(budget.count(cleanup.iter_raw_rows(
+            data_dir, index, entity_id, start_ts, end_ts, tz, now=now_local,
+            max_rows=min(MAX_RAW_SCAN_ROWS, max(0, budget.left)),
+            hot_rows_loader=read_cache.read_hot_rows, hot_window_loader=read_cache.hot_window,
+        )))
+        ts, values = pa.array([row[0] for row in rows], pa.float64()), pa.array([row[1] for row in rows], pa.float64())
+    if len(ts) == 0:
+        return []
+    before_ts, before = _boundary_point(data_dir, entity_id, start_ts, tz, read_cache, index=index) or (None, None)
+    context = _counter_context(index, entity_id, "counter", before_ts)
+    deltas = counter_rule_mod.counter_deltas(
+        values, before, context["counter_rule"], ts=ts, previous_ts=before_ts, offsets=context["counter_offsets"],
+    )
+    # Erst feste Schritte (alle Abschnitte beginnen auf einer UTC-Minute), dann der Kalender: So läuft die teure
+    # Zeitzonenrechnung einmal je Schritt statt einmal je Wert.
+    step = 60.0
+    slots = pc.multiply(pc.floor(pc.divide(ts, step)), step)
+    grouped = pa.table({"slot": slots, "delta": deltas}).group_by("slot").aggregate([("delta", "sum")])
+    sums: dict[float, float] = {}
+    for slot, total in zip(grouped.column("slot").to_pylist(), grouped.column("delta_sum").to_pylist(), strict=True):
+        key = key_fn(slot).timestamp()
+        sums[key] = sums.get(key, 0.0) + total
+    return [rollup.FineRow(bucket_start=key, value=total) for key, total in sorted(sums.items())]
+
+
+def _raw_sections(
+    data_dir: Path, index: Index, entity_id: str, aggregation_type: str, start: datetime, end: datetime, tz: ZoneInfo,
+    now_local: datetime, key_fn: Callable, next_fn: Callable, read_cache: QueryReadCache, budget: RowBudget,
+) -> list[rollup.FineRow]:
+    """Abschnitte von [start, end) innerhalb eines Monats aus den Rohwerten."""
+    if start >= end:
+        return []
+    start_ts, end_ts = start.timestamp(), end.timestamp()
+    if aggregation_type == "counter":
+        return _counter_sections(data_dir, index, entity_id, start, end, tz, now_local, key_fn, read_cache, budget)
+    if aggregation_type == "standard":
+        rows = _raw_standard_rows(data_dir, index, entity_id, start_ts, end_ts, tz, now_local, read_cache, budget)
+        return _standard_duration_rows(
+            data_dir, index, entity_id, rows, key_fn, next_fn, start_ts, end_ts, tz, now_local, read_cache,
+        )
+    rows = list(budget.count(cleanup.iter_raw_rows(
+        data_dir, index, entity_id, start_ts, end_ts, tz, now=now_local,
+        max_rows=min(MAX_RAW_SCAN_ROWS, max(0, budget.left)),
+        hot_rows_loader=read_cache.read_hot_rows, hot_window_loader=read_cache.hot_window,
+    )))
+    fine, _ = rollup.compute_fine_rollup_with_key(
+        rows, aggregation_type, key_fn, _boundary_value(data_dir, entity_id, start_ts, tz, read_cache, index), end_ts,
+        bucket_next_fn=next_fn, window_start_ts=start_ts,
+    )
+    return fine
+
+
+def _bucket_rows(
+    data_dir: Path, index: Index, entity, bucket_seconds: int, start: datetime, end: datetime, tz: ZoneInfo,
+    now_local: datetime, read_cache: QueryReadCache, budget: RowBudget,
+) -> list[rollup.FineRow]:
+    """Abschnitte von ``bucket_seconds`` für genau [start, end). Schneidet ein Rand einen Abschnitt an, zählt nur der Teil
+    im Fenster; die Summe ist dadurch bei jeder Stufe dieselbe."""
+    entity_id, aggregation_type = entity["entity_id"], entity["aggregation_type"]
+    # Stufe, in der gerechnet wird: Tage eines Messwerts oder Schalters entstehen aus Stunden, wie im Rollup.
+    level = {86400: FINE_LEVEL[aggregation_type], 3600: "stunde"}.get(bucket_seconds)
+    key_fn, next_fn = _bucket_functions(tz, bucket_seconds if level is None else {"tag": 86400, "stunde": 3600}[level])
+    month_key, month_next = rollup.named_bucket_key(tz, "monat"), rollup.named_bucket_next(tz, "monat")
+    current_month = month_key(now_local.timestamp())
+
+    def raw(lo: datetime, hi: datetime) -> list[rollup.FineRow]:
+        return _raw_sections(
+            data_dir, index, entity_id, aggregation_type, lo, hi, tz, now_local, key_fn, next_fn, read_cache, budget,
+        )
+
+    def local(moment: datetime) -> datetime:
+        return moment.astimezone(tz)
+
+    fine: list[rollup.FineRow] = []
+    month = month_key(start.timestamp())
+    while month < end:
+        following = month_next(month)
+        # Vergleiche über die absolute Zeit: Zwei Ortszeiten derselben Zone vergleicht Python ohne die doppelte Stunde.
+        lo = start if start.timestamp() > month.timestamp() else month
+        hi = end if end.timestamp() < following.timestamp() else following
+        rows = None
+        if level is not None and month < current_month and _rollup_matches_raw(data_dir, index, entity, month, following, tz):
+            first, last = key_fn(lo.timestamp()), key_fn(hi.timestamp())
+            if first.timestamp() < lo.timestamp():
+                first = next_fn(first)
+            if first.timestamp() < last.timestamp():
+                # Leer: keine Stunden-Stufe für diesen Monat (Zähler ohne Rolle im Energiedashboard, Neuaufbau offen).
+                rows = _read_rollup_rows(
+                    data_dir, entity_id, level, first.timestamp(), last.timestamp(), read_cache,
+                ) or None
+            if rows is not None:
+                rows = raw(lo, local(first)) + rows + raw(local(last), hi)
+        fine += raw(lo, hi) if rows is None else rows
+        month = following
+    if bucket_seconds == 86400 and level != "tag":
+        return _aggregate_rollup_rows(fine, aggregation_type, "tag", tz)
+    return sorted(fine, key=lambda row: row.bucket_start)
+
+
+def bucket_limit_result(
+    index: Index, entity_id: str, range_key: str, bucket_seconds: int, tz: ZoneInfo, now: datetime, offset: int = 0,
+    continuous: bool = False, anchor: datetime | None = None, window: tuple[float, float] | None = None,
+) -> dict:
+    """Leeres Ergebnis (mit Fenster) einer Entität, die es nicht gibt oder deren Rohwerte nicht in die Abfrage passen."""
+    result = _missing_entity_result(entity_id, range_key, tz, now, offset, continuous, anchor=anchor)
+    if window is not None:
+        start_ts, end_ts = bucket_window(*window, bucket_seconds, tz)
+        result.update(
+            window_start=start_ts, window_end=max(start_ts, min(end_ts, now.timestamp())), period_end=end_ts,
+            is_current=end_ts > now.timestamp(),
+        )
+    entity = index.get_entity(entity_id)
+    if entity is not None:
+        result.update(
+            aggregation_type=entity["aggregation_type"], chart_type=_resolved_chart_type(entity["aggregation_type"], None),
+        )
+    return result
+
+
+def query_bucket_series(
+    data_dir: Path,
+    index: Index,
+    entity_id: str,
+    range_key: str,
+    bucket_seconds: int,
+    tz: ZoneInfo,
+    now: datetime,
+    offset: int = 0,
+    continuous: bool = False,
+    anchor: datetime | None = None,
+    window: tuple[float, float] | None = None,
+    chart_type: str | None = None,
+    budget: RowBudget | None = None,
+) -> dict:
+    """Wie query_series(), aber in festen Abschnitten (``limits.BUCKET_SECONDS``) statt der des Zeitraums.
+
+    ``window``: freies Fenster [Beginn, Ende) statt Zeitraum und Versatz (Zoom). Es wird auf ganze Abschnitte erweitert
+    und bei „jetzt“ gekappt. Ein Abschnitt, der über das Fenster hinausreicht (der laufende, oder der erste eines
+    rollierenden Zeitraums), trägt ``partial``: Sein Wert zählt nur den Teil im Fenster.
+
+    Zustände haben keine Abschnitte, sie kommen als einzelne Wechsel wie immer."""
+    entity = index.get_entity(entity_id)
+    if entity is None:
+        return bucket_limit_result(index, entity_id, range_key, bucket_seconds, tz, now, offset, continuous, anchor, window)
+    aggregation_type = entity["aggregation_type"]
+    if aggregation_type == STATE_TYPE:
+        if window is not None:
+            return query_raw_window(data_dir, index, entity_id, *window, tz, now, budget=budget)
+        return query_series(data_dir, index, entity_id, range_key, tz, now, offset, continuous, anchor=anchor)
+    result = bucket_limit_result(
+        index, entity_id, range_key, bucket_seconds, tz, now, offset, continuous, anchor, window,
+    )
+    start_ts, end_ts = result["window_start"], result["window_end"]
+    result["chart_type"] = resolved = _resolved_chart_type(aggregation_type, chart_type)
+    # Der gemeinsame Zwischenspeicher der Monatsdatei: Jeder Zoomschritt fragt neu.
+    read_cache = QueryReadCache(hot_cache.SHARED)
+    fine = _bucket_rows(
+        data_dir, index, entity, bucket_seconds, datetime.fromtimestamp(start_ts, tz), datetime.fromtimestamp(end_ts, tz),
+        tz, now.astimezone(tz), read_cache, budget or RowBudget(MAX_RAW_SCAN_ROWS),
+    ) if start_ts < end_ts else []
+    points = _points_of(fine, aggregation_type)
+    next_fn = _bucket_functions(tz, bucket_seconds)[1]
+    # Nur der erste und der letzte Abschnitt können über das Fenster hinausreichen.
+    for point in {id(p): p for p in (*points[:1], *points[-1:])}.values():
+        if point["ts"] < start_ts or next_fn(datetime.fromtimestamp(point["ts"], tz)).timestamp() > end_ts:
+            point["partial"] = True
+    if resolved == "line" and aggregation_type == "standard":
+        points = _held_from_start(points, _boundary_value(data_dir, entity_id, start_ts, tz, read_cache, index), start_ts)
+    result["points"] = points
+    return result
+
+
 def _month_live_row(
     data_dir: Path,
     index: Index,
@@ -1578,6 +1814,37 @@ def _missing_entity_result(
     }
 
 
+def _points_of(fine: list[rollup.FineRow], aggregation_type: str) -> list[dict]:
+    """Rollup-Zeilen als Punkte der Antwort."""
+    points = [
+        {
+            "ts": row.bucket_start,
+            "value": row.value if aggregation_type != "switch" else row.on_seconds,
+            "min": row.min_value,
+            "max": row.max_value,
+        }
+        for row in fine
+    ]
+    if aggregation_type == "standard":
+        # Nur gehalten, nichts gemeldet: zählt für das Mittel, aber nicht für Min/Max (points_for_extremes).
+        for point, row in zip(points, fine, strict=True):
+            if row.reports == 0:
+                point["held"] = True
+    if aggregation_type == "switch":
+        # Einschaltvorgänge je Bucket; None heißt "nicht erfasst" (Rollup aus der Zeit vor der Zählung), nicht 0.
+        for point, row in zip(points, fine, strict=True):
+            point["count"] = row.on_count
+    return points
+
+
+def _held_from_start(points: list[dict], boundary_value: float | None, start_ts: float) -> list[dict]:
+    """Punkte einer Linie, vorn mit dem gehaltenen Wert ab ``start_ts``, wenn der erste Punkt später liegt."""
+    if boundary_value is None or (points and points[0]["ts"] <= start_ts):
+        return points
+    held = {"ts": start_ts, "value": boundary_value, "min": boundary_value, "max": boundary_value, "held": True}
+    return [held, *points]
+
+
 def query_series(
     data_dir: Path,
     index: Index,
@@ -1682,24 +1949,7 @@ def query_series(
                 replace(row, bucket_start=max(row.bucket_start, window_start.timestamp())) for row in fine
             ]
 
-    points = [
-        {
-            "ts": row.bucket_start,
-            "value": row.value if aggregation_type != "switch" else row.on_seconds,
-            "min": row.min_value,
-            "max": row.max_value,
-        }
-        for row in fine
-    ]
-    if aggregation_type == "standard":
-        # Nur gehalten, nichts gemeldet: zählt für das Mittel, aber nicht für Min/Max (points_for_extremes).
-        for point, row in zip(points, fine, strict=True):
-            if row.reports == 0:
-                point["held"] = True
-    if aggregation_type == "switch":
-        # Einschaltvorgänge je Bucket; None heißt "nicht erfasst" (Rollup aus der Zeit vor der Zählung), nicht 0.
-        for point, row in zip(points, fine, strict=True):
-            point["count"] = row.on_count
+    points = _points_of(fine, aggregation_type)
 
     # Standard-Linien stellen einen Zustand dar: der letzte bekannte Rohwert
     # gilt bis zum naechsten Messpunkt. Ein Randpunkt am Fensteranfang verhindert
@@ -1708,19 +1958,7 @@ def query_series(
         boundary_value = _boundary_value(
             data_dir, entity_id, window_start.timestamp(), tz, read_cache, index=index
         )
-        if boundary_value is not None and (
-            not points or points[0]["ts"] > window_start.timestamp()
-        ):
-            points.insert(
-                0,
-                {
-                    "ts": window_start.timestamp(),
-                    "value": boundary_value,
-                    "min": boundary_value,
-                    "max": boundary_value,
-                    "held": True,
-                },
-            )
+        points = _held_from_start(points, boundary_value, window_start.timestamp())
 
     result = {
         "entity_id": entity_id,

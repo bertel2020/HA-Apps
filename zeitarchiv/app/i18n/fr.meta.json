@@ -18344,10 +18344,6 @@
       "status": "machine",
       "source": "bb793f4ee228"
     },
-    "Ein freies Zeitfenster gibt es nur für Rohwerte": {
-      "status": "machine",
-      "source": "9db68a550152"
-    },
     "Das Zeitfenster ist zu kurz": {
       "status": "machine",
       "source": "e429b1e36d31"
@@ -19195,6 +19191,26 @@
     "Maximal {max} Entitäten pro Chart.": {
       "status": "machine",
       "source": "e7f0f4e2c6d2"
+    },
+    "Gruppierung": {
+      "status": "machine",
+      "source": "c58809de619a"
+    },
+    "Ungültige Gruppierung": {
+      "status": "machine",
+      "source": "9b4168633709"
+    },
+    "Die Gruppierung ist zu fein für diesen Zeitraum": {
+      "status": "machine",
+      "source": "10b214990849"
+    },
+    "Ein freies Zeitfenster gibt es nur für Rohwerte oder mit fester Gruppierung": {
+      "status": "machine",
+      "source": "f34b45fd9771"
+    },
+    "Eine feste Gruppierung geht nicht mit Rohwerten, Vergleich, Heatmap oder Spalten": {
+      "status": "machine",
+      "source": "74fc59457f88"
     }
   },
   "js": {
@@ -24577,6 +24593,98 @@
     "{count} weitere Einheit ohne Achse": {
       "status": "machine",
       "source": "047df1b19059"
+    },
+    "Gruppierung: {step}": {
+      "status": "machine",
+      "source": "65ea6194ec9d"
+    },
+    "Roh": {
+      "status": "machine",
+      "source": "316dc3c0618e"
+    },
+    "{n} min": {
+      "status": "machine",
+      "source": "34ce3a543828"
+    },
+    "{n} Std": {
+      "status": "machine",
+      "source": "71ee004ecd00"
+    },
+    "Σ je {step}": {
+      "status": "machine",
+      "source": "be15242d03b1"
+    },
+    "Ø je {step}": {
+      "status": "machine",
+      "source": "9e91e5e21e04"
+    },
+    "je {step}": {
+      "status": "machine",
+      "source": "a8785a63c564"
+    },
+    "eine Stunde": {
+      "status": "machine",
+      "source": "9cfa48a377bb"
+    },
+    "einen Tag": {
+      "status": "machine",
+      "source": "96f171e7171e"
+    },
+    "eine Woche": {
+      "status": "machine",
+      "source": "9e2ebf99809b"
+    },
+    "einen Monat": {
+      "status": "machine",
+      "source": "45285983ca21"
+    },
+    "ein Jahr": {
+      "status": "machine",
+      "source": "adc46c0f0fa5"
+    },
+    "eine Dekade": {
+      "status": "machine",
+      "source": "92ce9f5af184"
+    },
+    "Passt sich Zeitraum und Zoom an": {
+      "status": "machine",
+      "source": "239dfaef0c75"
+    },
+    "Jeder einzelne Messwert": {
+      "status": "machine",
+      "source": "6712e5992e40"
+    },
+    "Jeden einzelnen Messwert gibt es nur bis {days} Tage.": {
+      "status": "machine",
+      "source": "8cf9e75e7a3c"
+    },
+    "Zu fein für {period}: {points} Werte je Entität, möglich sind {max}.": {
+      "status": "machine",
+      "source": "2418ade81850"
+    },
+    "Zu fein für {count} Entitäten: zusammen {points} Werte, möglich sind {max}.": {
+      "status": "machine",
+      "source": "a9cab0ba9dca"
+    },
+    "„{step}“ ist für {period} zu fein. Die Gruppierung steht jetzt auf „Automatisch“.": {
+      "status": "machine",
+      "source": "a0737f0ab38b"
+    },
+    "„{step}“ ist für {count} Entitäten zu fein. Die Gruppierung steht jetzt auf „Automatisch“.": {
+      "status": "machine",
+      "source": "be2653118d4b"
+    },
+    "Die Linien zeigen jeden Messwert. Balken brauchen einen Abschnitt und stehen auf der feinsten Stufe, {step}.": {
+      "status": "machine",
+      "source": "6e60aabae774"
+    },
+    "Im Ausschnitt: ein Balken je {step}.": {
+      "status": "machine",
+      "source": "a2dab1d6c2e5"
+    },
+    "{count} von {total} Serien fehlen: zu viele Rohwerte. Wähle einen kürzeren Zeitraum oder eine gröbere Gruppierung.": {
+      "status": "machine",
+      "source": "6f0e31b977ed"
     }
   }
 }

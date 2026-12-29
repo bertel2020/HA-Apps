@@ -417,8 +417,24 @@
           <!-- Die Menüs rechtsbündig ans Ende der Leiste, wie im
                Entitäts-Chart (.toolbar-right in app.css). -->
           <div class="toolbar-right">
-            {# Zoom-Knöpfe zuerst: erscheinen oder verschwinden sie, bleiben die Menüs am rechten Rand stehen. #}
-            {% include "_zoom_buttons.html" %}
+            {# Zoom-Knöpfe zuerst: erscheinen oder verschwinden sie, bleiben die Menüs am rechten Rand stehen. Die Gruppierung
+               gibt es nur mit mehreren Bereichen; am Handy teilen sich beide eine Zeile. #}
+            <div class="toolbar-line" x-show="groupingActive || (hasData && zoomAvailable)">
+              <div class="menu-wrap grouping-menu" x-show="groupingActive" x-cloak @click.outside="groupingMenuOpen = false" @keydown.escape="groupingMenuOpen = false">
+                <button type="button" class="chip menu-btn" :class="{active: groupingMenuOpen}" :aria-expanded="groupingMenuOpen.toString()" @click="groupingMenuOpen = !groupingMenuOpen">
+                  <span x-text="groupingButtonLabel"></span> <span class="chevron">▾</span>
+                </button>
+                <div class="menu-popover" role="group" aria-label="{{ _('Gruppierung') }}" x-show="groupingMenuOpen" x-cloak
+                     x-transition:enter="menu-pop-enter" x-transition:enter-start="menu-pop-enter-start" x-transition:enter-end="menu-pop-enter-end">
+                  <template x-for="row in groupingRows" :key="row.step">
+                    <button type="button" class="menu-row" :class="{active: grouping === row.step}" :aria-pressed="(grouping === row.step).toString()" :disabled="row.locked" @click="setGrouping(row.step)">
+                      <span class="menu-row-label"><span x-text="row.label"></span><span class="grouping-note" x-show="row.note" x-text="row.note"></span></span>
+                    </button>
+                  </template>
+                </div>
+              </div>
+              {% include "_zoom_buttons.html" %}
+            </div>
             <div class="menu-wrap" @click.outside="compareMenuOpen = false">
               <button type="button" class="chip menu-btn" :class="{active: compare}" :disabled="raw || resolutionPreset === 'full' || donut" @click="compareMenuOpen = !compareMenuOpen">
                 <span x-text="compareButtonLabel"></span> <span class="chevron">▾</span>
@@ -492,7 +508,7 @@
                      Fenster überhaupt abgefragt wird (rollierend vs.
                      kalendarisch), nicht seine Feinheit — bleibt für den Donut
                      genauso eine echte Wahl wie im Zeitverlauf. -->
-                <div class="menu-row" x-show="!donut && !timeline">
+                <div class="menu-row" x-show="!donut && !timeline && !groupingActive">
                   <span class="menu-row-label">{{ _("Auflösung") }}
                     <span class="menu-note" x-show="!raw && resolutionPreset === 'auto' && autoResolutionLabel" x-text="'≈ ' + autoResolutionLabel"></span>
                     <span class="menu-note menu-note-wrap" x-show="areaLocks('full') && fullResolutionLabel" x-text="t('„{name}“ nicht mit mehreren Bereichen', {name: fullResolutionLabel})"></span>
@@ -548,7 +564,7 @@
                      hat Vorrang (siehe setCompareMode() in chart_editor.js):
                      wer Rohwerte will, muss Vergleich erst ausschalten, statt
                      dass ein Klick hier ihn stillschweigend abschaltet. -->
-                <label class="menu-row" x-show="!timeline && !donut && hasLineSeries">
+                <label class="menu-row" x-show="!timeline && !donut && !groupingActive && hasLineSeries">
                   <span class="menu-row-label">{{ _("Rohwerte") }}
                     <span class="menu-note" x-show="compare">{{ _("nicht bei aktivem Vergleich") }}</span>
                   </span>
@@ -902,6 +918,7 @@
           </template>
         </div>
 
+        <p class="hint hint-status" role="status" x-show="groupingHint && (editing || popup || groupingNotice)" x-cloak x-text="groupingHint"></p>
         <div class="card">
           {# Ausschnitts-Chip (Zoom, chart-zoom.js): schwebt oben rechts über der Zeichenfläche und erscheint nur,
              solange ein Ausschnitt gewählt ist. Wie auf der Entitätsseite; Regeln in app.css. #}

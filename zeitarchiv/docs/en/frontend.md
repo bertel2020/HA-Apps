@@ -379,6 +379,11 @@ the incompatible options; `chart_types.chart_area_conflicts()` applies the same 
 the tile popup draw panels; the tile renderer and the card ignore `chart_areas`. A chart without panels produces the same ECharts
 option as before.
 
+**Grouping** (only with panels, `chart_areas.bucket`): replaces “Resolution” and “Raw values”. `ChartAreas.groupingLock()` says which step is
+locked, `groupingOf()` in `chart-tile-render.js` and, for the card, `chart_types.chart_grouping()` which one is in effect. With
+“Automatic”, zooming in loads shorter bars (`ZoomRefine.createBarController()`); only whole bars are replaced, and the members of a stack
+change together.
+
 ### Zoom: a magnifier within the period, not a second period
 
 Only the entity detail page (`entity_detail.js`) has a `dataZoom`. This is

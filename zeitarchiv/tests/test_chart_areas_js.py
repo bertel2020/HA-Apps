@@ -13,6 +13,7 @@ import pytest
 
 from _paths import APP, APP_JS, template_text
 from app.chart_types import chart_area_conflicts
+from app.limits import BUCKET_SECONDS, MAX_BUCKET_POINTS, MAX_CHART_BUCKET_POINTS
 from test_chart_areas import TYPES, combinations
 
 MODULE = APP / "static/js/chart-areas.js"
@@ -468,3 +469,86 @@ def test_a_closed_area_keeps_its_heading_only() -> None:
 
 def test_the_legend_without_areas_stays_the_same_list() -> None:
     assert _node(_LEGEND + "return c.legendRows([], entries, ['a1']) === entries;") is True
+
+
+# --- Feste Gruppierung und feinere Balken beim Zoom -----------------------------------------------------------------
+
+def test_the_grouping_limits_are_the_ones_of_the_server() -> None:
+    source = MODULE.read_text(encoding="utf-8")
+    assert _run("c.BUCKETS") == list(BUCKET_SECONDS)
+    assert f"MAX_POINTS = {MAX_BUCKET_POINTS};" in source and f"MAX_CHART_POINTS = {MAX_CHART_BUCKET_POINTS};" in source
+
+
+def test_a_grouping_needs_areas_and_survives_editing() -> None:
+    two = "V([A(1), A(2)], {'s.x': 'a1', 's.y': 'a2'})"
+    assert _run(f"c.grouping(c.withGrouping({two}, 300))") == 300
+    assert _run(f"c.grouping(c.withGrouping({two}, 'raw'))") == "raw"
+    assert _run(f"[null, {{}}, {two}, {{...{two}, bucket: 7}}, {{...V([A(1)]), bucket: 60}}].map(c.grouping)") == ["auto"] * 5
+    assert "bucket" not in _run(f"c.withGrouping({{...{two}, bucket: 60}}, 'auto')")
+    edited = _run(f"""(() => {{ const v = c.withGrouping({two}, 60), ids = ['s.x', 's.y'];
+      return [c.add(v, ids), c.move(v, ids, 'a1', 1), c.assign(v, ids, 's.x', 'a2'), c.forSave(v, ids), c.dissolve(v, ids, 'a2')]; }})()""")
+    assert [v.get("bucket") for v in edited] == [60, 60, 60, 60, None]
+
+
+@pytest.mark.parametrize("step, scope, series, expected", [
+    ("'auto'", "decade", 200, None),
+    ("'raw'", "week", 200, None),
+    ("'raw'", "month", 1, {"reason": "raw"}),
+    (60, "month", 11, None),
+    (60, "month", 12, {"reason": "chart", "points": 535680, "count": 12}),
+    (60, "year", 1, {"reason": "series", "points": 527040}),
+    (300, "year", 1, {"reason": "series", "points": 105408}),
+    (900, "year", 1, None),
+    (3600, "decade", 1, {"reason": "series", "points": 87672}),
+    (86400, "decade", 100, None),
+    (86400, "hour", 1, None),  # zu grob ist erlaubt
+])
+def test_too_fine_groupings_are_locked_with_a_reason(step, scope, series, expected) -> None:
+    assert _run(f"c.groupingLock({step}, {{range: '{scope}', series: {series}}})") == expected
+
+
+def test_bars_get_finer_with_the_visible_span_but_never_coarser() -> None:
+    hours = [0.25, 1, 1.5, 3, 5, 6, 48, 49, 96, 97, 2880, 2881]
+    steps = f"(base, small) => {hours}.map(h => c.barStep(h * 3600000, base, small))"
+    assert _run(f"({steps})({{months: 1}}, false)") == [60, 60, 300, 300, 900, 3600, 3600, 3600, 3600, 86400, 86400, None]
+    assert _run(f"({steps})({{days: 1}}, true)") == [60, 60, 300, 300, 900, 3600, 3600, None, None, None, None, None]
+    assert _run(f"({steps})({{seconds: 3600}}, false)") == [60, 60, 300, 300, 900] + [None] * 7
+    assert _run(f"({steps})({{seconds: 60}}, false)") == [None] * 12
+    assert _run("['raw', 60, 3600, 86400].map(c.stepOf)") == [{"seconds": 60}, {"seconds": 60}, {"seconds": 3600}, {"days": 1}]
+
+
+def test_a_window_grows_to_whole_bars_across_the_change_of_clocks() -> None:
+    start = _ts(2024, 3, 25)
+    days = [_ts(2024, 3, 25 + i) for i in range(7)] + [_ts(2024, 4, 1)]
+    points = [{"ts": ts, "value": 1} for ts in days]
+    result = _node(f"""useServerTime();
+      const item = {{points: {json.dumps(points)}, step: {{days: 1}}, origin: {start}}};
+      const at = (from, to) => c.wholeBars([item], {{from, to}}, [{start}, {_ts(2024, 4, 2)}]);
+      return [at({_ts(2024, 3, 31, 1)}, {_ts(2024, 3, 31, 5)}), at({_ts(2024, 3, 30, 22)}, {_ts(2024, 3, 31, 4)}), at({_ts(2024, 4, 1, 1)}, {_ts(2024, 4, 9)})];""")
+    assert result == [
+        {"from": _ts(2024, 3, 31), "to": _ts(2024, 4, 1)},
+        {"from": _ts(2024, 3, 30), "to": _ts(2024, 4, 1)},
+        {"from": _ts(2024, 4, 1), "to": _ts(2024, 4, 2)},
+    ]
+
+
+def test_finer_bars_stand_next_to_coarse_ones_and_replace_every_bar_they_touch() -> None:
+    fine = [{"ts": 7200 + i * 900, "value": 2, "step": {"seconds": 900}} for i in range(4)]
+    result = _run(f"""(() => {{
+      const item = {{areaId: 'a1', step: {{seconds: 3600}}, origin: 0, points: [0, 3600, 7200, 10800].map(ts => ({{ts, value: 8}}))}};
+      const points = c.replaceBars(item, {json.dumps(fine)}, {{from: 7200, to: 10800}});
+      return c.barLayout([{{...item, points}}, {{...item, points}}], ['s', 's']);
+    }})()""")
+    assert [bar[:2] for bar in result[0]] == [
+        [0, 3600e3], [3600e3, 7200e3], *([7200e3 + i * 900e3, 8100e3 + i * 900e3] for i in range(4)), [10800e3, 14400e3],
+    ]
+    assert [bar[2:4] for bar in result[1]] == [[8, 16], [8, 16], *[[2, 4]] * 4, [8, 16]]
+
+
+def test_the_step_stands_behind_the_name_of_an_area() -> None:
+    call = """c.titles({areas: [{title: 'Strom'}, {title: ''}, {title: 'x'.repeat(90)}], notes: ['Σ je 1 Tag', 'Σ je 1 Tag', ''],
+      plan: {left: 50, right: 10, grids: [{top: 24}, {top: 100}, {top: 200}]}, width: 400, fontSize: 12, measure: t => t.length * 7})"""
+    names, steps = (lambda rows: (rows[:3], rows[3:]))(_run(call))
+    assert [n["text"][:5] for n in names] == ["Strom", "", "xxxxx"] and [s["text"] for s in steps] == ["Σ je 1 Tag", "Σ je 1 Tag", ""]
+    assert steps[0]["left"] == names[0]["left"] + 45 and steps[1]["left"] == names[1]["left"]
+    assert names[0]["textStyle"]["width"] < names[2]["textStyle"]["width"] == 324

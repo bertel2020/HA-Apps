@@ -77,6 +77,17 @@ def test_clean_returns_empty_for_broken_values_and_fewer_than_two_areas(raw) -> 
     assert chart_areas_clean(raw, IDS) == {}
 
 
+@pytest.mark.parametrize("bucket", ["raw", 60, 300, 900, 3600, 86400])
+def test_clean_keeps_a_fixed_grouping(bucket) -> None:
+    assert chart_areas_clean({**AREAS, "bucket": bucket}, IDS) == {**AREAS, "bucket": bucket}
+    assert chart_areas_clean({**AREAS, "areas": AREAS["areas"][:1], "bucket": bucket}, IDS) == {}
+
+
+@pytest.mark.parametrize("bucket", [None, "auto", "", 0, 7, True, 60.0, "60", [60], {}])
+def test_clean_treats_an_unknown_grouping_as_automatic(bucket) -> None:
+    assert chart_areas_clean({**AREAS, "bucket": bucket}, IDS) == AREAS
+
+
 def test_clean_survives_broken_member_and_field_types() -> None:
     raw = {"areas": [{"id": "a1", "title": 5, "height": ["l"]}, {"id": "a2"}], "members": "kaputt"}
     assert chart_areas_clean(raw, IDS) == {"areas": [_area(1), _area(2)], "members": dict.fromkeys(IDS, "a1")}

@@ -380,6 +380,9 @@ unverträglichen Optionen; `chart_types.chart_area_conflicts()` hält serverseit
 Chart-Seite und im Kachel-Popup; Kachel-Renderer und Karte ignorieren `chart_areas`. Ein Chart ohne Bereiche erzeugt dieselbe
 ECharts-Option wie zuvor.
 
+**Gruppierung** (nur mit Bereichen, `chart_areas.bucket`): ersetzt „Auflösung“ und „Rohwerte“. Welche Stufe gesperrt ist, sagt
+`ChartAreas.groupingLock()`; welche wirkt, `groupingOf()` in `chart-tile-render.js` und für die Karte `chart_types.chart_grouping()`.
+
 ### Viele Serien: Laden in Blöcken
 
 `static/js/series-loader.js` (`window.SeriesLoader`) teilt die Entitäten eines Charts in Blöcke zu 10 und stellt höchstens zwei Anfragen
@@ -414,6 +417,9 @@ lädt die Chart-Seite für den gezeigten Ausschnitt die Rohwerte nach (`/api/que
 - Angewendet wird per `setOption({series: [{id, data}]})` OHNE `true`: Achse und `dataZoom` bleiben, nur die Daten der Hauptserien
   (feste `id` `m:<entity_id>`) wechseln, grob außerhalb, fein im Fenster. Zurücksetzen schreibt die groben Daten zurück.
   Legende und Kennzahlen bleiben beim ganzen Zeitraum, der Tooltip zeigt die Sekunde.
+
+**Feinere Balken** (`ZoomRefine.createBarController()`, nur mit Bereichen und Gruppierung „Automatisch“): lädt den Ausschnitt mit `bucket` und
+ersetzt immer ganze Balken, damit kein Wert doppelt zählt oder fehlt. Mitglieder eines Stapels wechseln nur gemeinsam.
 
 Die Entitätsseite (`entity_detail.js`) nutzt denselben Ablauf über `ZoomRefine.createController()` (Entprellen, eine Anfrage zugleich, Cache,
 Fehlersperre und Zusammensetzen stehen in `zoom-refine.js`, die Seite meldet nur Kontext, Ausschnitt, Achse, Breite und wie Daten ersetzt
