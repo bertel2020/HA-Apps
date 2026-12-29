@@ -1064,9 +1064,9 @@ def import_rows(
             columns["max_value"] = [_extreme(r, 3) for r in month_rows]
         table = pa.table(columns)
         archive_path = archive_dir / f"{label}.parquet"
-        # Zähler mit Folgemonat bekommen unten ohnehin einen vollständigen Neuaufbau.
+        # Zähler und Zustände mit Folgemonat bekommen unten ohnehin einen vollständigen Neuaufbau.
         following = (
-            nullcontext() if aggregation_type == "counter"
+            nullcontext() if aggregation_type in ("counter", STATE_TYPE)
             else rollup.following_month_current(data_dir, entity_id, aggregation_type, year, month, tz, index)
         )
         with following:
