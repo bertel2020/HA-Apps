@@ -1077,7 +1077,7 @@ def import_rows(
             )
         # Ein neu angelegter Monat ist der Bezugswert für den ersten Zuwachs eines schon archivierten Folgemonats
         # (Zähler, Zustand). Dessen Rollup wurde ohne Vormonat gebaut — sein erster Tag stünde bei 0. Bei
-        # Messwerten rechnet following_month_current() nur diesen einen Monat nach, Schalter bleiben wie sie sind.
+        # Messwerten und Schaltern rechnet following_month_current() nur diesen einen Monat nach.
         if aggregation_type in ("counter", STATE_TYPE) and any(
             path.stem > label for path in archive_dir.glob("????-??.parquet")
         ):

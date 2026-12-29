@@ -331,7 +331,8 @@ def contains_timestamp(path: Path, ts: float) -> bool:
 
 
 def find_stale_hot_files(data_dir: Path, entity_id: str, current_ts: float, tz: ZoneInfo) -> list[Path]:
-    """Findet Hot-Dateien der Entität, die zu einem früheren Monat gehören als current_ts."""
+    """Findet Hot-Dateien der Entität, die zu einem früheren Monat gehören als current_ts, die älteste zuerst: Das Rollup
+    eines Monats beginnt mit dem letzten Wert des Monats davor, der muss also schon im Archiv liegen."""
     validate_entity_id(entity_id)
     hot_dir = storage_area_dir(data_dir, "hot")
     if not hot_dir.exists():
@@ -343,7 +344,7 @@ def find_stale_hot_files(data_dir: Path, entity_id: str, current_ts: float, tz: 
         file_month = path.stem[len(prefix) :]
         if file_month < current_month:
             stale.append(path)
-    return stale
+    return sorted(stale)
 
 
 def find_entities_with_stale_hot_files(

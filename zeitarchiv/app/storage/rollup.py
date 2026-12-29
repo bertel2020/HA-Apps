@@ -1273,9 +1273,9 @@ def _following_archive_month(data_dir: Path, entity_id: str, year: int, month: i
     return min(later, key=lambda path: path.stem, default=None)
 
 
-#: Typen, bei denen der letzte Wert eines Monats in den nächsten hineinreicht: Ein Messwert gilt weiter, ein Zähler ist der
-#: Bezug für den ersten Zuwachs.
-_CARRIED_TYPES = ("standard", "counter")
+#: Typen, bei denen der letzte Wert eines Monats in den nächsten hineinreicht: Ein Messwert und der Zustand eines Schalters
+#: gelten weiter, ein Zähler ist der Bezug für den ersten Zuwachs.
+_CARRIED_TYPES = ("standard", "counter", "switch")
 
 
 def _replace_following_month(
@@ -1297,8 +1297,8 @@ def following_month_current(
 ):
     """Umschließt die Änderung eines Archivmonats und rechnet den nächsten Monat nach, wenn sich sein Anfangswert ändert.
 
-    Für Messwerte und Zähler (_CARRIED_TYPES): Ein Messwert gilt über den Monatswechsel weiter (compute_duration_rollup), bei
-    einem Zähler zählt der erste Zuwachs seit diesem Wert. Innerhalb von pending() verwenden, dann holt repair_pending()
+    Für Messwerte, Zähler und Schalter (_CARRIED_TYPES): Ein Messwert gilt über den Monatswechsel weiter
+    (compute_duration_rollup), ein Schalter bleibt an, bei einem Zähler zählt der erste Zuwachs seit diesem Wert. Innerhalb von pending() verwenden, dann holt repair_pending()
     beim Start auch den Folgemonat nach."""
     following = _following_archive_month(data_dir, entity_id, year, month) if aggregation_type in _CARRIED_TYPES else None
     if following is None:

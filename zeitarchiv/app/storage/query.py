@@ -839,6 +839,47 @@ def _with_silent_months(
     return sorted(rows + added, key=lambda row: row.bucket_start) if added else rows
 
 
+def _with_silent_switch_months(
+    rows: list[rollup.FineRow], data_dir: Path, index: Index, entity_id: str, level: str, start: datetime, end: datetime,
+    tz: ZoneInfo, now_local: datetime, read_cache: QueryReadCache | None,
+) -> list[rollup.FineRow]:
+    """Ergänzt abgeschlossene Monate, in denen ein Schalter nicht gewechselt hat (Stufe stunde oder monat).
+
+    Wie bei _with_silent_months() gibt es für sie weder Archiv noch Rollup; war er vorher an, blieb er es aber den ganzen
+    Monat. Ein Monat mit Rollup, aber ohne Archivdatei (Rohwerte entfernt), behält seine Zahl, auch wenn sie null ist."""
+    month_key, month_next = rollup.named_bucket_key(tz, "monat"), rollup.named_bucket_next(tz, "monat")
+    key_fn, next_fn = rollup.named_bucket_key(tz, level), rollup.named_bucket_next(tz, level)
+    archive = entity_dir(data_dir, "archive", entity_id)
+    loader = read_cache.read_hot_rows if read_cache is not None else read_rows
+    added: list[rollup.FineRow] = []
+    state: float | None = None
+    state_known = False  # gilt von einem stillen Monat zum nächsten weiter, statt ihn jedes Mal neu zu suchen
+    entity = index.get_entity(entity_id)
+    first_ts = entity["first_ts"] if entity is not None else None
+    cursor = month_key(max(start.timestamp(), first_ts or 0.0))  # vor dem ersten Wert gibt es keinen Zustand
+    while cursor < end:
+        following = month_next(cursor)
+        if (archive / f"{cursor:%Y-%m}.parquet").exists() or _read_rollup_rows(
+            data_dir, entity_id, "monat", cursor.timestamp(), following.timestamp(), read_cache
+        ):
+            state_known = False
+        else:
+            lo, hi = max(cursor.timestamp(), start.timestamp()), min(following.timestamp(), end.timestamp())
+            if not state_known:
+                state, state_known = _boundary_value(data_dir, entity_id, lo, tz, read_cache, index=index), True
+            # Leer, außer die Hot-Datei des Monats ist noch nicht archiviert.
+            month_rows = list(cleanup.iter_raw_rows(
+                data_dir, index, entity_id, lo, hi, tz, now=now_local, max_rows=MAX_RAW_SCAN_ROWS, hot_rows_loader=loader,
+            ))
+            added += rollup.compute_fine_rollup_with_key(
+                month_rows, "switch", key_fn, state, hi, bucket_next_fn=next_fn, window_start_ts=lo,
+            )[0]
+            if month_rows:
+                state = month_rows[-1][1]
+        cursor = following
+    return sorted(rows + added, key=lambda row: row.bucket_start) if added else rows
+
+
 def _fine_rows_until(
     data_dir: Path,
     index: Index,
@@ -892,6 +933,10 @@ def _fine_rows_until(
     )
     if aggregation_type == "standard":
         whole = _with_silent_months(
+            whole, data_dir, index, entity_id, level, start, whole_end, tz, now_local, read_cache
+        )
+    elif aggregation_type == "switch":
+        whole = _with_silent_switch_months(
             whole, data_dir, index, entity_id, level, start, whole_end, tz, now_local, read_cache
         )
     rows += whole
@@ -973,6 +1018,10 @@ def _month_rows_until(
         )
         if aggregation_type == "standard":
             whole = _with_silent_months(
+                whole, data_dir, index, entity_id, "monat", whole_start, tail_month, tz, now_local, read_cache
+            )
+        elif aggregation_type == "switch":
+            whole = _with_silent_switch_months(
                 whole, data_dir, index, entity_id, "monat", whole_start, tail_month, tz, now_local, read_cache
             )
         rows += whole
