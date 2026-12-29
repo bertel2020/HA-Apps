@@ -79,6 +79,10 @@
 - **Data quality**: Under “To check”, wrong values no longer cover the label in the chart on phones
   - The last value to the right of the line is no longer cut off there
 - **Counters**: If you change the last value of an archived month, the consumption of the following month is now correct too
+- **Switches**: With automatic grouping, months in which a switch stayed on without changing now count towards its on-time
+  - The on-time at the start of a month is also correct when several months are archived at once or earlier months are imported later
+- **Rolling periods** (week, month, quarter, year): With automatic grouping, the partial first day or hour now counts too
+  - Totals and switch-on times were slightly too low when the period began in an earlier month
 - **Dashboards**
   - Rolling periods such as “Last 7 days” show all values on an earlier date as well
   - Tiles for states show the state at the end of an earlier period instead of the current one

@@ -79,6 +79,10 @@
 - **Datenqualität**: Unter „Zu prüfen“ überdecken falsche Werte am Handy nicht mehr die Beschriftung im Verlauf
   - Der letzte Wert rechts neben der Linie wird dort nicht mehr abgeschnitten
 - **Zähler**: Änderst du den letzten Wert eines archivierten Monats, stimmt jetzt auch der Verbrauch des Folgemonats
+- **Schalter**: Bei automatischer Gruppierung zählen jetzt auch Monate zur Einschaltdauer, in denen ein Schalter durchgehend an blieb
+  - Die Dauer am Monatsanfang stimmt auch, wenn mehrere Monate auf einmal archiviert oder frühere Monate nachträglich importiert werden
+- **Rollierende Zeiträume** (Woche, Monat, Quartal, Jahr): Bei automatischer Gruppierung zählt jetzt auch der angeschnittene erste Tag oder die erste Stunde
+  - Summen und Einschaltdauern waren etwas zu niedrig, wenn der Zeitraum in einem früheren Monat begann
 - **Dashboards**
   - Fortlaufende Zeiträume wie „Letzte 7 Tage“ zeigen auch an einem früheren Datum alle Werte
   - Kacheln für Zustände zeigen in einem früheren Zeitraum den Zustand an dessen Ende statt den heutigen
