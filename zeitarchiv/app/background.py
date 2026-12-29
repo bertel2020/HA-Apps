@@ -68,7 +68,7 @@ from .energiedashboard_routes import (
 from .progress import JobBusy, JobProgress
 from .switch_count_routes import process_pending_backfill as process_pending_switch_count_backfill
 from .route_support import STORAGE_LOCKED_TIMEOUT_SECONDS, dir_size
-from .storage import backup, backup_external, cleanup, duration_backfill, hotbuffer, reconcile, rollup
+from .storage import backup, backup_external, boundary_backfill, cleanup, duration_backfill, hotbuffer, reconcile, rollup
 from .storage import resolution as resolution_mod
 from .storage import restore_selective
 from .storage import rotate as rotate_mod
@@ -1421,6 +1421,10 @@ class BackgroundService:
                     rollup.rebuild_next_stale_counter_rule(self.data_dir, self.index, self.tz, self.coordinator.entity)
                 with self._maintenance_step("switch_count_backfill"):
                     process_pending_switch_count_backfill(self.data_dir, self.index, self.tz, self.coordinator)
+                with self._maintenance_step("month_start_backfill"):
+                    boundary_backfill.process_pending(
+                        self.data_dir, self.index, self.tz, self.coordinator, stopped=self._maintenance_scheduler_stop.is_set,
+                    )
                 with self._maintenance_step("duration_means_backfill"):
                     duration_backfill.process_pending(self.data_dir, self.index, self.tz, self.coordinator)
                 with self._maintenance_step("heatmap_weekday_cache"):

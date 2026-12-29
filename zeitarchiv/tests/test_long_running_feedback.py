@@ -633,6 +633,7 @@ ERWARTETE_QUELLEN = {
     "rollup-rebuild": "Rollup-Neuaufbau",
     "switch-count-backfill": "Einschaltungen nachrechnen",
     "duration-means-backfill": "Mittelwerte nachrechnen",
+    "month-start-backfill": "Frühere Monate prüfen",
     "index-optimize": "Index-Optimierung",
     "demo-generate": "Demo-Daten",
 }

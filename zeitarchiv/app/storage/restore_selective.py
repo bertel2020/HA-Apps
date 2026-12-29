@@ -40,7 +40,7 @@ from zoneinfo import ZoneInfo
 
 from .. import entity_link
 from ..i18n import N_, tr
-from . import duration_backfill, reconcile
+from . import boundary_backfill, duration_backfill, reconcile
 from .atomic import write_file_atomically
 from .backup import BACKUP_MANIFEST_NAME
 from .coordinator import StorageCoordinator
@@ -691,6 +691,7 @@ def _swap_entities(
         # Statistik (row_count, size_bytes, first_ts, last_ts) neu aus den Dateien bilden.
         reconcile.audit_storage_metadata(data_dir, index, tz, entity_ids=ids, repair=True)
         duration_backfill.enqueue(index, ids)
+        boundary_backfill.enqueue(index, ids)
 
         info = {
             "kind": "entities",
@@ -815,6 +816,7 @@ def _undo_entities(
             if existing:
                 reconcile.audit_storage_metadata(data_dir, index, tz, entity_ids=existing, repair=True)
                 duration_backfill.enqueue(index, existing)
+                boundary_backfill.enqueue(index, existing)
         except Exception:
             for current, origin in reversed(returned):
                 if current.exists():

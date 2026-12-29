@@ -154,6 +154,16 @@ the update (step of the maintenance scheduler, one entity per tick; queue in
 the setting `switch_count_backfill_pending`, `switch_count_routes.py`). A full rebuild would lose months whose raw data no
 longer exists, hence the per-month run.
 
+**Initial state of earlier months.** For switches and text states, the previous state applies until the first change of a
+month. Months archived earlier may contain it wrongly. `storage/boundary_backfill.py` checks them once in the maintenance
+scheduler after the update (setting `month_start_backfill_pending`, one entity per tick):
+
+- **Comparison instead of a column:** a wrong month can only be found by recalculating. The comparison runs without a
+  lock. A month is only replaced, under the entity lock, if a row differs by more than 1 s or in its count.
+- **Excluded:** the first archived month, and one preceded by missing raw values whose rollup still exists. The state
+  before it is no longer known there.
+- **Selective restore:** queues its switches and text states again.
+
 An aggregation type change of an entity (rare, e.g. when Home Assistant changes
 a `device_class`) triggers `rollup.rebuild_entity_rollups()` — complete
 recalculation from the archive, since the bucket sizes are not compatible.

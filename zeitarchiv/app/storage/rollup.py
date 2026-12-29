@@ -40,7 +40,7 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
-from . import counter_rule as counter_rule_mod
+from . import counter_rule as counter_rule_mod, write_priority
 from .atomic import replace_durably, write_file_atomically
 from .index import STATE_TYPE, Index, resolution_seconds
 from .paths import entity_dir, parquet_files
@@ -375,6 +375,8 @@ def compute_fine_rollup_with_key(
         # unten nicht (die Schleife über die Einschaltvorgänge nimmt weiter nur echte Zeilen).
         intervals = [(window_start_ts, boundary_value), *rows] if carried_on else rows
         for i, (ts, value) in enumerate(intervals):
+            if i % write_priority.ROWS_PER_BREATH == 0:
+                write_priority.breathe()
             interval_end = intervals[i + 1][0] if i + 1 < len(intervals) else window_end_ts
             if value < 0.5:
                 continue
@@ -624,6 +626,8 @@ def _compute_state_rollup(
     acc: dict[datetime, dict[int, list]] = {}
     previous = boundary_value
     for i, (ts, value) in enumerate(segments):
+        if i % write_priority.ROWS_PER_BREATH == 0:
+            write_priority.breathe()
         idx = int(round(value))
         interval_end = segments[i + 1][0] if i + 1 < len(segments) else window_end_ts
         if previous is None or int(round(previous)) != idx:
@@ -861,6 +865,47 @@ def append_completed_month(
     if counter_rule is None:
         counter_rule = counter_rule_mod.rule_for_entity(index.get_entity(entity_id) if index is not None else None)
     new_rollup_folder = aggregation_type == "counter" and not rollup_dir(data_dir, entity_id).exists()
+    fine_rows, hourly_rows, month_row = compute_completed_month(
+        data_dir, entity_id, aggregation_type, month_table, year, month, tz,
+        hourly_rollup=hourly_rollup, index=index, counter_rule=counter_rule,
+    )
+    for target_level, rows in ((level, fine_rows), ("stunde", hourly_rows)):
+        if rows:
+            _append_table(
+                rollup_path(data_dir, entity_id, target_level),
+                _fine_rows_to_table(rows, aggregation_type),
+                _month_str(year, month),
+            )
+    _append_table(
+        rollup_path(data_dir, entity_id, "monat"),
+        _fine_rows_to_table([month_row], aggregation_type),
+        _month_str(year, month),
+    )
+
+    if aggregation_type == "counter":
+        _maybe_append_year(data_dir, entity_id, year, tz)
+        if new_rollup_folder:
+            counter_rule_mod.write_rule(rollup_dir(data_dir, entity_id), counter_rule)
+
+
+def compute_completed_month(
+    data_dir: Path,
+    entity_id: str,
+    aggregation_type: str,
+    month_table: pa.Table,
+    year: int,
+    month: int,
+    tz: ZoneInfo,
+    hourly_rollup: bool = False,
+    index: Index | None = None,
+    counter_rule: str | None = None,
+) -> tuple[list[FineRow], list[FineRow], FineRow]:
+    """Rechnet einen Archivmonat, ohne zu schreiben: (feine Stufe, zusätzliche Stunden-Stufe eines Zählers, Monatszeile).
+
+    Parameter wie append_completed_month()."""
+    level = FINE_LEVEL[aggregation_type]
+    if counter_rule is None:
+        counter_rule = counter_rule_mod.rule_for_entity(index.get_entity(entity_id) if index is not None else None)
     rows_raw: list[tuple] = sorted(
         zip(month_table.column("ts").to_pylist(), month_table.column("value").to_pylist())
     )
@@ -908,36 +953,13 @@ def append_completed_month(
             window_start_ts=month_start.timestamp(), counter_rule=counter_rule,
             boundary_ts=boundary_ts, counter_offsets=offsets,
         )
-    if fine_rows:
-        _append_table(
-            rollup_path(data_dir, entity_id, level),
-            _fine_rows_to_table(fine_rows, aggregation_type),
-            _month_str(year, month),
-        )
-
+    hourly_rows: list[FineRow] = []
     if aggregation_type == "counter" and hourly_rollup and level != "stunde":
         hourly_rows, _ = compute_fine_rollup(
             rows_raw, aggregation_type, "stunde", tz, boundary_value, month_end.timestamp(), counter_rule=counter_rule,
             boundary_ts=boundary_ts, counter_offsets=offsets,
         )
-        if hourly_rows:
-            _append_table(
-                rollup_path(data_dir, entity_id, "stunde"),
-                _fine_rows_to_table(hourly_rows, aggregation_type),
-                _month_str(year, month),
-            )
-
-    month_row = _aggregate_fine_to_month(fine_rows, aggregation_type, month_start.timestamp())
-    _append_table(
-        rollup_path(data_dir, entity_id, "monat"),
-        _fine_rows_to_table([month_row], aggregation_type),
-        _month_str(year, month),
-    )
-
-    if aggregation_type == "counter":
-        _maybe_append_year(data_dir, entity_id, year, tz)
-        if new_rollup_folder:
-            counter_rule_mod.write_rule(rollup_dir(data_dir, entity_id), counter_rule)
+    return fine_rows, hourly_rows, _aggregate_fine_to_month(fine_rows, aggregation_type, month_start.timestamp())
 
 
 def _maybe_append_year(data_dir: Path, entity_id: str, year: int, tz: ZoneInfo) -> None:

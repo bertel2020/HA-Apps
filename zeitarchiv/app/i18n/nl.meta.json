@@ -7997,6 +7997,14 @@
       "status": "machine",
       "source": "52df5b4fd4b9"
     },
+    "Frühere Monate prüfen": {
+      "status": "machine",
+      "source": "5a7f74eeace6"
+    },
+    "Schalter und Zustände früherer Monate werden geprüft": {
+      "status": "machine",
+      "source": "e757cf530ffb"
+    },
     "Anzahl": {
       "status": "machine",
       "source": "90a2da1a6fef"

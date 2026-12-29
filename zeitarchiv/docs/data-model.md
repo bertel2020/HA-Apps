@@ -170,6 +170,16 @@ Dauer bekommt trotzdem eine Zeile.
   Archiv nachrechnen“ in der Entitäts-Konfiguration (`POST /entities/{entity_id}/switch-counts/rebuild`;
   `GET …/switch-counts` liefert den Stand). Beides nur für Schalter (sonst `400`).
 
+**Anfangszustand früherer Monate.** Bei Schaltern und Text-Zuständen gilt bis zum ersten Wechsel eines Monats der
+Zustand davor. Früher archivierte Monate können ihn falsch enthalten. `storage/boundary_backfill.py` prüft sie nach dem
+Update einmal im Wartungsplaner (Setting `month_start_backfill_pending`, je Takt eine Entität):
+
+- **Vergleich statt Spalte:** Ein falscher Monat ist nur durch Nachrechnen zu erkennen. Verglichen wird ohne Sperre.
+  Ersetzt wird ein Monat nur, wenn eine Zeile um mehr als 1 s oder in der Anzahl abweicht, unter der Sperre der Entität.
+- **Ausgenommen:** der erste Archivmonat und einer, vor dem Rohwerte fehlen, deren Rollup es noch gibt. Der Zustand davor
+  ist dort nicht mehr bekannt.
+- **Selektiver Restore:** stellt seine Schalter und Text-Zustände erneut an.
+
 Ein Aggregationstyp-Wechsel einer Entität (selten, z. B. wenn Home Assistant
 eine `device_class` ändert) löst `rollup.rebuild_entity_rollups()` aus —
 komplette Neuberechnung aus dem Archiv, da die Bucket-Größen nicht kompatibel
