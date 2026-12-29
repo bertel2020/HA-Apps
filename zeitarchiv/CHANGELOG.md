@@ -53,6 +53,10 @@
 
 ### Fixed
 
+- **Charts**: The mouse wheel and a swipe with one finger scroll the page again when the pointer is over a zoomable chart
+  - Zooming still works with Ctrl and the mouse wheel or with two fingers; also applies to the history of an entity
+- **Charts**: On narrow screens, the dates below a chart no longer stand right next to each other
+  - If space is tight, fewer dates appear; also applies to dashboards, the card and the history of an entity
 - **Imported values**: History and charts now also show them for a time when the sensor was reported as unavailable
   - Until now a flat line or a gap remained there, although “Edit values” showed all values
   - Import values from earlier imports once more to make them appear too

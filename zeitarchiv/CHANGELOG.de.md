@@ -53,6 +53,10 @@
 
 ### Behoben
 
+- **Charts**: Mausrad und Wischen mit einem Finger scrollen wieder die Seite, auch wenn der Zeiger über einem zoombaren Chart steht
+  - Zoomen geht weiter mit Strg und Mausrad oder mit zwei Fingern; gilt auch im Verlauf einer Entität
+- **Charts**: Auf schmalen Bildschirmen stehen die Datumsangaben unter einem Chart nicht mehr direkt aneinander
+  - Ist wenig Platz, erscheinen weniger Angaben; gilt auch für Dashboards, die Karte und den Verlauf einer Entität
 - **Importierte Werte**: Verlauf und Charts zeigen sie jetzt auch für eine Zeit, in der der Sensor als nicht verfügbar gemeldet war
   - Bisher blieb dort eine waagerechte Linie oder eine Lücke, obwohl „Werte bearbeiten“ alle Werte zeigte
   - Früher importierte Werte einmal erneut importieren, dann erscheinen auch sie

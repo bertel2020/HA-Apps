@@ -2887,6 +2887,7 @@
             });
             // Umschalt + Ziehen: Bereich aufziehen (chart-zoom.js).
             ChartZoom.attachGestures(chartInstance, () => this.zoomAvailable && !areaCtx);
+            ChartZoom.keepPageScroll(chartInstance, () => this.zoomAvailable);
             ChartZoom.attachAreaGestures(chartInstance, {
               active: () => !!areaCtx && this.zoomAvailable,
               view: () => ({range: this.zoomRange, from: this._zoomFrom, to: this._zoomTo}),
@@ -3777,7 +3778,7 @@
                   if (rawEnd != null && v >= rawEnd * 1000) return '';
                   return this.zoomTickLabel(v) ?? fmt(v / 1000);
                 },
-                hideOverlap: true,
+                hideOverlap: true, ...ChartTileRender.labelGap(chartInstance.getWidth()),
               },
             },
             yAxis: horizontalActive ? {...categoryAxisObj, inverse: true} : yAxis,
@@ -3902,13 +3903,13 @@
             ...(zoomOn ? {dataZoom: [ChartZoom.config(!areas.length && dynamicYAxis && !axisHasBar.size ? 'filter' : 'none', areas.map((_area, i) => i))]} : {}),
             ...(zoomOn && !areas.length ? {brush: ChartZoom.brush()} : {}),
           };
+          // Ein Finger scrollt die Seite, zwei zoomen das Chart (ECharts).
+          if (zoomOn) document.getElementById('chart').style.touchAction = 'pan-y';
           if (areas.length) {
             const mobile = narrowScreen();
             const height = ChartAreas.chartHeight(areas, {mobile});
             const chartEl = document.getElementById('chart');
             chartEl.style.height = `${height}px`;
-            // Ein Finger scrollt die Seite, zwei zoomen das Chart (ECharts).
-            if (zoomOn) chartEl.style.touchAction = 'pan-y';
             areaCtx = {
               areas, mobile, height, bars: areaBars, rows: new Map(), axisAreas: units.map(u => u.split('\u0002')[1]),
               hold: holdSeries, follow: dynamicYAxis,
@@ -3996,6 +3997,7 @@
           this.zoomPointCount = data.length;
           const zoomOn = data.length > 0;
           this.zoomAvailable = zoomOn;
+          if (zoomOn) document.getElementById('chart').style.touchAction = 'pan-y';
           const option = {
             toolbox: toolboxOption(
               this.exportFilename,
@@ -4020,7 +4022,7 @@
               interval: ['week', 'month'].includes(this.range) ? 24 * 60 * 60 * 1000 : undefined,
               axisLabel: {
                 formatter: v => (this.periodEnd != null && v >= this.periodEnd * 1000) ? '' : (this.zoomTickLabel(v) ?? fmt(v / 1000)),
-                hideOverlap: true,
+                hideOverlap: true, ...ChartTileRender.labelGap(chartInstance.getWidth()),
               },
             },
             // Ohne Beschriftung — der Name steht bereits in der Legende

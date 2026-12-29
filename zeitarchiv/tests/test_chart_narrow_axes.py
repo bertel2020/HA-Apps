@@ -148,3 +148,32 @@ def test_the_tooltip_of_a_narrow_tile_still_names_all_units() -> None:
     code = "const at = data.window_start * 1000 + 30 * 3600e3; return chart.getOption().tooltip[0].formatter([{seriesIndex: 0, axisValue: at, marker: '', seriesName: 'PV', data: [at, 1, 'kWh', null, false]}]);"
     html = json.dumps(_tile(FOUR, code, width=375), ensure_ascii=False)
     assert all(unit in html for unit in ("kWh", "°C", "km/h", " W"))
+
+
+# ---- Datumsangaben unter dem Chart ---------------------------------------------------------------------------------
+
+# Abstände der Datumsangaben in Pixeln und der gesetzte Mindestabstand.
+DATES = r"""
+  const box = (el) => { const b = el.getBoundingRect().clone(); b.applyTransform(el.transform || [1, 0, 0, 1, 0, 0]); return b; };
+  const dates = chart.getZr().storage.getDisplayList(true).filter((el) => el.style && /^\d\d\.\d\d\.$/.test(el.style.text)).map((el) => [box(el), el.style.text]).sort((a, b) => a[0].x - b[0].x);
+  return {texts: dates.map(([, text]) => text), gaps: dates.slice(1).map(([b], i) => b.x - dates[i][0].x - dates[i][0].width),
+    margin: chart.getOption().xAxis.map((a) => a.axisLabel.minMargin ?? null)};
+"""
+
+
+@pytest.mark.parametrize("saved", [{}, _areas(a="a1", c="a2")])
+def test_the_dates_of_a_week_keep_a_gap_on_a_phone(page, saved) -> None:  # noqa: F811
+    wide, _, phone = page(FOUR[:2], DATES, _width(375) + "page.render();", DATES, saved=saved)
+    assert len(wide["texts"]) == 7 and set(wide["margin"]) == {None}
+    assert len(phone["texts"]) >= 2 and min(phone["gaps"]) >= 7.9
+
+
+@pytest.mark.parametrize("width", [260, 300, 340, 600])
+def test_the_dates_of_a_week_keep_a_gap_on_a_tile(width) -> None:
+    out = _tile(FOUR[:2], DATES, width=width)
+    assert len(out["texts"]) >= 2 and min(out["gaps"]) >= 7.9
+
+
+def test_the_dates_on_a_wide_tile_stay_as_they_are() -> None:
+    out = _tile(FOUR[:2], DATES, width=1000)
+    assert len(out["texts"]) == 7 and out["margin"] == [None]

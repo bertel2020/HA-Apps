@@ -51,6 +51,13 @@ def test_the_wheel_alone_still_scrolls_the_page() -> None:
     assert "zoomOnMouseWheel: true" not in ENTITY
 
 
+def test_the_entity_page_leaves_the_wheel_and_the_swipe_to_the_page() -> None:
+    """Die Schalter oben genügen ECharts nicht: es ruft preventDefault() auf, bevor es die Taste prüft."""
+    assert "preventDefaultMouseMove: false," in ZOOM_JS
+    assert "ChartZoom.keepPageScroll(chartInstance, () => this.zoomAvailable);" in ENTITY_JS
+    assert "(zoomAvailable ? 'touch-action:pan-y;' : '')" in template_text("entity_detail.html")
+
+
 def test_dragging_pans_only_with_ctrl_so_phones_keep_their_scroll() -> None:
     """zrender setzt eine Ein-Finger-Berührung in Mausereignisse um.
 
@@ -392,6 +399,7 @@ def test_the_timeline_zooms_and_rebuilds_its_columns() -> None:
     Entitätsseite) — sonst würde der Zeitstrahl nur breiter statt genauer."""
     zeitstrahl = CHART_EDITOR_JS.split("        renderTimelineMulti(fmt) {")[1].split("\n        renderYearsCompare()")[0]
     assert "...(zoomOn ? {dataZoom: [ChartZoom.config('none')], brush: ChartZoom.brush()} : {})" in zeitstrahl
+    assert "if (zoomOn) document.getElementById('chart').style.touchAction = 'pan-y';" in zeitstrahl
     assert "id: 'main'," in zeitstrahl
     items = CHART_EDITOR_JS.split("        timelineItems(pattern) {")[1].split("        renderTimelineMulti(fmt) {")[0]
     assert "zoom ? zoom.start / 1000 : this.windowStart, zoom ? zoom.end / 1000 : this.periodEnd" in items

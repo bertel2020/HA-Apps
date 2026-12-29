@@ -423,7 +423,8 @@
          nicht auf die Karte samt ihrer je nach Breite unterschiedlichen
          Polsterung. #}
       <div class="chart-wrap" x-show="hasData">
-        <div id="chart" :style="chartIsTimeline ? 'height:150px;' : ''"></div>
+        {# touch-action: ein Finger scrollt die Seite, zwei zoomen das Chart (chart-zoom.js). #}
+        <div id="chart" :style="(chartIsTimeline ? 'height:150px;' : '') + (zoomAvailable ? 'touch-action:pan-y;' : '')"></div>
         {# Statisch "active": der Chip existiert nur, wenn es einen Ausschnitt
            gibt — ein deaktivierter Zustand wäre unerreichbar. Aus demselben
            Grund keine feste Mindestbreite mehr: die wechselnde Beschriftung

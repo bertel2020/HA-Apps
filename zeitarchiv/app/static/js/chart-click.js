@@ -93,14 +93,15 @@ window.ChartClick = (() => {
     return best;
   }
 
-  // Selbst gezeichneter Balken unter dem Zeiger. Nur nötig, wo die Fläche einer Linie darüber liegt und das Ereignis bekommt.
+  // Gezeichneter Balken unter dem Zeiger. Nur nötig, wo die Fläche einer Linie darüber liegt und das Ereignis bekommt.
   function barAt(chart, entries, x, y) {
     for (const entry of entries) {
-      if (!entry.slot || entry.line || !entry.visible()) continue;
+      if (entry.line || !entry.visible()) continue;
       const data = chart.getModel().getSeriesByIndex(entry.index).getData();
       for (let i = 0; i < data.count(); i++) {
         const el = data.getItemGraphicEl(i);
-        if (el && el.getBoundingRect().contain(x, y)) return {entry, row: barRow(entry, data.getRawDataItem(i))};
+        if (!el || !el.getBoundingRect().contain(x, y)) continue;
+        return {entry, row: entry.slot ? barRow(entry, data.getRawDataItem(i)) : entry.data[data.getRawIndex(i)]};
       }
     }
     return null;

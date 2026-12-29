@@ -110,11 +110,11 @@ PLAIN = {
 
 
 # Der Zoom ohne Bereiche: nur die erste Zeitachse, Aufziehen über brush.
-def test_a_chart_without_areas_zooms_as_before(page) -> None:
+def test_a_chart_without_areas_zooms_on_its_own_axis(page) -> None:
     code = "return [chart.getOption().dataZoom, !!chart.getModel().getComponent('brush'), chartEl.style.touchAction || '', chartEl.fire('wheel', {}), chartEl.fire('pointerdown', {pointerType: 'mouse', button: 0, shiftKey: true, clientX: 500, clientY: 200}), chartEl.fire('mousedown', {})];"
     (zoom,), brush, touch, *events = page([_line(C, hours=1)], code, saved={"dynamic_y_axis": True})[0]
-    assert zoom["filterMode"] == "filter" and "xAxisIndex" not in zoom and zoom["preventDefaultMouseMove"] is True
-    assert brush and touch == "" and events == [{}, {}, {}]
+    assert zoom["filterMode"] == "filter" and "xAxisIndex" not in zoom and zoom["preventDefaultMouseMove"] is False
+    assert brush and touch == "pan-y" and events == [{"stopped": True}, {}, {}]
 
 
 # Vor dem Umbau auf Bereiche festgehalten. Ändert sich die Darstellung absichtlich, nennt der Fehlschlag den neuen Wert.
@@ -129,6 +129,8 @@ _BEFORE = {
 def test_a_chart_without_areas_draws_as_before(page, name) -> None:
     series, saved = PLAIN[name]
     out = page(series, _OPTION, saved=saved)[0]
+    # Kam nach dem Festhalten dazu, siehe test_a_finger_is_not_held_back_by_the_chart.
+    [z.pop("preventDefaultMouseMove") for z in out["option"].get("dataZoom", [])]
     text = json.dumps(out["option"], ensure_ascii=False, sort_keys=True)
     assert "Fehler:" not in text and out["height"] == ""
     assert hashlib.sha256(text.encode()).hexdigest()[:16] == _BEFORE[name], text
@@ -501,10 +503,21 @@ def test_wheel_and_swipe_belong_to_the_page(page) -> None:
     code = "return [chartEl.fire('wheel', {}), chartEl.fire('wheel', {ctrlKey: true}), chartEl.style.touchAction, chart.getOption().dataZoom[0].preventDefaultMouseMove, chart.getOption().dataZoom[0].zoomOnMouseWheel];"
     leave = "page.chartAreas = {}; page.render(); return [chartEl.fire('wheel', {}), chartEl.style.touchAction];"
     out = page([_line(C), _bar(A)], code, leave, saved=_areas(c="a1", a="a2"))
-    assert out == [[{"stopped": True}, {}, "pan-y", False, "ctrl"], [{}, ""]]
+    assert out == [[{"stopped": True}, {}, "pan-y", False, "ctrl"], [{"stopped": True}, "pan-y"]]
     # Nichts zu vergrößern: das Chart lässt alles, wie es ist.
     assert page([_bar(A), _bar(B)], "return [page.zoomAvailable, chart.getOption().dataZoom, chartEl.fire('wheel', {}), chartEl.style.touchAction];",
                 saved=_areas(a="a1", b="a2")) == [[False, [], {}, ""]]
+
+
+@pytest.mark.parametrize("saved", [{}, _areas(c="a1", a="a2")])
+def test_a_finger_is_not_held_back_by_the_chart(page, saved) -> None:
+    # ECharts selbst: Ein gezogener Finger (Mausereignisse ohne Taste) darf die Seite nicht anhalten.
+    code = """
+      const h = chart.getZr().handler, y = chart.getModel().getComponent('grid', 0).coordinateSystem.getRect().y + 10; let held = 0;
+      const at = (dy) => ({zrX: 500, zrY: y + dy, preventDefault() { held += 1; }, stopPropagation() {}});
+      h.mousedown(at(0)); h.mousemove(at(20)); h.mousemove(at(40)); h.mouseup(at(40));
+      return [page.zoomAvailable, held, page.zoomRange];"""
+    assert page([_line(C), _bar(A)], code, saved=saved) == [[True, 0, None]]
 
 
 # ---- Zoom-Knöpfe und Verschieben ohne Taste ------------------------------------------------------------------------

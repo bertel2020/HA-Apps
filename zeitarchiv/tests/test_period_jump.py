@@ -524,6 +524,16 @@ def test_the_area_under_a_line_does_not_hide_the_bars(areas, fill) -> None:
     assert [entity for entity, *_ in _opened(log)] == ["sensor.jump_d", "sensor.jump_e", "sensor.jump_e"]
 
 
+@pytest.mark.parametrize("fill", [True, False])
+@pytest.mark.parametrize("compare", [{}, {"compare_settings": {"compare": True, "mode": "previous"}}])
+def test_the_area_under_a_line_does_not_hide_the_bars_without_areas(chart, fill, compare) -> None:
+    series = [_series("sensor.jump_a", "bar", _points(WEEK[0], 7)), _series("sensor.jump_b", "line", [{**p, "value": 50} for p in _points(WEEK[0], 168, HOURLY)], unit="%")]
+    # Balken stehen mittig auf ihrem Beginn; unten im Chart, weit weg von der Linie. Zwischen den Balken ist kein Ziel.
+    log = chart(_reply(*WEEK, series), ["at", 0, _ms(2026, 12, 16), 0.95], ["at", 0, _ms(2026, 12, 16, 12), 0.95], ["near", "Haus", 24 * 2 + 12, 0],
+                saved={"range_key": "week", "period_anchor": "2026-12-16", "area_fill": fill, **compare})
+    assert _opened(log) == [("sensor.jump_a", "day", _day(16)), ("sensor.jump_b", "day", _day(16))]
+
+
 @pytest.mark.parametrize("edge", [0, 1])
 def test_a_zoomed_bar_opens_its_day_in_every_area(areas, edge) -> None:
     # Der Balken des 16. ist auf beiden Seiten abgeschnitten.
@@ -769,6 +779,25 @@ def test_the_zoom_buttons_work_on_the_entity_page(entity, raw) -> None:
     # Der Dezember läuft noch (jetzt: 27.12., 14:30): + zielt auf die Mitte der vorhandenen Daten (Tag 0 bis 26,6),
     # nicht auf die Mitte des ganzen Monats (Tag 7,75 bis 23,25).
     assert half[1] == pytest.approx([5.55, 21.05], abs=0.05)
+
+
+@pytest.mark.parametrize(("points", "options", "zoomable"), [(700, {}, True), (20, {"raw": True}, False)])
+def test_the_entity_page_keeps_scrolling_over_the_chart(entity, points, options, zoomable) -> None:
+    data = _reply(MONTH["start"], MONTH["end"], [], points=_points(MONTH["start"], points, timedelta(hours=1)), aggregation_type="standard", chart_type="line")
+    code = """
+      const h = chart.getZr().handler, y = chart.getModel().getComponent('grid', 0).coordinateSystem.getRect().y + 10; let held = 0;
+      const at = (dy) => ({zrX: 500, zrY: y + dy, preventDefault() { held += 1; }, stopPropagation() {}});
+      h.mousedown(at(0)); h.mousemove(at(20)); h.mousemove(at(40)); h.mouseup(at(40));
+      return [page.zoomAvailable, chartEl.fire('wheel', {}), chartEl.fire('wheel', {ctrlKey: true}), held, page.zoomRange];"""
+    out = [entry[1] for entry in entity(data, ["js", code], options=options) if entry[0] == "js"][0]
+    assert out == [zoomable, {"stopped": True} if zoomable else {}, {}, 0, None]
+
+
+@pytest.mark.parametrize("coarse", [True, False])
+def test_the_dates_on_the_entity_page_keep_a_gap_on_a_phone(entity, coarse) -> None:
+    # Der Rahmen beantwortet jede matchMedia-Frage mit coarse, also auch die nach der Breite.
+    log = entity(_single(_points(MONTH["start"], 27)), ["js", "return chart.getOption().xAxis[0].axisLabel.minMargin ?? null;"], coarse=coarse)
+    assert log == [["js", 8 if coarse else None]]
 
 
 def test_the_entity_page_goes_one_step_finer_without_reloading(entity) -> None:

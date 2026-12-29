@@ -291,6 +291,8 @@
     }
     // Anklickbare Serien (chart-click.js), leer im Zeitstrahl. Zustände haben ihre eigenen Klicks.
     let clickSeries = [];
+    // Abstand der Datumsangaben am Handy, wie labelGap() in chart-tile-render.js (hier nicht geladen).
+    const labelGap = () => (window.matchMedia('(max-width: 640px)').matches ? {minMargin: 8} : {});
     // Takt des automatischen Nachladens, wie die Dashboard-Kacheln (dashboard-tiles.js).
     const REFRESH_INTERVAL_MS = 60000;
     // Schichten der verdichteten Spalten des Zeitstrahls, je Element der Serie
@@ -1478,6 +1480,7 @@
 
             // Umschalt + Ziehen: Bereich aufziehen (chart-zoom.js).
             ChartZoom.attachGestures(chartInstance, () => this.zoomAvailable);
+            ChartZoom.keepPageScroll(chartInstance, () => this.zoomAvailable);
             // Klick auf Balken und Punkte: die nächstfeinere Stufe (chart-click.js). Unter der Stunde gibt es keine.
             ChartClick.attach(chartInstance, {
               series: () => (this.isState ? null : clickSeries),
@@ -1837,7 +1840,7 @@
                 // 31.08. endet). this.periodEnd (EXKLUSIV, Beginn der Folge-
                 // periode) ist die Grenze, ab der die Beschriftung unterdrückt wird.
                 formatter: v => (this.periodEnd != null && v >= this.periodEnd * 1000) ? '' : fmt(v / 1000),
-                hideOverlap: true,
+                hideOverlap: true, ...labelGap(),
               },
             },
             yAxis: {
@@ -1994,7 +1997,7 @@
               // zusätzlich die Beschriftung ab periodEnd unterdrücken.
               axisLabel: {
                 formatter: v => (this.periodEnd != null && v >= this.periodEnd * 1000) ? '' : fmt(v / 1000),
-                hideOverlap: true,
+                hideOverlap: true, ...labelGap(),
               },
             },
             // Eine einzelne Kategorie = eine Zeile — bewusst ohne Achsenlinie/

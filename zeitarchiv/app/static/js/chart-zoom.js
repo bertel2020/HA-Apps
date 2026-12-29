@@ -44,8 +44,10 @@ window.ChartZoom = (() => {
   //   eigenmächtig nachskaliert, würde gegen diese Option arbeiten statt sie
   //   zu bedienen. Deshalb wird sie hier durchgereicht, nicht neu entschieden.
   //
-  // areaAxes: Zeitachsen aller Bereiche eines Charts mit mehreren Bereichen (chart-areas.js), sie zoomen gemeinsam. Dort
-  // gibt ECharts außerdem den Ein-Finger-Wisch frei, zusammen mit `touch-action: pan-y` an der Zeichenfläche.
+  // areaAxes: Zeitachsen aller Bereiche eines Charts mit mehreren Bereichen (chart-areas.js), sie zoomen gemeinsam.
+  // preventDefaultMouseMove: false gibt den Ein-Finger-Wisch frei, zusammen mit `touch-action: pan-y` an der
+  // Zeichenfläche: moveOnMouseMove 'ctrl' allein reicht nicht, ECharts ruft preventDefault() schon auf, bevor es die
+  // Taste prüft.
   function zoomConfig(filterMode, areaAxes) {
     return {
       type: 'inside',
@@ -53,7 +55,8 @@ window.ChartZoom = (() => {
       moveOnMouseWheel: false,
       moveOnMouseMove: 'ctrl',
       filterMode,
-      ...(areaAxes && areaAxes.length ? {xAxisIndex: areaAxes, preventDefaultMouseMove: false} : {}),
+      preventDefaultMouseMove: false,
+      ...(areaAxes && areaAxes.length ? {xAxisIndex: areaAxes} : {}),
     };
   }
 
@@ -243,9 +246,15 @@ window.ChartZoom = (() => {
     window.addEventListener('blur', () => { taste = false; zieht = false; nachziehen(); });
   }
 
+  // Das Rad ohne Strg bleibt bei der Seite. ECharts ruft für jedes Rad über dem Chart preventDefault() auf und prüft erst
+  // danach, ob Strg gedrückt ist. Deshalb bekommt es (Capture-Phase) nur die Ereignisse mit Strg zu sehen.
+  function keepPageScroll(instance, isAvailable) {
+    instance.getDom().addEventListener('wheel', e => { if (!e.ctrlKey && isAvailable()) e.stopPropagation(); }, {capture: true, passive: true});
+  }
+
   // Gesten eines Charts mit mehreren Bereichen: Umschalt + Ziehen zeichnet ein eigenes Rechteck über alle Bereiche (die
-  // brush-Komponente zeichnet es nur in dem, in dem man begonnen hat), Ziehen ohne Taste verschiebt den Ausschnitt, und das
-  // Rad ohne Strg bleibt bei der Seite. Beides nur mit der Maus: ein Finger scrollt die Seite.
+  // brush-Komponente zeichnet es nur in dem, in dem man begonnen hat), Ziehen ohne Taste verschiebt den Ausschnitt.
+  // Beides nur mit der Maus: ein Finger scrollt die Seite.
   // active() sagt, ob das Chart gerade Bereiche und einen Zoom hat, view() nennt {range, from, to} (range null = nicht
   // gezoomt); select({start, end}) bekommt den neuen Ausschnitt. Alles in ms.
   function attachAreaGestures(instance, {active, view, select}) {
@@ -270,9 +279,6 @@ window.ChartZoom = (() => {
       });
     };
 
-    // ECharts ruft für jedes Rad über dem Chart preventDefault() auf und prüft erst danach, ob Strg gedrückt ist. Deshalb
-    // bekommt es (Capture-Phase) nur die Ereignisse mit Strg zu sehen.
-    el.addEventListener('wheel', e => { if (!e.ctrlKey && active()) e.stopPropagation(); }, {capture: true, passive: true});
     el.addEventListener('pointerdown', e => {
       if (e.pointerType !== 'mouse' || e.button !== 0 || !active()) return;
       const shown = e.shiftKey ? null : view();
@@ -327,6 +333,6 @@ window.ChartZoom = (() => {
 
   return {
     minPoints: ZOOM_MIN_POINTS, config: zoomConfig, brush: selectBrush, visibleWindow, rangeLabel, reset, select, scaled, moved, canZoomIn,
-    gestureHint, attachGestures, attachAreaGestures,
+    gestureHint, attachGestures, attachAreaGestures, keepPageScroll,
   };
 })();
