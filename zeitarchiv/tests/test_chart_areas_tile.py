@@ -16,7 +16,7 @@ import pytest
 from _paths import APP, APP_JS, STATIC, template_text
 from app.card_routes import ad_hoc_chart, chart_spec
 from app.chart_types import chart_grouping
-from test_chart_areas_page import A, B, C, D, END, PLAIN, START, _areas, _bar, _grouped, _GROUPS, _line, _THRESHOLDS, page  # noqa: F401
+from test_chart_areas_page import A, B, C, D, END, PLAIN, START, _areas, _bar, _COMPARE, _grouped, _GROUPS, _line, _THRESHOLDS, page  # noqa: F401
 from test_period_jump import _node, _reply
 
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node nicht installiert")
@@ -168,6 +168,7 @@ _PAGE_LOOK = """const o = chart.getOption(), from = page.windowStart * 1000, to 
     ([_line(C), _bar(A), _bar(B, 3)], {**_areas(c="a1", a="a2", b="a2"), "stacked": True}),
     ([_line(C), _line(D, 40, "%", 2), _bar(A), _bar(B, 13000)], _areas("sml", c="a1", d="a2", a="a2", b="a3")),
     ([_line(C, hours=2), _bar(A)], {**_areas("lm", c="a2", a="a1"), "resolution_preset": "coarse"}),
+    ([_line(C), _bar(A, 10), _bar(B, 30)], {**_areas(c="a1", a="a2", b="a2"), "stacked": True, "normalize": True}),
 ])
 def test_a_moment_has_the_same_pixel_as_on_the_chart_page(page, series, saved) -> None:  # noqa: F811
     saved = {"dynamic_y_axis": False, **saved}
@@ -182,10 +183,10 @@ def test_a_moment_has_the_same_pixel_as_on_the_chart_page(page, series, saved) -
 
 
 @pytest.mark.parametrize("option", [
-    {"compare_settings": {"compare": True, "mode": "previous"}}, {"stacked": True, "normalize": True}, {"resolution_preset": "full"}, {"chart_type": "donut"},
+    {"compare_settings": {"compare": True, "mode": "previous", "cumsum": True}, "range_key": "year"}, {"resolution_preset": "full"}, {"chart_type": "donut"},
 ])
 def test_an_option_that_does_not_fit_wins_over_the_areas(option) -> None:
-    out = _tile([_bar(A), _bar(B, 3)], "return [(chart.getOption().grid || []).length, chart.getOption().series.map((s) => s.type)];",
+    out = _tile([_bar(A, **_COMPARE), _bar(B, 3, **_COMPARE)], "return [(chart.getOption().grid || []).length, chart.getOption().series.map((s) => s.type)];",
                 saved={**_areas(a="a1", b="a2"), **option})
     assert out[0] <= 1 and "custom" not in out[1]
 
@@ -209,7 +210,7 @@ def test_the_legend_adds_up_a_stack_only_within_its_area() -> None:
 def test_helper_lines_belong_to_the_area_of_their_series() -> None:
     saved = {**_areas(c="a1", a="a2", d="a2"), "average_line": True, "thresholds": {**_THRESHOLDS, A: {"items": [{"value": 6}]}}}
     out = _tile([_line(C), _bar(A), _line(D, 40, "%", 2)], saved=saved)
-    assert [(s["x"], s["y"], s["average"]) for s in out["series"]] == [(0, 0, 3), (1, 1, 1), (1, 2, 1)]
+    assert [(s["x"], s["y"], s["average"]) for s in out["series"]] == [(0, 0, 3), (1, 1, 2), (1, 2, 1)]
     out = _tile([_line(C), _line(D, 40, "%", 2)], saved={**saved, **_areas(c="a1", d="a2"), "average_style": "rolling"})
     assert sorted((s["name"], s["x"], s["y"]) for s in out["series"]) == [
         ("Außen", 0, 0), ("Außen (Ø gleitend)", 0, 0), ("Wind", 1, 1), ("Wind (Ø gleitend)", 1, 1)]
@@ -301,6 +302,52 @@ def test_the_tooltip_adds_up_a_stack() -> None:
     saved = {**_areas(c="a1", a="a2", b="a2"), "stacked": True, "stack_groups": _GROUPS}
     out = _tile([_line(C), _bar(A), _bar(B, 3)], _TIP % (30, 1), saved=saved)
     assert out["text"][-3:] == ["PV 6,0 kWh", "Haus &lt;b&gt;1&lt;/b&gt; 4,0 kWh", "Σ Quellen 10,0 kWh"]
+
+
+def test_shares_have_a_percent_axis_and_the_tooltip_names_share_and_value() -> None:
+    saved = {**_areas(c="a1", a="a2", b="a2"), "stacked": True, "normalize": True, "stack_groups": _GROUPS}
+    series = [_line(C), _bar(A, 10), _bar(B, 30)]
+    out = _tile(series, saved=saved)
+    assert [s["data"][0][2:4] for s in out["series"][1:]] == [[0, 25], [25, 100]]
+    assert out["y"][1]["labels"][-1] == "100 %", "das Zeichen steht nur einmal da"
+    assert _tile(series, _TIP % (5, 1), saved=saved)["text"][-3:] == ["PV 25 % (10,0 kWh)", "Haus &lt;b&gt;1&lt;/b&gt; 75 % (30,0 kWh)", "Σ Quellen 40,0 kWh"]
+
+
+def test_show_values_and_thresholds_work_on_the_bars_of_a_tile() -> None:
+    code = """for (let i = 0; i < 8; i++) R.PALETTE[i] = `#00000${i}`; draw();
+      const d = chart.getModel().getSeriesByIndex(1).getData(); return Array.from({length: d.count()}, (_, i) => { const e = d.getItemGraphicEl(i);
+      return e.childrenRef ? [e.childAt(1).style.text, e.childAt(0).style.fill] : ['', e.style.fill]; });"""
+    saved = {**_areas(c="a1", a="a2"), "show_values": True, "thresholds": {A: {"items": [{"value": 6}], "curve": True, "above": "palette:4"}}}
+    out = _tile([_line(C), _bar(A)], code, saved=saved, width=900)
+    assert [text for text, _ in out[:3]] == ["5,0", "6,0", "7,0"] and out[0][1] != out[1][1] == out[2][1]
+    assert {text for text, _ in _tile([_line(C), _bar(A, 12345)], code, saved=saved, width=200)} == {""}
+
+
+def test_an_area_is_filled_on_the_tile_too_and_asks_for_a_line() -> None:
+    saved = {"area_fill": False, "series_style": {C: {"kind": "area"}, D: {"kind": "line"}}}
+    code = """let url; ctx.URLSearchParams = URLSearchParams; ctx.SeriesLoader = {load: ({ids, urls}) => { url = decodeURIComponent(urls.main(ids)); return new Promise(() => {}); }}; R.fetchChartData(spec);
+      return [chart.getOption().series.map((s) => (s.areaStyle || {}).opacity ?? null), url];"""
+    for areas in ({}, _areas(c="a1", d="a2")):
+        fills, url = _tile([_line(C), _line(D, 40, "%", 2)], code, saved={**areas, **saved})
+        assert fills == [0.2, None] and f"{C}:line,{D}:line" in url
+
+
+PREVIOUS = {"compare_settings": {"compare": True, "mode": "previous"}}
+
+
+def test_the_comparison_stands_beside_its_bar_and_below_it_in_the_tooltip() -> None:
+    saved, series = {**_areas(c="a1", a="a2", b="a2"), **PREVIOUS}, [_line(C, **_COMPARE), _bar(A, 5, **_COMPARE), _bar(B, 8)]
+    out = _tile(series, saved=saved)
+    assert [(s["type"], s["x"], s["y"]) for s in out["series"]] == [("line", 0, 0), ("custom", 1, 1), ("custom", 1, 1), ("line", 0, 0), ("custom", 1, 1)]
+    assert [out["series"][i]["data"][0][3:7] for i in (1, 4, 2)] == [[5, 5, 0, 3], [3, 3, 1, 3], [8, 8, 2, 3]]
+    text = _tile(series, _TIP % (30, 1), saved=saved)["text"]
+    assert text[2:] == [text[2], "Außen (Vorperiode) 4,0 °C", "Energie", "PV 6,0 kWh", "PV (Vorperiode) 4,0 kWh", "Haus &lt;b&gt;1&lt;/b&gt; 9,0 kWh"] and text[2].startswith("Außen 2")
+
+
+def test_a_hidden_series_takes_its_comparison_along() -> None:
+    code = "chart.dispatchAction({type: 'legendUnSelect', name: 'PV'}); return look().series.map((s) => (s.data[0] || []).slice(4, 7));"
+    out = _tile([_bar(A, 5, **_COMPARE), _bar(B, 8, **_COMPARE), _line(C)], code, saved={**_areas(a="a1", b="a1", c="a2"), **PREVIOUS})
+    assert (out[0], out[3], out[1], out[4]) == ([], [], [8, 0, 2], [3, 1, 2])
 
 
 def test_an_open_tooltip_is_closed_before_drawing_again() -> None:

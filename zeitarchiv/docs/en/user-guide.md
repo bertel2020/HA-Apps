@@ -1551,7 +1551,8 @@ Own editor, reachable via **Charts** → new chart or editing an existing one
 - Under **Selected**, the **Display** list per series chooses how an entity is
   drawn: **Auto** (the app decides by entity type — counters and switches as
   bars, everything else as a line; the current result is shown in brackets),
-  **Bar** or **Line**. The choice exists for counters and measured values;
+  **Bar**, **Line** or **Area** (a line with a stronger fill, even if the
+  chart option “Area” is off). The choice exists for counters and measured values;
   switches stay bars (or the timeline, see below).
 - Points on/off, raw values, dynamic Y axis, show values, average line,
   decimal places, legend statistics — the same options as in the history view
@@ -1703,8 +1704,16 @@ consumption below.
   series into the neighboring one.
 - **Legend:** one header per panel, which can be collapsed.
 - **Zoom:** with the mouse, a section can be moved here without Ctrl.
-- **Not together with panels:** comparing, shares (%), horizontal, resolution
-  "Full", donut, timeline, state views, "Show values" and thresholds on bars.
+- **Comparing:** the earlier period appears as pale bars next to the current
+  ones, for lines as a dashed line. The grouping is then "Automatic".
+- **Shares (%):** each panel with stacked bars adds up to 100 % on its own.
+  Series hidden in the legend do not count.
+- **Show values:** bars carry numbers if all of them fit in a panel, otherwise
+  none do. Zooming in makes room; bars do not become finer then.
+- **Thresholds:** "Color the curve" colors the whole bar by its value; stacked
+  bars keep their color.
+- **Not together with panels:** long-term comparison, previous year with running
+  total or target, horizontal, resolution "Full", donut, timeline and state views.
 - Dashboard tiles and the Lovelace card show all panels, but without zoom.
   On a tile, a click opens the history with zoom. If the tile is too low,
   panels are dropped from the bottom and "+N panels" says so.

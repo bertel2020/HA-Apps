@@ -48,10 +48,13 @@ window.ChartClick = (() => {
     return i >= 0 ? data[i] : null;
   }
 
+  // Abschnitt auf der Zeitachse. slot() nennt den echten, eine Vergleichsserie liegt verschoben.
+  const axisSlot = (entry, row) => (entry.shift ? entry.slot(row).map(ms => entry.shifter.toAxis(ms / 1000)) : entry.slot(row));
+
   // Zeile, in deren Abschnitt x liegt, sonst die nächste. Nur für Balken mit slot().
   function slotRow(entry, x) {
     const row = lastAtOrBefore(entry.data, x);
-    return row && x < entry.slot(row)[1] ? row : nearestRow(entry.data, x);
+    return row && x < axisSlot(entry, row)[1] ? row : nearestRow(entry.data, x);
   }
 
   // Zeichenfläche unter dem Zeiger, -1 = keine (Titel, Zwischenraum, Achsen).
@@ -150,7 +153,7 @@ window.ChartClick = (() => {
     // Abstand zu einem Balken mit slot(): 0 darin, sonst bis zu seinem Rand.
     const away = (e, row) => {
       if (!e.slot) return Math.abs(row[0] - x);
-      const [begin, end] = e.slot(row);
+      const [begin, end] = axisSlot(e, row);
       return Math.max(0, begin - x, x - end);
     };
     const nearest = list => {
@@ -169,7 +172,7 @@ window.ChartClick = (() => {
     let upTo;
     if (buckets.length) {
       pick = nearest(buckets.filter(isMain)) || nearest(buckets);
-      const slot = pick && pick.entry.slot && pick.entry.slot(pick.row);
+      const slot = pick && pick.entry.slot && axisSlot(pick.entry, pick.row);
       const width = slot ? slot[1] - slot[0] : step(buckets[0]);
       if (!pick || away(pick.entry, pick.row) > (slot ? 1 : 1.5) * width) {
         if (buckets[0].range) return null;
@@ -193,7 +196,7 @@ window.ChartClick = (() => {
     shown.filter(e => e.listed !== false).forEach(entry => {
       if (entry.slot) {
         const row = lastAtOrBefore(entry.data, upTo);
-        if (row && upTo < entry.slot(row)[1]) rows.push({entry, row, period: periodOf(entry, row, spanMs)});
+        if (row && upTo < axisSlot(entry, row)[1]) rows.push({entry, row, period: periodOf(entry, row, spanMs)});
         return;
       }
       if (entry.bucket) {

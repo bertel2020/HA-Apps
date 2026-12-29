@@ -229,6 +229,54 @@ def test_gaps_and_missing_slices_do_not_shift_the_stack() -> None:
     assert _bars("[]") == [] and _bars(f"[{_s()}]") == [[]]
 
 
+def _shared(mode: str, *values: tuple) -> list:
+    """Ein Stapel mit Anteilen: je Serie die Zeilen."""
+    items = ", ".join(f"{{...{_s(*v)}, share: '{mode}'}}" for v in values)
+    return _bars(f"[{items}]", json.dumps(["x"] * len(values)))
+
+
+def test_shares_fill_every_slice_to_one_hundred_percent() -> None:
+    rows = _shared("axis", (1, 2, 0), (3, 2, 0), (4, None, 0))
+    assert [[r[2:5] for r in own] for own in rows] == [
+        [[0, 12.5, 1], [0, 50, 2], [0, 0, 0]], [[12.5, 50, 3], [50, 100, 2], [0, 0, 0]], [[50, 100, 4], [0, 0, 0]]]
+    assert [own[0][7] for own in rows] == [12.5, 37.5, 50]
+
+
+def test_shares_of_negative_values_hang_below_zero_and_count_with_their_size() -> None:
+    rows = _shared("axis", (6,), (-3,), (2,), (-1,))
+    assert [own[0][2:4] for own in rows] == [[0, 50], [0, -25], [50, pytest.approx(66.667, abs=0.01)], [-25, pytest.approx(-33.333, abs=0.01)]]
+    assert sum(abs(own[0][7]) for own in rows) == pytest.approx(100)
+    assert _shared("axis", (-2,), (-2,))[1][0][2:4] == [-50, -100]
+
+
+def test_labelled_shares_keep_the_height_and_carry_the_sum_on_top() -> None:
+    rows = _shared("label", (1, 5), (3, 0), (-4, 0))
+    assert [own[0][2:4] for own in rows] == [[0, 1], [1, 4], [0, -4]]
+    assert [own[0][7:] for own in rows] == [[12.5, None], [37.5, 0], [-50, None]], "Summe am obersten Segment"
+    assert [own[1][8] for own in rows] == [5, None, None], "ein leeres Segment trägt sie nicht"
+    assert _shared("label", (-1,), (-3,))[1][0][8] == -4, "nur negative: am untersten"
+
+
+def test_shares_count_per_area_and_without_them_the_rows_stay_as_they_are() -> None:
+    items = f"[{{...{_s(1)}, share: 'axis'}}, {{...{_s(3)}, share: 'axis'}}, {{...{_s(5, area='a2')}, share: 'axis'}}, {_s(7, area='a2')}]"
+    rows = _bars(items, "['x', 'x', 'x', null]")
+    assert [own[0][3] for own in rows] == [25, 100, 100, 7] and [len(own[0]) for own in rows] == [9, 9, 9, 7]
+
+
+def test_a_percent_axis_never_puts_90_next_to_100() -> None:
+    assert _run("[60, 100, 130, 150, 400].map((h) => [c.tickCount(h, false), c.tickCount(h, true)])") == [[2, 2], [3, 2], [4, 2], [5, 5], [5, 5]]
+    # So rundet ECharts: Schritte von 20 oder 50, auch mit negativen Anteilen.
+    script = "const e = require(%r); console.log(JSON.stringify([[0, 5], [0, 2], [-100, 5], [-100, 2]].map(([min, splitNumber]) => e.helper.createScale([min, 100], {type: 'value', splitNumber}).getTicks().map((t) => t.value))));" % str(ECHARTS)
+    ticks = json.loads(subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout)
+    assert ticks == [[0, 20, 40, 60, 80, 100], [0, 50, 100], [-100, -50, 0, 50, 100], [-100, 0, 100]]
+
+
+@pytest.mark.parametrize(("extent", "expected"), [((0, 100), [0, 100]), ((-33, 67), [-100, 100]), ((-100, 0), [-100, 0]), ((None, None), [0, 100])])
+def test_the_percent_axis_ends_at_one_hundred(extent, expected) -> None:
+    low, high = (json.dumps(v) if v is not None else "NaN" for v in extent)
+    assert _run(f"['min', 'max'].map((k) => c.PERCENT_AXIS[k]({{min: {low}, max: {high}}}))") == expected
+
+
 def test_months_are_as_wide_as_the_calendar_says() -> None:
     starts = [_ts(2026, m, 1) for m in range(1, 13)]
     points = [{"ts": ts, "value": 1} for ts in starts]
@@ -287,6 +335,62 @@ def test_bars_are_clipped_to_their_area() -> None:
     assert _shape([20, 60, 0, 0, 0, 0, 1]) is None
 
 
+# --- Zahlen an Balken -----------------------------------------------------------------------------------------------
+
+def _labelled(row: list, label: str = "", fit: str = "span: 40, text: 20", scale: float = 1) -> dict | None:
+    """Wie _shape(), mit Beschriftung: ein Zeichen ist 5 Pixel breit, die Schrift 10 hoch."""
+    return _node(f"""const row = {json.dumps(row)};
+      const label = {{text: (r) => String(r[4]), sum: (v) => `S${{v}}`, measure: (t) => t.length * 5, fontSize: 10, color: 'ink', {label}}};
+      label.fit = {{sum: 0, {fit}}};
+      const item = c.barRenderer(label)({{coordSys: {{x: 100, y: 0, width: 200, height: 100}}}},
+        {{value: (i) => row[i] ?? NaN, coord: ([x, y]) => [100 + x / {scale}, 50 - y], visual: () => '#123456'}});
+      if (!item) return null;
+      const [bar, ...texts] = item.type === 'group' ? item.children : [item];
+      return {{shape: bar.shape, texts: texts.map((t) => [t.style.text, t.x, t.y, t.style.verticalAlign, t.style.fill])}};""")
+
+
+def test_the_number_stands_above_its_bar_and_below_a_negative_one() -> None:
+    up, down = _labelled([20, 60, 0, 10, 10, 0, 1]), _labelled([20, 60, 0, -10, -10, 0, 1])
+    assert up["texts"] == [["10", 140, 37, "bottom", "ink"]] and down["texts"] == [["-10", 140, 63, "top", "ink"]]
+    assert up["shape"] == {k: v for k, v in _shape([20, 60, 0, 10, 10, 0, 1]).items() if k != "fill"}
+
+
+def test_without_room_above_the_number_moves_into_the_bar() -> None:
+    assert _labelled([20, 60, 0, 45, 45, 0, 1])["texts"] == [["45", 140, 8, "top", "#fff"]]
+    assert _labelled([20, 60, 0, -45, -45, 0, 1])["texts"] == [["-45", 140, 92, "bottom", "#fff"]]
+    assert _labelled([20, 60, 0, 45, 45, 0, 1], "pale: true")["texts"][0][4] == "ink", "Weiß wäre auf dem blassen Balken nicht zu lesen"
+
+
+def test_a_number_that_does_not_fit_and_a_zero_are_left_out() -> None:
+    assert _labelled([20, 60, 0, 10, 10, 0, 1], fit="span: 40, text: 45")["texts"] == [], "alle oder keine"
+    assert _labelled([20, 60, 0, 10, 10, 0, 1], fit="span: 20, text: 24")["texts"] == [], "der schmalste Balken zählt"
+    assert _labelled([190, 230, 0, 10, 12345, 0, 1])["texts"] == [], "am Rand abgeschnitten"
+    assert _labelled([20, 60, 0, 10, 0, 0, 1])["texts"] == []
+    assert _labelled([200, 240, 0, 10, 10, 0, 1]) is None
+
+
+def test_in_a_stack_the_number_stands_in_its_segment() -> None:
+    assert _labelled([20, 60, 5, 25, 20, 0, 1], "stacked: true")["texts"] == [["20", 140, 35, "middle", "#fff"]]
+    assert _labelled([20, 60, 5, 12, 7, 0, 1], "stacked: true")["texts"] == [], "zu niedrig"
+
+
+def test_the_sum_stands_on_top_of_the_stack() -> None:
+    fit = "span: 40, text: 20, sum: 15"
+    assert _labelled([20, 60, 5, 25, 20, 0, 1, 80, 25], "stacked: true", fit)["texts"] == [["20", 140, 35, "middle", "#fff"], ["S25", 140, 22, "bottom", "ink"]]
+    assert _labelled([20, 60, -5, -25, -20, 0, 1, -80, -25], "stacked: true", fit)["texts"][1] == ["S-25", 140, 78, "top", "ink"]
+    assert len(_labelled([20, 60, 5, 25, 20, 0, 1, 80, None], "stacked: true", fit)["texts"]) == 1
+    assert len(_labelled([20, 60, 5, 25, 20, 0, 1, 80, 25], "stacked: true", "span: 40, text: 20, sum: 50")["texts"]) == 1
+
+
+def test_the_fit_is_shared_by_the_bars_of_an_area() -> None:
+    out = _node("""const label = (n) => ({text: (r) => 'x'.repeat(n * r[4]), sum: (v) => `S${v}`, measure: (t) => t.length * 5});
+      const bar = (areaId, l) => ({item: {areaId}, label: l}), bars = [bar('a1', label(1)), bar('a1', label(2)), bar('a2', label(1)), bar('a1', undefined)];
+      const rows = [[[0, 40, 0, 1, 1, 0, 2], [40, 60, 0, 3, 3, 0, 2]], [[0, 40, 0, 2, 2, 1, 2]], [[0, 90, 0, 1, 1, 0, 1, 50, 1234]], [[0, 1, 0, 9, 9, 0, 9]]];
+      c.fitLabels(bars, (b) => rows[bars.indexOf(b)]);
+      return bars.map((b) => b.label && b.label.fit);""")
+    assert out == [{"span": 10, "text": 20, "sum": 0}, {"span": 10, "text": 20, "sum": 0}, {"span": 90, "text": 5, "sum": 25}, None]
+
+
 # --- mit dem ausgelieferten ECharts -----------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("zoom", [None, (30, 40), (50.2, 50.6)])
@@ -328,35 +432,28 @@ def test_the_same_moment_is_on_the_same_pixel_in_every_area(zoom) -> None:
 # --- conflicts ------------------------------------------------------------------------------------------------------
 
 TWO = "V([A(1), A(2)])"
-ALWAYS = {"compare", "normalize", "horizontal", "full", "timeline", "donut", "shares", "changes", "heatmap", "states"}
+ALWAYS = {"longterm", "yearsCompare", "horizontal", "full", "timeline", "donut", "shares", "changes", "heatmap", "states"}
 
 
 def test_nothing_is_locked_without_a_second_area() -> None:
     for areas in ("null", "{}", "V([A(1)])"):
-        assert _run(f"c.conflicts({{areas: {areas}, barIds: ['s.a']}})") == {"locked": {}, "blocking": [], "add": None}
+        assert _run(f"c.conflicts({{areas: {areas}}})") == {"locked": {}, "blocking": [], "add": None}
 
 
 def test_several_areas_lock_the_options_that_do_not_fit() -> None:
-    lines = _run(f"c.conflicts({{areas: {TWO}, thresholdIds: ['s.a']}})")
-    assert set(lines["locked"]) == ALWAYS and set(lines["locked"].values()) == {"areas"}
-    assert lines["add"] is None, "Schwellen an Linien sind erlaubt"
-    bars = _run(f"c.conflicts({{areas: {TWO}, barIds: ['s.a']}})")
-    assert {k: v for k, v in bars["locked"].items() if v == "bars"} == {"showValues": "bars", "thresholds": "bars"}
+    out = _run(f"c.conflicts({{areas: {TWO}}})")
+    assert set(out["locked"]) == ALWAYS and set(out["locked"].values()) == {"areas"} and out["add"] is None
 
 
 @pytest.mark.parametrize(("state", "blocking"), [
-    ("compare: true", ["compare"]),
-    ("stacked: true, normalize: true", ["normalize"]),
-    ("stacked: false, normalize: true", []),        # wirkt nicht
-    ("stacked: true", []),                          # absolut stapeln bleibt erlaubt
+    ("longterm: true", ["longterm"]), ("yearsCompare: true", ["yearsCompare"]), ("compare: true", []),
+    ("stacked: true, normalize: true", []),
     ("resolutionPreset: 'full'", ["full"]),
     ("resolutionPreset: 'full', horizontal: true", ["horizontal", "full"]),
     ("resolutionPreset: 'coarse', horizontal: true", []),
     ("chartType: 'auto'", []), ("chartType: 'bar'", []),
     ("chartType: 'donut'", ["donut"]), ("chartType: 'timeline'", ["timeline"]), ("chartType: 'heatmap'", ["heatmap"]),
     ("chartType: 'shares', hasState: true", ["states", "shares"]),
-    ("showValues: true", []), ("showValues: true, barIds: ['s.a']", ["showValues"]),
-    ("thresholdIds: ['s.a'], barIds: ['s.b']", []), ("thresholdIds: ['s.a'], barIds: ['s.a']", ["thresholds"]),
 ])
 def test_an_active_option_blocks_another_area_and_is_named(state: str, blocking: list[str]) -> None:
     for areas in ("{}", TWO):
@@ -369,12 +466,14 @@ def test_editor_and_server_agree_on_every_combination() -> None:
     charts = combinations()
     states = []
     for chart in charts:
-        bars = [] if chart["raw"] else [e for e in chart["entity_ids"] if TYPES[e] in ("counter", "switch")]
-        states.append({"compare": chart["compare"], "stacked": chart["stacked"] and len(bars) > 1, "normalize": chart["normalize"],
+        longterm = chart["compare"] and chart["compare_settings"]["mode"] == "longterm"
+        states.append({"longterm": longterm, "yearsCompare": chart["compare"] and not longterm and chart["range_key"] == "year" and chart["cumsum"],
                        "horizontal": chart["horizontal"], "resolutionPreset": chart["resolution_preset"], "chartType": chart["chart_type"],
-                       "hasState": TYPES[chart["entity_ids"][0]] == "state", "showValues": chart["show_values"], "barIds": bars,
-                       "thresholdIds": list(chart["thresholds"])})
-    editor = _run(f"{json.dumps(states)}.map((s) => c.conflicts({{...s, areas: {TWO}}}).blocking)")
+                       "hasState": TYPES[chart["entity_ids"][0]] == "state"})
+    # Gleiche Zustände nur einmal, sonst wird die Befehlszeile zu lang.
+    unique = {json.dumps(state): state for state in states}
+    blocking = _run(f"{json.dumps(list(unique.values()))}.map((s) => c.conflicts({{...s, areas: {TWO}}}).blocking)")
+    editor = [dict(zip(unique, blocking, strict=True))[json.dumps(state)] for state in states]
     assert len(charts) > 1000 and editor == [chart_area_conflicts(chart, TYPES) for chart in charts]
 
 

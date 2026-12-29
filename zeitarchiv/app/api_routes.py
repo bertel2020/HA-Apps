@@ -26,7 +26,7 @@ from .energy_routes import create_energy_router
 from .export_api_routes import create_export_router
 from .selection_routes import create_catalog_router
 from .chart_period import stichtag_or_400, stichtag_window
-from .chart_types import SERIES_STYLE_KINDS, SERIES_STYLE_TYPES
+from .chart_types import SERIES_QUERY_KINDS, SERIES_STYLE_TYPES
 from .switch_counts import SERIES_METRICS, default_metric, switch_count_entries
 from .formatting import decimals_to_int, entity_display_name
 from .limits import (
@@ -545,7 +545,7 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
         )
         return access
 
-    def parse_series_kinds_or_400(raw: str, allowed: tuple[str, ...] = SERIES_STYLE_KINDS) -> dict[str, str]:
+    def parse_series_kinds_or_400(raw: str, allowed: tuple[str, ...] = SERIES_QUERY_KINDS) -> dict[str, str]:
         out: dict[str, str] = {}
         for item in raw.split(","):
             if not item.strip():

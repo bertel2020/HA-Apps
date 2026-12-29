@@ -652,6 +652,38 @@ def test_the_count_of_a_switch_belongs_to_the_day_of_its_duration(areas) -> None
         assert [(value, note) for name, value, note, _href in pick["rows"] if "Anzahl" in name] == [("7,0", "")]
 
 
+COMPARED = {"compare_settings": {"compare": True, "mode": "previous"}}
+
+
+def _compared(days: int = 7, start: datetime = WEEK[0], before: datetime = WEEK[0] - timedelta(days=7), count: int = 7) -> list[dict]:
+    extra = {"compare_points": _points(before, count, base=4), "compare_window_start": before.timestamp(), "compare_window_end": start.timestamp()}
+    return [_series("sensor.jump_a", "bar", _points(start, days), **extra), _series("sensor.jump_d", "bar", _points(start, days, base=2), **extra)]
+
+
+@pytest.mark.parametrize("edge", [0, 0.5, 1])
+def test_a_compared_bar_opens_its_own_day(areas, edge) -> None:
+    log = areas(["bar", PV, 2, edge], ["bar", "c:sensor.jump_a", 2, edge], ["bar", "c:sensor.jump_d", 6, edge], series=_compared(), saved=COMPARED)
+    assert _opened(log) == [("sensor.jump_a", "day", _day(16)), ("sensor.jump_a", "day", _day(9)), ("sensor.jump_d", "day", _day(13))]
+
+
+def test_a_tap_lists_the_compared_days_with_their_date(areas) -> None:
+    pick, marks = areas(["at", 1, _ms(2026, 12, 16, 20)], ["showPick"], ["marks"], series=_compared(), saved=COMPARED, coarse=True)
+    assert pick[1]["title"] == "Mi, 16.12.2026"
+    assert [(note, href.split("date=")[1]) for _name, _value, note, href in pick[1]["rows"]] == [
+        ("", "2026-12-16"), ("Mi, 09.12.2026", "2026-12-09"), ("", "2026-12-16"), ("Mi, 09.12.2026", "2026-12-09")]
+    assert marks == ["marks", [[0, [_ms(2026, 12, 16), _ms(2026, 12, 17)]], [1, [_ms(2026, 12, 16), _ms(2026, 12, 17)]]]]
+
+
+def test_a_tap_beyond_the_last_own_bar_stays_on_its_day(areas) -> None:
+    """Oktober mit 31 Tagen und Zeitumstellung neben dem laufenden November."""
+    window = (datetime(2026, 11, 1, tzinfo=TZ), datetime(2026, 12, 1, tzinfo=TZ))
+    series = _compared(10, window[0], datetime(2026, 10, 1, tzinfo=TZ), 31)
+    pick, marks = areas(["at", 0, _ms(2026, 11, 26, 23)], ["showPick"], ["marks"], ["bar", "c:sensor.jump_a", 25, 1], series=series, window=window, coarse=True,
+                        saved={**COMPARED, "range_key": "month", "period_anchor": "2026-11-10"})[:2]
+    # Im November fehlen Werte: Der nächste eigene Balken ist weit weg, also bleibt die Auswahl beim angetippten Tag.
+    assert pick[1]["title"] == "Do, 26.11.2026" and marks[0] == "marks"
+
+
 def test_a_swipe_over_the_areas_selects_nothing(areas) -> None:
     assert areas(["drag", PV, 2], ["picked"], coarse=True) == [["picked", False]]
 

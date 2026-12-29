@@ -20,12 +20,15 @@
   - The legend is grouped by panel
   - Selectable grouping, from raw values to 1 day
     - With “Automatic”, bars become finer when you zoom in
+  - Compare, shares (%) and values on bars work here too
+    - “Color the curve” also colors bars by thresholds
   - Dashboard tiles and the card show all panels, without zoom
 - **Charts**: Up to 50 entities in one chart
   - Large charts load in parts; if one fails, the rest stays and the missing series can be loaded again
   - With too many raw values only the densest series are left out, not the whole chart
   - From nine series on, the tooltip shows only the panel under the pointer; a click on an empty spot lists all values
   - Lines whose colour repeats are dashed
+  - Each series can be shown as an area
 - **Charts and history**: Buttons to zoom in, zoom out and reset
 - **Custom link per entity**: A button in the history opens an address of your choice, matching the period shown
   - Label and address are in the entity's configuration, placeholders insert the period, entity ID and name

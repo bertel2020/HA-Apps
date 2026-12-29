@@ -166,7 +166,17 @@ _PALETTE_SIZE = 8
 _HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
-SERIES_STYLE_KINDS = ("bar", "line")
+#: „Fläche“ ist eine Linie mit Füllung: nur die Anzeige kennt sie.
+SERIES_STYLE_KINDS = ("bar", "line", "area")
+#: Was die Abfrage je Serie kennt (``kinds`` von /api/query-multi): Zeitabschnitte oder Punkte.
+SERIES_QUERY_KINDS = ("bar", "line")
+
+
+def query_kind(kind: str) -> str:
+    """Darstellung je Serie als Wert für die Abfrage, wie queryKind() in static/js/chart-tile-render.js."""
+    return "line" if kind == "area" else kind
+
+
 #: Aggregationsarten, für die „Darstellung“ je Serie gilt: Schalter bleiben Balken, Zustände haben ihren Zeitstrahl.
 SERIES_STYLE_TYPES = ("counter", "standard")
 #: Schalter: Anzeige der Einschaltungen (ROADMAP 1.74), siehe switch_counts.py. Ohne Eintrag gilt der Anzeigemodus der Entität; "duration" ist die ausdrückliche Wahl gegen einen anderen Standard.
@@ -176,7 +186,7 @@ SERIES_STYLE_METRICS = ("duration", "count", "both")
 def series_style_clean(value: dict | None, entity_ids: list[str], aggregation_types: dict[str, str] | None = None) -> dict:
     """Darstellung je Serie (saved_charts.series_style).
 
-    Form: ``{entity_id: {"kind": "bar" | "line", "axis": "own", "metric": "count" | "both", "legend": False}}``. Alle Schlüssel sind optional: fehlt ``kind``,
+    Form: ``{entity_id: {"kind": "bar" | "line" | "area", "axis": "own", "metric": "count" | "both", "legend": False}}``. Alle Schlüssel sind optional: fehlt ``kind``,
     gilt die Entitätsart (Zähler Balken, Messwert Linie), fehlt ``axis``, teilt die Serie die Achse ihrer Einheit.
     ``legend: False`` nimmt die Serie aus der Legende (Zeile und Kennzahlen), gezeichnet wird sie weiter; es gilt für
     jede Entitätsart, ``kind`` und ``axis`` nur für Zähler und Messwerte.
@@ -311,8 +321,7 @@ def chart_grouping(chart: dict, chart_type: str, range_key: str, series: int, co
 #: Optionen, die nicht neben mehreren Bereichen gehen, mit ihrem Namen in der Oberfläche. Kennungen wie in
 #: ChartAreas.conflicts() (static/js/chart-areas.js); „full“ und „states“ haben eigene Texte.
 _AREA_OPTION_NAMES = {
-    "compare": N_("Vergleichen"), "normalize": N_("Anteile (%)"), "horizontal": N_("Horizontal"),
-    "showValues": N_("Werte anzeigen"), "thresholds": N_("Schwellen an Balken"),
+    "longterm": N_("Langzeit"), "yearsCompare": N_("Vorjahr mit Laufsumme oder Soll"), "horizontal": N_("Horizontal"),
     "timeline": N_("Zeitstrahl"), "donut": N_("Donut"),
 }
 #: Name der Auflösung „Voll“ in der Auswahl des Editors (RESOLUTION_LABELS in chart_editor.js).
@@ -323,24 +332,20 @@ def chart_area_conflicts(chart: dict, aggregation_types: dict[str, str]) -> list
     """Eingeschaltete Optionen, die sich mit mehreren Bereichen nicht vertragen, als Kennungen.
 
     Gleiche Regel wie ChartAreas.conflicts() im Editor, sonst lehnte der Server ein Chart ab, das der Editor
-    erlaubt. Es zählt, was wirkt: „Anteile (%)“ nur an mindestens zwei gestapelten Balken, „Horizontal“ nur bei der
-    Auflösung „Voll“, Balken nur sichtbare Serien und nicht bei Rohwerten (die liefert der Server als Linien)."""
+    erlaubt. Es zählt, was wirkt: „Horizontal“ nur bei der Auflösung „Voll“, nur sichtbare Serien."""
     ids = [e for e in dict.fromkeys(chart["entity_ids"]) if e not in chart["hidden_entity_ids"]]
-    kinds = series_style_clean(chart["series_style"], ids, aggregation_types)
-    auto = {"counter": "bar", "switch": "bar"}
-    bars = set() if chart["raw"] else {
-        e for e in ids if kinds.get(e, {}).get("kind", auto.get(aggregation_types.get(e, ""))) == "bar"
-    }
     known = {aggregation_types[e] for e in ids if e in aggregation_types}
     full = chart["resolution_preset"] == "full"
+    compare = chart["compare_settings"] if chart["compare_settings"].get("compare") else {}
+    longterm = compare.get("mode") == "longterm"
     active = {
-        "compare": bool(chart["compare_settings"].get("compare")),
-        "normalize": chart["normalize"] and chart["stacked"] and len(bars) > 1,
+        "longterm": longterm,
+        # Monatspaare statt einer Zeitachse; „Vorjahr“ gibt es beim Zeitraum Jahr nur als Vorperiode.
+        "yearsCompare": bool(compare) and not longterm and chart["range_key"] == "year"
+        and (bool(compare.get("cumsum")) or compare.get("target") in ids),
         "horizontal": chart["horizontal"] and full,
         "full": full,
         "states": known == {"state"},  # neben anderen Serien fallen Zustände im Editor heraus
-        "showValues": chart["show_values"] and bool(bars),
-        "thresholds": bool(bars & thresholds_clean(chart["thresholds"], ids, aggregation_types).keys()),
         chart["chart_type"]: chart["chart_type"] in ("timeline", "donut", *STATE_VIEW_CHART_TYPES),
     }
     return [option for option, on in active.items() if on]

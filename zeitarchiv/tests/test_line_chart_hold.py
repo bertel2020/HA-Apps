@@ -20,8 +20,11 @@ def test_all_line_chart_renderers_extend_last_value_to_window_end() -> None:
     assert "mainData.push([this.windowEnd * 1000" in ENTITY
     assert "compareData.push([this.windowEnd * 1000" in ENTITY
     assert "mainData.push([this.windowEnd * 1000" in EDITOR
-    assert "compareData.push([this.windowEnd * 1000" in EDITOR
+    # Mit mehreren Bereichen endet der Vergleich mit seinem eigenen Zeitraum, sonst am Fensterende.
+    assert "compareEndMs = Math.min(this.windowEnd * 1000, areas.length &&" in EDITOR
+    assert "compareData.push([compareEndMs" in EDITOR
     assert "lineData.push([data.window_end * 1000" in DASHBOARD
+    assert "compareEndMs = Math.min(data.window_end * 1000, areas.length &&" in DASHBOARD
 
 
 def test_line_charts_do_not_mix_smoothing_with_step_mode() -> None:

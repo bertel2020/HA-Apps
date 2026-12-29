@@ -376,9 +376,12 @@ unterschiedlichen Einheiten bekommen automatisch getrennte Y-Achsen.
 ### Bereiche: mehrere Zeichenflächen in einem Chart
 
 `static/js/chart-areas.js` (`window.ChartAreas`) rechnet Layout, selbst gezeichnete Balken (`custom`), Y-Skalen, Legendenzeilen und die
-unverträglichen Optionen; `chart_types.chart_area_conflicts()` hält serverseitig dieselbe Regel. Gezeichnet wird bisher nur auf der
-Chart-Seite und im Kachel-Popup; Kachel-Renderer und Karte ignorieren `chart_areas`. Ein Chart ohne Bereiche erzeugt dieselbe
-ECharts-Option wie zuvor.
+unverträglichen Optionen; `chart_types.chart_area_conflicts()` hält serverseitig dieselbe Regel. Chart-Seite (`chart_editor.js`) und
+Kachel samt Karte (`chart-tile-render.js`) zeichnen beide damit. Ein Chart ohne Bereiche erzeugt dieselbe ECharts-Option wie zuvor.
+
+- **Anteile (%)**: `barLayout({share})` normiert je Stapel, die Achse ist `PERCENT_AXIS`. Negative Werte zählen mit ihrem Betrag.
+- **Vergleich**: verschobene Balken und Linien über `compareShifter`, die Vergleichsserie bekommt in `barLayout()` einen eigenen Platz neben dem aktuellen Balken.
+- **Zahlen an Balken**: `barRenderer(label)` zeichnet eine Gruppe aus Rechteck und Text. `fitLabels()` entscheidet je Bereich alle oder keine.
 
 **Gruppierung** (nur mit Bereichen, `chart_areas.bucket`): ersetzt „Auflösung“ und „Rohwerte“. Welche Stufe gesperrt ist, sagt
 `ChartAreas.groupingLock()`; welche wirkt, `groupingOf()` in `chart-tile-render.js` und für die Karte `chart_types.chart_grouping()`.
@@ -670,6 +673,9 @@ Werte in `averageValues` selbst.
 Eine dezente `areaStyle` (Opacity 0,08) unter jeder Linien-Serie, eigene Zeile
 „Fläche" im Optionen-Menü, nur für Charts (nicht für die Entität-eigene
 Verlaufsseite — dort gibt es die Option nicht).
+
+Je Serie gibt es dazu `series_style.kind = "area"`: eine Linie mit Opacity 0,2 (Vergleich 0,1), unabhängig von der Option. Die Abfrage
+kennt nur `line` und `bar`, `queryKind()` (JS) und `query_kind()` (`chart_types.py`) übersetzen.
 
 Bis 0.92.0 kannten Dashboard-Kachel und Chart-Editor zwei komplett getrennte
 ECharts-Optionsaufbauten: `dashboard-tiles.js` setzte `areaStyle`

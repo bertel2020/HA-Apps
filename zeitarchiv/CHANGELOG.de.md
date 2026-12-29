@@ -20,12 +20,15 @@
   - Die Legende ist nach Bereichen gegliedert
   - Gruppierung wählbar, von Rohwerten bis 1 Tag
     - Mit „Automatisch“ werden Balken beim Hineinzoomen feiner
+  - Vergleichen, Anteile (%) und Werte an Balken gehen auch hier
+    - „Kurve einfärben“ färbt auch Balken nach Schwellen
   - Dashboard-Kacheln und Karte zeigen alle Bereiche, ohne Zoom
 - **Charts**: Bis zu 50 Entitäten in einem Chart
   - Große Charts laden in Teilen; fällt einer aus, bleibt der Rest stehen und die fehlenden Serien lassen sich nachladen
   - Bei zu vielen Rohwerten fehlen nur die dichtesten Serien, nicht das ganze Chart
   - Ab neun Serien zeigt der Tooltip nur den Bereich unter dem Zeiger; ein Klick auf eine freie Stelle nennt alle Werte
   - Linien mit wiederholter Farbe sind gestrichelt
+  - Jede Serie lässt sich als Fläche darstellen
 - **Charts und Verlauf**: Knöpfe zum Hinein- und Herauszoomen und zum Zurücksetzen
 - **Eigener Link je Entität**: Ein Knopf im Verlauf öffnet eine Adresse deiner Wahl, passend zum angezeigten Zeitraum
   - Beschriftung und Adresse stehen in der Konfiguration der Entität, Platzhalter setzen Zeitraum, Entity-ID und Namen ein

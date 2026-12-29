@@ -19148,9 +19148,9 @@
       "status": "machine",
       "source": "c1538f312e89"
     },
-    "Schwellen an Balken": {
+    "Langzeit nicht mit mehreren Bereichen": {
       "status": "machine",
-      "source": "e2ef709cc295"
+      "source": "d52b0d38dfb0"
     },
     "Auflösung „{name}“": {
       "status": "machine",
@@ -19180,13 +19180,13 @@
       "status": "machine",
       "source": "3273a325beeb"
     },
-    "Vergleichen geht nicht mit mehreren Bereichen.": {
+    "Laufsumme und Soll nicht mit mehreren Bereichen": {
       "status": "machine",
-      "source": "85b27859ca5a"
+      "source": "0751713f3671"
     },
-    "Mit mehreren Bereichen gibt es Schwellen nur an Linien.": {
+    "Vorjahr mit Laufsumme oder Soll": {
       "status": "machine",
-      "source": "81396ed3391c"
+      "source": "a6287392eb68"
     },
     "Maximal {max} Entitäten pro Chart.": {
       "status": "machine",

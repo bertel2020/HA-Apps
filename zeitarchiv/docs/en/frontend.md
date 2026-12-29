@@ -375,9 +375,13 @@ automatically get separate Y axes.
 ### Panels: several plots in one chart
 
 `static/js/chart-areas.js` (`window.ChartAreas`) computes the layout, the custom-drawn bars (`custom`), Y scales, legend rows and
-the incompatible options; `chart_types.chart_area_conflicts()` applies the same rule on the server. So far only the chart page and
-the tile popup draw panels; the tile renderer and the card ignore `chart_areas`. A chart without panels produces the same ECharts
+the incompatible options; `chart_types.chart_area_conflicts()` applies the same rule on the server. The chart page
+(`chart_editor.js`) and the tile and card (`chart-tile-render.js`) both draw with it. A chart without panels produces the same ECharts
 option as before.
+
+- **Shares (%)**: `barLayout({share})` normalizes per stack, the axis is `PERCENT_AXIS`. Negative values count by their magnitude.
+- **Comparison**: bars and lines shifted by `compareShifter`, the comparison series gets its own slot in `barLayout()` next to the current bar.
+- **Numbers on bars**: `barRenderer(label)` draws a group of rectangle and text. `fitLabels()` decides per panel: all or none.
 
 **Grouping** (only with panels, `chart_areas.bucket`): replaces “Resolution” and “Raw values”. `ChartAreas.groupingLock()` says which step is
 locked, `groupingOf()` in `chart-tile-render.js` and, for the card, `chart_types.chart_grouping()` which one is in effect. With
@@ -629,6 +633,9 @@ thus count it twice. Therefore each of the two branches collects its values in
 A subtle `areaStyle` (opacity 0.08) under every line series, its own row "Area"
 in the options menu, only for charts (not for the entity's own history page —
 the option does not exist there).
+
+Per series there is also `series_style.kind = "area"`: a line with opacity 0.2 (comparison 0.1), independent of the option. The query
+only knows `line` and `bar`; `queryKind()` (JS) and `query_kind()` (`chart_types.py`) translate.
 
 Until 0.92.0, dashboard tile and chart editor knew two completely separate
 ECharts option builds: `dashboard-tiles.js` set `areaStyle` unconditionally for

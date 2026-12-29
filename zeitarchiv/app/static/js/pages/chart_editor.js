@@ -1557,7 +1557,7 @@
         // beim Leeren des Felds (setSollEntity('')), aber ohne dessen eigenes
         // load()/render() — setCompareMode() lädt ohnehin genau einmal.
         setLongterm() {
-          if (this.areaLocks('compare')) return;
+          if (this.areaLocks('longterm')) return;
           this.compareCumsum = false;
           if (this.compareSollEntityId) {
             const previous = this.compareSollEntityId;
@@ -1659,6 +1659,7 @@
           // Auswahlliste gar nicht mehr anbietet.
           if (this.resolutionPreset === 'full' && !(RESOLUTION_LABELS[key] || {}).full) this.resolutionPreset = 'auto';
           this.groupingNotice = '';
+          this.dropYearsCompare();
         },
         toggleContinuous() { this.continuous = !this.continuous; this.load(); },
         // "Tag"-Auflösung (ein Balken je Entität, s. render()/singleBucket)
@@ -1707,9 +1708,9 @@
         // das Zurücksetzen hier ist zusätzliche Absicherung für einen älteren
         // gespeicherten Chart, der noch beide Zustände gleichzeitig trägt.
         setCompareMode(mode) {
-          if (this.areaLocks('compare')) return;
           this.compare = true;
           this.compareMode = mode;
+          this.dropYearsCompare();
           // Popover bleibt reine Auswahl (Aus/Vorjahr/Jahre) und schließt bei
           // jeder Wahl sofort, wie die übrigen Menüs auch — Jahr A/B stehen
           // als eigene Zeile unter der Toolbar (siehe chart_editor.html),
@@ -1726,9 +1727,18 @@
           this._rangeAnchorMs = null;
           this.load();
         },
+        // Laufsumme und Soll gehen nicht mit mehreren Bereichen. Ihre Felder sind dann ausgeblendet, eine Wahl von vorher
+        // machte das Chart beim Wechsel auf „Jahr“ sonst wieder ungeteilt.
+        dropYearsCompare() {
+          if (!this.areaLocks('yearsCompare') || this.range !== 'year') return;
+          this.compareCumsum = false;
+          this.compareSollEntityId = '';
+          this.sollAutoAdded = false;
+        },
         disableCompare() {
           this.compare = false;
           this.compareMenuOpen = false;
+          this.adoptGrouping();
           this.load();
         },
         // Serien-Umschalter der eigenen Legende (siehe render(): ECharts'
@@ -1883,7 +1893,7 @@
         ownAxisOn(id) { return !!(this.seriesStyle[id] && this.seriesStyle[id].axis === 'own'); },
         setSeriesKind(id, value) {
           const style = {...(this.seriesStyle[id] || {})};
-          if (value === 'bar' || value === 'line') style.kind = value; else delete style.kind;
+          if (['bar', 'line', 'area'].includes(value)) style.kind = value; else delete style.kind;
           this.writeSeriesStyle(id, style);
           // Die Server-Abfrage liefert je Serie Zeitabschnittswerte (Balken) oder Punkte (Linie): neu laden.
           this.load({silent: true});
@@ -1963,7 +1973,6 @@
         // Neue Schwelle: unter der niedrigsten (Abstand eine Einheit) oder beim Mittelwert der Serie, in einer
         // Palettenfarbe, die weder die Serie noch eine andere Schwelle trägt.
         addThreshold(id) {
-          if (this.areaLocks('thresholds', id)) return;
           const cfg = this.thresholdCopy(id);
           if (cfg.items.length >= 6) return;
           const s = this.series.find(x => x.entity_id === id);
@@ -2015,7 +2024,7 @@
         // Für die Abfrage: nur ausdrückliche Wahlen („entity:bar,entity:line“).
         kindsParam(ids) {
           return ids.filter(id => this.seriesStyle[id] && this.seriesStyle[id].kind)
-            .map(id => `${id}:${this.seriesStyle[id].kind}`).join(',');
+            .map(id => `${id}:${ChartTileRender.queryKind(this.seriesStyle[id].kind)}`).join(',');
         },
         setStack(id, value) {
           const groups = this.stackGroupList().map(g => ({...g}));
@@ -2041,7 +2050,6 @@
           this.stackGroups = {groups, members};
           // Wer einen Eintrag einem Stapel zuordnet, will ihn gestapelt sehen: „Gestapelt“ schaltet sich ein
           // (nicht bei Vergleich, der Vorrang hat und Stapeln ausschließt).
-          this.beforeStacking();
           if (value !== 'none' && !this.stacked && this.canStack) this.stacked = true;
           this.render();
         },
@@ -2064,7 +2072,12 @@
           if (!this.stackActive || !this.normalize) return false;
           const members = (this.stackGroups && this.stackGroups.members) || {};
           if (!Object.keys(members).length) return false;
-          return this.series.some(s => s.chart_type === 'bar' && !this.stackLabelFor(s.entity_id));
+          // Mit mehreren Bereichen zählt jede Achse für sich: Ein Balken allein in seinem Bereich stört die Stapel der anderen nicht.
+          const areas = this.legendAreas();
+          const axisOf = s => `${this.isDurationSeries(s) ? ' duration' : s.unit}|${areas.findIndex(area => area.members.includes(this.areaOwner(s)))}`;
+          const bars = this.series.filter(s => s.chart_type === 'bar');
+          return bars.some(s => !this.stackLabelFor(s.entity_id)
+            && (!areas.length || bars.some(o => axisOf(o) === axisOf(s) && this.stackLabelFor(o.entity_id))));
         },
         stackMembersOf(gid) {
           const members = (this.stackGroups && this.stackGroups.members) || {};
@@ -2099,7 +2112,6 @@
           groups.push({id, name: t('Stapel {n}', {n: groups.length + 1})});
           this.stackGroups = {groups, members};
           // Wer einen Stapel anlegt, will stapeln: „Gestapelt“ schaltet sich ein (nicht bei Vergleich, der Vorrang hat).
-          this.beforeStacking();
           if (!this.stacked && this.canStack) this.stacked = true;
           this.render();
         },
@@ -2145,18 +2157,18 @@
         },
         // Was sich mit den angelegten Bereichen nicht verträgt, in beiden Richtungen (chart-areas.js). Gezählt wird, was wirkt,
         // sonst sperrte eine Option, deren Schalter ausgeblendet ist.
+        get compareConflicts() {
+          return {longterm: this.compare && this.compareMode === 'longterm', yearsCompare: this.yearsCompareActive};
+        },
         get areaConflicts() {
           return ChartAreas.conflicts({
-            areas: this.chartAreas, compare: this.compare, stacked: this.stacked && this.canStack, normalize: this.normalize,
-            horizontal: this.horizontal, resolutionPreset: this.resolutionPreset, hasState: this.hasState, showValues: this.showValues,
+            areas: this.chartAreas, ...this.compareConflicts, horizontal: this.horizontal, resolutionPreset: this.resolutionPreset, hasState: this.hasState,
             chartType: this.donut ? 'donut' : (this.timeline ? 'timeline' : 'auto'),
-            barIds: this.series.filter(s => s.chart_type === 'bar').map(s => s.entity_id),
-            thresholdIds: this.selectedEntityIds.filter(id => this.thresholdItems(id).length),
           });
         },
         get addAreaLocked() { return !!this.areaConflicts.add; },
-        // Option mit mehreren Bereichen gesperrt: nur das Einschalten, ausschalten geht immer. Schwellen fehlen nur an Balken (id).
-        areaLocks(option, id) { return !!this.areaConflicts.locked[option] && (id === undefined || this.isBarId(id)); },
+        // Option mit mehreren Bereichen gesperrt: nur das Einschalten, ausschalten geht immer.
+        areaLocks(option) { return !!this.areaConflicts.locked[option]; },
         // Warum „+ Bereich“ gesperrt ist; leer bei acht Bereichen, das sagt schon „8 von 8“ daneben.
         get areaBlockedText() {
           const {blocking} = this.areaConflicts;
@@ -2166,8 +2178,6 @@
           return names.length ? t('Nicht zusammen mit mehreren Bereichen: {options}. Zuerst ausschalten.', {options: names.join(', ')}) : '';
         },
         get fullResolutionLabel() { return (RESOLUTION_LABELS[this.range] || {}).full || ''; },
-        // Vor dem Einschalten von „Gestapelt“: Ein von früher gewähltes „Anteile (%)“ lebt nicht auf, wenn Bereiche es sperren.
-        beforeStacking() { if (!this.stacked && this.areaLocks('normalize')) this.normalize = false; },
         // ---- Feste Gruppierung (nur mit mehreren Bereichen, saved_charts.chart_areas.bucket) -----------------
         get groupingActive() {
           return ChartAreas.active(this.filledAreas) && !this.timeline && !this.donut && !this.compare && this.resolutionPreset !== 'full';
@@ -2263,17 +2273,14 @@
           if (id) this.setArea(id, areaId);
         },
         toggleStacked() {
-          this.beforeStacking();
           this.stacked = !this.stacked;
           this.render();
         },
         setNormalize(value) {
-          if (value && this.areaLocks('normalize')) return;
           this.normalize = value;
           this.render();
         },
         setShowValues(value) {
-          if (value && this.areaLocks('showValues')) return;
           this.showValues = value;
           this.render();
         },
@@ -2842,8 +2849,7 @@
         drawnAreas() {
           const areas = this.filledAreas;
           const {blocking} = ChartAreas.conflicts({
-            areas, compare: this.compare, stacked: this.stacked && this.canStack, normalize: this.normalize,
-            horizontal: this.horizontal, resolutionPreset: this.resolutionPreset,
+            areas, ...this.compareConflicts, horizontal: this.horizontal, resolutionPreset: this.resolutionPreset,
           });
           if (!ChartAreas.active(areas) || blocking.length) return [];
           return ChartAreas.resolve(areas, [...new Set(this.series.map(s => this.areaOwner(s)))]).filter(area => !area.empty);
@@ -2857,6 +2863,7 @@
           const shown = bars.filter(bar => !this.legendHiddenIds.includes(bar.entityId));
           const layout = ChartAreas.barLayout(shown.map(bar => bar.item), shown.map(bar => bar.stackKey));
           bars.forEach(bar => rows.set(bar.index, layout[shown.indexOf(bar)] || []));
+          ChartAreas.fitLabels(bars, bar => rows.get(bar.index));
         },
         updateAreaBars() {
           if (!areaCtx) return;
@@ -2865,7 +2872,7 @@
           // Im Ausschnitt stehen die Y-Skalen fest und müssen den sichtbaren Serien von Hand folgen.
           chartInstance.setOption({
             series: bars.map(bar => ({id: bar.id, data: rows.get(bar.index)})),
-            ...(this.zoomRange ? {yAxis: this.areaScales()} : {}),
+            ...(this.zoomRange || bars.some(bar => bar.label) ? {yAxis: this.areaScales()} : {}),
           });
           this.fitAreas();
         },
@@ -2894,19 +2901,32 @@
         // beginnen), ECharts skaliert also nicht selbst. Ohne Ausschnitt oder bei „Y-Achse fest“ gelten die alten Grenzen.
         areaScales() {
           const {y, follow, hold, rows} = areaCtx;
+          const gaps = this.areaGaps();
+          const percent = ChartAreas.PERCENT_AXIS;
           const zoom = this.zoomRange;
           return y.map(({min, max, scale, splitNumber, minInterval}, i) => {
-            const extent = follow && zoom && ChartAreas.visibleExtent(
+            const extent = follow && zoom && max !== percent.max && ChartAreas.visibleExtent(
               hold.filter(h => h.axis === i && !this.legendHiddenIds.includes(h.entityId))
                 .map(h => (h.bucket ? {bars: rows.get(h.seriesIndex) || []} : {data: h.data})),
               zoom.start, zoom.end,
             );
-            if (!extent) return {min, max, interval: undefined};
+            const boundaryGap = max === percent.max ? undefined : gaps[i];
+            if (!extent) return {min, max, interval: undefined, boundaryGap: boundaryGap || [0, 0]};
             // Dieselbe Rundung wie ohne Ausschnitt; scale: false (Balken, Anzahl) schließt die Null ein.
-            const nice = echarts.helper.createScale([extent.min, extent.max], {type: 'value', scale, splitNumber, minInterval});
+            const nice = echarts.helper.createScale([extent.min, extent.max + (boundaryGap ? boundaryGap[1] * (extent.max - extent.min) : 0)], {type: 'value', scale, splitNumber, minInterval});
             const [low, high] = nice.getExtent();
             return {min: low, max: high, interval: nice.getInterval()};
           });
+        },
+        // Platz über den Balken für ihre Zahlen, je Y-Achse (ChartAreas.labelGap()).
+        areaGaps() {
+          const {bars, axisAreas, areas, plan} = areaCtx;
+          if (!bars.some(bar => bar.label)) return [];
+          const chartEl = document.getElementById('chart');
+          const {start, end} = this.zoomRange || {start: this._zoomFrom ?? this.windowStart * 1000, end: this._zoomTo ?? this.windowEnd * 1000};
+          const pxPerMs = Math.max(0, (chartEl ? chartEl.clientWidth : 0) - plan.left - plan.right) / (end - start);
+          return axisAreas.map((areaId, i) => ChartAreas.labelGap(
+            bars.filter(bar => bar.label && bar.axis === i).map(bar => bar.label), plan.grids[areas.findIndex(area => area.id === areaId)].height, pxPerMs));
         },
         // Ränder und Achsenplätze nach der Breite der wirklich gezeichneten Beschriftungen; in allen Bereichen dieselben.
         areaLayout(widths) {
@@ -2925,6 +2945,7 @@
           const plan = this.areaLayout(widths);
           const {left, right} = plan;
           areaCtx.margins = {left, right};
+          areaCtx.plan = plan;
           // Beim Zoomen ändert sich hier meist nichts, dann ist es nur ein Zeichendurchgang.
           const fitted = [chartInstance.getDom().clientWidth, left, right, ...plan.axes.map(axis => axis.offset), ...this.areaNotes()].join();
           if (areaCtx.fitted === fitted) return;
@@ -2953,6 +2974,7 @@
         applyAreas(option) {
           const {areas, axisAreas, rows} = areaCtx;
           const plan = this.areaLayout(axisAreas.map(() => 50));
+          areaCtx.plan = plan;
           const starts = [...rows.values()].filter(list => list.length).map(list => list[0][0]);
           // Der erste Balken eines rollierenden Zeitraums beginnt davor. Bei fester Gruppierung wird er abgeschnitten: „1 Tag“ zöge
           // eine Stunde sonst auf einen Tag auseinander.
@@ -2971,14 +2993,15 @@
               axisPointer: {show: true, snap: false, label: {show: false}},
             };
           });
+          const gaps = this.areaGaps();
           option.yAxis = option.yAxis.map((axis, i) => {
             const {gridIndex, position, offset, splitLine} = plan.axes[i];
             return {
               ...axis, gridIndex, position, offset,
               // Ohne feste Grenzen rundet ECharts selbst; scale: false schließt die Null weiter ein. Der genaue Höchstwert
-              // stünde in einem niedrigen Bereich sonst über der letzten runden Zahl.
-              min: undefined, max: undefined,
-              splitNumber: Math.max(2, Math.min(5, Math.round(plan.grids[gridIndex].height / 32))),
+              // stünde in einem niedrigen Bereich sonst über der letzten runden Zahl. Eine Prozentachse (max: 100) bleibt fest.
+              ...(axis.max === 100 ? ChartAreas.PERCENT_AXIS : {min: undefined, max: undefined, ...(gaps[i] ? {boundaryGap: gaps[i]} : {})}),
+              splitNumber: ChartAreas.tickCount(plan.grids[gridIndex].height, axis.max === 100),
               splitLine: {...axis.splitLine, show: splitLine},
               axisLabel: {...axis.axisLabel, hideOverlap: true},
               // Die Einheit steht an jeder Beschriftung, darüber ist nur Platz für den Titel.
@@ -3201,7 +3224,8 @@
             const gid = stackMembers[s.entity_id];
             return gid ? 'bar-' + axisKey(s) + '-' + gid : null;
           });
-          if (hasStackGroups) {
+          // Mit mehreren Bereichen steht ein Balken oft allein: Er ist dann ein Einzelbalken, seine Anteile wären immer 100 %.
+          if (hasStackGroups || areas.length) {
             const keyCounts = new Map();
             stackKeys.forEach(k => { if (k) keyCounts.set(k, (keyCounts.get(k) || 0) + 1); });
             stackKeys.forEach((k, i) => { if (k && keyCounts.get(k) < 2) stackKeys[i] = null; });
@@ -3270,7 +3294,8 @@
           const axisTotals = new Map();
           // Stapel auf einer absoluten Achse (shareAxis): ihre Summen beschriften nur, die Höhe bleibt.
           const shareTotals = new Map();
-          if (normalizeActive) {
+          // Mit mehreren Bereichen rechnet ChartAreas.barLayout() die Anteile, und zwar aus den gezeigten Serien.
+          if (normalizeActive && !areas.length) {
             chartSeries.forEach((s, i) => {
               const u = axisKey(s);
               if (!stackKeys[i] || s.chart_type !== 'bar' || !(barOnlyAxis.has(u) || shareAxis.has(u))) return;
@@ -3410,13 +3435,13 @@
             // Die Anzahl der Einschaltungen (source_type) gilt je Zeitfenster wie ein Balken.
             bucket: !line || !!s.source_type || singleBucket, seconds: barSeconds, end: startSeconds * 1000 + windowMs,
             text: clickText, visible: () => !this.legendHiddenIds.includes(s.entity_id),
-            ...(areas.length ? {area: areaIndex(s), ...(!line || s.source_type ? {slot: barSlot(s)} : {})} : {}),
+            ...(areas.length ? {area: areaIndex(s), ...(!line || s.source_type ? {slot: barSlot(s, startSeconds)} : {})} : {}),
           });
           // Mit mehreren Bereichen deckt ein Balken seinen Zeitabschnitt ab, die Anzahl eines Schalters gilt für denselben.
           // fineSteps: Schrittweite der beim Zoom nachgeladenen Balken je Serie und Beginn.
           const fineSteps = new Map();
-          const barSlot = s => {
-            const span = ChartAreas.pointSpanner({step: resolutionOf(s).step, origin: this.windowStart});
+          const barSlot = (s, origin) => {
+            const span = ChartAreas.pointSpanner({step: resolutionOf(s).step, origin});
             return row => {
               const ts = row[2] / 1000;
               return span({ts, step: (fineSteps.get(s.entity_id) || new Map()).get(ts)}).map(edge => edge * 1000);
@@ -3436,6 +3461,23 @@
           const thresholdAxes = [];
           // Balken der Bereiche, siehe layoutAreaBars().
           const areaBars = [];
+          // Zahlen an diesen Balken, undefined ohne. Bei Anteilen (%) der Anteil, sehr schmale Segmente bleiben auch hier ohne.
+          const areaBarLabel = (s, {stacked, share, pale}) => {
+            if (!this.showValues && share !== 'label') return undefined;
+            const css = getComputedStyle(document.body);
+            const fontSize = Math.round(10.5 * UI_FONT_SCALE * 10) / 10;
+            const fontFamily = css.getPropertyValue('--font-mono');
+            const valueText = value => formatPointValue([0, value, 0, s.unit, this.effectiveDecimals(s), isDurationSeries(s)], true);
+            return {
+              stacked, pale, outline: share === 'label', fontSize, fontFamily, color: css.getPropertyValue('--ink-muted').trim(),
+              text: row => (!share ? valueText(row[4]) : Math.abs(row[7]) < 4 ? '' : `${fmtNum(row[7], 0)} %`), sum: share === 'label' ? valueText : undefined,
+              measure: text => echarts.format.getTextRect(text, `${fontSize}px ${fontFamily}`).width,
+            };
+          };
+          const areaBarSeries = label => ({
+            type: 'custom', name: undefined, stack: undefined, label: undefined, clip: true, emphasis: {disabled: true},
+            renderItem: label ? ChartAreas.barRenderer(label) : ChartAreas.renderBar, encode: {x: [0, 1], y: [2, 3], tooltip: 4},
+          });
           // Für legend.selected unten — nur die Hauptserie ist über die
           // eigene Legende (siehe HTML-Template) umschaltbar; Vergleichs-
           // Nebenserie und gleitender Ø folgen ihr (addCompanion()).
@@ -3451,7 +3493,7 @@
           const compareShiftMs = s => ((s.compare_window_start != null && this.windowStart != null)
             ? (this.windowStart - s.compare_window_start) * 1000 : 0);
           const compareResampled = s => resamplePoints(
-            s.compare_points, this.range, this.resolutionPreset, s.aggregation_type, s.compare_window_start
+            s.compare_points, this.range, (areaBarStep(s) || {preset: this.resolutionPreset}).preset, s.aggregation_type, s.compare_window_start
           );
           const compareStackKey = (s, i) => (this.compare && stackKeys[i] && s.chart_type === 'bar' && s.compare_points && s.compare_points.length)
             ? stackKeys[i] + '-cmp' : null;
@@ -3501,12 +3543,12 @@
             // hier.
             const shareStack = normalizeActive && !!stackKeys[i] && shareAxis.has(axisKey(s));
             const mainData = mainPoints.map(p => {
-              if (shareStack) {
+              if (shareStack && !areas.length) {
                 // Höhe bleibt absolut; Feld 9 trägt den Anteil am Stapel für Beschriftung und Tooltip.
                 const total = axisTotals.get(stackKeys[i]).get(p.ts) || 0;
                 return [singleBucket ? slotOf[i] : p.ts * 1000, p.value, p.ts * 1000, s.unit, seriesDecimals, isDurationSeries(s), null, null, null, total ? (p.value / total) * 100 : 0];
               }
-              if (!axisNormalized) return [singleBucket ? slotOf[i] : p.ts * 1000, p.value, p.ts * 1000, s.unit, seriesDecimals, isDurationSeries(s)];
+              if (!axisNormalized || areas.length) return [singleBucket ? slotOf[i] : p.ts * 1000, p.value, p.ts * 1000, s.unit, seriesDecimals, isDurationSeries(s)];
               // Felder 7–9: Originalwert/-einheit/-Nachkommastellen, nur für
               // den Tooltip (formatPointValue() liest sie nicht, siehe dort)
               // — sonst verliert der Tooltip genau die Zahl, die die
@@ -3622,7 +3664,9 @@
               // dieselbe Opacity wie auf der Dashboard-Kachel (dashboard-
               // tiles.js), damit ein angeheftetes Chart nicht anders aussieht
               // als auf seiner eigenen Seite.
-              if (this.areaFill && !rollingOnly && !s.source_type) main.areaStyle = {color, opacity: 0.08};
+              // „Fläche“ je Serie gilt unabhängig davon und ist kräftiger, sonst wäre sie daneben nicht zu erkennen.
+              const filled = this.kindValue(s.entity_id) === 'area';
+              if ((filled || this.areaFill) && !rollingOnly && !s.source_type) main.areaStyle = {color, opacity: filled ? 0.2 : 0.08};
               if (rollingOnly) main.symbol = 'none';
             }
             // Durchschnittslinie (Optionen-Menü, "Darstellung") — je Serie eine,
@@ -3665,13 +3709,12 @@
             }
             // Schwellen je Serie (ROADMAP 1.80, saved_charts.thresholds): Linien mit Beschriftung, Bänder, „Kurve
             // einfärben“ — dieselbe Funktion wie Kachel und Karte (chart-tile-render.js). Nicht bei Anteilen (%).
-            // Mit mehreren Bereichen auch nicht an Balken (ChartAreas.conflicts()).
-            if (ChartTileRender.thresholdsAllowed(s, this.timeline) && !shareStack && !axisNormalized && !(areas.length && chartType === 'bar')) {
+            if (ChartTileRender.thresholdsAllowed(s, this.timeline) && !shareStack && !axisNormalized) {
               const decor = ChartTileRender.thresholdDecor(this.thresholds[s.entity_id], {
                 unit: s.unit, decimals: seriesDecimals, factor: s.unit_factor, horizontal: horizontalActive,
                 labels: true, stacked: isStackedBar, surface: getComputedStyle(document.body).getPropertyValue('--surface').trim(),
               });
-              ChartTileRender.applyThresholds(main, decor, echartsSeries.length, visualMaps);
+              ChartTileRender.applyThresholds(main, decor, echartsSeries.length, visualMaps, areas.length && chartType === 'bar' ? 4 : 1);
               if (decor && decor.lines.length && !this.hiddenEntityIds.includes(s.entity_id)) {
                 thresholdAxes.push({axisIndex: unitIndex, horizontal: horizontalActive, values: decor.lines.map(l => l[horizontalActive ? 'xAxis' : 'yAxis'])});
               }
@@ -3698,13 +3741,16 @@
             }
             if (areas.length && chartType === 'bar') {
               const {step} = areaBarStep(s);
+              const share = axisNormalized ? 'axis' : shareStack ? 'label' : undefined;
+              const label = areaBarLabel(s, {stacked: isStackedBar, share});
               const bar = {
+                axis: unitIndex, label,
                 index: echartsSeries.length, id: main.id, entityId: s.entity_id, stackKey: stackKeys[i], step, mean: s.aggregation_type === 'standard',
-                item: {areaId: areaOf(s), points: mainPoints, step, origin: this.windowStart},
+                item: {areaId: areaOf(s), points: mainPoints, step, origin: this.windowStart, share},
               };
               areaBars.push(bar);
               // Feinere Balken beim Hineinzoomen: ChartAreas.barStep() wählt die Stufe, bei fester Gruppierung wechselt sie nie.
-              if (grouping === 'auto' && this.resolutionPreset === 'auto' && ChartAreas.barStep(ChartZoom.minSpan, step, false)) {
+              if (grouping === 'auto' && !this.compare && !this.showValues && this.resolutionPreset === 'auto' && ChartAreas.barStep(ChartZoom.minSpan, step, false)) {
                 const holdEntry = holdSeries[holdSeries.length - 1];
                 refineBars.push({
                   id: main.id, entityId: s.entity_id, coarse: mainPoints, step, origin: this.windowStart, stackKey: stackKeys[i], factor: s.unit_factor || 1,
@@ -3722,10 +3768,7 @@
               // Eigene Rechtecke statt type 'bar': ECharts verschöbe die Zeitachse dieses Bereichs um die Balkenbreite. Die
               // Daten kommen aus layoutAreaBars(), gestapelt ist dort schon. Ohne Namen, damit die Legende von ECharts sie nicht
               // ausblendet: ausgeblendete haben keine Daten, und beides zusammen bringt ECharts beim Einblenden zum Absturz.
-              Object.assign(main, {
-                type: 'custom', name: undefined, stack: undefined, label: undefined, clip: true, emphasis: {disabled: true},
-                renderItem: ChartAreas.renderBar, encode: {x: [0, 1], y: [2, 3], tooltip: 4},
-              });
+              Object.assign(main, areaBarSeries(label));
             }
             echartsSeries.push(main);
             if (showRollingAverage) {
@@ -3768,25 +3811,31 @@
                 this.range, this.continuous, s.compare_window_start, s.compare_window_end, false
               );
               const seriesLabel = this.compareMode === 'year' ? t('Vorjahr') : t('Vorperiode');
-              const comparePoints = compareResampled(s);
+              let comparePoints = compareResampled(s);
               const shifter = window.ServerTime.compareShifter(comparePoints, this.windowStart, s.compare_window_start);
+              // Bereiche: Tage, die es im gezeigten Zeitraum nicht gibt (31. Januar im Februar), zählen auch für die Skala nicht.
+              const periodEndMs = (this.periodEnd ?? this.windowEnd) * 1000;
+              if (areas.length) comparePoints = comparePoints.filter(p => shifter.toAxis(p.ts) < periodEndMs);
               const cmpNormalized = !!cmpStackKey && normalizeActive && barOnlyAxis.has(axisKey(s));
               const compareData = comparePoints.map(p => {
                 const x = shifter.toAxis(p.ts);
-                if (!cmpNormalized) return [x, p.value, p.ts * 1000, s.unit, seriesDecimals, isDurationSeries(s)];
+                if (!cmpNormalized || areas.length) return [x, p.value, p.ts * 1000, s.unit, seriesDecimals, isDurationSeries(s)];
                 const total = compareTotals.get(cmpStackKey).get(x) || 0;
                 return [x, total ? (p.value / total) * 100 : 0, p.ts * 1000, '%', 0, false, p.value, s.unit, seriesDecimals];
               });
+              // Mit mehreren Bereichen endet die Linie mit ihrem eigenen Zeitraum: 28 Tage Februar reichen nicht bis zum 31. März.
+              const compareEndMs = Math.min(this.windowEnd * 1000, areas.length && s.compare_window_end != null ? shifter.toAxis(s.compare_window_end) : Infinity);
               if (chartType === 'line' && !s.source_type && compareData.length && this.windowEnd != null
-                  && compareData[compareData.length - 1][0] < this.windowEnd * 1000) {
+                  && compareData[compareData.length - 1][0] < compareEndMs) {
                 const last = compareData[compareData.length - 1];
-                compareData.push([this.windowEnd * 1000, last[1], last[2], last[3], last[4], last[5]]);
+                compareData.push([compareEndMs, last[1], last[2], last[3], last[4], last[5]]);
               }
               const cmpName = `${displayName} (${seriesLabel}${compareLabel ? ', ' + compareLabel : ''})`;
               addCompanion(displayName, cmpName);
               const cmp = {
                 name: cmpName,
                 type: chartType,
+                ...(areas.length ? {xAxisIndex: areaIndex(s)} : {}),
                 yAxisIndex: units.indexOf(axisKey(s)),
                 data: compareData,
                 lineStyle: {width: 1.5, color: withOpacity(color, 0.5), type: 'dashed'},
@@ -3806,7 +3855,8 @@
                 // Vergleichs-Nebenserie ist ohnehin schon gestrichelt/blasser
                 // (withOpacity(color, 0.5) oben), zwei überlagerte Flächen in
                 // gleicher Stärke würden sich sonst gegenseitig zumatschen.
-                if (this.areaFill) cmp.areaStyle = {color, opacity: 0.05};
+                const filled = this.kindValue(s.entity_id) === 'area';
+                if (filled || this.areaFill) cmp.areaStyle = {color, opacity: filled ? 0.1 : 0.05};
               }
               if (this.showValues && chartType === 'bar' && !cmpStackKey) {
                 cmp.compareLabel = true;
@@ -3814,6 +3864,28 @@
               }
               cmp.triggerLineEvent = chartType === 'line';
               clickable.push({...clickEntry(s, chartType === 'line', cmpName, withOpacity(color, 0.5), s.compare_window_start ?? this.windowStart), shift: shiftMs, shifter});
+              if (areas.length) {
+                holdSeries.push({
+                  seriesIndex: echartsSeries.length, name: cmpName, color: withOpacity(color, 0.5), data: compareData,
+                  bucket: chartType === 'bar', axis: unitIndex, entityId: s.entity_id, compareOf: displayName,
+                });
+                if (chartType === 'bar') {
+                  // Gleich hinter dem eigenen Balken: Er bekommt den Platz daneben.
+                  const {step} = areaBarStep(s);
+                  cmp.id = 'c:' + s.entity_id;
+                  // Der gestapelte Vergleich bleibt wie im ungeteilten Chart ohne Zahlen.
+                  const label = cmpStackKey ? undefined : areaBarLabel(s, {pale: true});
+                  areaBars.push({
+                    axis: unitIndex, label,
+                    index: echartsSeries.length, id: cmp.id, entityId: s.entity_id, stackKey: cmpStackKey, step, mean: s.aggregation_type === 'standard',
+                    item: {
+                      areaId: areaOf(s), points: comparePoints.map(p => ({ts: shifter.toAxis(p.ts) / 1000, value: p.value})), step,
+                      origin: this.windowStart, share: cmpNormalized ? 'axis' : undefined,
+                    },
+                  });
+                  Object.assign(cmp, areaBarSeries(label));
+                }
+              }
               echartsSeries.push(cmp);
             }
           });
@@ -3863,14 +3935,18 @@
           // Zeilen des Tooltips über alle Bereiche. ECharts rundet auf den nächsten Datenpunkt und nimmt bei eigenen Balken den
           // mit dem nächsten Beginn, also oft den falschen. Der Zeitpunkt kommt deshalb vom Fadenkreuz, die Werte aus holdSeries.
           shortTooltip = false;
+          // Anteile (%) stehen im Rechteck, die Zeile bekommt sie wie ohne Bereiche (mainData oben).
+          const withShare = ({seriesIndex, data}, rect) => {
+            const {share} = areaBars.find(bar => bar.index === seriesIndex).item;
+            if (!share) return data;
+            const [x, value, ts, unit, decimals] = data;
+            return share === 'axis' ? [x, rect[7], ts, '%', 0, false, value, unit, decimals] : [...data.slice(0, 6), null, null, null, rect[7]];
+          };
           const areaParams = (allParams, visible) => {
-            const pointer = chartInstance.getModel().getComponent('xAxis', 0).axis.model.get(['axisPointer', 'value']);
-            const at = Math.min(pointer ?? allParams[0].axisValue, this.windowEnd != null ? this.windowEnd * 1000 - 1 : Infinity);
-            return TooltipHold.complete([{seriesIndex: -1, axisValue: at}], holdSeries, visible).filter(p => p.seriesIndex >= 0).map(p => {
-              if (!p.holdBucket) return p;
-              // Ein Balken gilt bis zum Ende seines Abschnitts, auch wenn der (Monat, Zeitumstellung) länger ist als die anderen.
-              const inside = (areaCtx.rows.get(p.seriesIndex) || []).some(bar => bar[0] <= at && at < bar[1]);
-              return {...p, holdAgeMs: inside ? 0 : at - p.holdX};
+            const pointer = chartInstance.getModel().getComponent('xAxis', 0).axis.model.get(['axisPointer', 'value']) ?? allParams[0].axisValue;
+            return ChartAreas.tooltipRows({
+              pointer, now: this.windowEnd != null ? this.windowEnd * 1000 : Infinity, hold: holdSeries, visible, withShare,
+              bars: index => areaCtx.rows.get(index) || [],
             });
           };
           const option = {
@@ -3992,7 +4068,8 @@
                   return `<div style="display:flex;justify-content:space-between;gap:18px;margin-bottom:4px;">`
                        + `<span>${p.marker}${escapeHtml(p.seriesName)}</span>`
                        + `<span style="margin-left:8px;text-align:right;white-space:nowrap;"><strong>${escapeHtml(formatPointValue(p.data))}${extra}</strong>`
-                       + `${TooltipHold.note(p, faint, withStamp ? ms => fmtTooltipTimestamp(ms, tooltipBucketSeconds) : null)}</span></div>`;
+                       + `${p.compare ? `<span style="display:block;font-size:0.85em;color:${faint};">${fmtTooltipTimestamp(p.data[2], tooltipBucketSeconds)}</span>`
+                         : TooltipHold.note(p, faint, withStamp ? ms => fmtTooltipTimestamp(ms, tooltipBucketSeconds) : null)}</span></div>`;
                 };
                 // Summe je Stapel (nur mit eigenen Stapeln): bei Anteilen (%) die Summe der Absolutwerte.
                 const sums = new Map();
@@ -4036,8 +4113,7 @@
                   shortTooltip = short.more > 0;
                   const more = !shortTooltip ? '' : `<div style="margin-top:6px;font-size:calc(11px * var(--font-scale, 1));color:${faint};">`
                     + `${this.editing ? t('+{count} in anderen Bereichen', {count: short.more}) : t('+{count} in anderen Bereichen — Klick auf eine freie Stelle: Alle anzeigen', {count: short.more})}</div>`;
-                  const current = params.filter(p => !p.holdAgeMs);
-                  const stamp = Math.max(...(current.length ? current : params).map(p => p.data[2]));
+                  const stamp = ChartAreas.tooltipTime(params, p => p.data[2]);
                   return `<div style="font-size:calc(11px * var(--font-scale, 1));color:${faint};">${fmtTooltipTimestamp(stamp, tooltipBucketSeconds)}</div>`
                        + areas.map((area, i) => {
                          const list = short.params.filter(p => areaOf(p) === i);

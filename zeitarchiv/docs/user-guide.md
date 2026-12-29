@@ -1680,8 +1680,9 @@ eines bestehenden (Kachelmenü ⋮).
   automatisch getrennte Y-Achsen, sodass z. B. Temperatur und Luftfeuchte
   in einem Chart sinnvoll lesbar bleiben.
 - **Darstellung je Serie:** Jede Zähler- oder Messwert-Zeile unter
-  **Ausgewählt** hat ein Feld „Darstellung“ mit **Auto**, **Balken** und
-  **Linie**. „Auto“ richtet sich nach dem Entitätstyp (Zähler als Balken,
+  **Ausgewählt** hat ein Feld „Darstellung“ mit **Auto**, **Balken**,
+  **Linie** und **Fläche** (eine kräftiger gefüllte Linie, auch wenn die Option
+  „Fläche“ des Charts aus ist). „Auto“ richtet sich nach dem Entitätstyp (Zähler als Balken,
   Messwerte als Linie) und nennt in Klammern, was daraus wird. So lassen sich
   Balken und Linien in einem Chart mischen, etwa ein Messwert als Balken oder
   ein Zähler als Linie. Schalter bleiben Balken, Zustands-Entitäten haben ihren
@@ -1854,9 +1855,18 @@ oben und Verbrauch darunter.
 - **Legende:** je Bereich eine Kopfzeile, zum Einklappen.
 - **Zoom:** Mit der Maus lässt sich ein Ausschnitt hier auch ohne Strg
   verschieben.
-- **Nicht zusammen mit Bereichen:** Vergleichen, Anteile (%), Horizontal,
-  Auflösung „Voll“, Donut, Zeitstrahl, Zustandsansichten, „Werte anzeigen“ und
-  Schwellen an Balken.
+- **Vergleichen:** Die frühere Periode steht blass neben den Balken, bei Linien
+  gestrichelt. Die Gruppierung ist dabei „Automatisch“.
+- **Anteile (%):** Jeder Bereich mit gestapelten Balken rechnet für sich auf
+  100 %. In der Legende ausgeblendete Serien zählen nicht mit.
+- **Werte anzeigen:** Zahlen stehen an den Balken, wenn in einem Bereich alle
+  Platz haben, sonst an keinem. Hineinzoomen schafft Platz; Balken werden dabei
+  nicht feiner.
+- **Schwellen:** „Kurve einfärben“ färbt den ganzen Balken nach seinem Wert,
+  gestapelte Balken behalten ihre Farbe.
+- **Nicht zusammen mit Bereichen:** Langzeitvergleich, Vorjahr mit Laufsumme
+  oder Soll, Horizontal, Auflösung „Voll“, Donut, Zeitstrahl und
+  Zustandsansichten.
 - Dashboard-Kacheln und die Lovelace-Karte zeigen alle Bereiche, aber ohne
   Zoom. Auf der Kachel öffnet ein Klick den Verlauf mit Zoom. Ist die Kachel
   zu niedrig, entfallen Bereiche von unten, und „+N Bereiche“ weist darauf hin.

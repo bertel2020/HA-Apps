@@ -44,7 +44,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Header, HTTPException, Query, Request
 
 from . import card_elements
-from .chart_types import chart_grouping, effective_chart_type
+from .chart_types import chart_grouping, effective_chart_type, query_kind
 from .i18n import tr
 from .chart_period import stichtag_or_400, stichtag_window
 from .limits import CHART_BLOCK_ENTITIES
@@ -369,7 +369,7 @@ def create_card_router(
             "entity_ids": ",".join(visible), "range": range_key, "offset": offset, "continuous": chart["continuous"],
             "year_over_year": False, "at": at,
             "kinds": ",".join(
-                f"{entity_id}:{style['kind']}" for entity_id, style in (chart.get("series_style") or {}).items()
+                f"{entity_id}:{query_kind(style['kind'])}" for entity_id, style in (chart.get("series_style") or {}).items()
                 if entity_id in visible and style.get("kind")
             ),
             # Schalter als Dauer, Anzahl oder beides (ROADMAP 1.74), wie fetchChartData() es für die Kachel sendet.

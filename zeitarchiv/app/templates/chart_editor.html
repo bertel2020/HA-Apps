@@ -178,6 +178,7 @@
                   <option value="auto" :selected="kindValue(id) === 'auto'" x-text="t('Auto') + ' (' + (autoKindFor(id) === 'bar' ? t('Balken') : t('Linie')) + ')'"></option>
                   <option value="bar" :selected="kindValue(id) === 'bar'">{{ _("Balken") }}</option>
                   <option value="line" :selected="kindValue(id) === 'line'">{{ _("Linie") }}</option>
+                  <option value="area" :selected="kindValue(id) === 'area'">{{ _("Fläche") }}</option>
                 </select>
                 <select class="entity-name-stack entity-name-kind" x-show="canChooseMetric(id)" x-cloak
                         :value="metricValue(id)" @change="setSeriesMetric(id, $event.target.value)"
@@ -286,9 +287,8 @@
                               @click="removeThreshold(id, ti)">✕</button>
                     </div>
                   </template>
-                  <p class="color-hint" x-show="areaLocks('thresholds', id)">{{ _("Mit mehreren Bereichen gibt es Schwellen nur an Linien.") }}</p>
                   <div class="thr-foot">
-                    <button type="button" class="btn thr-add" :disabled="thresholdItems(id).length >= 6 || areaLocks('thresholds', id)" @click="addThreshold(id)">+ {{ _("Schwelle") }}</button>
+                    <button type="button" class="btn thr-add" :disabled="thresholdItems(id).length >= 6" @click="addThreshold(id)">+ {{ _("Schwelle") }}</button>
                     <button type="button" class="chip thr-band" x-show="thresholdItems(id).length" :class="{active: thresholds[id] && thresholds[id].above}"
                             @click="toggleThresholdAbove(id)">
                       <span class="sw" :style="'--dot:' + thresholdColorCss(thresholds[id] && thresholds[id].above)"></span>{{ _("Bereich über der höchsten") }}
@@ -442,12 +442,12 @@
               <div class="menu-popover menu-popover-narrow" x-show="compareMenuOpen" x-cloak
                    x-transition:enter="menu-pop-enter" x-transition:enter-start="menu-pop-enter-start" x-transition:enter-end="menu-pop-enter-end">
                 <button type="button" class="menu-row" :class="{active: !compare}" @click="disableCompare()">{{ _("Aus") }}</button>
-                <button type="button" class="menu-row" :class="{active: compare && compareMode === 'previous'}" :disabled="areaLocks('compare')" @click="setCompareMode('previous')" x-text="comparePreviousLabel"></button>
-                <button type="button" class="menu-row" :class="{active: compare && compareMode === 'year'}" :disabled="areaLocks('compare')" @click="setCompareMode('year')" x-show="compareYearAvailable" x-text="compareYearLabel"></button>
+                <button type="button" class="menu-row" :class="{active: compare && compareMode === 'previous'}" @click="setCompareMode('previous')" x-text="comparePreviousLabel"></button>
+                <button type="button" class="menu-row" :class="{active: compare && compareMode === 'year'}" @click="setCompareMode('year')" x-show="compareYearAvailable" x-text="compareYearLabel"></button>
                 <!-- Mehrjahresvergleich: nur bei Zeitraum "Jahr", kalendarisch und
                      genau einer Entität (longtermAvailable in chart_editor.js). -->
-                <button type="button" class="menu-row" :class="{active: compare && compareMode === 'longterm'}" :disabled="areaLocks('compare')" @click="setLongterm()" x-show="longtermAvailable">{{ _("Langzeit") }}</button>
-                <p class="color-hint menu-lock" x-show="areaLocks('compare')">{{ _("Vergleichen geht nicht mit mehreren Bereichen.") }}</p>
+                <button type="button" class="menu-row" :class="{active: compare && compareMode === 'longterm'}" :disabled="areaLocks('longterm')" @click="setLongterm()" x-show="longtermAvailable">{{ _("Langzeit") }}</button>
+                <p class="color-hint menu-lock" x-show="areaLocks('longterm') && longtermAvailable">{{ _("Langzeit nicht mit mehreren Bereichen") }}</p>
               </div>
             </div>
             {# Legende als eigenes Menü (ROADMAP 1.81): dieselben Zeilen wie vorher unten in „Optionen“, das damit
@@ -683,12 +683,10 @@
                      Chart kann auch °C- oder Dauer-Serien stapeln, nicht nur
                      kWh. -->
                 <div class="menu-row menu-row-stack" x-show="canStack && stacked && !donut">
-                  <span class="menu-row-label">{{ _("Anteile (%)") }}
-                    <span class="menu-note menu-note-wrap" x-show="areaLocks('normalize')">{{ _("nicht mit mehreren Bereichen") }}</span>
-                  </span>
-                  <div class="seg" :class="{'seg-locked': areaLocks('normalize')}">
+                  <span class="menu-row-label">{{ _("Anteile (%)") }}</span>
+                  <div class="seg">
                     <button :class="{active: !normalize}" @click="setNormalize(false)">{{ _("Absolut") }}</button>
-                    <button :class="{active: normalize}" :disabled="areaLocks('normalize')" @click="setNormalize(true)">{{ _("Anteile (%)") }}</button>
+                    <button :class="{active: normalize}" @click="setNormalize(true)">{{ _("Anteile (%)") }}</button>
                   </div>
                 </div>
                 <p class="color-hint menu-row-hint" x-show="stackPercentBlocked" x-cloak>{{ _("Solange Balken ohne Stapel dabei sind, bleibt die Höhe absolut: Die Segmente zeigen ihren Anteil in %, über dem Balken steht die Summe.") }}</p>
@@ -735,11 +733,9 @@
                   </div>
                 </div>
                 <label class="menu-row" x-show="hasBarSeries && !donut">
-                  <span class="menu-row-label">{{ _("Werte anzeigen") }}
-                    <span class="menu-note menu-note-wrap" x-show="areaLocks('showValues')">{{ _("nicht mit mehreren Bereichen") }}</span>
-                  </span>
+                  <span class="menu-row-label">{{ _("Werte anzeigen") }}</span>
                   <span class="menu-toggle">
-                    <input type="checkbox" :checked="showValues" :disabled="areaLocks('showValues') && !showValues" @change="setShowValues(!showValues)">
+                    <input type="checkbox" :checked="showValues" @change="setShowValues(!showValues)">
                     <span class="track"><span class="thumb"></span></span>
                   </span>
                 </label>
@@ -857,7 +853,8 @@
                    siehe cumulate() in chart_editor.js) — deshalb render() statt
                    load(). Wirkt jetzt auch ohne Soll-Entität (siehe
                    yearsCompareActive). -->
-              <span class="toolbar-field">
+              <span class="menu-note" x-show="areaLocks('yearsCompare') && !yearsCompareActive">{{ _("Laufsumme und Soll nicht mit mehreren Bereichen") }}</span>
+              <span class="toolbar-field" x-show="!areaLocks('yearsCompare') || yearsCompareActive">
                 <span class="toolbar-field-label">{{ _("Laufsumme") }}</span>
                 <div class="seg">
                   <button type="button" :class="{active: !compareCumsum}" @click="compareCumsum = false; render()">{{ _("Aus") }}</button>
@@ -875,7 +872,7 @@
                    (.csv-entity-picker) statt der reinen Inhaltsbreite des
                    Knopftexts, die sonst mit jeder Auswahl neu ausgemessen
                    würde. -->
-              <span class="toolbar-field">
+              <span class="toolbar-field" x-show="!areaLocks('yearsCompare') || yearsCompareActive">
                 <span class="toolbar-field-label">{{ _("Soll Entität") }}</span>
                 <span class="dd-picker-wrap soll-entity-picker" x-data="entityPicker(ENTITY_OPTIONS, compareSollEntityId, (id) => setSollEntity(id))" @click.outside="open = false">
                   <button type="button" class="btn" :class="{'dd-picker-btn-clearable': entityId}" @click="toggleOpen($refs.sollEntitySearch)">
@@ -1350,8 +1347,7 @@
     const CHART_AREAS = {{ chart_areas | default({}) | tojson }};
     // Namen der Optionen, die nicht neben mehreren Bereichen gehen (Kennungen aus ChartAreas.conflicts()).
     const AREA_OPTION_NAMES = {
-      compare: {{ _("Vergleichen") | tojson }}, normalize: {{ _("Anteile (%)") | tojson }}, horizontal: {{ _("Horizontal") | tojson }},
-      showValues: {{ _("Werte anzeigen") | tojson }}, thresholds: {{ _("Schwellen an Balken") | tojson }},
+      longterm: {{ _("Langzeit") | tojson }}, yearsCompare: {{ _("Vorjahr mit Laufsumme oder Soll") | tojson }}, horizontal: {{ _("Horizontal") | tojson }},
       timeline: {{ _("Zeitstrahl") | tojson }}, donut: {{ _("Donut") | tojson }},
       states: {{ _("Zustände lassen sich nicht auf mehrere Bereiche aufteilen.") | tojson }},
     };

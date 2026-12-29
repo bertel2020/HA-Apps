@@ -216,18 +216,18 @@ def _split(ids: list[str]) -> dict:
 # (Entitäten, Optionen, was daran nicht zu mehreren Bereichen passt)
 CASES = [
     (COUNTERS, {}, []),
-    (COUNTERS, {"compare_settings": {"compare": True, "mode": "previous"}}, ["compare"]),
-    (COUNTERS, {"compare_settings": {"compare": True, "mode": "year"}}, ["compare"]),
-    (COUNTERS, {"compare_settings": {"compare": False, "mode": "year"}}, []),
+    (COUNTERS, {"compare_settings": {"compare": True, "mode": "previous"}}, []),
+    (COUNTERS, {"compare_settings": {"compare": True, "mode": "year"}}, []),
+    (COUNTERS, {"compare_settings": {"compare": True, "mode": "longterm"}, "range_key": "year"}, ["longterm"]),
+    (COUNTERS, {"compare_settings": {"compare": False, "mode": "longterm"}}, []),
+    # Laufsumme und Soll wirken nur beim Zeitraum Jahr.
+    (COUNTERS, {"compare_settings": {"compare": True, "mode": "previous", "cumsum": True}}, []),
+    (COUNTERS, {"compare_settings": {"compare": True, "mode": "previous", "cumsum": True}, "range_key": "year"}, ["yearsCompare"]),
+    (COUNTERS, {"compare_settings": {"compare": True, "mode": "previous", "target": COUNTERS[1]}, "range_key": "year"}, ["yearsCompare"]),
+    (COUNTERS, {"compare_settings": {"compare": True, "mode": "previous"}, "range_key": "year"}, []),
+    (COUNTERS, {"compare_settings": {"compare": False, "mode": "previous", "cumsum": True}, "range_key": "year"}, []),
     (COUNTERS, {"stacked": True}, []),
-    (COUNTERS, {"stacked": True, "normalize": True}, ["normalize"]),
-    # „Anteile (%)“ wirkt nur an mindestens zwei gestapelten Balken.
-    (COUNTERS, {"normalize": True}, []),
-    ([COUNTERS[0], LINES[0]], {"stacked": True, "normalize": True}, []),
-    (COUNTERS, {"stacked": True, "normalize": True, "hidden_entity_ids": COUNTERS[:1]}, []),
-    (COUNTERS, {"stacked": True, "normalize": True, "raw": True}, []),
-    (COUNTERS, {"stacked": True, "normalize": True, "series_style": {COUNTERS[0]: {"kind": "line"}}}, []),
-    (LINES, {"stacked": True, "normalize": True, "series_style": {e: {"kind": "bar"} for e in LINES}}, ["normalize"]),
+    (COUNTERS, {"stacked": True, "normalize": True}, []),
     (COUNTERS, {"resolution_preset": "full"}, ["full"]),
     (COUNTERS, {"resolution_preset": "coarse"}, []),
     (COUNTERS, {"resolution_preset": "full", "horizontal": True}, ["horizontal", "full"]),
@@ -243,20 +243,13 @@ CASES = [
     (STATES, {"chart_type": "heatmap", "range_key": "month"}, ["states", "heatmap"]),
     # Neben anderen Serien fallen Zustände heraus, das Chart bleibt ein Zeitverlauf.
     ([LINES[0], STATES[0]], {}, []),
-    (COUNTERS, {"show_values": True}, ["showValues"]),
-    (SWITCHES, {"show_values": True}, ["showValues"]),
-    (LINES, {"show_values": True}, []),
-    (COUNTERS, {"show_values": True, "raw": True}, []),
-    ([LINES[0], COUNTERS[0]], {"show_values": True, "hidden_entity_ids": COUNTERS[:1]}, []),
-    (COUNTERS, {"thresholds": {COUNTERS[0]: LIMIT}}, ["thresholds"]),
-    ([LINES[0], COUNTERS[0]], {"thresholds": {LINES[0]: LIMIT}}, []),
-    (COUNTERS, {"thresholds": {COUNTERS[0]: {"items": []}, "sensor.sperre_fremd": LIMIT}}, []),
-    (COUNTERS, {"thresholds": {COUNTERS[0]: LIMIT}, "series_style": {COUNTERS[0]: {"kind": "line"}}}, []),
+    (COUNTERS, {"show_values": True}, []),
+    (COUNTERS, {"thresholds": {COUNTERS[0]: LIMIT}}, []),
     (COUNTERS, {"average_line": True}, []),
 ]
 OPTION_NAMES = {
-    "compare": "Vergleichen", "normalize": "Anteile (%)", "horizontal": "Horizontal", "full": "Auflösung „Woche“", "donut": "Donut",
-    "timeline": "Zeitstrahl", "showValues": "Werte anzeigen", "thresholds": "Schwellen an Balken",
+    "longterm": "Langzeit", "yearsCompare": "Vorjahr mit Laufsumme oder Soll", "horizontal": "Horizontal", "full": "Auflösung „Woche“", "donut": "Donut",
+    "timeline": "Zeitstrahl",
 }
 
 
@@ -299,12 +292,12 @@ def test_the_server_refuses_what_does_not_fit_several_areas(typed, ids, options,
 
 
 def test_the_refusal_names_every_option_and_is_translated(typed) -> None:
-    body = {"name": "Sperre", "entity_ids": COUNTERS, "range_key": "month", "resolution_preset": "full", "show_values": True,
-            "compare_settings": {"compare": True, "mode": "previous"}, "chart_areas": _split(COUNTERS)}
+    body = {"name": "Sperre", "entity_ids": COUNTERS, "range_key": "month", "resolution_preset": "full", "chart_type": "donut",
+            "compare_settings": {"compare": True, "mode": "longterm"}, "chart_areas": _split(COUNTERS)}
     german = typed.post("/charts", json=body).json()["detail"]
-    assert "Vergleichen, Auflösung „Monat“, Werte anzeigen" in german
+    assert "Langzeit, Auflösung „Monat“, Donut" in german
     english = typed.post("/charts", json=body, headers={"Accept-Language": "en"}).json()["detail"]
-    assert "panels" in english and "Compare" in english and "Month" in english and "Show values" in english
+    assert "panels" in english and "Long-term" in english and "Month" in english
 
 
 def test_switches_with_areas_stay_a_time_series() -> None:
@@ -315,14 +308,15 @@ def test_switches_with_areas_stay_a_time_series() -> None:
 
 def combinations() -> list[dict]:
     """Alle Kombinationen der Optionen, für den Vergleich mit dem Editor (test_chart_areas_js.py)."""
-    flags = ("compare", "stacked", "normalize", "horizontal", "show_values", "raw")
+    flags = ("compare", "cumsum", "stacked", "normalize", "horizontal", "show_values", "raw")
     kinds = [(COUNTERS, ("auto", "donut")), ([*LINES, COUNTERS[0]], ("auto", "donut")), (SWITCHES, ("auto", "bar", "timeline", "donut")),
              (STATES, ("auto", "shares", "changes", "heatmap", "donut"))]
     out = []
     for values in itertools.product((False, True), repeat=len(flags)):
         options = dict(zip(flags, values, strict=True))
-        for preset, limits, (ids, chart_types) in itertools.product(("auto", "full"), ((), (COUNTERS[0], LINES[0])), kinds):
-            out += [{**options, "compare_settings": {"compare": options["compare"]}, "resolution_preset": preset, "chart_type": chart_type,
+        periods = (("week", "previous"), ("year", "previous"), ("year", "longterm"))
+        for (range_key, mode), preset, limits, (ids, chart_types) in itertools.product(periods, ("auto", "full"), ((), (COUNTERS[0], LINES[0])), kinds):
+            out += [{**options, "range_key": range_key, "compare_settings": {"compare": options["compare"], "mode": mode, "cumsum": options["cumsum"]}, "resolution_preset": preset, "chart_type": chart_type,
                      "entity_ids": ids, "hidden_entity_ids": [], "series_style": {}, "thresholds": {e: LIMIT for e in limits if e in ids}}
                     for chart_type in chart_types]
     return out
@@ -334,6 +328,9 @@ def test_every_combination_is_judged_one_by_one() -> None:
     for chart in combinations():
         found = chart_area_conflicts(chart, TYPES)
         seen.update(found)
-        assert ("compare" in found) == chart["compare"] and ("full" in found) == (chart["resolution_preset"] == "full")
+        compare = chart["compare_settings"]
+        assert ("longterm" in found) == (compare["compare"] and compare["mode"] == "longterm")
+        assert ("yearsCompare" in found) == (compare["compare"] and compare["mode"] == "previous" and chart["range_key"] == "year" and compare["cumsum"])
+        assert ("full" in found) == (chart["resolution_preset"] == "full")
         assert ("horizontal" in found) == (chart["horizontal"] and chart["resolution_preset"] == "full")
-    assert seen == {"compare", "normalize", "horizontal", "full", "states", "showValues", "thresholds", "timeline", "donut", "shares", "changes", "heatmap"}
+    assert seen == {"longterm", "yearsCompare", "horizontal", "full", "states", "timeline", "donut", "shares", "changes", "heatmap"}

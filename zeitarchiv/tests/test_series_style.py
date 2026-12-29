@@ -39,6 +39,16 @@ def test_clean_keeps_valid_entries_and_drops_the_rest() -> None:
     }
 
 
+def test_an_area_is_saved_but_the_query_gets_a_line(ingested) -> None:
+    """„Fläche“ ist eine gefüllte Linie: nur die Anzeige kennt sie, der Server liefert die Punkte einer Linie."""
+    from app.card_routes import query_kind
+
+    raw = {COUNTER: {"kind": "area"}, VALUE: {"kind": "area", "axis": "own"}, SWITCH: {"kind": "area"}}
+    assert series_style_clean(raw, IDS, TYPES) == {COUNTER: {"kind": "area"}, VALUE: {"kind": "area", "axis": "own"}}
+    assert ingested.get(f"/api/query-multi?entity_ids={COUNTER}&range=day&kinds={COUNTER}:area").status_code == 400
+    assert [query_kind(kind) for kind in ("area", "line", "bar")] == ["line", "line", "bar"]
+
+
 def test_clean_drops_empty_and_broken_input() -> None:
     assert series_style_clean(None, IDS) == {}
     assert series_style_clean("kaputt", IDS) == {}
@@ -146,5 +156,5 @@ def test_renderers_read_the_style_and_key_the_axis_alike() -> None:
 
 def test_the_editor_row_has_the_kind_field_and_the_own_axis_switch() -> None:
     template = template_text("chart_editor.html")
-    assert "setSeriesKind(" in template
+    assert "setSeriesKind(" in template and '<option value="area"' in template
     assert "setSeriesAxis(" in template

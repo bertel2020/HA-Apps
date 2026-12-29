@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from test_period_jump import TZ, _play, _points, _reply, _series
+from test_period_jump import NOW, TZ, _play, _points, _reply, _series
 
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node nicht installiert")
 
@@ -31,7 +31,7 @@ def page(client, monkeypatch):
     for entity in (A, B, C, D):
         index.get_or_create_entity(entity, "sensor", "total_increasing", "kWh")
 
-    def play(series: list[dict], *code: str, saved: dict | None = None, window: tuple = (START, END), **options) -> list:
+    def play(series: list[dict], *code: str, saved: dict | None = None, window: tuple = (START, END), now: datetime = NOW, **options) -> list:
         body = {"name": f"Bereiche {next(_number)}", "entity_ids": [s["entity_id"] for s in series], **WEEK,
                 "entity_names": {A: "PV", B: "Haus <b>1</b>", C: "Außen", D: "Wind"}, **(saved or {})}
         # Bereiche direkt gespeichert: Neben einer unverträglichen Option lehnt sie der Server ab, ein älteres oder
@@ -41,7 +41,7 @@ def page(client, monkeypatch):
         assert response.status_code == 200, response.text
         with index._lock, index._conn:
             index._conn.execute("UPDATE saved_charts SET chart_areas = ? WHERE id = ?", (json.dumps(areas), response.json()["id"]))
-        log = _play(client, f"/charts/{response.json()['id']}", "chart_editor.js", "chartEditor", _reply(*window, series),
+        log = _play(client, f"/charts/{response.json()['id']}", "chart_editor.js", "chartEditor", _reply(*window, series, now),
                     [["js", step] for step in code], "const CHART_ID", **options)
         return [entry[1] for entry in log if entry[0] == "js"]
 
@@ -246,11 +246,212 @@ def test_negative_bars_hang_below_zero(page) -> None:
     assert out["series"][1]["data"][0][2:4] == [0, -3] and out["y"][0]["extent"][0] <= -3
 
 
+# ---- Anteile (%) ---------------------------------------------------------------------------------------------------
+
+SHARES = {"stacked": True, "normalize": True}
+
+
+def test_shares_have_a_percent_axis_per_area(page) -> None:
+    out = page([_bar(A, 10), _bar(B, 30), _line(C), _bar(D, 7)], _DRAWN, saved={**_areas("mmm", a="a1", b="a1", c="a2", d="a3"), **SHARES})[0]
+    assert [s["data"][0][2:5] for s in out["series"][:2]] == [[0, 25, 10], [25, 100, 30]]
+    for one, two in zip(out["series"][0]["data"], out["series"][1]["data"]):
+        assert one[7] + two[7] == pytest.approx(100) and two[3] == pytest.approx(100)
+    assert out["y"][0]["extent"] == [0, 100] and out["y"][0]["labels"][-1] == "100 %"
+    # Ein einzelner Balken hat keine Anteile, sein Bereich bleibt absolut.
+    assert out["y"][2]["extent"][1] < 20 and out["series"][3]["data"][0][3] == 7
+
+
+def test_shares_of_negative_bars_reach_below_zero(page) -> None:
+    down = _series(B, "bar", [{"ts": p["ts"], "value": -30} for p in _points(START, 7)])
+    out = page([_bar(A, 10), down, _line(C)], _DRAWN, saved={**_areas(a="a1", b="a1", c="a2"), **SHARES})[0]
+    assert [s["data"][0][2:4] for s in out["series"][:2]] == [[0, 25], [0, -75]] and out["y"][0]["extent"] == [-100, 100]
+
+
+def test_the_percent_axis_stays_while_zoomed_and_shares_follow_the_legend(page) -> None:
+    code = _ZOOM + """zoom(48, 72); const zoomed = extents()[0]; page.toggleLegendItem('sensor.area_a', 'PV');
+      return [zoomed, extents()[0], chart.getOption().series.slice(0, 2).map((s) => (s.data[0] || []).slice(2, 4))];"""
+    saved = {**_areas(a="a1", b="a1", c="a2"), **SHARES, "dynamic_y_axis": True}
+    assert page([_bar(A, 10), _bar(B, 30), _line(C)], code, saved=saved)[0] == [[0, 100], [0, 100], [[], [0, 100]]]
+
+
+def test_the_tooltip_names_share_and_value(page) -> None:
+    saved = {**_areas(c="a1", a="a2", b="a2"), **SHARES, "stack_groups": _GROUPS}
+    out = page([_line(C), _bar(A, 10), _bar(B, 30)], _TIP % (5, 1), saved=saved)[0]
+    assert out["text"][-3:] == ["PV 25 % (10,0 kWh)", "Haus &lt;b&gt;1&lt;/b&gt; 75 % (30,0 kWh)", "Σ Quellen 40,0 kWh"]
+
+
+def test_shares_beside_a_line_keep_the_height(page) -> None:
+    out = page([_bar(A, 10), _bar(B, 30), _line(C, unit="kWh"), _line(D)], _DRAWN + "", _TIP % (5, 0), saved={**_areas(a="a1", b="a1", c="a1", d="a2"), **SHARES})
+    assert [s["data"][0][2:4] for s in out[0]["series"][:2]] == [[0, 10], [10, 40]] and out[0]["y"][0]["extent"][1] >= 40
+    assert [s["type"] for s in out[0]["series"]] == ["custom", "custom", "line", "line"], "keine Hilfsserie vom Typ bar"
+    assert "PV 10,0 kWh (25 %)" in out[1]["text"]
+
+
+# ---- Vergleichen ---------------------------------------------------------------------------------------------------
+
+PREVIOUS = {"compare_settings": {"compare": True, "mode": "previous"}}
+_WEEK = timedelta(days=7)
+_COMPARE_LINE = {**_COMPARE, "compare_points": _points(START - _WEEK, 168, timedelta(hours=1), 10)}
+
+
+def test_pale_bars_stand_beside_the_current_ones_and_lines_are_dashed(page) -> None:
+    look = """return chart.getOption().series.map((s) => [s.type, s.xAxisIndex, s.yAxisIndex, s.lineStyle && s.lineStyle.type,
+      s.type === 'custom' ? s.data[0].slice(2) : s.data.length, s.itemStyle.color]);"""
+    out = page([_line(C, **_COMPARE_LINE), _bar(A, 5, **_COMPARE), _bar(B, 8)], look, saved={**_areas(c="a1", a="a2", b="a2"), **PREVIOUS})[0]
+    assert [row[:3] for row in out] == [["line", 0, 0], ["line", 0, 0], ["custom", 1, 1], ["custom", 1, 1], ["custom", 1, 1]]
+    assert out[0][3] != "dashed" and out[1][3] == "dashed"
+    # [unten, oben, Wert, Platz, Plätze]: der Vergleich gleich hinter dem eigenen Balken.
+    assert [row[4] for row in out[2:]] == [[0, 5, 5, 0, 3], [0, 3, 3, 1, 3], [0, 8, 8, 2, 3]]
+    assert "0.5" in out[3][5] and out[3][5] != out[2][5]
+
+
+@pytest.mark.parametrize(("shown", "before"), [((2026, 2), (2026, 1)), ((2026, 3), (2026, 2)), ((2026, 11), (2026, 10))])
+def test_a_month_beside_a_longer_or_shorter_one(page, shown, before) -> None:
+    """Der 5. steht neben dem 5., auch über die Zeitumstellung; überzählige Tage fallen weg, fehlende bleiben leer."""
+    start, old = datetime(*shown, 1, tzinfo=TZ), datetime(*before, 1, tzinfo=TZ)
+    end = datetime(shown[0], shown[1] + 1, 1, tzinfo=TZ)
+    days, old_days = (end.date() - start.date()).days, (start.date() - old.date()).days
+    extra = {"compare_points": [{**p, "value": i + 1} for i, p in enumerate(_points(old, old_days))], "compare_window_start": old.timestamp(), "compare_window_end": start.timestamp()}
+    series = [_series(A, "bar", _points(start, days), **extra), _series(C, "line", _points(start, days), unit="°C", **extra)]
+    out = page(series, _DRAWN, saved={**_areas(a="a1", c="a2"), **PREVIOUS, "range_key": "month", "period_anchor": f"{start:%Y-%m}-10"}, window=(start, end), tz="Europe/Berlin")[0]
+    own, compare, _line_own, line = [s["data"] for s in out["series"]]
+    both = min(days, old_days)
+    assert len(own) == days and len(compare) == both and [r[4] for r in compare] == list(range(1, both + 1))
+    assert [r[:2] for r in compare] == [r[:2] for r in own[:both]]
+    assert line[both - 1][0] == own[both - 1][0] and line[-1][0] <= end.timestamp() * 1000
+    assert out["y"][0]["extent"][1] <= 35
+
+
+def test_the_compare_stack_has_its_own_place_and_shares(page) -> None:
+    series = [_bar(A, 10, **_COMPARE), _bar(B, 30, **{**_COMPARE, "compare_points": _points(START - _WEEK, 7, base=9)}), _line(C)]
+    saved = {**_areas(a="a1", b="a1", c="a2"), **PREVIOUS, "stacked": True}
+    rows = lambda out: [s["data"][0][2:7] for s in out["series"][:4]]  # noqa: E731
+    assert rows(page(series, _DRAWN, saved=saved)[0]) == [[0, 10, 10, 0, 2], [0, 3, 3, 1, 2], [10, 40, 30, 0, 2], [3, 12, 9, 1, 2]]
+    assert rows(page(series, _DRAWN, saved={**saved, "normalize": True})[0]) == [[0, 25, 10, 0, 2], [0, 25, 3, 1, 2], [25, 100, 30, 0, 2], [25, 100, 9, 1, 2]]
+
+
+def test_a_hidden_series_takes_its_comparison_along(page) -> None:
+    rows = "return chart.getOption().series.map((s) => (s.data[0] || []).slice(4, 7));"
+    log = page([_bar(A, 5, **_COMPARE), _bar(B, 8, **_COMPARE), _line(C)], rows, "page.toggleLegendItem('sensor.area_a', 'PV');", rows, saved={**_areas(a="a1", b="a1", c="a2"), **PREVIOUS})
+    assert log[0][:4] == [[5, 0, 4], [3, 1, 4], [8, 2, 4], [3, 3, 4]] and log[2][:4] == [[], [], [8, 0, 2], [3, 1, 2]]
+
+
+@pytest.mark.parametrize("hour", [30, 47.5])
+def test_the_tooltip_names_the_day_of_the_compared_value(page, hour) -> None:
+    out = page([_line(C, **_COMPARE_LINE), _bar(A, 5, **_COMPARE)], _TIP % (hour, 1), saved={**_areas(c="a1", a="a2"), **PREVIOUS})[0]["text"]
+    now, before = START + timedelta(hours=int(hour)), START - _WEEK + timedelta(hours=int(hour))
+    assert out[0] == f"{now:%d.%m.%Y, %H:%M}"
+    names = [line for line in out if "Vorperiode" in line]
+    assert len(names) == 2 and f"{before:%d.%m.%Y, %H:%M}" in names[0] and f"{before:%d.%m.%Y}" in names[1] and "4,0 kWh" in names[1]
+    assert [line.split(" ")[0] for line in out[1:]] == ["Heizkreis", "Außen", "Außen", "Energie", "PV", "PV"]
+
+
+def test_after_now_the_tooltip_names_only_the_comparison(page) -> None:
+    now = START + timedelta(days=3, hours=5)
+    out = page([_line(C, **_COMPARE_LINE), _bar(A, 5, 4, **_COMPARE)], _TIP % (24 * 5 + 2, 1), _TIP % (24 * 3 + 2, 1), saved={**_areas(c="a1", a="a2"), **PREVIOUS}, now=now)
+    later, today = (entry["text"] for entry in out)
+    assert later[0].startswith(f"{START + timedelta(days=5):%d.%m.%Y}") and all("Vorperiode" in line for line in later if "kWh" in line or "°C" in line)
+    assert sum("kWh" in line for line in today) == 2
+
+
+def test_the_scales_follow_the_comparison_while_zoomed(page) -> None:
+    high = {**_COMPARE, "compare_points": _points(START - _WEEK, 7, base=300)}
+    code = _ZOOM + "zoom(48, 72); const on = extents()[0][1]; page.toggleLegendItem('sensor.area_a', 'PV'); return [on, extents()[0][1], apart()];"
+    on, off, apart = page([_bar(A, 5, **high), _bar(B, 3), _series(C, "line", _points(START, 168 * 12, timedelta(minutes=5)), unit="W")], code, saved={**_areas(a="a1", b="a1", c="a2"), **PREVIOUS, "dynamic_y_axis": True})[0]
+    assert on >= 302 and off <= 10 and apart < 0.5
+
+
+def test_comparing_with_areas_uses_automatic_steps_and_keeps_the_chosen_one(page) -> None:
+    code = """const seen = [[page.groupingActive, page.grouping]]; page.load = () => {};
+      page.setCompareMode('previous'); seen.push([page.groupingActive, page.grouping, page.addAreaLocked]);
+      page.resolutionPreset = 'coarse'; page.disableCompare(); seen.push([page.groupingActive, page.grouping, page.resolutionPreset]); return seen;"""
+    assert page([_bar(A, **_COMPARE), _line(C)], code, saved=_grouped(3600, a="a1", c="a2"))[0] == [[True, 3600], [False, "auto", False], [True, 3600, "auto"]]
+
+
+def test_a_running_sum_from_before_does_not_come_back_with_areas(page) -> None:
+    """Laufsumme und Soll sind mit Bereichen ausgeblendet; ein Wechsel auf „Jahr“ machte das Chart sonst wieder ungeteilt."""
+    saved = {**_areas(a="a1", c="a2"), "compare_settings": {"compare": True, "mode": "previous", "cumsum": True, "target": C}}
+    code = """page.load = () => {}; const seen = [page.areaBlockedText]; page.applyRange('year');
+      return [...seen, page.compareCumsum, page.compareSollEntityId, page.yearsCompareActive, page.drawnAreas().length];"""
+    assert page([_bar(A, **_COMPARE), _line(C)], code, saved=saved)[0] == ["", False, "", False, 2]
+    assert page([_bar(A, **_COMPARE), _line(C)], "page.load = () => {}; page.applyRange('year'); return page.compareCumsum;",
+                saved={"compare_settings": saved["compare_settings"]}) == [True]
+
+
+# ---- Zahlen und Schwellen an Balken --------------------------------------------------------------------------------
+
+VALUES = {"show_values": True}
+# Gezeichnete Beschriftungen je Balkenserie.
+_NUMBERS = """const texts = () => chart.getModel().getSeries().filter((s) => s.subType === 'custom').map((s) => { const d = s.getData();
+    return Array.from({length: d.count()}, (_, i) => { const el = d.getItemGraphicEl(i); if (!el) return null;
+      const texts = el.childrenRef ? el.childrenRef().slice(1).map((t) => t.style.text) : []; return texts.length > 1 ? texts : texts[0] || ''; }); });
+"""
+
+
+def test_show_values_writes_the_numbers_on_the_bars(page) -> None:
+    out = page([_bar(A, 5), _bar(B, 0), _line(C)], _NUMBERS + "return texts();", saved={**_areas(a="a1", b="a1", c="a2"), **VALUES})[0]
+    assert out[0] == ["5,0", "6,0", "7,0", "5,0", "6,0", "7,0", "5,0"] and out[1][:3] == [None, "1,0", "2,0"], "0 ohne Balken und Zahl"
+
+
+def test_numbers_too_wide_for_their_bars_are_left_out_together(page) -> None:
+    days = _series(A, "bar", _points(START, 168, timedelta(hours=1), 12345))
+    saved = {**_grouped(3600, a="a1", c="a2"), **VALUES}
+    code = _NUMBERS + _ZOOM + "const seen = [new Set(texts()[0]).size]; zoom(24, 30); seen.push(texts()[0].filter(Boolean).length); page.resetZoom(); seen.push(texts()[0].filter(Boolean).length); return seen;"
+    assert page([days, _series(C, "line", _points(START, 168 * 12, timedelta(minutes=5)), unit="W")], code, saved=saved)[0] == [1, 6, 0]
+
+
+def test_numbers_of_a_stack_and_its_shares(page) -> None:
+    series, base = [_bar(A, 10), _bar(B, 30), _line(C)], {**_areas("ll", a="a1", b="a1", c="a2"), "stacked": True}
+    code = _NUMBERS + "return texts().map((s) => s[0]);"
+    assert page(series, code, saved={**base, **VALUES})[0] == ["10,0", "30,0"]
+    assert page(series, code, saved={**base, **VALUES, "normalize": True})[0] == ["25 %", "75 %"]
+    assert page(series, code, saved={**base, "normalize": True})[0] == ["", ""]
+    # Neben einer Linie derselben Achse bleibt die Höhe, die Anteile stehen im Segment und die Summe darüber.
+    mixed = [_bar(A, 10), _bar(B, 30), _line(C, 20, "kWh"), _line(D)]
+    assert page(mixed, code, saved={**_areas("ll", a="a1", b="a1", c="a1", d="a2"), "stacked": True, "normalize": True})[0] == ["25 %", ["75 %", "40,0"]]
+
+
+def test_the_compared_bars_carry_their_numbers_too(page) -> None:
+    out = page([_bar(A, 5, **_COMPARE), _line(C)], _NUMBERS + "return texts().map((s) => s[0]);", saved={**_areas(a="a1", c="a2"), **PREVIOUS, **VALUES})[0]
+    assert out == ["5,0", "3,0"]
+
+
+def test_numbers_find_room_above_the_highest_bar(page) -> None:
+    code = """const d = chart.getModel().getSeriesByIndex(0).getData(), top = chart.getOption().grid[0].top;
+      return Array.from({length: 7}, (_, i) => { const [bar, text] = d.getItemGraphicEl(i).childrenRef(); return [text.y < bar.shape.y, text.y - 10 >= top]; });"""
+    assert page([_bar(A, 18), _line(C)], code, saved={**_areas("ss", a="a1", c="a2"), **VALUES})[0] == [[True, True]] * 7
+
+
+@pytest.mark.parametrize("items", [[{"value": 6}], [{"value": 5.5, "color": "palette:2"}, {"value": 6.5, "color": "palette:3"}]])
+def test_bars_can_be_coloured_by_thresholds_also_by_a_single_one(page, items) -> None:
+    """Der Wert steht bei den eigenen Balken an Stelle 4. Dass der ganze Balken die Farbe nimmt, prüft die Kachel (test_chart_areas_tile.py)."""
+    look = "const o = chart.getOption(); chart.renderToSVGString(); return [o.series[0].markLine.data.length, o.visualMap.map((v) => v.dimension)];"
+    saved = {**_areas(a="a1", c="a2"), "thresholds": {A: {"items": items, "curve": True, "above": "palette:4"}}}
+    assert page([_bar(A, 5), _line(C)], look, saved=saved)[0] == [len(items), [4]]
+
+
+# ---- Fläche je Serie -----------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("areas", [{}, _areas(c="a1", d="a2")])
+@pytest.mark.parametrize("fill", [True, False])
+def test_an_area_is_filled_whatever_the_switch_says_and_asks_for_a_line(page, areas, fill) -> None:
+    look = "return [chart.getOption().series.map((s) => (s.areaStyle || {}).opacity ?? null), page.kindsParam(page.selectedEntityIds), page.kindValue('sensor.area_c')];"
+    saved = {**areas, **PREVIOUS, "area_fill": fill, "series_style": {C: {"kind": "area"}, D: {"kind": "line"}}}
+    series = [_line(C, **_COMPARE_LINE), _line(D, 40, "%", 2)]
+    # Kräftiger als die dezente Füllung des ganzen Charts, sonst wäre neben ihr kein Unterschied zu sehen.
+    assert page(series, look, saved=saved)[0] == [[0.2, 0.1, 0.08 if fill else None], f"{C}:line,{D}:line", "area"]
+
+
+def test_the_kind_of_a_series_can_be_set_to_area(page) -> None:
+    code = "page.load = () => {}; const seen = []; for (const k of ['area', 'x', 'line', 'auto']) { page.setSeriesKind('sensor.area_c', k); seen.push(page.kindValue('sensor.area_c')); } return seen;"
+    assert page([_line(C), _bar(A)], code) == [["area", "auto", "line", "auto"]]
+
+
 def test_helper_lines_belong_to_the_area_of_their_series(page) -> None:
     saved = {**_areas(c="a1", a="a2", d="a2"), "average_line": True, "thresholds": {**_THRESHOLDS, A: {"items": [{"value": 6}]}}}
     out = page([_line(C), _bar(A), _line(D, 40, "%", 2)], _DRAWN, saved=saved)[0]
-    # Durchschnitt an allen, Schwellen nur an der Linie.
-    assert [(s["x"], s["y"], s["average"]) for s in out["series"]] == [(0, 0, 3), (1, 1, 1), (1, 2, 1)]
+    # Durchschnitt an allen, dazu die Schwellen.
+    assert [(s["x"], s["y"], s["average"]) for s in out["series"]] == [(0, 0, 3), (1, 1, 2), (1, 2, 1)]
     out = page([_line(C), _line(D, 40, "%", 2)], _DRAWN, saved={**saved, **_areas(c="a1", d="a2"), "average_style": "rolling"})[0]
     assert [(s["name"], s["x"], s["y"]) for s in out["series"]] == [
         ("Außen", 0, 0), ("Außen (Ø gleitend)", 0, 0), ("Wind", 1, 1), ("Wind (Ø gleitend)", 1, 1)]
@@ -308,7 +509,7 @@ def test_an_open_tooltip_is_closed_before_drawing_again(page) -> None:
 
 
 @pytest.mark.parametrize("option", [
-    {"compare_settings": {"compare": True, "mode": "previous"}}, {"stacked": True, "normalize": True}, {"resolution_preset": "full"}, {"chart_type": "donut"},
+    {"compare_settings": {"compare": True, "mode": "previous", "cumsum": True}, "range_key": "year"}, {"resolution_preset": "full"}, {"chart_type": "donut"},
 ])
 def test_an_option_that_does_not_fit_wins_over_the_areas(page, option) -> None:
     out = page([_bar(A, **_COMPARE), _bar(B, 3, **_COMPARE)], "return [(chart.getOption().grid || []).length, chart.getOption().series.map((s) => s.type), chartEl.style.height || ''];",
@@ -800,9 +1001,9 @@ def test_a_new_area_does_not_repeat_a_name_and_the_ninth_is_locked(page) -> None
 
 
 @pytest.mark.parametrize(("option", "locked"), [
-    ({}, False), ({"stacked": True}, False), ({"stacked": True, "normalize": True}, True), ({"resolution_preset": "full"}, True),
-    ({"chart_type": "donut"}, True), ({"compare_settings": {"compare": True, "mode": "previous"}}, True), ({"show_values": True}, True),
-    ({"thresholds": {A: {"items": [{"value": 6}]}}}, True),
+    ({}, False), ({"stacked": True}, False), ({"stacked": True, "normalize": True}, False), ({"resolution_preset": "full"}, True),
+    ({"chart_type": "donut"}, True), ({"compare_settings": {"compare": True, "mode": "previous"}}, False), ({"show_values": True}, False),
+    ({"thresholds": {A: {"items": [{"value": 6}]}}}, False),
 ])
 def test_an_option_that_does_not_fit_locks_the_button(page, option, locked) -> None:
     assert page([_bar(A, **_COMPARE), _bar(B, 3, **_COMPARE)], "page.addArea(); return [page.addAreaLocked, page.areaCards.length];",
@@ -864,11 +1065,11 @@ def test_the_page_offers_cards_and_a_field_per_series(client) -> None:
 # ---- Gesperrte Optionen --------------------------------------------------------------------------------------------
 
 _LOCKS = """return {button: page.addAreaLocked, text: page.areaBlockedText,
-  on: {compare: page.compare, normalize: page.normalize, horizontal: page.horizontal, preset: page.resolutionPreset, donut: page.donut,
-       timeline: page.timeline, showValues: page.showValues, thresholds: page.thresholdItems('sensor.area_a').length}};"""
-_ALL_ON = """page.setCompareMode('previous'); page.setLongterm(); page.setHorizontal(true); page.setNormalize(true); page.setShowValues(true);
-  page.setDisplayMode('donut'); page.setDisplayMode('timeline'); page.addThreshold('sensor.area_a');"""
-_OFF = {"compare": False, "normalize": False, "horizontal": False, "preset": "auto", "donut": False, "timeline": False, "showValues": False, "thresholds": 0}
+  on: {compare: page.compare, horizontal: page.horizontal, preset: page.resolutionPreset, donut: page.donut,
+       timeline: page.timeline}};"""
+_ALL_ON = """page.setLongterm(); page.setHorizontal(true);
+  page.setDisplayMode('donut'); page.setDisplayMode('timeline');"""
+_OFF = {"compare": False, "horizontal": False, "preset": "auto", "donut": False, "timeline": False}
 
 
 @pytest.mark.parametrize("areas", ["page.addArea();", f"page.addArea(); page.setArea('{A}', 'a2');"])
@@ -885,13 +1086,10 @@ def test_without_areas_the_same_options_work(page) -> None:
 
 
 @pytest.mark.parametrize(("option", "off", "name"), [
-    ({"compare_settings": {"compare": True, "mode": "previous"}}, "page.disableCompare();", "Vergleichen"),
-    ({"stacked": True, "normalize": True}, "page.setNormalize(false);", "Anteile (%)"),
+    ({"compare_settings": {"compare": True, "mode": "previous", "cumsum": True}, "range_key": "year"}, "page.disableCompare();", "Vorjahr mit Laufsumme oder Soll"),
     ({"resolution_preset": "full"}, "page.resolutionPreset = 'auto'; page.onResolutionChange();", "Auflösung „Woche“"),
     ({"resolution_preset": "full", "horizontal": True}, "page.setHorizontal(false);", "Horizontal, Auflösung „Woche“"),
     ({"chart_type": "donut"}, "page.setDisplayMode('timeseries');", "Donut"),
-    ({"show_values": True}, "page.setShowValues(false);", "Werte anzeigen"),
-    ({"thresholds": {A: {"items": [{"value": 6}]}}}, f"page.removeThreshold('{A}', 0);", "Schwellen an Balken"),
 ])
 def test_the_button_names_the_option_and_is_free_without_it(page, option, off, name) -> None:
     """Auch neben schon gespeicherten Bereichen: Ausschalten geht immer."""
@@ -901,25 +1099,14 @@ def test_the_button_names_the_option_and_is_free_without_it(page, option, off, n
         assert (after["button"], after["text"]) == (False, "")
 
 
-def test_an_option_without_effect_does_not_lock(page) -> None:
-    """Ein einzelner Balken hat keine Anteile, und der Schalter dafür ist ausgeblendet: Er dürfte nichts sperren."""
-    assert page([_line(C), _bar(A)], _LOCKS, saved={"stacked": True, "normalize": True})[0]["button"] is False
-    out = page([_line(C), _bar(A)], _DRAWN, saved={**_areas(c="a1", a="a2"), "stacked": True, "normalize": True})[0]
-    assert len(out["grids"]) == 2
+def test_shares_can_be_switched_on_with_areas(page) -> None:
+    code = "page.addArea(); page.setNormalize(true); return [page.normalize, page.addAreaLocked];"
+    assert page([_bar(A), _bar(B, 3)], code, saved={"stacked": True}) == [[True, False]]
 
 
-@pytest.mark.parametrize("step", ["page.toggleStacked();", "page.addStack();", f"page.setStack('{A}', 'new');"])
-def test_stacking_starts_absolute_with_areas(page, step) -> None:
-    """„Anteile (%)“ kann von früher gewählt sein, ohne zu wirken. Mit Bereichen darf es beim Stapeln nicht aufleben."""
-    look = step + " return [page.stacked, page.normalize];"
-    series, latent = [_bar(A), _bar(B, 3)], {"normalize": True}
-    assert page(series, look, saved={**latent, **_areas(a="a1", b="a2")}) == [[True, False]]
-    assert page(series, look, saved=latent) == [[True, True]]
-
-
-def test_thresholds_stay_possible_on_lines(page) -> None:
-    code = f"page.addThreshold('{C}'); page.addThreshold('{A}'); return [page.thresholdItems('{C}').length, page.thresholdItems('{A}').length, page.addAreaLocked];"
-    assert page([_line(C), _bar(A)], code, saved=_areas(c="a1", a="a2")) == [[1, 0, False]]
+def test_numbers_and_thresholds_can_be_switched_on_with_areas(page) -> None:
+    code = f"page.setShowValues(true); page.addThreshold('{C}'); page.addThreshold('{A}'); return [page.showValues, page.thresholdItems('{C}').length, page.thresholdItems('{A}').length, page.addAreaLocked];"
+    assert page([_line(C), _bar(A)], code, saved=_areas(c="a1", a="a2")) == [[True, 1, 1, False]]
 
 
 def test_a_full_set_of_areas_needs_no_reason(page) -> None:
@@ -940,10 +1127,10 @@ def test_switches_can_be_divided_after_leaving_the_timeline(page) -> None:
 
 def test_the_menu_shows_the_reason_in_the_row(client) -> None:
     html = client.get("/charts/new").text
-    for option in ("compare", "full", "donut", "timeline", "shares", "changes", "heatmap", "normalize", "horizontal", "showValues", "thresholds"):
+    for option in ("longterm", "yearsCompare", "full", "donut", "timeline", "shares", "changes", "heatmap", "horizontal"):
         assert f"areaLocks('{option}'" in html, option
-    for text in ("Vergleichen geht nicht mit mehreren Bereichen.", "Donut nicht mit mehreren Bereichen", "Zeitstrahl und Donut nicht mit mehreren Bereichen",
-                 "Horizontal nicht mit mehreren Bereichen", "Mit mehreren Bereichen gibt es Schwellen nur an Linien.", "nicht mit mehreren Bereichen"):
+    for text in ("Langzeit nicht mit mehreren Bereichen", "Laufsumme und Soll nicht mit mehreren Bereichen", "Donut nicht mit mehreren Bereichen", "Zeitstrahl und Donut nicht mit mehreren Bereichen",
+                 "Horizontal nicht mit mehreren Bereichen", "nicht mit mehreren Bereichen"):
         assert text in html, text
     assert 'x-text="areaBlockedText"' in html
 
