@@ -346,6 +346,12 @@ def test_the_tooltip_names_the_day_of_the_compared_value(page, hour) -> None:
     assert [line.split(" ")[0] for line in out[1:]] == ["Heizkreis", "Außen", "Außen", "Energie", "PV", "PV"]
 
 
+def test_the_comparison_finds_its_series_also_when_two_share_a_name(page) -> None:
+    saved = {**_areas(a="a1", b="a2"), **PREVIOUS, "entity_names": {A: "X", B: "X"}}
+    out = page([_bar(A, 5, **_COMPARE), _bar(B, 9, **_COMPARE)], _TIP % (50, 1), saved=saved)[0]["text"]
+    assert ["Vorperiode" in line for line in out if line.startswith("X")] == [False, True, False, True], out
+
+
 def test_after_now_the_tooltip_names_only_the_comparison(page) -> None:
     now = START + timedelta(days=3, hours=5)
     out = page([_line(C, **_COMPARE_LINE), _bar(A, 5, 4, **_COMPARE)], _TIP % (24 * 5 + 2, 1), _TIP % (24 * 3 + 2, 1), saved={**_areas(c="a1", a="a2"), **PREVIOUS}, now=now)
@@ -856,6 +862,50 @@ def test_bars_become_finer_in_the_section_and_coarse_again(page) -> None:
     assert step < 86400 and fine["bars"] == [[5 + 2 * 86400 // step, 41, True]] * 2 and fine["range"] == pytest.approx([48, 54])
     assert "ein Balken je" in fine["hint"] and fine["notes"][0] == fine["notes"][1] != "Σ je 1 Tag" and fine["y"][0] < 1
     assert coarse["bars"] == [[7, 41, True]] * 2 and coarse["state"] == "" and coarse["notes"] == ["Σ je 1 Tag"] * 2 and coarse["y"][0] >= 7
+
+
+# Achse und Durchschnittslinie im Ausschnitt; top: höchster sichtbarer Balken der ersten Serie.
+_FINE = _ZOOM + """const o = chart.getOption(), r = page.zoomRange || {start: -Infinity, end: Infinity};
+  return {state: page.refineBarState, y: extents(), top: Math.max(...o.series.find((s) => s.type === 'custom').data.filter((b) => b[1] > r.start && b[0] < r.end).map((b) => b[3])),
+    mark: o.series.map((s) => (s.markLine ? s.markLine.data.map((d) => d.yAxis) : null)), label: o.series.map((s) => (s.markLine && s.markLine.label && s.markLine.label.formatter ? s.markLine.label.formatter() : null)),
+    outside: page.thresholdOutside, drawn: chart.renderToSVGString().match(/Ø [0-9,]+ kWh/g)};"""
+_BACK = _ZOOM + "page.resetZoom(); page._refine.run();"
+
+
+def test_finer_bars_fill_a_fixed_axis_too(page) -> None:
+    """Die Achse der Tagesbalken machte Stundenbalken fast unsichtbar. Eine Achse nur mit Linien bleibt fest."""
+    saved = {**_areas("mmm", a="a1", b="a2", c="a3"), "dynamic_y_axis": False}
+    series = [_bar(A), _bar(B, 5), _line(C, 100)]
+    before, _, fine, _, moved, _, back = page(series, _FINE, _REFINE, _FINE, _ZOOM + "zoom(120, 126); page._refine.run();", _FINE, _BACK, _FINE, saved=saved)
+    for look in (fine, moved):
+        assert look["state"] == "bars" and look["y"][0][0] == 0 and look["top"] <= look["y"][0][1] <= 2 * look["top"]
+        assert look["y"][2] == before["y"][2]
+    assert back["y"] == before["y"] and back["top"] == before["top"]
+
+
+def test_a_fixed_axis_stays_when_its_finer_bars_are_hidden(page) -> None:
+    saved = {**_areas(a="a1", c="a1", b="a2"), "dynamic_y_axis": False}
+    code = "page.toggleLegendItem('sensor.area_a', 'PV');"
+    before, _, _, hidden = page([_bar(A), _line(C, 100, unit="kWh"), _bar(B)], _FINE, _REFINE, code, _ZOOM + "return extents();", saved=saved)
+    assert hidden[0] == before["y"][0]
+
+
+@pytest.mark.parametrize("dynamic", [True, False])
+def test_the_average_line_follows_the_finer_bars_and_comes_back(page, dynamic) -> None:
+    saved = {**_areas(a="a1", c="a2"), "average_line": True, "dynamic_y_axis": dynamic, "thresholds": {A: {"items": [{"value": 6}]}}}
+    before, _, fine, _, back = page([_bar(A), _line(C)], _FINE, _REFINE, _FINE, _BACK, _FINE, saved=saved)
+    assert before["mark"][0] == [pytest.approx(41 / 7), 6] and before["label"][0] == "Ø 5,9 kWh"
+    # Alle sichtbaren feinen Balken sind gleich hoch, ihr Durchschnitt ist ihre Höhe. Die Schwelle bleibt.
+    assert fine["state"] == "bars" and fine["mark"][0] == [pytest.approx(fine["top"]), 6] and fine["label"][0] == "Ø 0,3 kWh"
+    assert [look["drawn"] for look in (before, fine, back)] == [["Ø 5,9 kWh"], ["Ø 0,3 kWh"], ["Ø 5,9 kWh"]]
+    assert fine["mark"][1] == before["mark"][1], "Linien behalten ihren Durchschnitt"
+    assert (back["mark"], back["label"]) == (before["mark"], before["label"])
+
+
+def test_thresholds_beyond_the_axis_of_finer_bars_are_named(page) -> None:
+    saved = {**_areas(a="a1", c="a2"), "dynamic_y_axis": False, "thresholds": {A: {"items": [{"value": 6}]}}}
+    before, _, fine, _, back = page([_bar(A), _line(C)], _FINE, _REFINE, _FINE, _BACK, _FINE, saved=saved)
+    assert fine["outside"] != before["outside"] == back["outside"]
 
 
 def test_few_day_bars_have_the_zoom_buttons_and_a_fixed_step_never_changes(page) -> None:

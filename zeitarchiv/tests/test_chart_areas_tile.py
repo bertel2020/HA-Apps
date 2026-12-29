@@ -350,6 +350,12 @@ def test_a_hidden_series_takes_its_comparison_along() -> None:
     assert (out[0], out[3], out[1], out[4]) == ([], [], [8, 0, 2], [3, 1, 2])
 
 
+def test_the_comparison_finds_its_series_also_when_two_share_a_name() -> None:
+    saved = {**_areas(a="a1", b="a2"), **PREVIOUS, "entity_names": {A: "X", B: "X"}}
+    out = _tile([_bar(A, 5, **_COMPARE), _bar(B, 9, **_COMPARE)], _TIP % (50, 1), saved=saved)["text"]
+    assert ["Vorperiode" in line for line in out if line.startswith("X")] == [False, True, False, True], out
+
+
 def test_an_open_tooltip_is_closed_before_drawing_again() -> None:
     spy = """const calls = [], send = chart.dispatchAction;
       chart.dispatchAction = (a, ...r) => { calls.push(a.type); return send.call(chart, a, ...r); };

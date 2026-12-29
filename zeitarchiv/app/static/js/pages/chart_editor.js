@@ -2871,10 +2871,11 @@
           if (bars.length) this.layoutAreaBars();
           // Im Ausschnitt stehen die Y-Skalen fest und müssen den sichtbaren Serien von Hand folgen.
           chartInstance.setOption({
-            series: bars.map(bar => ({id: bar.id, data: rows.get(bar.index)})),
+            series: bars.map(bar => ({id: bar.id, data: rows.get(bar.index), ...(bar.markLine ? {markLine: bar.markLine} : {})})),
             ...(this.zoomRange || bars.some(bar => bar.label) ? {yAxis: this.areaScales()} : {}),
           });
           this.fitAreas();
+          this.updateThresholdOutside(this._thresholdAxes);
         },
         // Ausschnitt mit mehreren Bereichen setzen (null = ganzer Zeitraum).
         zoomAreas(range) {
@@ -2899,13 +2900,15 @@
         },
         // Y-Skalen aller Bereiche für den Ausschnitt. filterMode ist dort 'none' (sonst verschwänden Balken, die am Rand
         // beginnen), ECharts skaliert also nicht selbst. Ohne Ausschnitt oder bei „Y-Achse fest“ gelten die alten Grenzen.
+        // Achsen mit feineren Balken folgen immer: Ein Stundenbalken wäre auf der Achse der Tagesbalken kaum zu sehen.
         areaScales() {
-          const {y, follow, hold, rows} = areaCtx;
+          const {y, follow, hold, rows, bars} = areaCtx;
+          const finer = new Set(bars.filter(bar => bar.finer && !this.legendHiddenIds.includes(bar.entityId)).map(bar => bar.axis));
           const gaps = this.areaGaps();
           const percent = ChartAreas.PERCENT_AXIS;
           const zoom = this.zoomRange;
           return y.map(({min, max, scale, splitNumber, minInterval}, i) => {
-            const extent = follow && zoom && max !== percent.max && ChartAreas.visibleExtent(
+            const extent = (follow || finer.has(i)) && zoom && max !== percent.max && ChartAreas.visibleExtent(
               hold.filter(h => h.axis === i && !this.legendHiddenIds.includes(h.entityId))
                 .map(h => (h.bucket ? {bars: rows.get(h.seriesIndex) || []} : {data: h.data})),
               zoom.start, zoom.end,
@@ -3691,6 +3694,7 @@
             const durchschnitt = this.averageLine && !isStackedBar && this.averageStyle === 'flat'
               ? averageOf(mainPoints.map(p => p.value))
               : null;
+            const averageText = value => `Ø ${fmtNum(value, seriesDecimals)}${s.unit ? ' ' + s.unit : ''}`;
             if (durchschnitt !== null) {
               main.markLine = {
                 silent: true,
@@ -3700,7 +3704,7 @@
                   position: 'insideEndTop',
                   fontSize: Math.round(10.5 * UI_FONT_SCALE * 10) / 10,
                   color: getComputedStyle(document.body).getPropertyValue('--ink-muted'),
-                  formatter: () => `Ø ${fmtNum(durchschnitt, seriesDecimals)}${s.unit ? ' ' + s.unit : ''}`,
+                  formatter: () => averageText(durchschnitt),
                 },
                 // Horizontal ist die Werte-Achse die x-Achse (s. o.) — der
                 // Durchschnitt liegt dann bei einem x-, nicht y-Wert.
@@ -3752,13 +3756,29 @@
               // Feinere Balken beim Hineinzoomen: ChartAreas.barStep() wählt die Stufe, bei fester Gruppierung wechselt sie nie.
               if (grouping === 'auto' && !this.compare && !this.showValues && this.resolutionPreset === 'auto' && ChartAreas.barStep(ChartZoom.minSpan, step, false)) {
                 const holdEntry = holdSeries[holdSeries.length - 1];
+                const slot = barSlot(s, this.windowStart);
+                // Hinter dem Durchschnitt stehen die Schwellen, sie bleiben.
+                const otherLines = durchschnitt !== null ? main.markLine.data.slice(1) : [];
                 refineBars.push({
                   id: main.id, entityId: s.entity_id, coarse: mainPoints, step, origin: this.windowStart, stackKey: stackKeys[i], factor: s.unit_factor || 1,
                   show: (points, seconds) => {
                     const fine = points.filter(p => p.step);
                     fineSteps.set(s.entity_id, new Map(fine.map(p => [p.ts, p.step])));
                     bar.item.points = points;
-                    bar.step = fine.length && seconds ? ChartAreas.stepOf(seconds) : step;
+                    bar.finer = fine.length > 0 && !!seconds;
+                    bar.step = bar.finer ? ChartAreas.stepOf(seconds) : step;
+                    if (durchschnitt !== null) {
+                      // Feinere Balken: Durchschnitt der sichtbaren. Daneben stehen noch grobe, mit ihnen hätte er keinen Sinn.
+                      const zoom = this.zoomRange;
+                      const average = !bar.finer || !zoom ? durchschnitt : averageOf(fine.filter(p => {
+                        const [begin, end] = slot([null, null, p.ts * 1000]);
+                        return end > zoom.start && begin < zoom.end;
+                      }).map(p => p.value));
+                      bar.markLine = {
+                        data: [...(average === null ? [] : [{yAxis: average}]), ...otherLines],
+                        label: {formatter: () => averageText(average)},
+                      };
+                    }
                     holdEntry.data = points.map(p => [p.ts * 1000, p.value, p.ts * 1000, s.unit, seriesDecimals, isDurationSeries(s)]);
                     const entry = clickSeries.find(c => c.id === main.id);
                     if (entry) entry.data = holdEntry.data;
@@ -3867,7 +3887,7 @@
               if (areas.length) {
                 holdSeries.push({
                   seriesIndex: echartsSeries.length, name: cmpName, color: withOpacity(color, 0.5), data: compareData,
-                  bucket: chartType === 'bar', axis: unitIndex, entityId: s.entity_id, compareOf: displayName,
+                  bucket: chartType === 'bar', axis: unitIndex, entityId: s.entity_id, compareOf: displayName, ownIndex: echartsSeries.indexOf(main),
                 });
                 if (chartType === 'bar') {
                   // Gleich hinter dem eigenen Balken: Er bekommt den Platz daneben.
