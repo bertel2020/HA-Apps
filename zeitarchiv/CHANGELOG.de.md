@@ -83,6 +83,11 @@
   - Die Dauer am Monatsanfang stimmt auch, wenn mehrere Monate auf einmal archiviert oder frühere Monate nachträglich importiert werden
 - **Entitäten mit Textzuständen**: Wenn sich am Ende eines archivierten Monats Werte ändern, gelöscht oder nachgetragen werden, stimmt jetzt auch der Folgemonat
   - Dauer je Zustand und Zahl der Beginne waren dort bis zum nächsten Wechsel falsch
+- **Schalter und Textzustände**: Früher falsch archivierte Monate werden jetzt einmalig und automatisch im Hintergrund berichtigt
+  - Einschaltdauern und Anzahl am Monatsanfang sowie die doppelte Stunde am Ende der Sommerzeit konnten falsch sein
+  - Bestehende Werte können sich ändern; der erste archivierte Monat und Monate ohne Rohwerte bleiben unverändert
+  - Während des Laufs zeigt die Kopfleiste „Frühere Monate prüfen“
+- **Dashboards**: Der „Zurück“-Link eines Charts zeigt nicht mehr auf das Chart eines zuvor angesehenen Kachel-Popups
 - **Rollierende Zeiträume** (Woche, Monat, Quartal, Jahr): Bei automatischer Gruppierung zählt jetzt auch der angeschnittene erste Tag oder die erste Stunde
   - Summen und Einschaltdauern waren etwas zu niedrig, wenn der Zeitraum in einem früheren Monat begann
 - **Dashboards**
