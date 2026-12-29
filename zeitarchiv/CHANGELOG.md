@@ -81,6 +81,8 @@
 - **Counters**: If you change the last value of an archived month, the consumption of the following month is now correct too
 - **Switches**: With automatic grouping, months in which a switch stayed on without changing now count towards its on-time
   - The on-time at the start of a month is also correct when several months are archived at once or earlier months are imported later
+- **States with text values**: Changing, deleting or adding values at the end of an archived month now also corrects the following month
+  - Duration per state and the number of starts were wrong there until the next change
 - **Rolling periods** (week, month, quarter, year): With automatic grouping, the partial first day or hour now counts too
   - Totals and switch-on times were slightly too low when the period began in an earlier month
 - **Dashboards**

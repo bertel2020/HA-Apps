@@ -81,6 +81,8 @@
 - **Zähler**: Änderst du den letzten Wert eines archivierten Monats, stimmt jetzt auch der Verbrauch des Folgemonats
 - **Schalter**: Bei automatischer Gruppierung zählen jetzt auch Monate zur Einschaltdauer, in denen ein Schalter durchgehend an blieb
   - Die Dauer am Monatsanfang stimmt auch, wenn mehrere Monate auf einmal archiviert oder frühere Monate nachträglich importiert werden
+- **Entitäten mit Textzuständen**: Wenn sich am Ende eines archivierten Monats Werte ändern, gelöscht oder nachgetragen werden, stimmt jetzt auch der Folgemonat
+  - Dauer je Zustand und Zahl der Beginne waren dort bis zum nächsten Wechsel falsch
 - **Rollierende Zeiträume** (Woche, Monat, Quartal, Jahr): Bei automatischer Gruppierung zählt jetzt auch der angeschnittene erste Tag oder die erste Stunde
   - Summen und Einschaltdauern waren etwas zu niedrig, wenn der Zeitraum in einem früheren Monat begann
 - **Dashboards**
