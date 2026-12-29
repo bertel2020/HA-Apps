@@ -82,6 +82,8 @@ operations, each checked **before** the actual processing:
 | --- | ---: |
 | Events per write batch | 1,000 |
 | Entities per multi-query | 25 |
+| Entities per chart | 50 |
+| Raw rows per multi-query | 1,000,000 |
 | Points per raw value query | 100,000 |
 | Rows per CSV export | 10,000,000 |
 | Import rows per entity | 10,000,000 |

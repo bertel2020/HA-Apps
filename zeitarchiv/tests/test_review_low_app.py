@@ -270,6 +270,6 @@ def test_a_missing_temperature_is_not_reported_as_missing_precipitation() -> Non
 
 
 def test_a_failed_silent_reload_clears_a_stuck_loading_state() -> None:
-    for page in ("entity_detail.js", "chart_editor.js"):
-        source = _js("pages", page)
-        assert source.count("requestId === this._requestId && (!silent || this.loading)") == 2
+    assert _js("pages", "entity_detail.js").count("requestId === this._requestId && (!silent || this.loading)") == 2
+    chart = _js("pages", "chart_editor.js").split("if (requestId !== this._requestId) return;\n          if (!result.data) {", 1)[1]
+    assert "if (!silent || this.loading) {\n              this.loading = false;" in chart[:300]

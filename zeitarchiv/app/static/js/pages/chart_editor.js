@@ -506,6 +506,8 @@
     // Anklickbare Serien des gezeichneten Diagramms (chart-click.js). Zeichenpfade ohne Sprung (Zeitstrahl, Donut, Heatmap,
     // Anteile) lassen die Liste leer, Hilfsserien stehen nicht darin.
     let clickSeries = [];
+    // Der zuletzt gezeigte Tooltip nannte nur den Bereich unter dem Zeiger.
+    let shortTooltip = false;
     // Gezeichnete Bereiche: {areas, mobile, height, bars, rows (Serienindex -> Rechtecke), axisAreas (Bereich je Y-Achse)},
     // null = ungeteiltes Chart. Wie chartInstance außerhalb von x-data: ECharts bekäme sonst Alpines Proxys als Daten.
     let areaCtx = null;
@@ -852,6 +854,10 @@
         loadError: false,
         // Die Rohwerte-Abfrage hat die Grenze überschritten (413), kein allgemeiner Fehler.
         loadErrorTooMany: false,
+        // Teilausfall: Serien, deren Block nicht geladen wurde, und Serien mit zu vielen Rohwerten (series-loader.js).
+        missingIds: [],
+        limitedIds: [],
+        retrying: false,
         // Automatisches Nachladen (Chip neben "CSV"): Standard aus der Installation (Einstellungen,
         // Darstellung, data-page-refresh an <html>), der Schalter im Chip-Menü gilt nur für diese Seite.
         refreshOn: document.documentElement.dataset.pageRefresh !== 'off',
@@ -2286,9 +2292,12 @@
           if (this.visibleEntityIds.length === 0) {
             // Eine noch laufende Abfrage gilt nicht mehr: sonst schreibt sie ihre Daten nach dem Leeren zurück.
             this._requestId += 1;
+            if (this._loadAbort) this._loadAbort.abort();
             this.loading = false;
             this.loadError = false;
             this.loadErrorTooMany = false;
+            this.missingIds = [];
+            this.limitedIds = [];
             this.series = [];
             this.autoResolutionLabel = '';
             this.$nextTick(() => this.render());
@@ -2312,77 +2321,117 @@
             this.loading = true;
             this.loadError = false;
             this.loadErrorTooMany = false;
+            this.missingIds = [];
+            this.limitedIds = [];
           }
-          const params = new URLSearchParams({
-            entity_ids: this.visibleEntityIds.join(','),
-            range: this.range, offset: String(this.offset), continuous: String(this.continuous),
-            compare: String(this.compare), compare_mode: this.compareMode,
-            raw: String(this.raw),
-          });
-          const kinds = this.kindsParam(this.visibleEntityIds);
-          if (kinds) params.set('kinds', kinds);
-          const metrics = this.metricsParam(this.visibleEntityIds);
-          if (metrics) params.set('metrics', metrics);
-          if (this.multiYearRequested) params.set('previous_years', String(this.compareYears));
-          // Heatmap: zusätzlich die Zellen (Wochentag x Stunde); Legende und
-          // Kennzahlen kommen weiter aus den Anteilen derselben Abfrage.
-          const heatmapParams = new URLSearchParams(params);
-          heatmapParams.set('heatmap', 'true');
-          heatmapParams.set('compare', 'false');
-          const wantHeatmap = this.stateMode === 'heatmap' && this.hasStateOrUnknown;
-          // Zeitstrahl der Zustände in Jahr/Dekade: zusätzlich Spalten vom Server, so breit
-          // wie der Chart. Sie ersetzen die Rohabschnitte, wenn deren Abfrage über der
-          // Grenze abbricht (sonst bleibt die Verdichtung im Browser exakt).
-          const wantColumns = this.stateMode === 'timeline' && this.raw && this.hasStateOrUnknown
-            && StateEntities.COLUMN_RANGES.includes(this.range);
-          const columnsParams = new URLSearchParams(params);
-          columnsParams.set('columns', 'true');
-          columnsParams.set('compare', 'false');
-          const chartEl = document.getElementById('chart');
-          columnsParams.set('px', String(Math.max(60, Math.round((chartEl ? chartEl.clientWidth : 600) - 30))));
-          let res, heatmapRes, columnsRes, columnsData, data, heatmapData;
+          // Eine ältere Abfrage gilt nicht mehr, auch ihre noch ausstehenden Blöcke.
+          if (this._loadAbort) this._loadAbort.abort();
+          this._loadAbort = new AbortController();
+          const ids = [...this.visibleEntityIds];
+          const urls = this.seriesUrls();
+          let result;
           try {
-            [res, heatmapRes, columnsRes] = await Promise.all([
-              fetch(`${BASE}/api/query-multi?${params}`),
-              wantHeatmap ? fetch(`${BASE}/api/query-multi?${heatmapParams}`) : Promise.resolve(null),
-              wantColumns ? fetch(`${BASE}/api/query-multi?${columnsParams}`) : Promise.resolve(null),
-            ]);
-            columnsData = columnsRes && columnsRes.ok ? await columnsRes.json() : null;
-            // Die Rohabfrage bricht bei zu vielen Wechseln mit einem Fehler ab: dann gilt die
-            // Spaltenantwort (Fenster, Zustandsliste und Spalten je Zustands-Entität).
-            if (!res.ok && !columnsData) {
-              // Weder Rohabfrage noch Spalten-Rückfall: ein Fehler, kein leerer Bestand (sonst „Keine Daten“ ohne Wiederholen).
-              if (requestId === this._requestId && (!silent || this.loading)) {
-                this.loading = false;
-                this.loadError = true;
-                this.loadErrorTooMany = res.status === 413 && this.raw;
-              }
-              return;
-            }
-            data = res.ok ? await res.json() : columnsData;
-            heatmapData = heatmapRes && heatmapRes.ok ? await heatmapRes.json() : null;
+            result = await SeriesLoader.load({ids, urls, rolling: this.continuous, signal: this._loadAbort.signal});
           } catch (error) {
-            // Netzwerkfehler oder ein 502 vom Proxy mit HTML statt JSON: sonst bliebe "Lädt …" für immer stehen.
-            if (requestId === this._requestId && (!silent || this.loading)) {
+            // Abgebrochen (dann gilt die neuere Abfrage) oder ein unerwarteter Fehler: sonst bliebe „Lädt …“ stehen.
+            result = {data: null, status: 0};
+          }
+          if (requestId !== this._requestId) return;
+          if (!result.data) {
+            // Nichts geladen: ein Fehler, kein leerer Bestand (sonst „Keine Daten“ ohne Wiederholen).
+            if (!silent || this.loading) {
               this.loading = false;
               this.loadError = true;
+              this.loadErrorTooMany = result.status === 413 && this.raw;
             }
             return;
           }
-          if (requestId !== this._requestId) return;
+          let data = result.data;
+          const query = urls.main(ids);
+          // Stilles Nachladen, und ein Block fällt aus: Seine Serien behalten ihre bisherigen Werte, solange der Zeitraum
+          // derselbe ist. Der Hinweis nennt sie trotzdem.
+          const before = this._loaded;
+          if (silent && result.failed.length && before && before.query === query
+              && (this.continuous || before.data.window_start === data.window_start)) {
+            const kept = (before.data.series || []).filter(x => result.failed.includes(x.entity_id));
+            if (kept.length) data = SeriesLoader.join(ids, [data, {...before.data, series: kept}]);
+          }
+          this._loaded = {ids, query, data};
+          this.missingIds = result.failed;
+          this.limitedIds = result.limited;
+          return this.showData(data, silent);
+        },
+
+        // Adressen der Abfragen für eine Auswahl von Entitäten (series-loader.js fragt je Block).
+        seriesUrls() {
+          const url = (ids, extra = {}) => {
+            const params = new URLSearchParams({
+              entity_ids: ids.join(','),
+              range: this.range, offset: String(this.offset), continuous: String(this.continuous),
+              compare: String(this.compare), compare_mode: this.compareMode,
+              raw: String(this.raw),
+            });
+            const kinds = this.kindsParam(ids);
+            if (kinds) params.set('kinds', kinds);
+            const metrics = this.metricsParam(ids);
+            if (metrics) params.set('metrics', metrics);
+            if (this.multiYearRequested) params.set('previous_years', String(this.compareYears));
+            for (const [key, value] of Object.entries(extra)) params.set(key, value);
+            return `${BASE}/api/query-multi?${params}`;
+          };
+          const urls = {main: ids => url(ids)};
+          // Heatmap: zusätzlich die Zellen (Wochentag x Stunde); Legende und
+          // Kennzahlen kommen weiter aus den Anteilen derselben Abfrage.
+          if (this.stateMode === 'heatmap' && this.hasStateOrUnknown) urls.heatmap = ids => url(ids, {heatmap: 'true', compare: 'false'});
+          // Zeitstrahl der Zustände in Jahr/Dekade: zusätzlich Spalten vom Server, so breit
+          // wie der Chart. Sie ersetzen die Rohabschnitte, wenn deren Abfrage über der
+          // Grenze abbricht (sonst bleibt die Verdichtung im Browser exakt).
+          if (this.stateMode === 'timeline' && this.raw && this.hasStateOrUnknown && StateEntities.COLUMN_RANGES.includes(this.range)) {
+            const chartEl = document.getElementById('chart');
+            const px = String(Math.max(60, Math.round((chartEl ? chartEl.clientWidth : 600) - 30)));
+            urls.columns = ids => url(ids, {columns: 'true', compare: 'false', px});
+          }
+          return urls;
+        },
+
+        // Nur die ausgefallenen Serien noch einmal holen und einsetzen.
+        async retryMissing() {
+          if (this.retrying || !this.missingIds.length || !this._loaded) return;
+          const requestId = this._requestId;
+          const loaded = this._loaded;
+          this.retrying = true;
+          let result = null;
+          try {
+            result = await SeriesLoader.load({
+              ids: this.missingIds, urls: this.seriesUrls(), rolling: this.continuous, signal: this._loadAbort.signal,
+            });
+          } catch (error) {
+            // Abgebrochen: Inzwischen lädt der ganze Chart neu.
+          } finally {
+            this.retrying = false;
+          }
+          if (!result || requestId !== this._requestId) return;
+          this.missingIds = result.failed;
+          this.limitedIds = [...this.limitedIds, ...result.limited];
+          if (!result.data) return;
+          // Inzwischen hat ein neuer Tag begonnen: Alt und neu passen nicht auf eine Achse.
+          if (!this.continuous && result.data.window_start !== loaded.data.window_start) return this.load();
+          loaded.data = SeriesLoader.join(loaded.ids, [result.data, loaded.data]);
+          return this.showData(loaded.data, true);
+        },
+        get missingText() {
+          return t('{count} von {total} Serien nicht geladen', {count: this.missingIds.length, total: this.visibleEntityIds.length});
+        },
+        get limitedText() {
+          return t('{count} von {total} Serien fehlen: zu viele Rohwerte. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.', {
+            count: this.limitedIds.length, total: this.visibleEntityIds.length,
+          });
+        },
+
+        // Geladene Reihen übernehmen und zeichnen.
+        showData(data, silent) {
           // Neue Daten: nachgeladene Fenster gehören zu den alten.
           if (this._refine) this._refine.reset();
-          if (heatmapData) {
-            const cellsById = new Map((heatmapData.series || []).map(x => [x.entity_id, x.cells]));
-            for (const entry of data.series || []) if (cellsById.get(entry.entity_id)) entry.cells = cellsById.get(entry.entity_id);
-          }
-          if (columnsData && data !== columnsData) {
-            const colsById = new Map((columnsData.series || []).filter(x => x.columns).map(x => [x.entity_id, x]));
-            for (const entry of data.series || []) {
-              const cols = colsById.get(entry.entity_id);
-              if (cols) { entry.columns = cols.columns; entry.dt = cols.dt; }
-            }
-          }
           // Zustände lassen sich nur unter sich darstellen, auch nicht mit
           // Schaltern (ROADMAP 1.29): sobald etwas anderes im Chart ist, fallen
           // die Zustände heraus und ein Hinweis nennt sie, statt Indizes als
@@ -2509,9 +2558,10 @@
               return Math.max(60, Math.round((chartEl ? chartEl.clientWidth : 600) - 30));
             },
             fetchWindow: async (params, signal) => {
-              const res = await fetch(`${BASE}/api/query-multi?${new URLSearchParams(params)}`, {signal});
-              if (!res.ok) throw new Error(String(res.status));
-              return res.json();
+              const main = ids => `${BASE}/api/query-multi?${new URLSearchParams({...params, entity_ids: ids.join(',')})}`;
+              const result = await SeriesLoader.load({ids: params.entity_ids.split(','), urls: {main}, rolling: true, signal});
+              if (!result.data) throw new Error(String(result.status));
+              return {...result.data, incomplete: result.failed.length > 0};
             },
             // Nur die Daten der Hauptserien wechseln (setOption OHNE true): Achse und dataZoom bleiben.
             setData: (updates, refined) => {
@@ -2830,6 +2880,7 @@
               enabled: () => !this.editing && !this.loading && !this.loadError,
               span: () => this.shownSpanMs(),
               open: (period, entry, newTab) => this.openEntity(period, entry, newTab),
+              pickAll: () => shortTooltip,
               pick: x => { this._pickAt = x; this.updatePick(); this.$nextTick(() => ChartClick.reveal(this.$refs.chartPick)); },
             });
           }
@@ -3179,6 +3230,8 @@
               rotate: horizontalActive ? 0 : 28,
             },
           } : null;
+          // Ab der neunten Serie wiederholt sich die Palette: Eine schon vergebene Farbe wird im selben Bereich gestrichelt.
+          const dashed = ChartAreas.dashed(this.filledAreas, this.selectedEntityIds, PALETTE.length, id => this.colorFor(id), id => !!this.seriesColors[id]);
           // Feste Farbe je Entität (statt ECharts' Auto-Zuordnung) — nur so lässt
           // sich bei aktivem Vergleich die Vorperiode-Serie einer Entität optisch
           // eindeutig ihrer Hauptserie zuordnen (dieselbe Farbe, nur blasser +
@@ -3349,7 +3402,7 @@
               // Bei aktiver Trendlinie tritt die rohe (verrauschte) Kurve
               // zurück, bleibt aber sichtbar — die Trendlinie ist die
               // Ergänzung, nicht der Ersatz.
-              lineStyle: {width: 1.5, color, opacity: rollingOnly ? 0 : (showRollingAverage ? 0.45 : 1)},
+              lineStyle: {width: 1.5, color, opacity: rollingOnly ? 0 : (showRollingAverage ? 0.45 : 1), ...(dashed.has(s.entity_id) ? {type: 'dashed'} : {})},
               itemStyle: {color},
               // "Werte anzeigen" (Optionen-Menü) — Zahl direkt über jedem Balken/
               // Punkt, zusätzlich zum Tooltip. Die Vergleichs-Nebenserie (siehe
@@ -3629,6 +3682,7 @@
           const stackOfParam = p => (areas.length ? (areaBars.find(bar => bar.index === p.seriesIndex) || {}).stackKey : (echartsSeries[p.seriesIndex] || {}).stack);
           // Zeilen des Tooltips über alle Bereiche. ECharts rundet auf den nächsten Datenpunkt und nimmt bei eigenen Balken den
           // mit dem nächsten Beginn, also oft den falschen. Der Zeitpunkt kommt deshalb vom Fadenkreuz, die Werte aus holdSeries.
+          shortTooltip = false;
           const areaParams = (allParams, visible) => {
             const pointer = chartInstance.getModel().getComponent('xAxis', 0).axis.model.get(['axisPointer', 'value']);
             const at = Math.min(pointer ?? allParams[0].axisValue, this.windowEnd != null ? this.windowEnd * 1000 - 1 : Infinity);
@@ -3796,15 +3850,21 @@
                   return out.join('');
                 };
                 if (areas.length) {
+                  const areaOf = p => echartsSeries[p.seriesIndex].xAxisIndex;
+                  // Viele Serien: nur der Bereich unter dem Zeiger, ein Klick auf eine freie Stelle nennt alle (chart-click.js).
+                  const short = TooltipHold.short(chartInstance, params, areaOf);
+                  shortTooltip = short.more > 0;
+                  const more = !shortTooltip ? '' : `<div style="margin-top:6px;font-size:calc(11px * var(--font-scale, 1));color:${faint};">`
+                    + `${this.editing ? t('+{count} in anderen Bereichen', {count: short.more}) : t('+{count} in anderen Bereichen — Klick auf eine freie Stelle: Alle anzeigen', {count: short.more})}</div>`;
                   const current = params.filter(p => !p.holdAgeMs);
                   const stamp = Math.max(...(current.length ? current : params).map(p => p.data[2]));
                   return `<div style="font-size:calc(11px * var(--font-scale, 1));color:${faint};">${fmtTooltipTimestamp(stamp, tooltipBucketSeconds)}</div>`
                        + areas.map((area, i) => {
-                         const list = params.filter(p => echartsSeries[p.seriesIndex].xAxisIndex === i);
+                         const list = short.params.filter(p => areaOf(p) === i);
                          if (!list.length) return '';
                          return `<div style="margin:6px 0 4px;font-size:calc(11px * var(--font-scale, 1));font-weight:600;color:var(--ink);${area.title ? '' : 'border-top:1px solid var(--border);'}">${escapeHtml(area.title)}</div>`
                               + stackedRows(p => row(p, true), list);
-                       }).join('');
+                       }).join('') + more;
                 }
                 if (sameTime) {
                   const header = freshIndexes.length ? times[freshIndexes[0]] : times[0];

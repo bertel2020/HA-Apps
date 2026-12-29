@@ -5086,7 +5086,8 @@
     "Donut nicht mit mehreren Bereichen": "Anel não com vários subgráficos",
     "Zeitstrahl und Donut nicht mit mehreren Bereichen": "Cronologia e anel não com vários subgráficos",
     "Vergleichen geht nicht mit mehreren Bereichen.": "Não é possível comparar com vários subgráficos.",
-    "Mit mehreren Bereichen gibt es Schwellen nur an Linien.": "Com vários subgráficos, os limiares só existem em linhas."
+    "Mit mehreren Bereichen gibt es Schwellen nur an Linien.": "Com vários subgráficos, os limiares só existem em linhas.",
+    "Maximal {max} Entitäten pro Chart.": "Máximo de {max} entidades por gráfico."
   },
   "js": {
     "Anzahl": "Quantidade",
@@ -6596,6 +6597,11 @@
       "source_other": "+{count} Bereiche",
       "one": "+{count} subgráfico",
       "other": "+{count} subgráficos"
-    }
+    },
+    "{count} von {total} Serien nicht geladen": "{count} de {total} séries não carregadas",
+    "{count} von {total} Serien: zu viele Rohwerte": "{count} de {total} séries: demasiados valores brutos",
+    "{count} von {total} Serien fehlen: zu viele Rohwerte. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": "Faltam {count} de {total} séries: demasiados valores brutos. Escolha um período mais curto ou desative «Valores brutos».",
+    "+{count} in anderen Bereichen": "+{count} noutros subgráficos",
+    "+{count} in anderen Bereichen — Klick auf eine freie Stelle: Alle anzeigen": "+{count} noutros subgráficos — clique num espaço livre: mostrar tudo"
   }
 }

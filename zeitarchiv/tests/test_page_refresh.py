@@ -84,7 +84,7 @@ def test_chart_page_has_chip_menu_and_quiet_refresh() -> None:
     assert "!this.loading && !this.saving" in script
     # Stilles Nachladen: keine "Lädt …"-Anzeige, kein Fehlerzustand, gezeichnet ohne Animation.
     assert "async load({silent = false} = {})" in script
-    assert script.count("!silent") >= 3
+    assert script.count("!silent") >= 2
     assert "{...option, animation: false}" in script
     assert "quietRender = silent;" in script
     # Alle Zeichenpfade legen den Chart über denselben Wrapper an, sonst liefe die Animation weiter.

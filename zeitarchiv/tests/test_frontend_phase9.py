@@ -261,7 +261,11 @@ def test_save_ignores_a_second_call_while_it_is_running(name: str) -> None:
 def test_a_failed_chart_load_shows_an_error_with_a_retry_button(page: str, template: str) -> None:
     script = _source(PAGE_JS / page)
     assert "loadError: false" in script and "this.loadError = true;" in script and "this.loadError = false;" in script
-    assert "heatmapRes && heatmapRes.ok" in script   # kein .json() auf einer Fehlerantwort
+    if page == "chart_editor.js":
+        script += _source(JS / "series-loader.js")
+        assert "res.ok ? {data: await res.json()} : {status: res.status}" in script
+    else:
+        assert "heatmapRes && heatmapRes.ok" in script   # kein .json() auf einer Fehlerantwort
     html = _source(TEMPLATES / template)
     # Der Text steht im Getter loadErrorText (allgemein oder „zu viele Rohwerte“), das Template zeigt ihn.
     assert "loadError ? loadErrorText :" in html and 'Erneut versuchen' in html and '@click="load()"' in html
@@ -312,7 +316,7 @@ def test_failures_are_reported_instead_of_swallowed() -> None:
     assert "Export wird erstellt …" in _source(PAGE_JS / "export.js")
     assert "serverDetail" in _source(PAGE_JS / "entity_migrate.js")
     assert "saved = res.ok;" in _source(JS / "dashboard-tiles.js")
-    assert "if (!res.ok && !columnsData) throw" in _source(JS / "chart-tile-render.js")
+    assert "if (!result.data && !have) throw" in _source(JS / "chart-tile-render.js")
 
 
 @pytest.mark.parametrize(

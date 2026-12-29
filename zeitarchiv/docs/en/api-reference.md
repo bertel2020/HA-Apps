@@ -187,6 +187,17 @@ Like `/api/query`, but `entity_ids` (comma-separated, max.
 is_current}`, one entry in `series` per entity with `friendly_name`, `unit`,
 `decimals`, `display_mode`, `aggregation_type`, `chart_type`, `points`.
 
+With `raw=true`, all entities of a query together read at most
+`MAX_RAW_REQUEST_ROWS` = 1,000,000 raw rows, those with the fewest values
+first. Whatever no longer fits, or exceeds the limit per entity (100,000),
+comes with empty `points` and `limit_exceeded: true`; the rest is complete.
+413 is returned only if no entity fits.
+
+A chart has up to 50 entities (`MAX_CHART_ENTITIES`). The chart page and tile
+(`series-loader.js`) and the card (`card_routes.load_blocks()`) load it in
+blocks of 10, with at most two requests at a time in the browser.
+`/api/card/chart` lists missing entities in `data.failed` and `data.limited`.
+
 **Free raw-value window** (zoom on the chart page): `from_ts` and `to_ts` (Unix seconds, end excluded) return the raw values of
 exactly that window, only together with `raw=true`.
 

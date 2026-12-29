@@ -84,6 +84,7 @@ from .formatting import (
 from .limits import (
     MAX_CSV_UPLOAD_BYTES,
     MIN_EVENT_TS,
+    MAX_CHART_ENTITIES,
     MAX_MULTI_QUERY_ENTITIES,
     MAX_TABLE_COLUMNS,
     MAX_SETTINGS_UPLOAD_BYTES,
@@ -3626,7 +3627,7 @@ def _chart_editor_context(chart: dict | None, prefill: dict | None = None) -> di
         "chart_id": chart["id"] if chart else None,
         "chart_name": chart["name"] if chart else prefill.get("name", ""),
         "selected_entity_ids": chart["entity_ids"] if chart else prefill.get("entity_ids", []),
-        "max_entities": MAX_MULTI_QUERY_ENTITIES,
+        "max_entities": MAX_CHART_ENTITIES,
         "range_key": chart["range_key"] if chart else prefill.get("range_key", "day"),
         "continuous": chart["continuous"] if chart else prefill.get("continuous", False),
         "resolution_preset": chart["resolution_preset"] if chart else prefill.get("resolution_preset", "auto"),
@@ -3753,10 +3754,10 @@ def _validate_chart_body(body: _SaveChartBody) -> None:
         raise HTTPException(status_code=400, detail=tr("Bitte einen Namen für das Chart angeben"))
     if not body.entity_ids:
         raise HTTPException(status_code=400, detail=tr("Bitte mindestens eine Entität auswählen"))
-    if len(body.entity_ids) > MAX_MULTI_QUERY_ENTITIES:
+    if len(body.entity_ids) > MAX_CHART_ENTITIES:
         raise HTTPException(
             status_code=400,
-            detail=tr("Maximal {MAX_MULTI_QUERY_ENTITIES} Entitäten pro Abfrage", MAX_MULTI_QUERY_ENTITIES=MAX_MULTI_QUERY_ENTITIES),
+            detail=tr("Maximal {max} Entitäten pro Chart.", max=MAX_CHART_ENTITIES),
         )
     if body.range_key not in dict(_CHART_RANGE_OPTIONS):
         raise HTTPException(status_code=400, detail=tr("Ungültiger Zeitraum"))

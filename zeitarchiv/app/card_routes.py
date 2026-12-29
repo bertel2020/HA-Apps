@@ -34,6 +34,7 @@ dafür einen Platzhalter.
 from __future__ import annotations
 
 import json
+import logging
 import re
 import threading
 from collections.abc import Callable
@@ -46,10 +47,13 @@ from . import card_elements
 from .chart_types import effective_chart_type
 from .i18n import tr
 from .chart_period import stichtag_or_400, stichtag_window
+from .limits import CHART_BLOCK_ENTITIES
 from .storage import query as query_mod
 from .storage.cleanup import ResultLimitExceeded
 from .storage.index import Index
 from .storage.paths import validate_entity_id
+
+logger = logging.getLogger(__name__)
 
 #: Fassung des Vertrags zwischen App, Integration und Karte. Die Karte zeigt bei
 #: einer unbekannten Fassung eine Meldung statt falsch zu zeichnen.
@@ -242,6 +246,85 @@ def table_query_body(columns: list[dict], rows: list[dict], at: str | None = Non
     return {"entity_ids": entity_ids, "at": at, "columns": [column(col) for col in columns]}
 
 
+def _moved(entry: dict, start: float | None, to: float | None) -> dict:
+    """Eine Reihe auf den gemeinsamen Beginn setzen: der gehaltene Wert am Rand und der Abstand zur Vergleichsperiode."""
+    if start is None or start == to:
+        return entry
+
+    def shifted(points: list[dict], edge: float, new: float) -> list[dict]:
+        return [{**point, "ts": new} if point["ts"] == edge else point for point in points]
+
+    out = {**entry, "points": shifted(entry.get("points") or [], start, to)}
+    compare_start = entry.get("compare_window_start")
+    if compare_start is not None:
+        out["compare_window_start"] = compare_start + (to - start)
+        out["compare_points"] = shifted(entry.get("compare_points") or [], compare_start, out["compare_window_start"])
+    return out
+
+
+def join_blocks(parts: list[dict]) -> dict:
+    """Mehrere Antworten von /api/query-multi zu einer. Jede hat ihr eigenes „jetzt“, bei fortlaufenden Zeiträumen
+    weichen Beginn und Ende um Sekunden ab: Es gilt das Fenster, das alle umfasst (join() in series-loader.js)."""
+    if len(parts) == 1:
+        return parts[0]
+
+    def edge(key: str, pick: Callable) -> float | None:
+        return pick((part[key] for part in parts if part.get(key) is not None), default=None)
+
+    start = edge("window_start", min)
+    return {
+        **parts[0],
+        "series": [_moved(entry, part.get("window_start"), start) for part in parts for entry in part.get("series", [])],
+        "window_start": start, "window_end": edge("window_end", max), "period_end": edge("period_end", max),
+    }
+
+
+def load_blocks(entity_ids: list[str], query: Callable[[list[str]], dict], *, rolling: bool) -> dict:
+    """Die Reihen eines Charts in Blöcken zu CHART_BLOCK_ENTITIES, mit denselben Regeln wie series-loader.js im Browser.
+
+    Jeder Block sperrt nur seine Entitäten und gibt sie danach wieder frei. Fällt einer aus, kommt der Rest: ``failed``
+    nennt die Entitäten, die beim nächsten Laden da sein können, ``limited`` die mit zu vielen Rohwerten. Fällt alles
+    aus, gilt der erste Fehler."""
+    blocks = [entity_ids[i:i + CHART_BLOCK_ENTITIES] for i in range(0, len(entity_ids), CHART_BLOCK_ENTITIES)]
+    parts: dict[int, dict] = {}
+    failed: list[str] = []
+    limited: list[str] = []
+    first_error: Exception | None = None
+    for number, ids in enumerate(blocks):
+        try:
+            parts[number] = query(ids)
+        except HTTPException:
+            raise
+        except ResultLimitExceeded as exc:
+            first_error = first_error or exc
+            limited.extend(ids)
+        except Exception as exc:
+            first_error = first_error or exc
+            failed.extend(ids)
+            if len(blocks) > 1:
+                logger.warning(
+                    "Karte: Ein Teil der Serien wurde nicht geladen · event=card_block_failed count=%s error=%s",
+                    len(ids), type(exc).__name__,
+                )
+    if not parts and first_error is not None:
+        raise first_error
+    if not rolling and len(parts) > 1:
+        # Über Mitternacht hinweg geladen: Die ersten Blöcke zeigen noch den alten Tag, einmal neu holen.
+        latest = max(part.get("window_start") or 0 for part in parts.values())
+        for number, part in parts.items():
+            if (part.get("window_start") or 0) < latest:
+                parts[number] = query(blocks[number])
+    data = join_blocks([parts[number] for number in sorted(parts)])
+    limited.extend(
+        entry["entity_id"] for entry in data.get("series", []) if entry.get("limit_exceeded") and not entry.get("columns")
+    )
+    if failed:
+        data["failed"] = failed
+    if limited:
+        data["limited"] = [entity_id for entity_id in entity_ids if entity_id in limited]
+    return data
+
+
 def create_card_router(
     index: Index,
     time_zone: str,
@@ -258,7 +341,8 @@ def create_card_router(
     def run_queries(chart: dict, chart_type: str, visible: list[str], at: str | None, px: int) -> dict:
         """Die Abfragen, die eine Kachel für dieses Chart stellt (fetchChartData() in
         chart-tile-render.js): die Reihen, bei der Heatmap zusätzlich die Zellen, beim Zeitstrahl in
-        Jahr und Dekade zusätzlich die Spalten in der Breite der Zeichenfläche."""
+        Jahr und Dekade zusätzlich die Spalten in der Breite der Zeichenfläche. Viele Entitäten kommen
+        in Blöcken nacheinander (load_blocks())."""
         compare = tile_compare(chart, chart_type, visible)
         range_key = chart["range_key"]
         anchor = chart["period_anchor"]
@@ -269,6 +353,16 @@ def create_card_router(
             at = None
         else:
             offset = 0
+
+        def block(ids: list[str]) -> dict:
+            return query_block(chart, chart_type, ids, compare, range_key, offset, at, px)
+
+        return load_blocks(visible, block, rolling=bool(chart["continuous"]))
+
+    def query_block(
+        chart: dict, chart_type: str, visible: list[str], compare: dict | None, range_key: str, offset: int,
+        at: str | None, px: int,
+    ) -> dict:
         base = {
             "entity_ids": ",".join(visible), "range": range_key, "offset": offset, "continuous": chart["continuous"],
             "year_over_year": False, "at": at,

@@ -90,6 +90,8 @@ Verarbeitung:
 | --- | ---: |
 | Events je Schreibbatch | 1.000 |
 | Entitäten je Multi-Abfrage | 25 |
+| Entitäten je Chart | 50 |
+| Rohzeilen je Multi-Abfrage | 1.000.000 |
 | Punkte je Rohwertabfrage | 100.000 |
 | Zeilen je CSV-Export | 10.000.000 |
 | Importzeilen je Entität | 10.000.000 |

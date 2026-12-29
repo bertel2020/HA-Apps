@@ -22,7 +22,13 @@ MAX_EVENT_TS = 4_102_444_800.0  # 2100-01-01T00:00:00Z
 # durch ein 100.000 Zeichen langes Feld aufgebläht werden, nicht darum, HAs
 # Vokabular nachzubilden.
 MAX_EVENT_TEXT_LENGTH = 255
+# Entitäten je Abfrage (/api/query-multi, /api/entity-stats) und je Vergleichstabelle, die in einer Abfrage lädt.
 MAX_MULTI_QUERY_ENTITIES = 25
+# Entitäten je Chart, mehr als eine Abfrage nimmt: Chart-Seite und Kachel (static/js/series-loader.js) und Karte
+# (card_routes.py) laden in Blöcken zu CHART_BLOCK_ENTITIES. Jede Abfrage sperrt ihre Entitäten, bis sie fertig ist;
+# zwischen kleinen Blöcken kommt die Aufnahme neuer Werte an die Reihe.
+MAX_CHART_ENTITIES = 50
+CHART_BLOCK_ENTITIES = 10
 # Spalten einer Vergleichstabelle (Abfrage und Speichern): dieselbe Grenze an beiden Stellen, sonst ließe sich eine
 # Tabelle speichern, die danach nie mehr geladen werden kann.
 MAX_TABLE_COLUMNS = 100
@@ -37,11 +43,15 @@ MAX_RAW_QUERY_POINTS = 100_000
 MAX_RAW_WINDOW_SECONDS = 8 * 86400
 # Mit px (Ausdünnen auf die Chartbreite) darf eine Entität so viele Rohzeilen DURCHLAUFEN, statt bei MAX_RAW_QUERY_POINTS
 # abzubrechen; darüber bleibt sie leer (limit_exceeded). Begrenzt die Rechenzeit, nicht die Antwortgröße.
+MAX_RAW_SCAN_ROWS = 1_000_000
+# Rohzeilen, die eine Abfrage über alle ihre Entitäten zusammen liest (query.RowBudget). Was nicht mehr hineinpasst,
+# trägt limit_exceeded, der Rest kommt. Gemessen: 1 Mio. Zeilen dauern auf einem schnellen Rechner rund 1,5 s, auf einem
+# kleinen Gerät ein Vielfaches; so lange sind die Entitäten der Abfrage gesperrt.
+MAX_RAW_REQUEST_ROWS = 1_000_000
 # Zeilen je Parquet-Zeilengruppe in Archivdateien. Parquet merkt sich je Gruppe kleinsten und größten ts, der Zoom auf
 # einen Ausschnitt liest nur die Gruppen, die ihn berühren; mit dem Standard von pyarrow (1 Mio) liegt ein ganzer
 # Sekundentakt-Monat in 2-3 Gruppen und wird fast immer ganz gelesen. 50.000 Zeilen sind bei Sekundentakt etwa 14 Stunden.
 ARCHIVE_ROW_GROUP_ROWS = 50_000
-MAX_RAW_SCAN_ROWS = 1_000_000
 # Wie viele zusammenhängende Markierungs-Bänder ein Chart höchstens zeichnet.
 # Gekappt werden BÄNDER, nicht Markierungen: benachbarte Zeitstempel werden
 # vorher zu einem Block zusammengefasst (siehe marked_ranges_in_window() in

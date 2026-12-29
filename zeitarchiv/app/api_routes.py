@@ -33,6 +33,7 @@ from .limits import (
     MAX_EVENT_TEXT_LENGTH,
     MAX_MARKED_RANGES,
     MAX_MULTI_QUERY_ENTITIES,
+    MAX_RAW_REQUEST_ROWS,
     MAX_RAW_WINDOW_SECONDS,
     MAX_TABLE_COLUMNS,
     MAX_WRITE_EVENTS,
@@ -42,6 +43,7 @@ from .route_support import storage_locked
 from .storage import query as query_mod
 from .storage import thin as thin_mod
 from .storage import write_priority
+from .storage.cleanup import ResultLimitExceeded
 from .storage.coordinator import StorageCoordinator
 from .storage.index import DASHBOARD_TILE_RANGES, Index
 from .storage.ingestion import IngestEvent, IngestionService, legacy_event_id
@@ -948,9 +950,50 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
             and not continuous and len(ids) == 1
         )
         read_cache = query_mod.QueryReadCache() if multi_year else None
+
+        def is_state(entity_id: str) -> bool:
+            entity = deps.index.get_entity(entity_id)
+            return entity is not None and entity["aggregation_type"] == query_mod.STATE_TYPE
+
+        def read_raw(wanted: list[str]) -> dict[str, dict]:
+            budget = query_mod.RowBudget(MAX_RAW_REQUEST_ROWS)
+            results: dict[str, dict] = {}
+            first_error: ResultLimitExceeded | None = None
+            for entity_id in query_mod.by_density(deps.index, wanted):
+                try:
+                    if free_window:
+                        results[entity_id] = query_mod.query_raw_window(
+                            deps.data_dir, deps.index, entity_id, from_ts, to_ts, deps.tz, datetime.now(deps.tz),
+                            px=thin_mod.clamp_px(px) if px > 0 else 0, budget=budget,
+                        )
+                    else:
+                        results[entity_id] = query_mod.query_raw_series(
+                            deps.data_dir, deps.index, entity_id, range, deps.tz, now,
+                            offset=offset, continuous=continuous, anchor=anchor, budget=budget,
+                        )
+                except ResultLimitExceeded as exc:
+                    first_error = first_error or exc
+                    results[entity_id] = query_mod.raw_limit_result(deps.index, entity_id)
+                    if free_window:
+                        results[entity_id].update(
+                            window_start=from_ts, window_end=max(from_ts, min(to_ts, now.timestamp())),
+                            period_end=to_ts, is_current=to_ts > now.timestamp(),
+                        )
+            # Nichts passt: ein Fehler (413) wie bei einer einzelnen Entität, kein leeres Chart. Beim Zoom (px) bleiben
+            # die groben Werte stehen, dort genügt der Vermerk an den Serien.
+            if first_error is not None and not (free_window and px > 0) and all(
+                result.get("limit_exceeded") for result in results.values()
+            ):
+                raise first_error
+            return results
+
         series = []
         window_start = window_end = period_end = None
         is_current = True
+        # Rohwerte vorab, mit einem gemeinsamen Zeilenbudget: Passt eine Entität nicht mehr hinein, kommt der Rest trotzdem.
+        raw_results = read_raw([
+            entity_id for entity_id in ids if not ((heatmap or columns) and is_state(entity_id))
+        ]) if raw else {}
         for entity_id in ids:
             entity = deps.index.get_entity(entity_id)
             # Hauptabfrage, Vergleichsreihe und „Summe bis zum gleichen Tag“ lesen dieselbe Monats-CSV und dieselben
@@ -971,16 +1014,8 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
                     deps.data_dir, deps.index, entity_id, range, deps.tz, now,
                     offset=offset, continuous=continuous, anchor=anchor,
                 )
-            elif raw and free_window:
-                result = query_mod.query_raw_window(
-                    deps.data_dir, deps.index, entity_id, from_ts, to_ts, deps.tz, datetime.now(deps.tz),
-                    px=thin_mod.clamp_px(px) if px > 0 else 0,
-                )
             elif raw:
-                result = query_mod.query_raw_series(
-                    deps.data_dir, deps.index, entity_id, range, deps.tz, now,
-                    offset=offset, continuous=continuous, anchor=anchor,
-                )
+                result = raw_results[entity_id]
             else:
                 result = query_mod.query_series(
                     deps.data_dir, deps.index, entity_id, range, deps.tz, now,
@@ -1008,6 +1043,8 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
                     raw_count=result["raw_count"], thinned=result["thinned"], limit_exceeded=result["limit_exceeded"],
                     window_start=result["window_start"], window_end=result["window_end"],
                 )
+            elif result.get("limit_exceeded"):
+                entry["limit_exceeded"] = True
             if result.get("states") is not None:
                 entry["states"] = result["states"]
             if result.get("cells") is not None:
@@ -1051,7 +1088,7 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
                 series.extend(switch_count_entries(entry, metric))
             else:
                 series.append(entry)
-            if window_start is None:
+            if window_start is None and "window_start" in result:
                 window_start, window_end = result["window_start"], result["window_end"]
                 period_end, is_current = result["period_end"], result["is_current"]
         return {

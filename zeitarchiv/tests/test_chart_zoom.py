@@ -442,7 +442,9 @@ def test_the_chart_page_refines_through_the_shared_controller() -> None:
     """Anfrage (raw, from_ts, to_ts, px), eine Anfrage zugleich und das Verwerfen alter Antworten prüft der Controller selbst (node-Tests)."""
     body = _method("createRefineController() {", "// Grund, warum das Nachladen gerade ruht")
     assert "return ZoomRefine.createController({" in body
-    assert "fetch(`${BASE}/api/query-multi?${new URLSearchParams(params)}`, {signal})" in body
+    # Viele Serien kommen auch hier in Blöcken (test_series_loader_js.py).
+    assert "`${BASE}/api/query-multi?${new URLSearchParams({...params, entity_ids: ids.join(',')})}`" in body
+    assert "SeriesLoader.load({ids: params.entity_ids.split(','), urls: {main}, rolling: true, signal})" in body
     for forbidden in ("_refineBusy", "_refinePending", "_refineTimer", "_refineCache"):
         assert forbidden not in CHART_EDITOR_JS
     for needed in ("raw: 'true'", "from_ts: String(win.from)", "to_ts: String(win.to)", "px: String(width)",
@@ -506,8 +508,8 @@ def test_the_entity_page_drops_the_refine_state_on_redraw_and_reload() -> None:
 
 def test_raw_limit_errors_get_their_own_message_on_both_pages() -> None:
     """Eine 413 der Rohwerte-Abfrage heißt „zu viele Werte“, nicht „Daten konnten nicht geladen werden“."""
-    for js in (CHART_EDITOR_JS, ENTITY_JS):
-        assert "this.loadErrorTooMany = res.status === 413 && this.raw;" in js
+    for js, answer in ((CHART_EDITOR_JS, "result"), (ENTITY_JS, "res")):
+        assert f"this.loadErrorTooMany = {answer}.status === 413 && this.raw;" in js
         assert "get loadErrorText() {" in js
         assert js.count("this.loadErrorTooMany = false;") >= 1
     assert "loadError ? loadErrorText :" in template_text("chart_editor.html")

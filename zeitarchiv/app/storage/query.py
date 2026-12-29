@@ -20,6 +20,7 @@ from ..limits import MAX_EVENT_TS, MIN_EVENT_TS
 
 import threading
 from collections import OrderedDict
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -2313,6 +2314,47 @@ def state_since(
     return earliest
 
 
+class RowBudget:
+    """Gemeinsame Grenze für die Rohzeilen einer Abfrage über mehrere Entitäten (MAX_RAW_REQUEST_ROWS).
+
+    Jede gelesene Zeile zählt, auch die einer Entität, die am Ende doch nicht passt: Begrenzt wird die Arbeit unter der
+    Sperre, nicht nur die Antwort."""
+
+    def __init__(self, rows: int) -> None:
+        self.left = rows
+
+    def count(self, rows: Iterable[tuple]) -> Iterator[tuple]:
+        for row in rows:
+            self.left -= 1
+            yield row
+
+
+def by_density(index: Index, entity_ids: list[str]) -> list[str]:
+    """Entitäten nach Werten je Zeit, die mit den wenigsten zuerst: Reicht das Zeilenbudget nicht für alle, fallen die
+    dichtesten heraus und nicht die, die zufällig hinten stehen."""
+
+    def density(entity_id: str) -> float:
+        entity = index.get_entity(entity_id)
+        if entity is None or entity["first_ts"] is None or entity["last_ts"] is None:
+            return 0.0
+        return (entity["row_count"] or 0) / max(entity["last_ts"] - entity["first_ts"], 1.0)
+
+    return sorted(entity_ids, key=density)
+
+
+def raw_limit_result(index: Index, entity_id: str) -> dict:
+    """Leeres Ergebnis einer Entität, deren Rohwerte nicht mehr in die Abfrage passen."""
+    entity = index.get_entity(entity_id)
+    aggregation_type = entity["aggregation_type"] if entity else None
+    result = {
+        "entity_id": entity_id, "aggregation_type": aggregation_type, "chart_type": "line", "points": [],
+        "raw_count": 0, "thinned": False, "limit_exceeded": True,
+    }
+    if aggregation_type == STATE_TYPE:
+        result.update(chart_type="timeline", states=state_legend(index, entity_id))
+    return result
+
+
 def query_raw_series(
     data_dir: Path,
     index: Index,
@@ -2323,6 +2365,7 @@ def query_raw_series(
     offset: int = 0,
     continuous: bool = False,
     anchor: datetime | None = None,
+    budget: RowBudget | None = None,
 ) -> dict:
     """Ungebucketes Gegenstück zu query_series() — "Hohe Dichte (raw)" (Konzept
     Abschnitt 06/10): liefert jeden einzelnen Rohwert im Fenster statt ihn in
@@ -2345,7 +2388,7 @@ def query_raw_series(
 
     points, _thinned = _raw_window_points(
         data_dir, index, entity_id, window_start.timestamp(), window_end.timestamp(), tz, now_local,
-        MAX_RAW_QUERY_POINTS, QueryReadCache(hot_cache.SHARED),
+        MAX_RAW_QUERY_POINTS, QueryReadCache(hot_cache.SHARED), budget=budget,
     )
     result = {
         "entity_id": entity_id,
@@ -2365,7 +2408,7 @@ def query_raw_series(
 
 def _raw_window_points(
     data_dir: Path, index: Index, entity_id: str, start_ts: float, end_ts: float, tz: ZoneInfo,
-    now_local: datetime, max_rows: int, read_cache: QueryReadCache, px: int = 0,
+    now_local: datetime, max_rows: int, read_cache: QueryReadCache, px: int = 0, budget: RowBudget | None = None,
 ) -> tuple[list[dict], bool]:
     """Rohwerte in [start_ts, end_ts) als Punkte, vorn ein Haltepunkt (``held``), falls der erste Wert nach dem Beginn
     liegt. Gemeinsam für das Zeitraum-Fenster (query_raw_series) und das freie Fenster (query_raw_window).
@@ -2374,9 +2417,11 @@ def _raw_window_points(
     Zoomschritt und jeder Entität."""
     rows = cleanup.iter_raw_rows(
         data_dir, index, entity_id, start_ts, end_ts, tz,
-        now=now_local, max_rows=max_rows, hot_rows_loader=read_cache.read_hot_rows,
-        hot_window_loader=read_cache.hot_window,
+        now=now_local, max_rows=max_rows if budget is None else min(max_rows, budget.left),
+        hot_rows_loader=read_cache.read_hot_rows, hot_window_loader=read_cache.hot_window,
     )
+    if budget is not None:
+        rows = budget.count(rows)
     thinned = False
     if px > 0:
         pairs, thinned = thin.thin_for_pixels(rows, start_ts, end_ts, px)
@@ -2398,6 +2443,7 @@ def query_raw_window(
     tz: ZoneInfo,
     now: datetime,
     px: int = 0,
+    budget: RowBudget | None = None,
 ) -> dict:
     """Rohwerte in einem frei gewählten Fenster [start_ts, end_ts) (Zoom auf der Chart-Seite, Roadmap 1.100).
 
@@ -2433,7 +2479,7 @@ def query_raw_window(
     try:
         points, thinned = _raw_window_points(
             data_dir, index, entity_id, start_ts, window_end, tz, now_local,
-            MAX_RAW_SCAN_ROWS if thin_px else MAX_RAW_QUERY_POINTS, QueryReadCache(hot_cache.SHARED), thin_px,
+            MAX_RAW_SCAN_ROWS if thin_px else MAX_RAW_QUERY_POINTS, QueryReadCache(hot_cache.SHARED), thin_px, budget,
         )
     except cleanup.ResultLimitExceeded:
         if not thin_px:

@@ -204,6 +204,69 @@ def test_too_many_raw_changes_fall_back_to_the_columns_in_a_year() -> None:
         client.get("/api/card/chart", params={"id": 2}, headers=AUTH)
 
 
+MANY = [f"sensor.viele_{i:02d}" for i in range(40)]
+
+
+def _block(ids: list[str], start: float = 1000, **extra) -> dict:
+    return {"window_start": start, "window_end": start + 100, "period_end": 2000, "is_current": True, "series": [
+        {"entity_id": entity_id, "points": [{"ts": start, "value": 1}, {"ts": 1050, "value": 2}], **extra} for entity_id in ids]}
+
+
+def _many(query, **overrides) -> tuple[dict, list[list[str]]]:
+    asked: list[list[str]] = []
+
+    def query_multi(**kwargs) -> dict:
+        asked.append(kwargs["entity_ids"].split(","))
+        return query(asked[-1], len(asked) - 1)
+
+    style = {MANY[0]: {"kind": "bar"}, MANY[39]: {"kind": "line"}}
+    client, _ = _client([_chart(1, MANY, series_style=style, **overrides)], query_multi=query_multi)
+    response = client.get("/api/card/chart", params={"id": 1}, headers=AUTH)
+    assert response.status_code == 200, response.text
+    return response.json()["data"], asked
+
+
+def test_a_chart_with_40_series_is_queried_in_blocks_of_ten() -> None:
+    data, asked = _many(lambda ids, n: _block(ids, 1000 + n), continuous=True)
+    assert asked == [MANY[i:i + 10] for i in range(0, 40, 10)]
+    assert [entry["entity_id"] for entry in data["series"]] == MANY
+    # Fortlaufend hat jeder Block sein eigenes „jetzt“: ein gemeinsames Fenster, der gehaltene Wert am Beginn rückt mit.
+    assert (data["window_start"], data["window_end"], data["period_end"]) == (1000, 1103, 2000)
+    assert {tuple(point["ts"] for point in entry["points"]) for entry in data["series"]} == {(1000, 1050)}
+    assert "failed" not in data and "limited" not in data
+
+
+def test_a_failed_block_leaves_the_other_series_of_the_card() -> None:
+    from app.storage.cleanup import ResultLimitExceeded
+    from app.storage.coordinator import CoordinatorBusy
+
+    def query(ids: list[str], n: int) -> dict:
+        if n == 1:
+            raise CoordinatorBusy("belegt")
+        if n == 2:
+            raise ResultLimitExceeded("zu viele")
+        data = _block(ids)
+        if n == 3:
+            data["series"][0].update(limit_exceeded=True, points=[])
+        return data
+
+    data, _ = _many(query)
+    assert [entry["entity_id"] for entry in data["series"]] == MANY[:10] + MANY[30:]
+    assert data["failed"] == MANY[10:20]
+    assert data["limited"] == MANY[20:31]
+
+    def nothing(ids: list[str], n: int) -> dict:
+        raise CoordinatorBusy("belegt")
+
+    with pytest.raises(CoordinatorBusy):
+        _many(nothing)
+
+
+def test_blocks_from_before_midnight_are_queried_again() -> None:
+    data, asked = _many(lambda ids, n: _block(ids, 1000 if n == 0 else 87400))
+    assert data["window_start"] == 87400 and asked[4] == asked[0] and len(asked) == 5
+
+
 def test_the_spec_is_what_a_tile_reads_from_its_dataset() -> None:
     spec = chart_spec(_chart(1, ["sensor.a"], entity_names={"sensor.a": "Strom"}, stacked=True), "auto")
     assert json.loads(spec["entityIds"]) == ["sensor.a"]

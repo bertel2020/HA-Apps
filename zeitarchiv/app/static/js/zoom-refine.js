@@ -80,7 +80,8 @@
   // host.visible()      gezeigter Ausschnitt {start, end} in ms oder null (kein Zoom)
   // host.axis()         [min, max] der x-Achse in ms
   // host.width()        Breite der Zeichenfläche in Pixeln
-  // host.fetchWindow(params, signal)  -> Promise der geparsten Antwort von /api/query-multi (wirft bei Fehlern)
+  // host.fetchWindow(params, signal)  -> Promise der geparsten Antwort von /api/query-multi (wirft bei Fehlern);
+  //                     incomplete: ein Teil der Serien wurde nicht geladen (series-loader.js)
   // host.setData(updates, refined)    updates = [{series, data}]; refined = irgendeine Serie zeigt Rohwerte
   // host.setState(state)              '' | 'loading' | 'raw' | 'thinned' | 'toolarge' | 'error' | 'limit'
   function createController(host, options) {
@@ -103,7 +104,7 @@
       if (updates.length) host.setData(updates, false);
     }
 
-    function apply(ctx, rows, win) {
+    function apply(ctx, rows, win, incomplete) {
       const updates = [];
       let anyRaw = false, anyThinned = false, anyLimit = false;
       for (const x of ctx.series) {
@@ -120,7 +121,7 @@
         updates.push({series: x, data});
       }
       if (updates.length) host.setData(updates, ctx.series.some(x => x.refined));
-      host.setState(anyLimit ? 'limit' : (anyThinned ? 'thinned' : (anyRaw ? 'raw' : '')));
+      host.setState(incomplete ? 'error' : anyLimit ? 'limit' : (anyThinned ? 'thinned' : (anyRaw ? 'raw' : '')));
     }
 
     async function run() {
@@ -153,7 +154,8 @@
             entity_ids: wanted.map(x => x.entityId).join(','), raw: 'true',
             from_ts: String(win.from), to_ts: String(win.to), px: String(width),
           }, abort ? abort.signal : undefined);
-          cache.set(key, data);
+          // Fehlt ein Teil der Serien, holt der nächste Zoomschritt ihn neu.
+          if (!data.incomplete) cache.set(key, data);
         } catch (error) {
           if (error && error.name === 'AbortError') return;
           if (ctx === host.ctx()) {
@@ -169,7 +171,7 @@
       }
       // Inzwischen neu gezeichnet oder neu geladen: die Antwort gehört zum alten Chart.
       if (ctx !== host.ctx()) return;
-      apply(ctx, new Map((data.series || []).map(x => [x.entity_id, x])), win);
+      apply(ctx, new Map((data.series || []).map(x => [x.entity_id, x])), win, !!data.incomplete);
     }
 
     function schedule() {

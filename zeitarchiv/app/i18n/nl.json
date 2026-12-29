@@ -5086,7 +5086,8 @@
     "Donut nicht mit mehreren Bereichen": "Donut niet met meerdere panelen",
     "Zeitstrahl und Donut nicht mit mehreren Bereichen": "Tijdlijn en donut niet met meerdere panelen",
     "Vergleichen geht nicht mit mehreren Bereichen.": "Vergelijken kan niet met meerdere panelen.",
-    "Mit mehreren Bereichen gibt es Schwellen nur an Linien.": "Met meerdere panelen zijn drempels alleen bij lijnen mogelijk."
+    "Mit mehreren Bereichen gibt es Schwellen nur an Linien.": "Met meerdere panelen zijn drempels alleen bij lijnen mogelijk.",
+    "Maximal {max} Entitäten pro Chart.": "Maximaal {max} entiteiten per grafiek."
   },
   "js": {
     "Anzahl": "Aantal",
@@ -6596,6 +6597,11 @@
       "source_other": "+{count} Bereiche",
       "one": "+{count} paneel",
       "other": "+{count} panelen"
-    }
+    },
+    "{count} von {total} Serien nicht geladen": "{count} van {total} reeksen niet geladen",
+    "{count} von {total} Serien: zu viele Rohwerte": "{count} van {total} reeksen: te veel ruwe waarden",
+    "{count} von {total} Serien fehlen: zu viele Rohwerte. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": "{count} van {total} reeksen ontbreken: te veel ruwe waarden. Kies een kortere periode of schakel \"Ruwe waarden\" uit.",
+    "+{count} in anderen Bereichen": "+{count} in andere panelen",
+    "+{count} in anderen Bereichen — Klick auf eine freie Stelle: Alle anzeigen": "+{count} in andere panelen — klik op een lege plek: alles tonen"
   }
 }

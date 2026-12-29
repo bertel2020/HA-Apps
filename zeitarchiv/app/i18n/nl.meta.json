@@ -19192,6 +19192,10 @@
     "Mit mehreren Bereichen gibt es Schwellen nur an Linien.": {
       "status": "machine",
       "source": "81396ed3391c"
+    },
+    "Maximal {max} Entitäten pro Chart.": {
+      "status": "machine",
+      "source": "e7f0f4e2c6d2"
     }
   },
   "js": {
@@ -24552,6 +24556,26 @@
     "+{count} Bereich": {
       "status": "machine",
       "source": "ce8dcfe6d4cb"
+    },
+    "{count} von {total} Serien nicht geladen": {
+      "status": "machine",
+      "source": "e697bb07629c"
+    },
+    "{count} von {total} Serien: zu viele Rohwerte": {
+      "status": "machine",
+      "source": "9649f1e19096"
+    },
+    "{count} von {total} Serien fehlen: zu viele Rohwerte. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": {
+      "status": "machine",
+      "source": "e56c55c4744c"
+    },
+    "+{count} in anderen Bereichen": {
+      "status": "machine",
+      "source": "c0d6da61d4d5"
+    },
+    "+{count} in anderen Bereichen — Klick auf eine freie Stelle: Alle anzeigen": {
+      "status": "machine",
+      "source": "f1116d7d5d57"
     }
   }
 }

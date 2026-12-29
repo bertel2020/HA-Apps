@@ -5230,7 +5230,8 @@
     "Donut nicht mit mehreren Bereichen": "Wykres pierścieniowy nie przy kilku panelach",
     "Zeitstrahl und Donut nicht mit mehreren Bereichen": "Oś czasu i wykres pierścieniowy nie przy kilku panelach",
     "Vergleichen geht nicht mit mehreren Bereichen.": "Porównanie nie działa przy kilku panelach.",
-    "Mit mehreren Bereichen gibt es Schwellen nur an Linien.": "Przy kilku panelach progi są dostępne tylko na liniach."
+    "Mit mehreren Bereichen gibt es Schwellen nur an Linien.": "Przy kilku panelach progi są dostępne tylko na liniach.",
+    "Maximal {max} Entitäten pro Chart.": "Maksymalnie {max} encji na wykres."
   },
   "js": {
     "Anzahl": "Liczba",
@@ -6824,6 +6825,11 @@
       "few": "+{count} panele",
       "many": "+{count} paneli",
       "other": "+{count} panelu"
-    }
+    },
+    "{count} von {total} Serien nicht geladen": "Nie wczytano serii: {count} z {total}",
+    "{count} von {total} Serien: zu viele Rohwerte": "Serie: {count} z {total} – zbyt wiele wartości surowych",
+    "{count} von {total} Serien fehlen: zu viele Rohwerte. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": "Brakuje serii: {count} z {total} – zbyt wiele wartości surowych. Wybierz krótszy okres lub wyłącz „Wartości surowe”.",
+    "+{count} in anderen Bereichen": "+{count} w innych panelach",
+    "+{count} in anderen Bereichen — Klick auf eine freie Stelle: Alle anzeigen": "+{count} w innych panelach — kliknięcie w wolne miejsce: pokaż wszystko"
   }
 }

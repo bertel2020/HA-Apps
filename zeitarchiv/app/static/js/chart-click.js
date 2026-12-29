@@ -263,7 +263,8 @@ window.ChartClick = (() => {
   }
 
   // host: series() Serien (null: Klicks gehören der Seite, nichts anfassen), enabled(), span() gezeigte Spanne in ms,
-  // open(period, entry, newTab), pick(x) mit der Achsenstelle eines Antippens.
+  // open(period, entry, newTab), pick(x) mit der Achsenstelle eines Antippens. pickAll(): Der Tooltip nennt nicht alle Serien,
+  // dann wählt auch ein Klick mit der Maus auf eine freie Stelle den Zeitpunkt und listet alle.
   function attach(chart, host) {
     const zr = chart.getZr();
     const last = {};
@@ -320,7 +321,12 @@ window.ChartClick = (() => {
         host.pick(chart.convertFromPixel({xAxisIndex: 0}, e.offsetX));
         return;
       }
-      locate('click', e, hit => { if (hit) host.open(hit.period, hit.entry, !!(native.ctrlKey || native.metaKey)); });
+      locate('click', e, hit => {
+        if (hit) host.open(hit.period, hit.entry, !!(native.ctrlKey || native.metaKey));
+        else if (host.pickAll && host.pickAll() && host.enabled() && gridAt(chart, [e.offsetX, e.offsetY]) !== -1) {
+          host.pick(chart.convertFromPixel({xAxisIndex: 0}, e.offsetX));
+        }
+      });
     });
   }
 

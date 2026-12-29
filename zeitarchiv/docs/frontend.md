@@ -380,6 +380,13 @@ unverträglichen Optionen; `chart_types.chart_area_conflicts()` hält serverseit
 Chart-Seite und im Kachel-Popup; Kachel-Renderer und Karte ignorieren `chart_areas`. Ein Chart ohne Bereiche erzeugt dieselbe
 ECharts-Option wie zuvor.
 
+### Viele Serien: Laden in Blöcken
+
+`static/js/series-loader.js` (`window.SeriesLoader`) teilt die Entitäten eines Charts in Blöcke zu 10 und stellt höchstens zwei Anfragen
+zugleich; bis 10 Serien bleibt es bei einer. Chart-Seite, Nachladen beim Zoom und Kachel nutzen ihn, die Karte teilt mit denselben Regeln
+auf dem Server (`card_routes.load_blocks()`). Fällt ein Block aus, steht der Rest; `failed` lässt sich einzeln nachladen, `limited` hat zu
+viele Rohwerte. Bei mehreren Bereichen nennt der Tooltip ab neun Zeilen nur den unter dem Zeiger (`TooltipHold.short()`).
+
 ### Zoom: eine Lupe im Zeitraum, kein zweiter Zeitraum
 
 Die Entitäts-Detailseite (`entity_detail.js`) und die Chart-Seite samt Kachel-Popup (`pages/chart_editor.js`) haben einen `dataZoom`.

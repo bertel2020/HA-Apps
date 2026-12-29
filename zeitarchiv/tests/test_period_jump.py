@@ -141,6 +141,9 @@ _PAGE = r"""
 const vm = require('vm'), fs = require('fs');
 const {dir, vendor, inline, script, component, href, data, steps, coarse, embedded, stored, now} = JSON.parse(fs.readFileSync(0, 'utf8'));
 const log = [], store = stored || {};
+// Für Tests mit vielen Serien: net.asked nennt die Entitäten je Anfrage; steht in net.status ein HTTP-Status für eine
+// Entität, scheitert ihre Anfrage damit.
+globalThis.net = {asked: [], status: {}};
 const RealDate = Date;
 let url = new URL(href, 'http://x');
 const location = {
@@ -160,7 +163,7 @@ Object.assign(chartEl, {
     (handlers[name] || []).forEach((f) => f(e)); return done; },
 });
 const ctx = {
-  console, URL, URLSearchParams, Intl, location, setInterval: () => 0, clearInterval() {}, setTimeout, clearTimeout, requestAnimationFrame: (f) => setTimeout(f, 0),
+  console, URL, URLSearchParams, AbortController, Intl, location, setInterval: () => 0, clearInterval() {}, setTimeout, clearTimeout, requestAnimationFrame: (f) => setTimeout(f, 0),
   ZA_FORMAT: 'de-DE', ZA_NUMBER_FORMAT: 'de-DE', navigator: {userAgent: 'node'}, getComputedStyle: () => style,
   ResizeObserver: class { observe() {} }, matchMedia: () => ({matches: !!coarse}),
   history: {state: null, replaceState: (s, _t, to) => { url = new URL(to, url); log.push(['url', url.search]); }},
@@ -170,9 +173,15 @@ const ctx = {
   document: {documentElement: root, body, head: el(), addEventListener() {}, querySelector: () => null, querySelectorAll: () => [],
              getElementById: () => chartEl, createElement: canvas, visibilityState: 'visible'},
   fetch: async (to, init) => {
-    if (init) { log.push(['save', JSON.parse(init.body).continuous]); return {ok: true, json: async () => ({})}; }
+    if (init && init.body) { log.push(['save', JSON.parse(init.body).continuous]); return {ok: true, json: async () => ({})}; }
     const q = Object.fromEntries(new URL(to, 'http://x').searchParams);
     log.push(['query', q.range, Number(q.offset), q.continuous]);
+    const ids = (q.entity_ids || '').split(',');
+    net.asked.push(ids);
+    const status = ids.map((id) => net.status[id]).find(Boolean);
+    if (status) return {ok: false, status};
+    if (ids.length === 10 || net.asked.length > 1 && data.series && data.series.length > 10) return {ok: true, status: 200,
+      json: async () => JSON.parse(JSON.stringify({...data, series: data.series.filter((s) => ids.includes(s.entity_id))}))};
     return {ok: true, status: 200, json: async () => JSON.parse(JSON.stringify(data))};
   },
 };
@@ -184,7 +193,7 @@ const run = (file) => vm.runInContext(fs.readFileSync(file, 'utf8'), ctx, {filen
 run(vendor);
 // Die Ladereihenfolge ist die der Vorlage.
 for (const n of ['server-time', 'page-memory', 'i18n', 'html-escape', 'number-format', 'axis-fit', 'tooltip-hold', 'period-navigation', 'state-entities',
-                 'chart-zoom', 'zoom-refine', 'period-jump', 'chart-click', 'chart-areas', 'chart-tile-render', 'legend-solo', 'entity-link']) run(`${dir}/${n}.js`);
+                 'chart-zoom', 'zoom-refine', 'series-loader', 'period-jump', 'chart-click', 'chart-areas', 'chart-tile-render', 'legend-solo', 'entity-link']) run(`${dir}/${n}.js`);
 log.length = 0;
 let chart;
 const init = ctx.echarts.init;

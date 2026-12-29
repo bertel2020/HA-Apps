@@ -390,6 +390,10 @@ h1.raw{font-family:var(--font-mono);font-size:calc(20px * var(--font-scale, 1));
 /* „Erneut versuchen“ auf einer Kachel (dashboard-tiles.js). Hier statt in einem Seitenstylesheet: Die Kacheln stehen auf
    der Übersicht und auf den Dashboards, die verschiedene Stylesheets laden. */
 .dtile-retry{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:2;white-space:nowrap;}
+/* Ein Teil der Serien fehlt: Das Chart steht, der Hinweis bekommt darunter eine eigene Zeile. */
+.dtile.has-missing .dtile-body{padding-bottom:48px;}
+.dtile.has-missing .dtile-retry{max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis;}
+span.dtile-retry{color:var(--ink-muted);font-size:calc(12px * var(--font-scale, 1));}
 /* Telefon: Der Titel bekommt die ganze Zeile, Stern und Chip rücken darunter. Daneben blieb ihm so wenig Platz, dass
    schon „Außentemperatur“ mitten im Wort umbrach. */
 @media (max-width:480px){

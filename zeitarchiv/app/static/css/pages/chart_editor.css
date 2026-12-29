@@ -390,3 +390,6 @@
      Inline-Style, weil x-show="editing" beim Einblenden die display-Angabe im
      style-Attribut entfernt — die Felder standen dann untereinander. */
   .compare-ext-fields{display:flex;gap:16px;flex-wrap:wrap;margin-left:auto;}
+
+  /* Teilausfall beim Laden: Hinweis und Knopf in einer Zeile, auf dem Telefon bricht der Knopf um. */
+  .chart-missing{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;}

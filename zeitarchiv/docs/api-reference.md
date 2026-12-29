@@ -198,6 +198,18 @@ Wie `/api/query`, aber `entity_ids` (kommagetrennt, max.
 is_current}`, ein Eintrag in `series` je Entität mit `friendly_name`, `unit`,
 `decimals`, `display_mode`, `aggregation_type`, `chart_type`, `points`.
 
+Mit `raw=true` lesen alle Entitäten einer Abfrage zusammen höchstens
+`MAX_RAW_REQUEST_ROWS` = 1.000.000 Rohzeilen, die mit den wenigsten Werten
+zuerst. Was nicht mehr hineinpasst oder über der Grenze je Entität (100.000)
+liegt, kommt mit leeren `points` und `limit_exceeded: true`, der Rest
+vollständig. 413 gibt es nur, wenn keine Entität passt.
+
+Ein Chart hat bis zu 50 Entitäten (`MAX_CHART_ENTITIES`). Chart-Seite und
+Kachel (`series-loader.js`) und die Karte (`card_routes.load_blocks()`) laden
+es in Blöcken zu 10, im Browser höchstens zwei Anfragen zugleich.
+`/api/card/chart` nennt in `data.failed` und `data.limited` die Entitäten, die
+fehlen.
+
 **Freies Rohwert-Fenster** (Zoom auf der Chart-Seite): `from_ts` und `to_ts` (Unix-Sekunden, Ende ausgeschlossen)
 liefern die Rohwerte genau dieses Fensters, nur zusammen mit `raw=true`.
 

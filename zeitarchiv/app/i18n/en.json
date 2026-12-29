@@ -5086,7 +5086,8 @@
     "Donut nicht mit mehreren Bereichen": "Donut not with several panels",
     "Zeitstrahl und Donut nicht mit mehreren Bereichen": "Timeline and donut not with several panels",
     "Vergleichen geht nicht mit mehreren Bereichen.": "Comparing is not possible with several panels.",
-    "Mit mehreren Bereichen gibt es Schwellen nur an Linien.": "With several panels, thresholds are only available on lines."
+    "Mit mehreren Bereichen gibt es Schwellen nur an Linien.": "With several panels, thresholds are only available on lines.",
+    "Maximal {max} Entitäten pro Chart.": "At most {max} entities per chart."
   },
   "js": {
     "Anzahl": "Count",
@@ -6596,6 +6597,11 @@
       "source_other": "+{count} Bereiche",
       "one": "+{count} panel",
       "other": "+{count} panels"
-    }
+    },
+    "{count} von {total} Serien nicht geladen": "{count} of {total} series not loaded",
+    "{count} von {total} Serien: zu viele Rohwerte": "{count} of {total} series: too many raw values",
+    "{count} von {total} Serien fehlen: zu viele Rohwerte. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": "{count} of {total} series are missing: too many raw values. Choose a shorter period or switch off \"Raw values\".",
+    "+{count} in anderen Bereichen": "+{count} in other panels",
+    "+{count} in anderen Bereichen — Klick auf eine freie Stelle: Alle anzeigen": "+{count} in other panels — click an empty spot: show all"
   }
 }

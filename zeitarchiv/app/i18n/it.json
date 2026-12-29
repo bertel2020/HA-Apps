@@ -5086,7 +5086,8 @@
     "Donut nicht mit mehreren Bereichen": "Donut non con più sezioni",
     "Zeitstrahl und Donut nicht mit mehreren Bereichen": "Linea temporale e donut non con più sezioni",
     "Vergleichen geht nicht mit mehreren Bereichen.": "Il confronto non è possibile con più sezioni.",
-    "Mit mehreren Bereichen gibt es Schwellen nur an Linien.": "Con più sezioni le soglie sono disponibili solo sulle linee."
+    "Mit mehreren Bereichen gibt es Schwellen nur an Linien.": "Con più sezioni le soglie sono disponibili solo sulle linee.",
+    "Maximal {max} Entitäten pro Chart.": "Massimo {max} entità per grafico."
   },
   "js": {
     "Anzahl": "Numero",
@@ -6596,6 +6597,11 @@
       "source_other": "+{count} Bereiche",
       "one": "+{count} sezione",
       "other": "+{count} sezioni"
-    }
+    },
+    "{count} von {total} Serien nicht geladen": "{count} serie su {total} non caricate",
+    "{count} von {total} Serien: zu viele Rohwerte": "{count} serie su {total}: troppi valori grezzi",
+    "{count} von {total} Serien fehlen: zu viele Rohwerte. Wähle einen kürzeren Zeitraum oder schalte „Rohwerte“ aus.": "Mancano {count} serie su {total}: troppi valori grezzi. Scegli un periodo più breve o disattiva «Valori grezzi».",
+    "+{count} in anderen Bereichen": "+{count} in altre sezioni",
+    "+{count} in anderen Bereichen — Klick auf eine freie Stelle: Alle anzeigen": "+{count} in altre sezioni — clic su un punto libero: mostra tutto"
   }
 }

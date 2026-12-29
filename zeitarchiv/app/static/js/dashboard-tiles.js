@@ -309,8 +309,36 @@
     el.closest('.dtile').appendChild(button);
   }
 
+  // Ein Teil der Serien fehlt: eine Zeile unter dem Chart, statt die ganze Kachel als Fehler zu zeigen. Der Klick holt
+  // nur die ausgefallenen; bei zu vielen Rohwerten hülfe ein neuer Versuch nicht, dort bleibt es beim Hinweis.
+  function showMissing(el, data) {
+    const failed = (data.failed || []).length;
+    const limited = (data.limited || []).length;
+    if (!failed && !limited) return;
+    const tile = el.closest('.dtile');
+    const total = readSpec(el.dataset).entityIds.length;
+    const label = el.closest('#dashboard-grid')?.dataset.retryLabel;
+    const note = document.createElement(failed ? 'button' : 'span');
+    note.className = failed ? 'btn btn-sm dtile-retry' : 'dtile-retry';
+    note.textContent = failed
+      ? `${t('{count} von {total} Serien nicht geladen', {count: failed, total})} – ${label}`
+      : t('{count} von {total} Serien: zu viele Rohwerte', {count: limited, total});
+    note.title = note.textContent;
+    if (failed) {
+      note.type = 'button';
+      note.addEventListener('click', () => {
+        note.disabled = true;
+        renderTile(el, {quiet: true, have: data});
+      });
+    }
+    tile.classList.add('has-missing');
+    tile.appendChild(note);
+  }
+
   function nextRenderSeq(el) {
-    el.closest('.dtile')?.querySelector(':scope > .dtile-retry')?.remove();
+    const tile = el.closest('.dtile');
+    tile?.querySelector(':scope > .dtile-retry')?.remove();
+    tile?.classList.remove('has-missing');
     lastRenderAt.set(el, Date.now());
     el.dataset.renderSeq = String((Number(el.dataset.renderSeq) || 0) + 1);
     return el.dataset.renderSeq;
@@ -319,7 +347,7 @@
   // quiet: stilles Nachladen (Auto-Refresh) ohne Einblend-Animation. setOption(…, true) ersetzt die Serien, und
   // ECharts ließe die Kachel sonst jede Minute neu einwachsen (Wandtablet: Flackern und Renderlast). Dasselbe tut die
   // Chart-Seite beim stillen Nachladen (entity_detail.js, quietRender).
-  async function renderTile(el, {quiet = false} = {}) {
+  async function renderTile(el, {quiet = false, have = null} = {}) {
     // item-id sitzt auf der äußeren .dtile (auch Drag&Drop-Handle, siehe
     // setupDragAndDrop), die restlichen Daten auf dem inneren Link selbst.
     const chartId = el.closest('.dtile').dataset.itemId;
@@ -334,7 +362,7 @@
     const seq = nextRenderSeq(el);
     let data;
     try {
-      data = await fetchChartData(spec, {base, stichtag: stichtag(), widthPx: chartEl.clientWidth});
+      data = await fetchChartData(spec, {base, stichtag: stichtag(), widthPx: chartEl.clientWidth, have});
     } catch (e) {
       if (el.dataset.renderSeq !== seq) return;
       showTileError(el, chartEl, renderTile);
@@ -342,6 +370,7 @@
       return;
     }
     if (el.dataset.renderSeq !== seq) return;
+    showMissing(el, data);
     const series = prepareSeries(data);
     if (!hasData(series)) {
       chartEl.innerHTML = '<div class="dtile-loading">' + t('Keine Daten') + '</div>';

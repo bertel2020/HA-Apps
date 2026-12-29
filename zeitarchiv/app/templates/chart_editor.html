@@ -921,6 +921,12 @@
              (ROADMAP 1.29) — die Zustände fallen heraus, und das steht hier. #}
           <p class="hint hint-status" x-show="droppedStateIds.length" x-cloak
              x-text="t('Nicht gezeigt: {names} — Zustands-Entitäten lassen sich nur zusammen mit anderen Zuständen darstellen.', {names: droppedStateIds.map(id => entityNames[id] || labelFor(id)).join(', ')})"></p>
+          {# Viele Serien laden in Blöcken: Fällt einer aus, bleibt der Rest stehen. #}
+          <p class="hint hint-status chart-missing" role="status" x-show="!loading && missingIds.length" x-cloak>
+            <span x-text="missingText"></span>
+            <button type="button" class="btn btn-sm" @click="retryMissing()" :disabled="retrying">{{ _("Erneut versuchen") }}</button>
+          </p>
+          <p class="hint hint-status" x-show="!loading && limitedIds.length" x-cloak x-text="limitedText"></p>
           {# Schwellen (ROADMAP 1.80): die Achse wird für sie nicht erweitert, deshalb der Hinweis. #}
           <p class="hint hint-status" x-show="hasData && thresholdOutside" x-cloak x-text="thresholdOutside"></p>
         </div>
@@ -1293,6 +1299,8 @@
   <script src="{{ asset('js/state-entities.js') }}"></script>
   <script src="{{ asset('js/chart-zoom.js') }}"></script>
   <script src="{{ asset('js/zoom-refine.js') }}"></script>
+  {# Viele Serien in Blöcken laden, auch für das Nachladen beim Zoom. #}
+  <script src="{{ asset('js/series-loader.js') }}"></script>
   <script src="{{ asset('js/period-jump.js') }}"></script>
   <script src="{{ asset('js/chart-click.js') }}"></script>
   <script src="{{ asset('js/chart-areas.js') }}"></script>
@@ -1309,7 +1317,7 @@
     const PERIOD_ANCHOR = {{ period_anchor | tojson }};
     const CONTINUOUS = {{ continuous | tojson }};
     const SELECTED_ENTITY_IDS = {{ selected_entity_ids | tojson }};
-    // Höchstzahl Entitäten je Chart: dieselbe Grenze wie die Abfrage /api/query-multi (limits.py).
+    // Höchstzahl Entitäten je Chart: dieselbe Grenze wie beim Speichern (limits.py: MAX_CHART_ENTITIES).
     const MAX_ENTITIES = {{ max_entities | tojson }};
     const ENTITY_NAMES = {{ entity_names | tojson }};
     const HIDDEN_ENTITY_IDS = {{ hidden_entity_ids | tojson }};
