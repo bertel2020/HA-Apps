@@ -34,6 +34,7 @@ für Schritt, aufgabenorientiert, jede Seite im Detail. Für einen kurzen
   - [Tageslastprofil](#tageslastprofil)
   - [Energiebericht](#energiebericht)
   - [Link auf einen Zeitraum](#link-auf-einen-zeitraum)
+- [Zählerstände](#zählerstände)
 - [Wetterdashboard](#wetterdashboard)
   - [Rollen](#rollen)
   - [Kacheln und Vergleichstabelle](#kacheln-und-vergleichstabelle)
@@ -924,6 +925,29 @@ zeigt, zum Beispiel `/c1c17729_zeitarchiv`:
 | `…_zeitarchiv/energiedashboard/2025-11` | November 2025 |
 | `…_zeitarchiv/energiedashboard/2025-11-03` | den 3. November 2025 |
 | `…_zeitarchiv/energiedashboard/report/2025` | den Energiebericht 2025, ebenso mit Monat |
+
+## Zählerstände
+
+**Dashboards → Zählerstände** zeigt die Stände aller ausgewählten Zähler zu
+einem Stichtag, zum Beispiel für die Ablesung. Der Menüpunkt erscheint, sobald
+mindestens ein Zähler im Archiv ist.
+
+- **Liste:** Über **Liste bearbeiten** wählst du die Zähler, bringst sie in die
+  Reihenfolge deines Rundgangs und kannst je Zähler die Zählernummer eintragen.
+  Ist das Energiedashboard eingerichtet, lassen sich seine Zähler beim ersten
+  Start übernehmen.
+- **Stichtag:** **Jetzt**, **Monatsende**, **Quartalsende**, **Jahresende**,
+  eigene benannte Stichtage (jedes Jahr oder einmalig) oder ein Tag aus dem
+  Kalender. Gemeint ist der letzte Tag des Zeitraums, gesucht wird bis zum
+  Tagesende; auf Wunsch bis zu einer Uhrzeit.
+- **Anzeige:** der letzte gespeicherte Wert vor dem Stichtag mit seinem
+  Messzeitpunkt, nichts wird geschätzt. Ist er älter als eine Stunde, steht
+  dabei, wann der nächste Wert kam. Nachkommastellen werden abgeschnitten,
+  nicht gerundet.
+- **Kopieren:** Der Knopf je Zähler kopiert nur die Zahl, **Alle kopieren** die
+  ganze Liste mit Name, Nummer, Stand, Einheit und Messzeitpunkt.
+- **Aufbewahrung:** Für Jahresablesungen sollten die Zähler mindestens zwei
+  Jahre aufbewahrt werden; die Liste warnt bei kürzeren Fristen.
 
 ## Wetterdashboard
 

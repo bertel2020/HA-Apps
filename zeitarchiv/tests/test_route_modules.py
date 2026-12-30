@@ -173,7 +173,10 @@ def test_main_keeps_external_api_and_report_routes_out_of_the_monolith() -> None
     # Am 28. Dezember 2026 auf 5.975 angehoben: Bereiche eines Charts (chart_areas) sind ein weiteres Feld am
     # gespeicherten Chart (Editor-Kontext, Speichermodell, Speichern, Ändern: vier Zeilen); die Bereinigung steht in
     # chart_types.py. main.py: 5.968. Der benannte Ausweg bleibt der Schnitt der Dashboard-Kontext-Bauer.
-    assert len(main.splitlines()) < 5_975
+    # Am 30. Dezember 2026 auf 5.980 angehoben: Die Seite „Zählerstände“ (ROADMAP 1.110) braucht in main.py nur die
+    # Anbindung (Import, Router, Menü-Merker: drei Zeilen); alles andere steht in meter_reading_page.py. main.py: 5.976.
+    # Der benannte Ausweg bleibt der Schnitt der Dashboard-Kontext-Bauer.
+    assert len(main.splitlines()) < 5_980
 
 
 def test_api_router_has_explicit_runtime_dependencies_and_all_api_routes() -> None:

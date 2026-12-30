@@ -41,7 +41,7 @@ from zoneinfo import ZoneInfo
 import pyarrow as pa
 import pyarrow.parquet as pq
 
-from . import entity_removal, hotbuffer, rollup
+from . import entity_removal, hotbuffer, rollup, meter_reading
 from .atomic import replace_durably, write_archive_table
 from .cleanup import iter_raw_rows
 from .index import Index
@@ -484,6 +484,7 @@ def execute_migration(
     if post_action != "keep":
         repointed = _repoint_dashboard_pins(index, source_entity_id, target_entity_id)
         _move_link(index, source_entity_id, target_entity_id)
+        meter_reading.repoint(index, source_entity_id, target_entity_id)
         if post_action == "delete":
             entity_removal.delete_entity(data_dir, index, source_entity_id)
         elif post_action == "clear":

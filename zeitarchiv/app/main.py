@@ -180,6 +180,7 @@ from .energiedashboard_routes import (
     entity_has_energiedashboard_role,
     is_energiedashboard_configured,
 )
+from . import meter_reading_page
 from .wetter_routes import WetterDependencies, WetterService, back_wetter, is_wetter_configured, wetter_role_count
 from . import cleanup_course, cleanup_stats, counter_bulk, data_quality, entity_usage, gap_recommendation, outlier_recommendation
 from . import backup_page, card_elements, dashboard_links, dashboard_tiles, growth_history, overview_tiles, page_layout, page_refresh, top_entities
@@ -395,6 +396,7 @@ def _nav_dashboards_context(request: Request) -> dict:
         "nav_dashboards_list": index.list_dashboards(),
         "nav_energiedashboard_enabled": index.get_setting("energiedashboard_enabled", "0") == "1",
         "nav_wetterdashboard_enabled": index.get_setting("wetterdashboard_enabled", "0") == "1",
+        "nav_meter_readings": index.has_counter_entities(),
         "dashboard_links": lambda own: dashboard_links.navigation(index, request, own),  # Funktion: nur Dashboard-Seiten rechnen
     }
 
@@ -816,6 +818,7 @@ app.include_router(
 )
 app.include_router(read_access_routes.make_router(lambda: index, templates, TZ, lambda: _CONNECTION_STATS))
 app.include_router(consumers.make_router(templates, TZ))
+app.include_router(meter_reading_page.make_router(lambda: index, templates, DATA_DIR, TZ))
 
 _report_service = ReportService(ReportDependencies(
     data_dir=DATA_DIR,

@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Zeitarchiv — Zählerstände") }}{% endblock %}
+{% block page_css %}
+<link rel="stylesheet" href="{{ asset('css/pages/meter_readings.css') }}">
+{% endblock %}
+{% block content %}
+{% set copy_icon %}<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>{% endset %}
+<div class="page meter-page" x-data='meterReadings({{ app_root | tojson }}, {{ config | tojson }}, {{ options | tojson }}, {{ moment.pick | tojson }})'>
+  <h1>{{ _("Zählerstände") }}</h1>
+  <p class="sub">{{ _("Alle Zähler zu einem Stichtag.") }}</p>
+
+  {% if rows %}
+  <div class="meter-bar">
+    <div class="meter-nav" role="group" aria-label="{{ _('Stichtag') }}">
+      <a class="btn navbtn"{% if previous_url %} href="{{ previous_url }}"{% else %} aria-disabled="true"{% endif %} aria-label="{{ _('Vorheriger Zeitraum') }}">‹</a>
+      {# range liest der Kalender vom Elternelement; nur hier, damit $root außerhalb die ganze Seite bleibt. #}
+      <span x-data="{ range: 'day', windowStart: null }" class="meter-cal">
+      <span class="cal-wrap" x-data='calendarPicker(null, {{ app_root | tojson }}, {{ first_date | tojson }}, {{ today | tojson }}, (day) => openDay(day))'>
+        <button type="button" class="btn meter-date{{ ' is-past' if not moment.is_now }}" title="{{ _('Zu einem bestimmten Tag springen') }}"
+                @click="toggle(); if (open) { year = {{ date_iso[:4] | int }}; month = {{ date_iso[5:7] | int }}; }">{{ date_label }}</button>
+        {% include "_calendar_popover.html" %}
+      </span>
+      </span>
+      <a class="btn navbtn"{% if next_url %} href="{{ next_url }}"{% else %} aria-disabled="true"{% endif %} aria-label="{{ _('Nächster Zeitraum') }}">›</a>
+      <label class="meter-time">{{ _("Uhrzeit") }}
+        {# Nicht bei @change: das feuert schon nach der ersten getippten Ziffer. #}
+        <input type="time" value="{{ moment.time }}" @blur='openTime({{ date_iso | tojson }}, $event.target)'
+               @keydown.enter.prevent='openTime({{ date_iso | tojson }}, $event.target)'>
+      </label>
+      <span class="meter-actions">
+        <button type="button" class="btn" @click="openEditor()">{{ _("Liste bearbeiten") }}</button>
+        <button type="button" class="btn primary" @click="copyAll($event.currentTarget)" data-done="{{ _('Kopiert') }}">{{ _("Alle kopieren") }}</button>
+      </span>
+    </div>
+    <p class="meter-hint">{{ hint }}</p>
+    <nav class="meter-chips" aria-label="{{ _('Schnellwahl') }}">
+      {% for chip in chips %}
+      {% if chip.url %}
+      <a class="chip{{ ' active' if chip.active }}"{% if chip.active %} aria-current="true"{% endif %} href="{{ chip.url }}">{{ chip.label }}</a>
+      {% else %}
+      <span class="chip is-disabled" title="{{ _('Dieser Tag liegt noch in der Zukunft.') }}">{{ chip.label }}</span>
+      {% endif %}
+      {% endfor %}
+      <button type="button" class="chip" @click="openEditor(true)">{{ _("+ Stichtag") }}</button>
+    </nav>
+  </div>
+
+  <div class="meter-list" role="table" aria-label="{{ _('Zählerstände') }}">
+    <div class="meter-row meter-head" role="row">
+      <span role="columnheader">{{ _("Zähler") }}</span><span class="meter-value" role="columnheader">{{ _("Stand") }}</span>
+      <span role="columnheader"><span class="sr-only">{{ _("Kopieren") }}</span></span><span role="columnheader">{{ _("Gemessen") }}</span>
+    </div>
+    {% for row in rows %}
+    <div class="meter-row" role="row" data-name="{{ row.name }}" data-number="{{ row.number }}" data-value="{{ row.copy_value }}"
+         data-unit="{{ row.unit }}" data-measured="{{ row.measured }}">
+      <div class="meter-name" role="cell">
+        <a href="{{ app_root }}/entities/{{ row.entity_id }}">{{ row.name }}</a>
+        {% if row.number %}<span class="meter-number">{{ _("Nr. {number}", number=row.number) }}</span>{% endif %}
+      </div>
+      <div class="meter-value" role="cell">
+        {% if row.value is not none %}<strong>{{ row.value }}</strong> <span>{{ row.unit }}</span>{% else %}<strong class="is-missing">–</strong>{% endif %}
+      </div>
+      <div class="meter-copy" role="cell">
+        {% if row.value is not none %}
+        <button type="button" class="btn" @click="copyOne($event.currentTarget)" aria-label="{{ _('{name} kopieren', name=row.name) }}" title="{{ _('Stand kopieren') }}">{{ copy_icon }}</button>
+        {% endif %}
+      </div>
+      <div class="meter-when" role="cell">
+        {% if row.measured %}<span>{{ row.measured }}</span>{% endif %}
+        {% if row.note %}<span class="meter-note{{ ' is-warn' if row.warn }}">{{ row.note }}</span>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="meter-foot">{{ _("Gezeigt wird der letzte gespeicherte Wert vor dem Stichtag, nichts wird geschätzt.") }}</p>
+  {% else %}
+  <div class="settings-panel is-raised meter-empty">
+    <h2>{{ _("Noch keine Zähler ausgewählt") }}</h2>
+    <p>{{ _("Wähle die Zähler, die du ablesen willst, in der Reihenfolge deines Rundgangs.") }}</p>
+    <button type="button" class="btn primary" @click="openEditor()">{{ _("Zähler auswählen") }}</button>
+    {% if energy_available %}
+    <button type="button" class="btn" @click="fromEnergy()">{{ _("Aus dem Energiedashboard übernehmen") }}</button>
+    {% endif %}
+  </div>
+  {% endif %}
+  <p class="meter-status" role="status" x-text="status"></p>
+
+  <dialog class="meter-editor" x-ref="editor" aria-labelledby="meter-editor-title">
+    <h2 id="meter-editor-title">{{ _("Zähler für die Ablesung") }}</h2>
+    <p class="meter-editor-sub">{{ _("Reihenfolge wie beim Rundgang.") }}</p>
+    {# Eigener Knopf statt @change: Unter Windows/Linux löst schon die Pfeiltaste im geschlossenen Feld ein change aus. #}
+    <div class="meter-add-row">
+      <select class="meter-add" x-ref="add" aria-label="{{ _('Zähler hinzufügen') }}">
+        <option value="">{{ _("Zähler hinzufügen …") }}</option>
+        <template x-for="option in available()" :key="option.entity_id">
+          <option :value="option.entity_id" x-text="option.label + ' (' + option.entity_id + ')'"></option>
+        </template>
+      </select>
+      <button type="button" class="btn" @click="add($refs.add.value); $refs.add.value = ''">{{ _("Hinzufügen") }}</button>
+    </div>
+    <ul class="meter-edit-list">
+      <template x-for="(meter, i) in meters" :key="meter.entity_id">
+        <li>
+          <span class="meter-move">
+            <button type="button" class="btn navbtn" @click="move(i, -1)" :disabled="i === 0" :aria-label="t('{name} nach oben', {name: label(meter.entity_id)})">↑</button>
+            <button type="button" class="btn navbtn" @click="move(i, 1)" :disabled="i === meters.length - 1" :aria-label="t('{name} nach unten', {name: label(meter.entity_id)})">↓</button>
+          </span>
+          <span class="meter-edit-name">
+            <strong x-text="label(meter.entity_id)"></strong>
+            <code x-text="meter.entity_id"></code>
+            <span class="meter-note is-warn" x-show="warning(meter.entity_id)" x-text="warning(meter.entity_id)"></span>
+          </span>
+          <input type="text" maxlength="40" x-model="meter.number" placeholder="{{ _('Zählernummer (optional)') }}" :aria-label="t('Zählernummer {name}', {name: label(meter.entity_id)})">
+          <button type="button" class="btn navbtn" @click="meters.splice(i, 1)" :aria-label="t('{name} entfernen', {name: label(meter.entity_id)})">×</button>
+        </li>
+      </template>
+    </ul>
+
+    <h2>{{ _("Eigene Stichtage") }}</h2>
+    <p class="meter-editor-sub">{{ _("Gemeint ist jeweils der letzte Tag des Zeitraums, zum Beispiel das Ende deiner Stromabrechnung.") }}</p>
+    <ul class="meter-edit-list meter-date-list">
+      <template x-for="(entry, i) in dates" :key="i">
+        <li>
+          <input type="text" maxlength="40" x-model="entry.name" placeholder="{{ _('Name') }}" aria-label="{{ _('Name des Stichtags') }}">
+          <input type="date" x-model="entry.date" aria-label="{{ _('Datum des Stichtags') }}">
+          <label class="meter-yearly"><input type="checkbox" x-model="entry.yearly"> {{ _("jedes Jahr") }}</label>
+          <button type="button" class="btn navbtn" @click="dates.splice(i, 1)" aria-label="{{ _('Stichtag entfernen') }}">×</button>
+        </li>
+      </template>
+    </ul>
+    <button type="button" class="btn" x-ref="addDate" @click="addDate()">{{ _("+ Stichtag") }}</button>
+    <p class="meter-error" role="alert" x-show="error" x-text="error"></p>
+    <div class="meter-editor-actions">
+      <button type="button" class="btn" @click="$refs.editor.close()">{{ _("Abbrechen") }}</button>
+      <button type="button" class="btn primary" @click="save()" :disabled="busy">{{ _("Speichern") }}</button>
+    </div>
+  </dialog>
+</div>
+<script src="{{ asset('js/calendar-picker.js') }}"></script>
+<script src="{{ asset('js/pages/meter_readings.js') }}"></script>
+{% endblock %}

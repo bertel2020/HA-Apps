@@ -28,8 +28,10 @@
 {% set _rel = _path[(app_root|length):] if app_root and _path.startswith(app_root) else _path %}
 {% set nav_home = _rel in ('/', '', '/uebersicht') %}
 {% set nav_dashboards = _rel.startswith('/dashboards') %}
+{% set nav_meter_readings_page = _rel.startswith('/zaehlerstaende') %}
 {% set nav_energiedashboard = _rel.startswith('/energiedashboard') %}
 {% set nav_wetterdashboard = _rel.startswith('/wetterdashboard') %}
+{% set nav_dashboards = nav_dashboards or nav_meter_readings_page %}
 {% set nav_entities = _rel.startswith('/entities') %}
 {% set nav_charts = _rel.startswith('/charts') %}
 {% set nav_tables = _rel.startswith('/tables') %}
@@ -75,6 +77,8 @@
 <line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>
 {%- elif name == 'energiedashboard' -%}
 <polyline points="13,2 4,14 11,14 9,22 20,10 12,10 13,2"/>
+{%- elif name == 'zaehlerstaende' -%}
+<path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="m12 13 3.5-3.5"/><rect x="7" y="17" width="10" height="4" rx="1"/>
 {%- elif name == 'wetterdashboard' -%}
 <path d="M7 18a4 4 0 0 1-.5-7.97A5.5 5.5 0 0 1 17 8.5a4.75 4.75 0 0 1 .5 9.5H7z"/>
 {%- endif %}</svg>
@@ -113,6 +117,9 @@
           {% endif %}
           {% if nav_wetterdashboard_enabled %}
           <a class="{{ 'is-active' if nav_wetterdashboard }}" href="{{ app_root }}/wetterdashboard">{{ nav_icon('wetterdashboard') }}{{ _("Wetterdashboard") }}</a>
+          {% endif %}
+          {% if nav_meter_readings %}
+          <a class="{{ 'is-active' if nav_meter_readings_page }}" href="{{ app_root }}/zaehlerstaende">{{ nav_icon('zaehlerstaende') }}{{ _("Zählerstände") }}</a>
           {% endif %}
           {% if nav_dashboards_list %}
           <div class="topnav-menu-divider"></div>
@@ -336,6 +343,9 @@
         {% endif %}
         {% if nav_wetterdashboard_enabled %}
         <a class="{{ 'is-active' if nav_wetterdashboard }}" href="{{ app_root }}/wetterdashboard">{{ nav_icon('wetterdashboard') }}{{ _("Wetterdashboard") }}</a>
+        {% endif %}
+        {% if nav_meter_readings %}
+        <a class="{{ 'is-active' if nav_meter_readings_page }}" href="{{ app_root }}/zaehlerstaende">{{ nav_icon('zaehlerstaende') }}{{ _("Zählerstände") }}</a>
         {% endif %}
         {% for d in nav_dashboards_list %}
         {% set d_path = '/dashboards/' ~ d.id|string %}

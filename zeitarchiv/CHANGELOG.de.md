@@ -10,6 +10,18 @@
 >
 > 🇬🇧 [English version](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.md)
 
+## Unreleased
+
+### Neu
+
+- **Zählerstände** (Menü „Dashboards“):
+  - Alle ausgewählten Zähler zu einem Stichtag: jetzt, Monats-, Quartals- oder Jahresende, eigene Stichtage oder ein beliebiger Tag
+  - Zählernummern, Reihenfolge des Rundgangs, einzelnen Stand oder die ganze Liste kopieren
+
+### Behoben
+
+- Kurz nach einem Monatswechsel konnte der letzte Wert des Vormonats fehlen
+
 ## 1.72.0 - 2026-12-30
 
 ### Das Wichtigste

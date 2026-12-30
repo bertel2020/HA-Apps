@@ -10,6 +10,18 @@
 >
 > 🇩🇪 [Änderungen auf Deutsch](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.de.md)
 
+## Unreleased
+
+### New
+
+- **Meter readings** (Dashboards menu):
+  - All chosen meters at one reference date: now, month, quarter or year end, your own dates or any day
+  - Meter numbers, order of your round, copy a single reading or the whole list
+
+### Fixed
+
+- Right after a month change, the last value of the previous month could be missing
+
 ## 1.72.0 - 2026-12-30
 
 ### Highlights

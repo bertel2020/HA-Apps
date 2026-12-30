@@ -1,0 +1,289 @@
+"""Seite „Zählerstände“ (Roadmap 1.110, P1): Liste, Stichtage, Anzeige."""
+
+from __future__ import annotations
+
+import json
+from datetime import date, datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import pytest
+
+from app import meter_reading_page as page
+from app.storage import entity_migration, hotbuffer, meter_reading
+from app.storage.index import Index
+
+TZ = ZoneInfo("Europe/Berlin")
+NOW = datetime(2026, 12, 15, 12, 0, tzinfo=TZ)
+
+
+@pytest.fixture
+def index(tmp_path: Path):
+    idx = Index(tmp_path / "index.sqlite")
+    try:
+        yield idx
+    finally:
+        idx.close()
+
+
+def _counter(index: Index, entity_id: str, unit: str = "kWh", name: str | None = None) -> None:
+    index.get_or_create_entity(entity_id, "sensor", "total_increasing", unit, friendly_name=name)
+
+
+def _write(tmp_path: Path, index: Index, entity_id: str, at: datetime, value: float) -> None:
+    hotbuffer.append(tmp_path, entity_id, at.timestamp(), value, TZ)
+    index.record_write(entity_id, at.timestamp(), value)
+
+
+# --- Liste und Stichtage speichern --------------------------------------------------------------------------------
+
+
+def test_saved_list_keeps_order_numbers_and_dates(index: Index) -> None:
+    _counter(index, "sensor.gas", "m³")
+    _counter(index, "sensor.strom")
+
+    page.save_config(index, {
+        "meters": [{"entity_id": "sensor.strom", "number": " 1EMH "}, {"entity_id": "sensor.gas"}],
+        "dates": [{"name": "Abrechnung", "day": "03-31"}, {"name": "Einzug", "day": "2025-08-14"}],
+    })
+
+    assert page.load_config(index) == {
+        "meters": [{"entity_id": "sensor.strom", "number": "1EMH"}, {"entity_id": "sensor.gas", "number": ""}],
+        "dates": [{"name": "Abrechnung", "day": "03-31"}, {"name": "Einzug", "day": "2025-08-14"}],
+    }
+
+
+@pytest.mark.parametrize("payload", [
+    {"meters": [{"entity_id": "sensor.unbekannt"}]},
+    {"meters": [{"entity_id": "sensor.temperatur"}]},
+    {"meters": [{"entity_id": "sensor.strom"}, {"entity_id": "sensor.strom"}]},
+    {"dates": [{"name": "", "day": "03-31"}]},
+    {"dates": [{"name": "x", "day": "02-30"}]},
+    {"dates": [{"name": "x", "day": "31.03."}]},
+])
+def test_invalid_input_is_rejected_and_nothing_is_saved(index: Index, payload: dict) -> None:
+    _counter(index, "sensor.strom")
+    index.get_or_create_entity("sensor.temperatur", "sensor", "measurement", "°C")
+
+    with pytest.raises(ValueError):
+        page.save_config(index, payload)
+
+    assert page.load_config(index) == {"meters": [], "dates": []}
+
+
+def test_a_broken_stored_value_gives_an_empty_list(index: Index) -> None:
+    index.set_setting(page.SETTING, "{kaputt")
+    assert page.load_config(index) == {"meters": [], "dates": []}
+    index.set_setting(page.SETTING, json.dumps({"meters": [5, {"entity_id": "sensor.a"}], "dates": "x"}))
+    assert page.load_config(index) == {"meters": [{"entity_id": "sensor.a", "number": ""}], "dates": []}
+
+
+# --- Stichtag wählen ----------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("pick", "today", "expected"), [
+    ("month", date(2026, 12, 15), date(2026, 11, 30)),
+    ("month", date(2026, 12, 31), date(2026, 12, 31)),
+    ("quarter", date(2026, 12, 15), date(2026, 9, 30)),
+    ("year", date(2026, 12, 15), date(2025, 12, 31)),
+    ("d0", date(2026, 12, 15), date(2026, 3, 31)),
+    ("d0", date(2027, 3, 31), date(2027, 3, 31)),
+    ("d1", date(2026, 12, 15), date(2025, 8, 14)),
+    ("d2", date(2027, 12, 1), date(2027, 2, 28)),
+])
+def test_quick_choice_takes_the_last_reached_day(pick: str, today: date, expected: date) -> None:
+    dates = [{"name": "a", "day": "03-31"}, {"name": "b", "day": "2025-08-14"}, {"name": "c", "day": "02-29"}]
+    assert page.pick_day(pick, today, dates) == expected
+
+
+def test_a_one_time_date_in_the_future_cannot_be_picked() -> None:
+    assert page.pick_day("d0", date(2026, 1, 1), [{"name": "a", "day": "2026-08-14"}]) is None
+
+
+def test_arrows_step_in_the_kind_of_the_active_choice() -> None:
+    dates = [{"name": "a", "day": "03-31"}]
+    assert page.neighbour(date(2026, 11, 30), "month", -1, dates) == date(2026, 10, 31)
+    assert page.neighbour(date(2026, 10, 31), "month", 1, dates) == date(2026, 11, 30)
+    assert page.neighbour(date(2026, 9, 30), "quarter", -1, dates) == date(2026, 6, 30)
+    assert page.neighbour(date(2025, 12, 31), "year", -1, dates) == date(2024, 12, 31)
+    assert page.neighbour(date(2026, 3, 31), "d0", -1, dates) == date(2025, 3, 31)
+    assert page.neighbour(date(2026, 5, 1), "", 1, dates) == date(2026, 5, 2)
+
+
+def test_a_chosen_time_includes_its_minute_and_never_lies_in_the_future() -> None:
+    moment = page.resolve_moment({"date": "2026-12-01", "time": "08:15"}, [], NOW)
+    assert moment.before_ts == datetime(2026, 12, 1, 8, 16, tzinfo=TZ).timestamp()
+    today = page.resolve_moment({"date": "2026-12-15"}, [], NOW)
+    assert today.before_ts == pytest.approx(NOW.timestamp(), abs=2)
+    future = page.resolve_moment({"date": "2027-05-01"}, [], NOW)
+    assert (future.day, future.is_now) == (date(2026, 12, 15), True)
+    broken = page.resolve_moment({"date": "gestern", "time": "99:99"}, [], NOW)
+    assert broken.is_now
+
+
+# --- Anzeige ------------------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("value", "decimals", "expected"), [
+    (12345.6789, None, ("12345", "678")), (4321.089, 2, ("4321", "08")), (100.0, None, ("100", "")),
+    (100.0, 2, ("100", "00")), (-1.239, 2, ("-1", "23")), (0.29, 2, ("0", "29")),
+])
+def test_values_are_cut_off_not_rounded(value: float, decimals: int | None, expected: tuple[str, str]) -> None:
+    assert page.truncate(value, decimals) == expected
+
+
+def test_row_shows_value_time_copy_text_and_what_came_next(tmp_path: Path, index: Index) -> None:
+    _counter(index, "sensor.strom", name="Netzbezug")
+    _write(tmp_path, index, "sensor.strom", datetime(2026, 11, 30, 16, 42, tzinfo=TZ), 12345.6)
+    _write(tmp_path, index, "sensor.strom", datetime(2026, 12, 1, 8, 2, tzinfo=TZ), 12346.0)
+    page.save_config(index, {"meters": [{"entity_id": "sensor.strom", "number": "1EMH"}]})
+    moment = page.resolve_moment({"pick": "month"}, [], NOW)
+
+    (row,) = page.rows(tmp_path, index, page.load_config(index), moment, TZ, NOW)
+
+    assert (row["name"], row["number"], row["unit"]) == ("Netzbezug", "1EMH", "kWh")
+    assert row["value"] == "12.345,6"
+    assert row["copy_value"] == "12345,6"
+    assert "30.11" in row["measured"] and "16:42" in row["measured"]
+    assert row["note"].startswith("nächster Wert") and "+0,4 kWh" in row["note"]
+
+
+def test_row_says_unchanged_when_the_next_value_is_the_same(tmp_path: Path, index: Index) -> None:
+    _counter(index, "sensor.strom")
+    _write(tmp_path, index, "sensor.strom", datetime(2026, 11, 30, 16, 0, tzinfo=TZ), 5.0)
+    _write(tmp_path, index, "sensor.strom", datetime(2026, 12, 1, 8, 0, tzinfo=TZ), 5.0)
+    config = {"meters": [{"entity_id": "sensor.strom", "number": ""}], "dates": []}
+
+    (row,) = page.rows(tmp_path, index, config, page.resolve_moment({"pick": "month"}, [], NOW), TZ, NOW)
+
+    assert row["note"].startswith("unverändert bis")
+
+
+def test_rows_without_a_reading_say_why(tmp_path: Path, index: Index) -> None:
+    _counter(index, "sensor.neu")
+    _counter(index, "sensor.leer")
+    _write(tmp_path, index, "sensor.neu", datetime(2026, 12, 3, 10, 0, tzinfo=TZ), 1.0)
+    config = {"meters": [{"entity_id": e, "number": ""} for e in ("sensor.neu", "sensor.leer", "sensor.weg")], "dates": []}
+
+    neu, leer, weg = page.rows(tmp_path, index, config, page.resolve_moment({"pick": "month"}, [], NOW), TZ, NOW)
+
+    assert neu["value"] is None and neu["note"].startswith("Archiv beginnt") and "03.12" in neu["note"]
+    assert leer["note"] == "Noch keine Werte"
+    assert weg["note"] == "Nicht mehr im Archiv" and weg["name"] == "sensor.weg"
+
+
+# --- Mitziehen ----------------------------------------------------------------------------------------------------
+
+
+def test_moving_records_takes_the_list_entry_along(tmp_path: Path, index: Index) -> None:
+    _counter(index, "sensor.alt")
+    _counter(index, "sensor.neu")
+    _write(tmp_path, index, "sensor.alt", datetime(2026, 12, 1, tzinfo=TZ), 1.0)
+    page.save_config(index, {"meters": [{"entity_id": "sensor.alt", "number": "7"}]})
+
+    entity_migration.execute_migration(tmp_path, index, "sensor.alt", "sensor.neu", TZ, post_action="delete")
+
+    assert page.load_config(index)["meters"] == [{"entity_id": "sensor.neu", "number": "7"}]
+
+
+def test_menu_entry_needs_a_counter(index: Index) -> None:
+    assert index.has_counter_entities() is False
+    _counter(index, "sensor.strom")
+    assert index.has_counter_entities() is True
+
+
+# --- Routen ------------------------------------------------------------------------------------------------------
+
+
+def test_the_page_and_saving_work_through_the_app() -> None:
+    from fastapi.testclient import TestClient
+
+    from app import main
+
+    client = TestClient(main.app)
+    main.index.get_or_create_entity("sensor.pytest_zaehlerstand", "sensor", "total_increasing", "kWh")
+    try:
+        empty = client.get("/zaehlerstaende")
+        assert empty.status_code == 200 and "Noch keine Zähler ausgewählt" in empty.text
+
+        saved = client.post("/zaehlerstaende/config", json={
+            "meters": [{"entity_id": "sensor.pytest_zaehlerstand", "number": "<b>7</b>"}],
+            "dates": [{"name": "O'Brien \"A\"", "day": "03-31"}],
+        })
+        assert saved.status_code == 200
+        assert client.post("/zaehlerstaende/config", json={"meters": [{"entity_id": "sensor.gibt_es_nicht"}]}).status_code == 422
+
+        for query in ("", "?pick=month", "?pick=d0", "?date=2026-01-31&time=08:00", "?pick=quatsch&date=x"):
+            response = client.get("/zaehlerstaende" + query)
+            assert response.status_code == 200, query
+            assert "<b>7</b>" not in response.text and "&lt;b&gt;7&lt;/b&gt;" in response.text
+        assert "/zaehlerstaende" in client.get("/dashboards").text
+        # Die Attribute der Bedienung müssen als Ganzes beim Browser ankommen (tojson in "…" schnitte sie ab).
+        for name, value in _attributes(client.get("/zaehlerstaende?date=2026-01-31").text, ("x-data", "@change")):
+            if value.startswith(("meterReadings", "calendarPicker", "openTime")):
+                assert value.endswith(")"), (name, value)
+    finally:
+        main.index.set_setting(page.SETTING, "")
+
+
+def _attributes(html: str, names: tuple[str, ...]) -> list[tuple[str, str]]:
+    from html.parser import HTMLParser
+
+    found: list[tuple[str, str]] = []
+
+    class Parser(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            found.extend((name, value or "") for name, value in attrs if name in names)
+
+    Parser().feed(html)
+    return found
+
+
+# --- Befunde aus dem Review ----------------------------------------------------------------------------------------
+
+
+def test_now_does_not_read_the_month_again_looking_for_later_values(
+    tmp_path: Path, index: Index, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _counter(index, "sensor.still")
+    _write(tmp_path, index, "sensor.still", datetime(2026, 12, 15, 3, 0, tzinfo=TZ), 1.0)
+    monkeypatch.setattr(meter_reading.cleanup, "iter_raw_rows", lambda *a, **k: pytest.fail("unnötig gelesen"))
+    config = {"meters": [{"entity_id": "sensor.still", "number": ""}], "dates": []}
+
+    (row,) = page.rows(tmp_path, index, config, page.resolve_moment({}, [], NOW), TZ, NOW)
+
+    assert row["value"] == "1"
+
+
+@pytest.mark.parametrize("value", [1e25, 3.4028235e38, -1e30])
+def test_an_extreme_value_does_not_break_the_page(value: float) -> None:
+    whole, fraction = page.truncate(value, 2)
+    assert float(whole) == pytest.approx(value) and fraction == "00"
+
+
+def test_float_noise_does_not_cost_a_digit() -> None:
+    assert page.truncate(1.1289999999999998, 3) == ("1", "129")
+
+
+def test_a_listed_entry_that_stopped_being_a_counter_does_not_block_saving(index: Index) -> None:
+    _counter(index, "sensor.wechsel")
+    page.save_config(index, {"meters": [{"entity_id": "sensor.wechsel"}]})
+    index.get_or_create_entity("sensor.wechsel", "sensor", "measurement", "kWh", on_type_change=lambda *_: None)
+
+    page.save_config(index, {"meters": [{"entity_id": "sensor.wechsel"}], "dates": [{"name": "a", "day": "03-31"}]})
+
+    assert page.load_config(index)["dates"]
+
+
+@pytest.mark.parametrize("entity_id", [["x"], {"a": 1}, 5, None])
+def test_a_wrong_type_is_rejected_as_invalid_input(index: Index, entity_id: object) -> None:
+    with pytest.raises(ValueError):
+        page.save_config(index, {"meters": [{"entity_id": entity_id}]})
+
+
+def test_arrows_leave_a_one_time_date(tmp_path: Path, index: Index) -> None:
+    page.save_config(index, {"dates": [{"name": "Einzug", "day": "2025-08-14"}]})
+
+    context = page.context(tmp_path, index, {"pick": "d0"}, TZ, NOW)
+
+    assert "pick" not in context["previous_url"] and "date=2025-08-13" in context["previous_url"]

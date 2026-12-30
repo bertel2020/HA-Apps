@@ -5162,6 +5162,11 @@ class Index:
             ).fetchall()
             return [dict(row) for row in rows]
 
+    def has_counter_entities(self) -> bool:
+        return self._read_conn().execute(
+            "SELECT 1 FROM entities WHERE aggregation_type = 'counter' LIMIT 1",
+        ).fetchone() is not None
+
     def get_entity(self, entity_id: str) -> sqlite3.Row | None:
         return self._read_conn().execute(
             "SELECT * FROM entities WHERE entity_id = ?",

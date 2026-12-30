@@ -148,8 +148,9 @@ GENERAL_SETTINGS: list[tuple[str, str]] = [
 ]
 _ENERGIE_KEYS = ("energiedashboard_enabled", "energiedashboard_config")
 _WETTER_KEYS = ("wetterdashboard_enabled", "wetterdashboard_config")
+_METER_KEYS = ("meter_readings",)
 #: Zusatz-Einträge der Einstellungs-Wiederherstellung, die ein Bündel von settings-Schlüsseln als Ganzes übernehmen.
-_SETTING_BUNDLES = {"x:energie": _ENERGIE_KEYS, "x:wetter": _WETTER_KEYS}
+_SETTING_BUNDLES = {"x:energie": _ENERGIE_KEYS, "x:wetter": _WETTER_KEYS, "x:zaehler": _METER_KEYS}
 SYMCON_FILE = "symcon_names.json"
 _SETTING_NEXT_RUN = {
     "backup_schedule": "backup_schedule_next_run",
@@ -1020,6 +1021,7 @@ def load_settings_overview(source: BackupSource, index: Index, data_dir: Path) -
     for key, keys, label, detail in (
         ("x:energie", _ENERGIE_KEYS, tr("Energiedashboard-Konfiguration"), tr("Speicher, Netzanschluss, Tarife")),
         ("x:wetter", _WETTER_KEYS, tr("Wetterdashboard-Konfiguration"), tr("Rollen, Heizzähler, Schwellenwerte")),
+        ("x:zaehler", _METER_KEYS, tr("Zählerstände"), tr("Zählerliste, Zählernummern, eigene Stichtage")),
     ):
         if any(k in brow_settings for k in keys):
             changed = any(k in brow_settings and brow_settings[k] != crow_settings.get(k) for k in keys)
