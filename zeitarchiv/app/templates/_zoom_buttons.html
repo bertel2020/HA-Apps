@@ -3,5 +3,5 @@
 <div class="zoom-buttons" x-show="hasData && zoomAvailable" x-cloak>
   <button type="button" class="btn navbtn" :disabled="!zoomRange" @click="zoomBy(2)" title="{{ _('Herauszoomen') }}" aria-label="{{ _('Herauszoomen') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
   <button type="button" class="btn navbtn" :disabled="!canZoomIn" @click="zoomBy(0.5)" title="{{ _('Hineinzoomen') }}" aria-label="{{ _('Hineinzoomen') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
-  <button type="button" class="btn navbtn" :disabled="!zoomRange" @click="resetZoom()" title="{{ _('Gezeigten Ausschnitt zurücksetzen') }}" aria-label="{{ _('Gezeigten Ausschnitt zurücksetzen') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.7M4 4v4.7h4.7"/></svg></button>
+  <button type="button" class="btn navbtn" :disabled="!zoomRange" @click="resetZoom()" title="{{ _('Zoom zurücksetzen') }}" aria-label="{{ _('Zoom zurücksetzen') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.7M4 4v4.7h4.7"/></svg></button>
 </div>

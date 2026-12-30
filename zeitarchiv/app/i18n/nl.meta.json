@@ -4341,9 +4341,9 @@
       "status": "machine",
       "source": "f6662d66acce"
     },
-    "Gezeigten Ausschnitt zurücksetzen": {
+    "Zoom zurücksetzen": {
       "status": "machine",
-      "source": "5fa50ebd2306"
+      "source": "9f1da3bda443"
     },
     "Herauszoomen": {
       "status": "machine",
@@ -21128,9 +21128,9 @@
       "status": "machine",
       "source": "9e86bf927752"
     },
-    "Ein Neuzeichnen würde deinen Ausschnitt verwerfen. Setze den Ausschnitt zurück, dann läuft es weiter.": {
+    "Beim Neuzeichnen ginge dein Zoom verloren. Setze ihn zurück, dann läuft es weiter.": {
       "status": "machine",
-      "source": "2c4b96a270f4"
+      "source": "74e3a9c4f4bb"
     },
     "Die automatische Aktualisierung ist ausgeschaltet.": {
       "status": "machine",
@@ -24229,9 +24229,9 @@
       "status": "machine",
       "source": "6913f0a47447"
     },
-    "Feinere Werte gibt es ab einem Ausschnitt von höchstens {days} Tagen.": {
+    "Feinere Werte gibt es, wenn höchstens {days} Tage zu sehen sind.": {
       "status": "machine",
-      "source": "1020330a0392"
+      "source": "dd1c057d1bb2"
     },
     "Feinere Werte konnten nicht geladen werden.": {
       "status": "machine",

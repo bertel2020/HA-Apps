@@ -2588,7 +2588,7 @@
             loading: t('Lädt feinere Werte …'),
             raw: t('Im Ausschnitt: Rohwerte.'),
             thinned: t('Im Ausschnitt: Rohwerte, auf die Chartbreite ausgedünnt (kleinster und größter Wert je Bildpunkt).'),
-            toolarge: t('Feinere Werte gibt es ab einem Ausschnitt von höchstens {days} Tagen.', {days: ZoomRefine.MAX_WINDOW_SECONDS / 86400}),
+            toolarge: t('Feinere Werte gibt es, wenn höchstens {days} Tage zu sehen sind.', {days: ZoomRefine.MAX_WINDOW_SECONDS / 86400}),
             error: t('Feinere Werte konnten nicht geladen werden.'),
             limit: t('Für einen Teil der Serien sind es zu viele Rohwerte, sie bleiben grob.'),
           }[this.refineState];
@@ -2743,7 +2743,7 @@
           const pause = this.refreshPause();
           if (pause === 'off') return t('Die automatische Aktualisierung ist ausgeschaltet.');
           if (pause === 'edit') return t('Im Editor würde ein Nachladen deine Eingaben stören. Nach dem Speichern geht es weiter.');
-          if (pause === 'zoom') return t('Ein Neuzeichnen würde deinen Ausschnitt verwerfen. Setze den Ausschnitt zurück, dann läuft es weiter.');
+          if (pause === 'zoom') return t('Beim Neuzeichnen ginge dein Zoom verloren. Setze ihn zurück, dann läuft es weiter.');
           if (pause === 'past') return t('Der Zeitraum ist abgeschlossen, die Werte ändern sich nicht mehr.');
           return t('Zuletzt aktualisiert vor {s} s', {s: this.refreshAge});
         },
