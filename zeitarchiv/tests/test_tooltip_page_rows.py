@@ -119,7 +119,7 @@ def test_axis_and_period_heading_use_the_time_of_the_server(page: str, zone: str
     label = re.search(r"    function formatPeriodLabel\(.*?\n    }\n", source, re.S).group(0)
     # Auf der Chart-Seite stehen die Formatierer vor der Funktion, auf der Entitätsseite darin.
     formats = "" if "const fmtDay = " in label else "\n".join(
-        re.findall(r"^    const (?:fmtDay|fmtDayMonth|fmtMonthYear|fmtTime|serverYear) = .*$", source, re.M))
+        re.findall(r"^    const (?:fmtDay|fmtDayMonth|fmtMonthYear|fmtMonthShort|fmtTime|serverYear) = .*$", source, re.M))
     axis = re.search(r"          const fmt = ts => \{.*?\n          };\n", source, re.S).group(0)
     call = "formatPeriodLabel(range, false, a, b, 5, false)" if page == "entity_detail.js" else "formatPeriodLabel(range, false, a, b, false)"
     out = _node(f"""
@@ -139,7 +139,7 @@ def test_axis_and_period_heading_use_the_time_of_the_server(page: str, zone: str
       ]));
     """, zone)
     assert out == [
-        "01.12.2026 · 00:00–00:59 Uhr", "01.12.2026", "01.12.–07.12. 2026", "Dezember 2026", "2026",
+        "01.12.2026 · 00:00–00:59 Uhr", "01.12.2026", "01.12.–07.12. 2026", "Dez. 2026", "2026",
         "00:00", "01.12.", "Dez. 2026", "2026",
     ]
 
