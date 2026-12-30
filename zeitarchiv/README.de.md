@@ -31,35 +31,84 @@
 > [Haupt-README von Zeitarchiv](https://github.com/bertel2020/HA-Zeitarchiv/blob/main/README.de.md). Diese Seite
 > beschreibt die App im Detail.
 
-Zeitarchiv bewahrt ausgewählte Zustandsänderungen unabhängig von der
-Aufbewahrungsdauer des Home-Assistant-Recorders auf. Die
-[Zeitarchiv-Integration](https://github.com/bertel2020/HA-Zeitarchiv) sammelt
-die gewünschten Werte; diese App speichert, verdichtet, durchsucht und
-visualisiert sie.
-
-Ausführliches, aufgabenorientiertes Benutzerhandbuch:
-[docs/user-guide.md](docs/user-guide.md).
-
-## Was Zeitarchiv ist
-
-Der Home-Assistant-Recorder ist auf kurze Aufbewahrung und den laufenden
-Betrieb ausgelegt — für Auswertungen über Monate oder Jahre reicht das nicht.
-Zeitarchiv schließt diese Lücke: Es übernimmt ausgewählte Zustandsänderungen
-von Home Assistant, verdichtet abgeschlossene Monate spaltenorientiert und
-verlustfrei, und stellt daraus schnelle Langzeitauswertungen bereit — als
-eigene, in die Home-Assistant-Oberfläche eingebettete Anwendung. Charts und
-Tabellen lassen sich zusätzlich mit der
-[Karte der Integration](https://github.com/bertel2020/HA-Zeitarchiv/blob/main/docs/integration.de.md#karte-im-dashboard)
-in Home-Assistant-Dashboards zeigen.
-
-Zeitarchiv besteht aus zwei getrennten, unabhängig versionierten Teilen:
+Zeitarchiv bewahrt ausgewählte Zustandsänderungen unabhängig vom
+Home-Assistant-Recorder auf, für Auswertungen über Monate und Jahre. Es besteht
+aus zwei Teilen mit eigenen Versionsnummern:
 
 - Die **[Zeitarchiv-Integration](https://github.com/bertel2020/HA-Zeitarchiv)**
-  läuft in Home Assistant selbst und entscheidet, welche Entitäten
-  archiviert werden.
-- Diese **App** läuft eigenständig neben Home Assistant, empfängt die Werte über
-  eine token-gesicherte API, speichert sie dauerhaft und stellt Archiv,
-  Auswertung und Datenpflege über den Ingress bereit.
+  läuft in Home Assistant, wählt die Entitäten aus und bringt die
+  [Lovelace-Karte](https://github.com/bertel2020/HA-Zeitarchiv/blob/main/docs/integration.de.md#karte-im-dashboard) mit.
+- Diese **App** speichert die Werte dauerhaft und stellt Auswertung und
+  Datenpflege über den Ingress bereit.
+
+[Neu](#neu) · [Funktionen](#kernfunktionen) · [Installation](#installation) · [Sicherheit](#sicherheit-und-netzwerk) · [Benutzerhandbuch](docs/user-guide.md)
+
+## Neu
+
+*Kommt mit der nächsten Version (nach 1.71.0).*
+
+| | |
+| --- | --- |
+| 📊 **Charts mit Bereichen** | Mehrere Bereiche mit gemeinsamer Zeitachse und gemeinsamem Zoom, je Bereich eigene Y-Achsen; bis zu 50 Entitäten je Chart |
+| 🔎 **Zoomen und weiterklicken** | Zoom-Knöpfe; ein Klick auf Balken, Linie oder Tabellenwert öffnet die Entität im passenden Zeitraum |
+| 🔗 **Eigener Link je Entität** | Vom Verlauf zu Grafana oder zu einer Seite in Home Assistant, mit demselben Zeitraum |
+| 🩹 **Zählersprung ausgleichen** | Einen Sprung nach oben aus dem Verbrauch nehmen; die gespeicherten Werte bleiben |
+| 🧭 **Verknüpfte Dashboards** | Links neben dem Titel, der gewählte Tag wandert mit |
+
+Alle Änderungen: [Changelog](CHANGELOG.de.md)
+
+## Kernfunktionen
+
+Die Bedienung jeder Seite beschreibt das [Benutzerhandbuch](docs/user-guide.md).
+
+### Charts, Tabellen, Dashboards
+
+- **Charts:** mehrere Entitäten mit verschiedenen Einheiten überlagern oder in Bereiche aufteilen
+- **Vergleichstabellen:** Entitäten, Summengruppen und Formeln über frei gewählte Zeitspalten
+- **Schalter:** Einschaltdauer, Anzahl der Einschaltungen oder beides
+- **Dashboards:** beliebig viele, mit Charts und Tabellen als Kacheln, Suche, Sortierung und „Favoriten zuerst“
+- **Verlauf je Entität:** von Stunde bis Dekade, Vergleich mit Vorperiode oder Vorjahr; Textwerte als Zeitstrahl
+
+### Energiedashboard
+
+Per Kachel auf der Dashboard-Übersicht aktivierbar, von Stunde bis Jahr:
+
+- **Energiefluss** als Sankey mit beliebig vielen Erzeugern, Speichern und Verbrauchern, auch gruppiert
+- **Kennzahlen und Ringe:** Autarkie, Eigenverbrauch, Speicherstand und Wirkungsgrad, mit Monatstrend
+- **Kosten und CO₂** aus einer Preis- bzw. CO₂-Entität oder einem Festpreis
+- **PV-Ertragsprognose** und **Tageslastprofil**
+- **Status-Check:** Plausibilität der Bilanz, veraltete Sensoren, ungewöhnlich hohe Verbraucher
+- **Langzeit und Bericht:** Vergleich über Jahre; Monats- oder Jahresbericht zum Drucken oder als PDF
+
+### Wetterdashboard
+
+Ebenfalls per Kachel aktivierbar: Wetterlage und aktuelle Werte,
+Vorjahresvergleich, Niederschlag, Sonne und Tageslicht, Kenntage je Jahr,
+Heizgradtage und Heizkurve (mit zugeordneten Energiezählern der Heizung).
+
+### Datenpflege und Überblick
+
+- **Erkennen und korrigieren:** Ausreißer, Lücken, Zählerrückgänge, Duplikate und gerundet gleiche Wiederholungen
+- **Sicher entfernen:** erst als rückgängig machbare Markierung, endgültig nur in einem eigenen Schritt
+- **Housekeeping:** Datenqualität, Schwellen-Empfehlungen, inaktive Entitäten, ungenutzte Charts, Speicherplatz, Aufbewahrung und Rotation
+- **Meldungen:** die Glocke bündelt Hinweise, Fehler und laufende Vorgänge; dieselben Hinweise erreichen Home Assistant als Repairs und `binary_sensor`
+- **Ordnung:** Kategorien, eigene Anzeigenamen und der Auswahl-Assistent für weitere Entitäten
+- **Statistik:** Bestand, Speicherbedarf und Wachstum, Optimierung des Index
+
+### Import, Export, Schnittstellen
+
+- **Import:** aus Home Assistant, InfluxDB, VictoriaMetrics, Symcon oder CSV, mit Dry Run und Report; vorhandene Zeitstempel werden nie doppelt angelegt
+- **Home-Assistant-Vollimport:** verbindet ältere Stundenstatistik ohne Überschneidung mit der Rohhistorie
+- **CSV-Export:** unter System → Export, wahlweise auf Minute, Stunde oder Tag verdichtet
+- **Export-API:** [für Skripte und Grafana](docs/api-reference.md#export-api-für-skripte-und-grafana-port-8127)
+- **KI-Zugriff:** über den MCP Server von Home Assistant
+
+Export-API und KI-Zugriff sind nur lesend und ab Werk ausgeschaltet.
+
+### Außerdem
+
+- **[Demo-Modus](docs/user-guide.md#demo-modus):** synthetische Vorführdaten, getrennt von den echten
+- **Sprachen:** Deutsch und Englisch; Französisch, Spanisch, Portugiesisch, Polnisch, Niederländisch und Italienisch als Beta
 
 ## Installation
 
@@ -127,137 +176,6 @@ liegen im Datenordner der App und bleiben bei einem Update erhalten:
 
 **Die App nicht deinstallieren und neu installieren: Beim Deinstallieren
 löscht Home Assistant den Datenordner der App.**
-
-## Kernfunktionen
-
-Details zur Bedienung jeder Seite stehen im
-[Benutzerhandbuch](docs/user-guide.md); hier nur ein funktionaler Überblick.
-
-**Dashboards.** Charts und Vergleichstabellen lassen sich als Kacheln auf
-beliebig vielen, frei benannten Dashboards anordnen — nicht nur auf einer
-einzigen Startseite. Die Übersichten von Dashboards, Charts und Tabellen
-bieten Suche, wählbare Sortierung und einen davon unabhängigen Schalter
-„Favoriten zuerst“.
-
-**Energiedashboard.** Eigenständige, per Kachel auf der Dashboard-Übersicht
-aktivierbare Ansicht des gesamten Energieflusses als Sankey-Diagramm —
-Netzbezug, beliebig viele Erzeuger, beliebig viele Speicher und Verbraucher
-(optional zu frei benannten Gruppen zusammengefasst), jeweils mit
-Stunde-/Tag-/Woche-/Monat-/Jahr-Navigation:
-
-- **Kennzahlen und Ringe:** Erzeugung, Verbrauch, Netzbezug, Speicher und
-  Einspeisung als KPI-Kacheln (bei mehreren Speichern/Erzeugern als Summe mit
-  Aufschlüsselung im Tooltip) — ein Klick öffnet ein Diagramm für den gewählten
-  Zeitraum, von dort geht es weiter zur Entität; Autarkie-, Eigenverbrauchs-,
-  Speicher-SOC- und Wirkungsgrad-Ringe (bei mehreren Speichern
-  kapazitätsgewichtet zusammengefasst) mit anklickbarem Monatstrend über die
-  letzten drei Jahre.
-- **Kosten und CO₂:** Bilanz aus Strompreis- bzw. CO₂-Entität oder einem
-  eigenen Festpreis, falls keine passende Entität vorhanden ist — steht die
-  Bilanz im Plus (mehr erlöst/vermieden als bezahlt/verursacht), wird das
-  eigens hervorgehoben statt nur als Zahl gezeigt.
-- **PV-Ertragsprognose** und ein **Tageslastprofil** (stündlicher Verbrauch
-  der letzten 7 Tage oder der gewählten Woche; bei Monat/Jahr nach Wochentag
-  gemittelt).
-- **Status-Check:** prüft die Energiebilanz auf Plausibilität, meldet
-  veraltete Sensorwerte statt sie unbemerkt zu glätten, und markiert
-  Verbraucher/Gruppen, die deutlich über ihrem üblichen Schnitt liegen
-  (Schwelle einstellbar, auch abschaltbar).
-- **Langzeit und Bericht:** Der Reiter Langzeit vergleicht Zeiträume mit dem
-  Vorjahr und über mehrere Jahre. Der Energiebericht fasst einen Monat oder ein
-  Jahr zum Drucken oder als PDF zusammen.
-
-**Wetterdashboard.** Eigenständige Wetterseite, wie das Energiedashboard per
-Kachel aktivierbar: Wetterlage und aktuelle Werte, Vergleich mit dem Vorjahr,
-Niederschlag, Sonne und Tageslicht, Kenntage je Jahr sowie Heizgradtage und
-Heizkurve, wenn Energiezähler der Heizung zugeordnet sind.
-
-**Entitäten und Verläufe.** Jede archivierte Entität besitzt eine eigene
-Verlaufsansicht mit Zeitraum-Navigation von Stunde bis Dekade, Vergleich mit
-Vorperiode oder Vorjahr sowie individuell einstellbarer Auflösung, Aufbewahrung
-und Rundung. Ein optionaler, rein app-interner Anzeigename überschreibt bei
-Bedarf Home Assistants eigenen Namen nur in der Darstellung. Textwerte wie das
-Programm einer Waschmaschine erscheinen als Zeitstrahl mit Dauer und Anteil je
-Zustand. Kategorien ordnen die Entitäten nach Thema, der Auswahl-Assistent
-schlägt weitere zum Archivieren vor.
-
-**Housekeeping.** Eigener Bereich für Dinge, die sonst leicht übersehen werden:
-Datenqualität über alle Entitäten, Beurteilung und Empfehlung der Schwellen für
-Ausreißer und Lücken, erkannte Duplikate, inaktive Entitäten (bewusst
-stillgelegte lassen sich als „Historisch“ ausnehmen), widersprüchliche
-Konfigurationskombinationen (z. B. eine Lücken-Erkennung, die durch Auflösung
-oder Wertänderungsfilter nie zutreffen kann), ungenutzte Charts/Tabellen, freier
-Speicherplatz auf dem Host-Dateisystem, sowie Speicherplatz-, Aufbewahrungs- und
-Rotations-Verwaltung an einer Stelle.
-
-**Meldungen.** Die Glocke in der Kopfzeile bündelt Systemhinweise —
-empfohlene Wartung, fehlgeschlagene Backup-/Aufbewahrungs-/Importläufe,
-verfügbare App- und Integrations-Updates, sowie mehrere
-Housekeeping-Prüfungen. Einzelne Meldungen lassen sich befristet oder
-dauerhaft stummschalten; echte Fehler nie. Ein rotierender Praxis-Tipp
-ergänzt die Meldungen, lässt sich einzeln ausblenden oder komplett
-abschalten. Dieselben Meldungen stehen der Home-Assistant-Integration über
-`GET /api/notices` zur Verfügung — Grundlage für Home-Assistant-Repairs und
-automatisierbare `binary_sensor`-Entities am Zeitarchiv-Gerät. Derselbe
-Endpunkt meldet auch das letzte erfolgreiche Backup; die Integration macht
-daraus eine eigene Sensor-Entity als Automations-Trigger für ein
-Offsite-Ziel (siehe unten).
-
-**Laufende Vorgänge.** Aktionen, die spürbar dauern — Importe, Bereinigung,
-Backup, Aufbewahrung, Rotation, Index-Optimierung —, zeigen ihren Stand am
-Knopf, wo zählbar zusätzlich als Fortschrittsbalken, und übergreifend an der
-Glocke: Sie laufen im Hintergrund weiter, auch wenn die Seite gewechselt
-wird. Dort stehen auch die Vorgänge, die von selbst anlaufen (Speicherindex-
-Prüfung nach dem Start, nachträglicher Aufbau von Auswertungsstufen). Da
-mehrere davon für ihre Dauer alle Schreibzugriffe pausieren, ist die Glocke
-die Antwort auf die Frage, warum die App gerade wartet.
-
-**Charts und Tabellen.** Eigene Charts können mehrere Entitäten mit
-unterschiedlichen Einheiten überlagern oder in mehrere Bereiche mit gemeinsamer
-Zeitachse aufteilen. Vergleichstabellen kombinieren
-einzelne Entitäten, Summengruppen und Formeln über frei gewählte
-Zeitspalten (z. B. Monat für Monat über mehrere Jahre). Bei Schaltern lassen
-sich Einschaltdauer, Anzahl der Einschaltungen oder beides zeigen.
-
-**Datenpflege.** Ausreißer, Lücken, Zählerrückgänge, doppelte Zeitstempel und
-gerundet gleiche Wiederholungen werden erkannt und lassen sich einzeln
-korrigieren oder als zunächst rückgängig machbare Soft-Delete-Markierung
-entfernen. Physisch entfernt werden markierte Werte erst durch einen separaten,
-endgültigen Schritt.
-
-**Statistik.** Zeigt Bestand, Speicherbedarf und Wachstum über die Zeit; der
-SQLite-Index kann bei Bedarf kontrolliert optimiert werden.
-
-**Demo-Modus.** Eine App-Option lässt die App komplett getrennt von den
-echten Daten mit synthetischen Vorführ-/Testdaten laufen — ein simulierter
-Haushalt mit PV-Anlage, Wallbox, Balkonkraftwerk und Heimspeicher. Erzeugt
-sich beim ersten Start automatisch, lässt sich per Zeitplan aktuell halten
-oder jederzeit manuell ergänzen bzw. neu erzeugen, und rückstandslos wieder
-entfernen — praktisch für einen ersten Eindruck oder eine dauerhafte
-Schaufenster-Instanz. Details: [Benutzerhandbuch →
-Demo-Modus](docs/user-guide.md#demo-modus).
-
-**Import und Export.** Bestehende Historie lässt sich direkt aus der laufenden
-Home-Assistant-Instanz, aus InfluxDB, VictoriaMetrics, Symcon-Exporten oder frei
-zuordenbaren CSV-Dateien übernehmen. Der empfohlene Vollimport aus Home
-Assistant verbindet ältere Stundenstatistik automatisch und ohne zeitliche
-Überschneidung mit der jüngeren Rohhistorie; beide Quellen bleiben auch einzeln
-importierbar. Jeder Import bleibt als Report nachvollziehbar; bereits vorhandene
-Zeitstempel werden dabei nie dupliziert. Der laufende Monat wird automatisch im
-Hot Buffer ergänzt; historische Lücken in abgeschlossenen Archiven lassen sich
-optional schließen. Der Dry Run stellt zusätzlich eine ausführliche Debug-Datei
-zur Diagnose bereit. Unter System → Export führt ein Assistent zur CSV-Datei
-(mehrere Entitäten als ZIP): mit Zeitraum und wahlweise gröberer Auflösung
-(Minute, Stunde, Tag) statt der kompletten Rohwerte.
-
-**Schnittstellen.** Eigene Skripte und Grafana lesen freigegebene Entitäten über
-die [Export-API](docs/api-reference.md#export-api-für-skripte-und-grafana-port-8127).
-KI-Dienste können über den MCP Server von Home Assistant auf das Archiv
-zugreifen. Beides ist nur lesend und standardmäßig ausgeschaltet
-(**Einstellungen → Verbindung** und **Einstellungen → KI-Zugriff**).
-
-**Sprachen.** Deutsch und Englisch; Französisch, Spanisch, Portugiesisch,
-Polnisch, Niederländisch und Italienisch als Beta.
 
 ## Speicherung und Aufbewahrung
 

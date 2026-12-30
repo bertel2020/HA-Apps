@@ -62,6 +62,7 @@
 
 ### Fixed
 
+- **Charts**: The CSV export no longer freezes the browser tab for minutes with very many values, such as minute values
 - **Charts**: The mouse wheel and a swipe with one finger scroll the page again when the pointer is over a zoomable chart
   - Zooming still works with Ctrl and the mouse wheel or with two fingers; also applies to the history of an entity
 - **Charts**: On narrow screens, the dates below a chart no longer stand right next to each other

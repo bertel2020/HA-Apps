@@ -1676,7 +1676,12 @@ eines bestehenden (Kachelmenü ⋮).
   acht Palettenfarben oder eine eigene Farbe. Die Farbe gilt im Chart und in
   den Dashboard-Kacheln dazu; Palettenfarben passen sich dem Theme an,
   eigene Farben bleiben gleich.
-- Beliebig viele Entitäten überlagern; unterschiedliche Einheiten erhalten
+- Ein Chart nimmt bis zu 50 Entitäten auf. Große Charts laden in Teilen; fällt
+  einer aus, bleibt der Rest stehen und die fehlenden Serien lassen sich
+  nachladen. Bei zu vielen Rohwerten fehlen nur die dichtesten Serien. Ab neun
+  Serien zeigt der Tooltip nur den Bereich unter dem Zeiger (ein Klick auf eine
+  freie Stelle nennt alle Werte), Linien mit wiederholter Farbe sind gestrichelt.
+- Entitäten überlagern; unterschiedliche Einheiten erhalten
   automatisch getrennte Y-Achsen, sodass z. B. Temperatur und Luftfeuchte
   in einem Chart sinnvoll lesbar bleiben.
 - **Darstellung je Serie:** Jede Zähler- oder Messwert-Zeile unter

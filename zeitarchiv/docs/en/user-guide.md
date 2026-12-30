@@ -1545,7 +1545,12 @@ Own editor, reachable via **Charts** → new chart or editing an existing one
   “Auto” (palette by order), one of the eight palette colors, or a custom
   color. The color applies in the chart and its dashboard tiles; palette colors
   follow the theme, custom colors stay the same.
-- Overlay any number of entities; different units automatically get separate Y
+- A chart holds up to 50 entities. Large charts load in parts; if one fails,
+  the rest stays and the missing series can be loaded again. With too many raw
+  values only the densest series are left out. From nine series on, the tooltip
+  shows only the panel under the pointer (a click on an empty spot lists all
+  values), and lines whose colour repeats are dashed.
+- Overlay entities; different units automatically get separate Y
   axes so that, e.g., temperature and humidity remain sensibly readable in one
   chart.
 - Under **Selected**, the **Display** list per series chooses how an entity is

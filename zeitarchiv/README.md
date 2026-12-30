@@ -31,32 +31,85 @@
 > [main Zeitarchiv README](https://github.com/bertel2020/HA-Zeitarchiv#readme). This page describes the app in
 > detail.
 
-Zeitarchiv preserves selected state changes independently of the retention
-period of the Home Assistant recorder. The
-[Zeitarchiv integration](https://github.com/bertel2020/HA-Zeitarchiv) collects
-the desired values; this app stores, compacts, searches and visualizes them.
-
-A detailed, task-oriented user guide:
-[docs/en/user-guide.md](docs/en/user-guide.md).
-
-## What Zeitarchiv is
-
-The Home Assistant recorder is designed for short retention and day-to-day
-operation — which is not enough for analyses spanning months or years.
-Zeitarchiv closes this gap: it takes selected state changes from Home
-Assistant, compacts completed months in a columnar, lossless format, and uses
-them to provide fast long-term analyses — as a dedicated application embedded
-in the Home Assistant interface. Charts and tables can also be shown on Home
-Assistant dashboards with the
-[card of the integration](https://github.com/bertel2020/HA-Zeitarchiv/blob/main/docs/integration.md#dashboard-card).
-
-Zeitarchiv consists of two separate, independently versioned parts:
+Zeitarchiv preserves selected state changes independently of the Home Assistant
+recorder, for analyses spanning months and years. It consists of two parts with
+their own version numbers:
 
 - The **[Zeitarchiv integration](https://github.com/bertel2020/HA-Zeitarchiv)**
-  runs inside Home Assistant itself and decides which entities are archived.
-- This **app** runs independently alongside Home Assistant, receives the values via a
-  token-secured API, stores them permanently, and provides archive, analysis
-  and data maintenance through Ingress.
+  runs inside Home Assistant, selects the entities and provides the
+  [Lovelace card](https://github.com/bertel2020/HA-Zeitarchiv/blob/main/docs/integration.md#dashboard-card).
+- This **app** stores the values permanently and provides analysis and data
+  maintenance through Ingress.
+
+[New](#new) · [Features](#core-features) · [Installation](#installation) · [Security](#security-and-network) · [User guide](docs/en/user-guide.md)
+
+## New
+
+*Coming with the next version (after 1.71.0).*
+
+| | |
+| --- | --- |
+| 📊 **Charts with panels** | Several panels with a shared time axis and zoom, each with its own Y axes; up to 50 entities per chart |
+| 🔎 **Zoom and click through** | Zoom buttons; clicking a bar, a line or a table value opens the entity in the matching period |
+| 🔗 **Custom link per entity** | From the history to Grafana or a page in Home Assistant, for the same period |
+| 🩹 **Offset a counter jump** | Take an upward jump out of the consumption; the stored values stay |
+| 🧭 **Linked dashboards** | Links beside the title, the selected day carries over |
+
+All changes: [changelog](CHANGELOG.md)
+
+## Core features
+
+The [user guide](docs/en/user-guide.md) describes how to use each page.
+
+### Charts, tables, dashboards
+
+- **Charts:** overlay several entities with different units, or split them into panels
+- **Comparison tables:** entities, sum groups and formulas across freely chosen time columns
+- **Switches:** time switched on, number of switch-ons, or both
+- **Dashboards:** any number of them, with charts and tables as tiles, search, sorting and “favorites first”
+- **History per entity:** from hour to decade, compared with the previous period or year; text values as a timeline
+
+### Energy dashboard
+
+Activated via a tile on the dashboard overview, from hour to year:
+
+- **Energy flow** as a Sankey diagram with any number of generators, storage units and consumers, also grouped
+- **Key figures and rings:** self-sufficiency, self-consumption, storage level and efficiency, with monthly trend
+- **Costs and CO₂** from a price or CO₂ entity, or a fixed price
+- **PV yield forecast** and **daily load profile**
+- **Status check:** plausibility of the balance, stale sensors, unusually high consumers
+- **Long-term and report:** comparison across years; monthly or yearly report for printing or as a PDF
+
+### Weather dashboard
+
+Also activated via a tile: weather summary and current values, comparison with
+last year, precipitation, sun and daylight, characteristic days per year,
+heating degree days and heating curve (with the energy counters of the heating
+assigned).
+
+### Data maintenance and overview
+
+- **Detect and correct:** outliers, gaps, counter decreases, duplicates and repeats that are equal after rounding
+- **Remove safely:** first as a reversible mark, permanently only in a separate step
+- **Housekeeping:** data quality, threshold recommendations, inactive entities, unused charts, disk space, retention and rotation
+- **Notices:** the bell bundles notices, errors and running operations; the same notices reach Home Assistant as Repairs and `binary_sensor`
+- **Order:** categories, custom display names and the selection assistant for further entities
+- **Statistics:** inventory, storage requirements and growth, index optimization
+
+### Import, export, interfaces
+
+- **Import:** from Home Assistant, InfluxDB, VictoriaMetrics, Symcon or CSV, with dry run and report; existing timestamps are never duplicated
+- **Full Home Assistant import:** joins older hourly statistics with the raw history without overlap
+- **CSV export:** under System → Export, optionally condensed to minute, hour or day
+- **Export API:** [for scripts and Grafana](docs/en/api-reference.md#export-api-for-scripts-and-grafana-port-8127)
+- **AI access:** through the MCP Server of Home Assistant
+
+Export API and AI access are read-only and off by default.
+
+### Also
+
+- **[Demo mode](docs/en/user-guide.md#demo-mode):** synthetic showcase data, separate from the real data
+- **Languages:** German and English; French, Spanish, Portuguese, Polish, Dutch and Italian as a beta
 
 ## Installation
 
@@ -120,131 +173,6 @@ app's data folder and is kept across updates:
 
 **Do not uninstall and reinstall the app: uninstalling makes Home
 Assistant delete the app's data folder.**
-
-## Core features
-
-Details on using each page are in the
-[user guide](docs/en/user-guide.md); this is only a functional overview.
-
-**Dashboards.** Charts and comparison tables can be arranged as tiles on any
-number of freely named dashboards — not just on a single start page. The
-overviews of dashboards, charts and tables offer search, selectable sorting
-and an independent "favorites first" switch.
-
-**Energy dashboard.** A standalone view of the entire energy flow as a Sankey
-diagram, activatable via a tile on the dashboard overview — grid import, any
-number of generators, any number of storage units and consumers (optionally
-grouped into freely named groups), each with hour/day/week/month/year navigation:
-
-- **Key figures and rings:** Generation, consumption, grid import, storage and
-  feed-in as KPI tiles (with several storage units/generators as a sum with a
-  breakdown in the tooltip) — a click opens a chart for the selected period,
-  from which you can go on to the entity; rings for self-sufficiency,
-  self-consumption, storage SOC and efficiency (combined capacity-weighted with
-  several storage units) with a clickable monthly trend over the last three
-  years.
-- **Costs and CO₂:** Balance from an electricity price or CO₂ entity, or from
-  a custom fixed price if no suitable entity exists — if the balance is in the
-  plus (more earned/avoided than paid/caused), this is highlighted
-  specifically rather than just shown as a number.
-- **PV yield forecast** and a **daily load profile** (hourly consumption of
-  the last 7 days or of the chosen week; averaged by weekday for month/year).
-- **Status check:** checks the energy balance for plausibility, reports
-  stale sensor values instead of silently smoothing them over, and flags
-  consumers/groups that are well above their usual average (threshold
-  adjustable, can also be switched off).
-- **Long-term and report:** The Long-term tab compares periods with last year and
-  across several years. The energy report sums up a month or a year for printing
-  or as a PDF.
-
-**Weather dashboard.** A standalone weather page, activated via a tile like the
-energy dashboard: weather summary and current values, comparison with last year,
-precipitation, sun and daylight, characteristic days per year, plus heating
-degree days and heating curve once energy counters of the heating are assigned.
-
-**Entities and histories.** Every archived entity has its own history view with
-period navigation from hour to decade, comparison with the previous period or
-previous year, and individually configurable resolution, retention and rounding.
-An optional, purely app-internal display name overrides Home Assistant's own
-name in the presentation only, if needed. Text values such as a washing
-machine's program appear as a timeline with duration and share per state.
-Categories arrange the entities by topic, and the selection assistant suggests
-further ones to archive.
-
-**Housekeeping.** A dedicated area for things that are otherwise easy to
-overlook: data quality across all entities, assessment and recommendation of the
-thresholds for outliers and gaps, detected duplicates, inactive entities
-(deliberately retired ones can be excluded as “Historic”), contradictory
-configuration combinations (e.g. a gap detection that can never trigger because
-of the resolution or a value-change filter), unused charts/tables, free space on
-the host file system, as well as storage, retention and rotation management in
-one place.
-
-**Notices.** The bell in the header bundles system notices — recommended
-maintenance, failed backup/retention/import runs, available app and
-integration updates, and several housekeeping checks. Individual notices can
-be muted temporarily or permanently; real errors never. A rotating practical
-tip complements the notices and can be hidden individually or switched off
-entirely. The same notices are available to the Home Assistant integration via
-`GET /api/notices` — the basis for Home Assistant Repairs and automatable
-`binary_sensor` entities on the Zeitarchiv device. The same endpoint also
-reports the last successful backup; the integration turns this into a
-dedicated sensor entity as an automation trigger for an offsite target (see
-below).
-
-**Running operations.** Actions that take noticeable time — imports, cleanup,
-backup, retention, rotation, index optimization — show their status on the
-button, additionally as a progress bar where countable, and globally at the
-bell: they keep running in the background even when you switch pages. This is
-also where operations that start on their own are listed (storage index check
-after startup, subsequent build-up of analysis levels). Since several of them
-pause all write access for their duration, the bell answers the question of
-why the app is waiting right now.
-
-**Charts and tables.** Custom charts can overlay several entities with
-different units, or split them into several panels with a shared time axis.
-Comparison tables combine individual entities, sum groups and
-formulas across freely chosen time columns (e.g. month by month over several
-years). For switches, charts, tiles and tables show the time switched on, the
-number of switch-ons, or both.
-
-**Data maintenance.** Outliers, gaps, counter decreases, duplicate timestamps
-and repeats that are equal after rounding are detected and can be corrected
-individually or removed via an initially reversible soft-delete mark. Marked
-values are only physically removed by a separate, final step.
-
-**Statistics.** Shows inventory, storage requirements and growth over time; the
-SQLite index can be optimized in a controlled way when needed.
-
-**Demo mode.** An app option lets the app run completely separated from
-the real data with synthetic showcase/test data — a simulated household with
-PV system, wallbox, balcony power plant and home battery. It generates itself
-on first start, can be kept current on a schedule or supplemented or
-regenerated manually at any time, and removed without a trace — handy for a
-first impression or a permanent shop-window instance. Details: [User guide →
-Demo mode](docs/en/user-guide.md#demo-mode).
-
-**Import and export.** Existing history can be taken over directly from the
-running Home Assistant instance, from InfluxDB, VictoriaMetrics, Symcon exports
-or freely mappable CSV files. The recommended full import from Home Assistant
-automatically joins older hourly statistics with the more recent raw history
-without temporal overlap; both sources can also still be imported individually.
-Every import remains traceable as a report; timestamps that already exist are
-never duplicated. The current month is automatically supplemented in the hot
-buffer; historical gaps in completed archives can optionally be closed. The dry
-run additionally provides a detailed debug file for diagnosis. Under System →
-Export, a wizard leads to the CSV file (several entities as a ZIP): with a
-period and optionally a coarser resolution (minute, hour, day) instead of the
-complete raw values.
-
-**Interfaces.** Your own scripts and Grafana read shared entities through the
-[export API](docs/en/api-reference.md#export-api-for-scripts-and-grafana-port-8127).
-AI services can access the archive through the MCP Server of Home Assistant.
-Both are read-only and off by default (**Settings → Connection** and
-**Settings → AI access**).
-
-**Languages.** German and English; French, Spanish, Portuguese, Polish, Dutch
-and Italian as a beta.
 
 ## Storage and retention
 

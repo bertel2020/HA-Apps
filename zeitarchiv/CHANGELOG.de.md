@@ -62,6 +62,7 @@
 
 ### Behoben
 
+- **Charts**: Der CSV-Export friert den Browser-Tab bei sehr vielen Werten, etwa Minutenwerten, nicht mehr minutenlang ein
 - **Charts**: Mausrad und Wischen mit einem Finger scrollen wieder die Seite, auch wenn der Zeiger über einem zoombaren Chart steht
   - Zoomen geht weiter mit Strg und Mausrad oder mit zwei Fingern; gilt auch im Verlauf einer Entität
 - **Charts**: Auf schmalen Bildschirmen stehen die Datumsangaben unter einem Chart nicht mehr direkt aneinander
