@@ -124,7 +124,7 @@ def test_the_hint_under_the_chart_says_whether_zooming_is_possible() -> None:
     assert 'class="hint hint-status zoom-hint" x-show="hasData" x-text="zoomHint"' in ENTITY
     assert "get zoomHint()" in ENTITY
     assert "alle einzeln sichtbar" in ENTITY
-    assert "mit Strg und Mausrad zoomen" in ENTITY
+    assert "Strg + Mausrad" in ENTITY
     # Unter der Karte, nicht darin: er sagt etwas über das Bedienen der
     # Ansicht, während in der Karte die Legende steht, die die Werte selbst
     # beschreibt.
@@ -245,7 +245,7 @@ def test_releasing_shift_mid_drag_does_not_cut_the_rectangle() -> None:
 
 def test_the_hint_names_the_new_gesture() -> None:
     """Ohne Hinweis ist eine Tastenkombination unauffindbar."""
-    assert "mit Umschalt einen Ausschnitt aufziehen" in ENTITY
+    assert "Umschalt + Ziehen vergrößert den markierten Bereich" in ENTITY
 
 
 def test_the_reset_chip_sits_in_the_chart_not_in_the_toolbar() -> None:

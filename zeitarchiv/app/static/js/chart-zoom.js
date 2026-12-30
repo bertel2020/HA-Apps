@@ -172,10 +172,10 @@ window.ChartZoom = (() => {
 
   // Bedienhinweis der Statuszeile. buttons: − und + sind zu sehen, drag: Ziehen ohne Taste verschiebt.
   function gestureHint({buttons, drag}) {
-    if (buttons && drag) return t('mit − und + oder mit Strg und Mausrad zoomen, den Ausschnitt mit der Maus verschieben, mit Umschalt einen Ausschnitt aufziehen, am Telefon mit zwei Fingern');
-    if (buttons) return t('mit − und + oder mit Strg und Mausrad zoomen, mit Umschalt einen Ausschnitt aufziehen, am Telefon mit zwei Fingern');
-    if (drag) return t('mit Strg und Mausrad zoomen, den Ausschnitt mit der Maus verschieben, mit Umschalt einen Ausschnitt aufziehen, am Telefon mit zwei Fingern');
-    return t('mit Strg und Mausrad zoomen, mit Umschalt einen Ausschnitt aufziehen, am Telefon mit zwei Fingern');
+    if (buttons && drag) return t('zoomen mit − und +, Strg + Mausrad oder am Telefon mit zwei Fingern, Ziehen verschiebt den sichtbaren Zeitraum, Umschalt + Ziehen vergrößert den markierten Bereich');
+    if (buttons) return t('zoomen mit − und +, Strg + Mausrad oder am Telefon mit zwei Fingern, Umschalt + Ziehen vergrößert den markierten Bereich');
+    if (drag) return t('zoomen mit Strg + Mausrad oder am Telefon mit zwei Fingern, Ziehen verschiebt den sichtbaren Zeitraum, Umschalt + Ziehen vergrößert den markierten Bereich');
+    return t('zoomen mit Strg + Mausrad oder am Telefon mit zwei Fingern, Umschalt + Ziehen vergrößert den markierten Bereich');
   }
 
   function select(instance, range) {

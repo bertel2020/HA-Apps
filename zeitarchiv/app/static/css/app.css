@@ -2442,6 +2442,9 @@ table.dt tbody tr.has-pending-purge:hover td{background:var(--warning-soft);}
   background:color-mix(in srgb, var(--accent-line) 14%, transparent);border:1px solid var(--accent-line);
 }
 .zoom-hint{margin-top:12px;}
+/* Eigener Chart: der Hinweis schließt die Karte knapp ab, die Legendentabelle darunter klebt nicht an ihr. */
+.card:has(> .zoom-hint){padding-bottom:12px;margin-bottom:12px;}
+.card > .zoom-hint{margin-bottom:0;}
 /* Angetippter Zeitraum unter dem Diagramm (_chart_pick.html, ROADMAP 1.104): große Zeilen statt eines Sprungs, den der
    Finger nicht genau treffen kann. */
 .chart-pick{margin-top:14px;border-top:1px solid var(--border);padding-top:6px;}

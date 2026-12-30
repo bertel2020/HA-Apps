@@ -811,7 +811,7 @@ def test_the_hint_names_the_buttons_and_dragging_where_they_work(page) -> None:
     for saved, moves in ((_areas(c="a1", a="a2"), True), ({}, False)):
         view, editing, popup = page([_line(C), _bar(A)], code, saved=saved)[0]
         assert "− und +" not in view and "− und +" in editing and editing == popup
-        assert all("mit Strg und Mausrad zoomen" in hint and ("mit der Maus verschieben" in hint) is moves for hint in (view, editing))
+        assert all("Strg + Mausrad" in hint and ("Ziehen verschiebt" in hint) is moves for hint in (view, editing))
 
 
 # Antwort des Servers auf das Nachladen: Rohwerte alle 10 Minuten im angefragten Fenster, einer davon eine Spitze; mit

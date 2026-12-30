@@ -20099,21 +20099,21 @@
       "status": "machine",
       "source": "340110556586"
     },
-    "mit Strg und Mausrad zoomen, mit Umschalt einen Ausschnitt aufziehen, am Telefon mit zwei Fingern": {
+    "zoomen mit Strg + Mausrad oder am Telefon mit zwei Fingern, Umschalt + Ziehen vergrößert den markierten Bereich": {
       "status": "machine",
-      "source": "67a093312442"
+      "source": "9606fdc2acbc"
     },
-    "mit − und + oder mit Strg und Mausrad zoomen, mit Umschalt einen Ausschnitt aufziehen, am Telefon mit zwei Fingern": {
+    "zoomen mit − und +, Strg + Mausrad oder am Telefon mit zwei Fingern, Umschalt + Ziehen vergrößert den markierten Bereich": {
       "status": "machine",
-      "source": "ef59935126e5"
+      "source": "03ac4de881f4"
     },
-    "mit Strg und Mausrad zoomen, den Ausschnitt mit der Maus verschieben, mit Umschalt einen Ausschnitt aufziehen, am Telefon mit zwei Fingern": {
+    "zoomen mit Strg + Mausrad oder am Telefon mit zwei Fingern, Ziehen verschiebt den sichtbaren Zeitraum, Umschalt + Ziehen vergrößert den markierten Bereich": {
       "status": "machine",
-      "source": "4c54e0aad431"
+      "source": "fd534fc245ef"
     },
-    "mit − und + oder mit Strg und Mausrad zoomen, den Ausschnitt mit der Maus verschieben, mit Umschalt einen Ausschnitt aufziehen, am Telefon mit zwei Fingern": {
+    "zoomen mit − und +, Strg + Mausrad oder am Telefon mit zwei Fingern, Ziehen verschiebt den sichtbaren Zeitraum, Umschalt + Ziehen vergrößert den markierten Bereich": {
       "status": "machine",
-      "source": "b4696df89676"
+      "source": "8b688d075a24"
     },
     "Kurze Schaltvorgänge sind schmaler als ein Bildpunkt — {geste}.": {
       "status": "machine",
