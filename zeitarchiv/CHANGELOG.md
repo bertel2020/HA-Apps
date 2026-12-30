@@ -23,22 +23,24 @@
   - Compare, shares (%) and values on bars work here too
     - “Color the curve” also colors bars by thresholds
   - Dashboard tiles and the card show all panels, without zoom
-- **Charts**: Up to 50 entities in one chart
-  - Large charts load in parts; if one fails, the rest stays and the missing series can be loaded again
-  - With too many raw values only the densest series are left out, not the whole chart
-  - From nine series on, the tooltip shows only the panel under the pointer; a click on an empty spot lists all values
-  - Lines whose colour repeats are dashed
-  - Each series can be shown as an area
-- **Charts and history**: Buttons to zoom in, zoom out and reset
+- **Charts**
+  - Up to 50 entities in one chart
+    - Large charts load in parts; if one fails, the rest stays and the missing series can be loaded again
+    - With too many raw values only the densest series are left out, not the whole chart
+    - From nine series on, the tooltip shows only the panel under the pointer; a click on an empty spot lists all values
+    - Lines whose colour repeats are dashed
+    - Each series can be shown as an area
+  - Charts and history: Buttons to zoom in, zoom out and reset
+- **Click through to the entity**
+  - Clicking a bar or a line opens the entity in the matching period
+    - In the history of an entity it goes one level finer, for example from the month to the day
+    - On phones, tapping selects the period, with one link per entity below
+  - Tables: Clicking a value opens the entity in the period of the column
+  - Dashboards: Both also work in the popup of a tile, the “‹” button leads back to the chart or table
 - **Custom link per entity**: A button in the history opens an address of your choice, matching the period shown
   - Label and address are in the entity's configuration, placeholders insert the period, entity ID and name
   - Works for websites such as Grafana and for pages in Home Assistant, such as a camera's recordings of the same day
   - When you return from Home Assistant, Zeitarchiv opens the previous page again
-- **Charts**: Clicking a bar or a line opens the entity in the matching period
-  - In the history of an entity it goes one level finer, for example from the month to the day
-  - On phones, tapping selects the period, with one link per entity below
-- **Tables**: Clicking a value opens the entity in the period of the column
-- **Dashboards**: Both also work in the popup of a tile, the “‹” button leads back to the chart or table
 - **Offset jump**: If a counter jumps upwards and keeps counting from there, the jump can be taken out of the consumption
   - Under “To check” or in “Edit values”, also for old values
   - You can enter the real consumption in that time, a preview shows day, month and year
@@ -49,12 +51,13 @@
 
 ### Changed
 
-- **Chart toolbar** (entity page and chart editor): tidier at medium widths
-  - Zoom buttons sit directly above the chart
-  - “Back to now” is an icon next to the arrows
-  - On narrow screens the menus get their own line
-- **Charts**: With a comparison, “Show values” now also labels the bars of the previous period or previous year
-  - Only if all numbers fit next to each other, otherwise only above the current bars as before
+- **Charts**
+  - Chart toolbar (entity page and chart editor): tidier at medium widths
+    - Zoom buttons sit directly above the chart
+    - “Back to now” is an icon next to the arrows
+    - On narrow screens the menus get their own line
+  - With a comparison, “Show values” now also labels the bars of the previous period or previous year
+    - Only if all numbers fit next to each other, otherwise only above the current bars as before
 - **Gap detection**: The pop-up warns if your own threshold is finer than recommended
   - “Apply recommendation” is available right there for the same selection
 - **Energy dashboard**: “Balance uncertain” no longer appears for small deviations from rounding or from meters reporting at different times
@@ -62,55 +65,59 @@
 
 ### Fixed
 
-- **Charts**: The CSV export no longer freezes the browser tab for minutes with very many values, such as minute values
-- **Charts**: The mouse wheel and a swipe with one finger scroll the page again when the pointer is over a zoomable chart
-  - Zooming still works with Ctrl and the mouse wheel or with two fingers; also applies to the history of an entity
-- **Charts**: On narrow screens, the dates below a chart no longer stand right next to each other
-  - If space is tight, fewer dates appear; also applies to dashboards, the card and the history of an entity
-- **Imported values**: History and charts now also show them for a time when the sensor was reported as unavailable
-  - Until now a flat line or a gap remained there, although “Edit values” showed all values
-  - Import values from earlier imports once more to make them appear too
-- **Large archives**: The app now also saves new values quickly while it searches for duplicates, counter decreases or outliers in the background
-  - Until now this could slow it down for minutes, up to the message that the database is temporarily busy
-  - Batches repeated by Home Assistant now take hardly any time
-- **Weather and energy dashboard**: Clicking a period now opens the entity correctly even if “Rolling” is set there
-- **Selection & history**: “Undo” now covers all entities of a job instead of only the first 50
-  - If the history of an older entry does not know all its entities, “Undo” is no longer offered there
-- **Charts**: Numbers on the Y axis are no longer cut off when series are shown or hidden via the legend
-- **Data quality**: Under “To check”, wrong values no longer cover the label in the chart on phones
-  - The last value to the right of the line is no longer cut off there
-- **Counters**: If you change the last value of an archived month, the consumption of the following month is now correct too
-- **Switches**: With automatic grouping, months in which a switch stayed on without changing now count towards its on-time
-  - The on-time at the start of a month is also correct when several months are archived at once or earlier months are imported later
-- **States with text values**: Changing, deleting or adding values at the end of an archived month now also corrects the following month
-  - Duration per state and the number of starts were wrong there until the next change
-- **Switches and text states**: Months archived incorrectly in the past are now corrected automatically, once, in the background
-  - On-times and counts at the start of a month, and the doubled hour at the end of daylight saving time, could be wrong
-  - Existing values may change; the first archived month and months without raw values stay as they are
-  - While it runs, the header shows “Checking earlier months”
-- **Dashboards**: The “back” link of a chart no longer points to the chart of a tile popup you looked at before
-- **Rolling periods** (week, month, quarter, year): With automatic grouping, the partial first day or hour now counts too
-  - Totals and switch-on times were slightly too low when the period began in an earlier month
-- **Dashboards**
-  - Rolling periods such as “Last 7 days” show all values on an earlier date as well
-  - Tiles for states show the state at the end of an earlier period instead of the current one
-- **Charts**: A rolling quarter, year or decade now also counts the partial first month
-  - Until now it was missing, totals were too low and rise accordingly after the update
-- **Charts**: The tooltip is no longer cut off at the left edge on phones, long names wrap
-- **Charts**: All resolutions from “1 day” to “2 years” now follow the calendar
-  - Until now February and March could end up in one bar, and the tooltip often named the month or year before
-  - In the month of a clock change, two days could share a bar or be named after the day before
-  - Individual bars therefore show different values than before; also applies to dashboards
-- **Tooltip in diagrams**
+- **Charts: handling and display**
+  - The mouse wheel and a swipe with one finger scroll the page again when the pointer is over a zoomable chart
+    - Zooming still works with Ctrl and the mouse wheel or with two fingers; also applies to the history of an entity
+  - On narrow screens, the dates below a chart no longer stand right next to each other
+    - If space is tight, fewer dates appear; also applies to dashboards, the card and the history of an entity
+  - Numbers on the Y axis are no longer cut off when series are shown or hidden via the legend
+  - On phones, charts with three or more units now show only two axes, so the curves have enough room
+  - The CSV export no longer freezes the browser tab for minutes with very many values, such as minute values
+- **Periods and resolutions**
+  - All resolutions from “1 day” to “2 years” now follow the calendar
+    - Until now February and March could end up in one bar, and the tooltip often named the month or year before
+    - In the month of a clock change, two days could share a bar or be named after the day before
+    - Individual bars therefore show different values than before; also applies to dashboards
+  - A rolling quarter, year or decade now also counts the partial first month
+    - Until now it was missing, totals were too low and rise accordingly after the update
+  - Rolling periods (week, month, quarter, year): With automatic grouping, the partial first day or hour now counts too
+    - Totals and switch-on times were slightly too low when the period began in an earlier month
+- **Tooltip and comparison**
   - Dark instead of white in dark mode: in charts, in the history of an entity, in the energy dashboard and in the statistics
   - For the rolling average, the time appears instead of “Invalid Date”, and the dot has the color of the line
   - No longer cut off on phones in the popup of a key figure in the energy dashboard
-- **Charts and history of an entity**: Tooltip, axis and heading show the time of the server, even if the browser runs in a different time zone
-- **Comparison with an earlier period**: The tooltip shows the right period and all values
-  - For bars, the heading names the period shown instead of the previous year
-  - After a leap year, the previous year's value is no longer missing from March on; also applies to the history of an entity
-  - Daily values no longer lose their comparison on the days after a clock change
-- **Charts**: On phones, charts with three or more units now show only two axes, so the curves have enough room
+  - The tooltip is no longer cut off at the left edge on phones, long names wrap
+  - Charts and history of an entity: Tooltip, axis and heading show the time of the server, even if the browser runs in a different time zone
+  - Comparison with an earlier period: The tooltip shows the right period and all values
+    - For bars, the heading names the period shown instead of the previous year
+    - After a leap year, the previous year's value is no longer missing from March on; also applies to the history of an entity
+    - Daily values no longer lose their comparison on the days after a clock change
+- **Switches, text states and counters**
+  - Switches: With automatic grouping, months in which a switch stayed on without changing now count towards its on-time
+    - The on-time at the start of a month is also correct when several months are archived at once or earlier months are imported later
+  - States with text values: Changing, deleting or adding values at the end of an archived month now also corrects the following month
+    - Duration per state and the number of starts were wrong there until the next change
+  - Switches and text states: Months archived incorrectly in the past are now corrected automatically, once, in the background
+    - On-times and counts at the start of a month, and the doubled hour at the end of daylight saving time, could be wrong
+    - Existing values may change; the first archived month and months without raw values stay as they are
+    - While it runs, the header shows “Checking earlier months”
+  - Counters: If you change the last value of an archived month, the consumption of the following month is now correct too
+- **Dashboards**
+  - Rolling periods such as “Last 7 days” show all values on an earlier date as well
+  - Tiles for states show the state at the end of an earlier period instead of the current one
+  - The “back” link of a chart no longer points to the chart of a tile popup you looked at before
+  - Weather and energy dashboard: Clicking a period now opens the entity correctly even if “Rolling” is set there
+- **Import, saving and data maintenance**
+  - Imported values: History and charts now also show them for a time when the sensor was reported as unavailable
+    - Until now a flat line or a gap remained there, although “Edit values” showed all values
+    - Import values from earlier imports once more to make them appear too
+  - Large archives: The app now also saves new values quickly while it searches for duplicates, counter decreases or outliers in the background
+    - Until now this could slow it down for minutes, up to the message that the database is temporarily busy
+    - Batches repeated by Home Assistant now take hardly any time
+  - Selection & history: “Undo” now covers all entities of a job instead of only the first 50
+    - If the history of an older entry does not know all its entities, “Undo” is no longer offered there
+  - Data quality: Under “To check”, wrong values no longer cover the label in the chart on phones
+    - The last value to the right of the line is no longer cut off there
 
 ## 1.71.0 - 2026-12-26
 

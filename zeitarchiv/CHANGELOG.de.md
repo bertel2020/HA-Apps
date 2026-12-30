@@ -23,22 +23,24 @@
   - Vergleichen, Anteile (%) und Werte an Balken gehen auch hier
     - „Kurve einfärben“ färbt auch Balken nach Schwellen
   - Dashboard-Kacheln und Karte zeigen alle Bereiche, ohne Zoom
-- **Charts**: Bis zu 50 Entitäten in einem Chart
-  - Große Charts laden in Teilen; fällt einer aus, bleibt der Rest stehen und die fehlenden Serien lassen sich nachladen
-  - Bei zu vielen Rohwerten fehlen nur die dichtesten Serien, nicht das ganze Chart
-  - Ab neun Serien zeigt der Tooltip nur den Bereich unter dem Zeiger; ein Klick auf eine freie Stelle nennt alle Werte
-  - Linien mit wiederholter Farbe sind gestrichelt
-  - Jede Serie lässt sich als Fläche darstellen
-- **Charts und Verlauf**: Knöpfe zum Hinein- und Herauszoomen und zum Zurücksetzen
+- **Charts**
+  - Bis zu 50 Entitäten in einem Chart
+    - Große Charts laden in Teilen; fällt einer aus, bleibt der Rest stehen und die fehlenden Serien lassen sich nachladen
+    - Bei zu vielen Rohwerten fehlen nur die dichtesten Serien, nicht das ganze Chart
+    - Ab neun Serien zeigt der Tooltip nur den Bereich unter dem Zeiger; ein Klick auf eine freie Stelle nennt alle Werte
+    - Linien mit wiederholter Farbe sind gestrichelt
+    - Jede Serie lässt sich als Fläche darstellen
+  - Charts und Verlauf: Knöpfe zum Hinein- und Herauszoomen und zum Zurücksetzen
+- **Weiterklicken zur Entität**
+  - Ein Klick auf einen Balken oder eine Linie öffnet die Entität im passenden Zeitraum
+    - Im Verlauf einer Entität geht es eine Stufe feiner, zum Beispiel vom Monat zum Tag
+    - Auf dem Handy wählt Antippen den Zeitraum, darunter steht je Entität ein Link
+  - Tabellen: Ein Klick auf einen Wert öffnet die Entität im Zeitraum der Spalte
+  - Dashboards: Beides geht auch im Popup einer Kachel, der Knopf „‹“ führt zurück zum Chart oder zur Tabelle
 - **Eigener Link je Entität**: Ein Knopf im Verlauf öffnet eine Adresse deiner Wahl, passend zum angezeigten Zeitraum
   - Beschriftung und Adresse stehen in der Konfiguration der Entität, Platzhalter setzen Zeitraum, Entity-ID und Namen ein
   - Geht für Webseiten wie Grafana und für Seiten in Home Assistant, etwa die Aufnahmen einer Kamera vom selben Tag
   - Kommst du aus Home Assistant zurück, öffnet Zeitarchiv wieder die Seite von vorher
-- **Charts**: Ein Klick auf einen Balken oder eine Linie öffnet die Entität im passenden Zeitraum
-  - Im Verlauf einer Entität geht es eine Stufe feiner, zum Beispiel vom Monat zum Tag
-  - Auf dem Handy wählt Antippen den Zeitraum, darunter steht je Entität ein Link
-- **Tabellen**: Ein Klick auf einen Wert öffnet die Entität im Zeitraum der Spalte
-- **Dashboards**: Beides geht auch im Popup einer Kachel, der Knopf „‹“ führt zurück zum Chart oder zur Tabelle
 - **Sprung ausgleichen**: Springt ein Zähler nach oben und zählt von dort weiter, lässt sich der Sprung aus dem Verbrauch herausnehmen
   - Unter „Zu prüfen“ oder in „Werte bearbeiten“, auch bei alten Werten
   - Den echten Verbrauch in dieser Zeit kannst du eintragen, eine Vorschau zeigt Tag, Monat und Jahr
@@ -49,12 +51,13 @@
 
 ### Geändert
 
-- **Leiste über dem Chart** (Entitätsseite und Chart-Editor): aufgeräumter bei mittleren Breiten
-  - Die Zoom-Knöpfe sitzen direkt über dem Diagramm
-  - „Zurück zu jetzt“ ist ein Symbol neben den Pfeilen
-  - Auf schmalen Bildschirmen stehen die Menüs in einer eigenen Zeile
-- **Charts**: „Werte anzeigen“ beschriftet beim Vergleich auch die Balken von Vorperiode oder Vorjahr
-  - Nur wenn alle Zahlen nebeneinander passen, sonst wie bisher nur über den aktuellen Balken
+- **Charts**
+  - Leiste über dem Chart (Entitätsseite und Chart-Editor): aufgeräumter bei mittleren Breiten
+    - Die Zoom-Knöpfe sitzen direkt über dem Diagramm
+    - „Zurück zu jetzt“ ist ein Symbol neben den Pfeilen
+    - Auf schmalen Bildschirmen stehen die Menüs in einer eigenen Zeile
+  - „Werte anzeigen“ beschriftet beim Vergleich auch die Balken von Vorperiode oder Vorjahr
+    - Nur wenn alle Zahlen nebeneinander passen, sonst wie bisher nur über den aktuellen Balken
 - **Lücken-Erkennung**: Das Popup warnt, wenn eine eigene Schwelle feiner ist als empfohlen
   - „Empfehlung übernehmen“ geht von dort direkt für dieselbe Auswahl
 - **Energiedashboard**: „Bilanz unsicher“ erscheint nicht mehr bei kleinen Abweichungen durch Rundung oder versetzt meldende Zähler
@@ -62,55 +65,59 @@
 
 ### Behoben
 
-- **Charts**: Der CSV-Export friert den Browser-Tab bei sehr vielen Werten, etwa Minutenwerten, nicht mehr minutenlang ein
-- **Charts**: Mausrad und Wischen mit einem Finger scrollen wieder die Seite, auch wenn der Zeiger über einem zoombaren Chart steht
-  - Zoomen geht weiter mit Strg und Mausrad oder mit zwei Fingern; gilt auch im Verlauf einer Entität
-- **Charts**: Auf schmalen Bildschirmen stehen die Datumsangaben unter einem Chart nicht mehr direkt aneinander
-  - Ist wenig Platz, erscheinen weniger Angaben; gilt auch für Dashboards, die Karte und den Verlauf einer Entität
-- **Importierte Werte**: Verlauf und Charts zeigen sie jetzt auch für eine Zeit, in der der Sensor als nicht verfügbar gemeldet war
-  - Bisher blieb dort eine waagerechte Linie oder eine Lücke, obwohl „Werte bearbeiten“ alle Werte zeigte
-  - Früher importierte Werte einmal erneut importieren, dann erscheinen auch sie
-- **Große Archive**: Die App speichert neue Werte jetzt auch dann zügig, wenn sie im Hintergrund nach Duplikaten, Zählerrückgängen oder Ausreißern sucht
-  - Bisher konnte das minutenlang bremsen, bis zur Meldung „Datenbank kurzzeitig ausgelastet“
-  - Pakete, die Home Assistant wiederholt, kosten kaum noch Zeit
-- **Wetter- und Energiedashboard**: Ein Klick auf einen Zeitraum öffnet die Entität auch dann richtig, wenn dort „Rollierend“ eingestellt ist
-- **Auswahl & Verlauf**: „Rückgängig“ erfasst jetzt alle Entitäten eines Auftrags statt nur der ersten 50
-  - Kennt der Verlauf bei einem älteren Eintrag nicht alle Entitäten, wird „Rückgängig“ dort nicht mehr angeboten
-- **Charts**: Zahlen an der Y-Achse werden nicht mehr abgeschnitten, wenn Serien über die Legende ein- oder ausgeblendet werden
-- **Datenqualität**: Unter „Zu prüfen“ überdecken falsche Werte am Handy nicht mehr die Beschriftung im Verlauf
-  - Der letzte Wert rechts neben der Linie wird dort nicht mehr abgeschnitten
-- **Zähler**: Änderst du den letzten Wert eines archivierten Monats, stimmt jetzt auch der Verbrauch des Folgemonats
-- **Schalter**: Bei automatischer Gruppierung zählen jetzt auch Monate zur Einschaltdauer, in denen ein Schalter durchgehend an blieb
-  - Die Dauer am Monatsanfang stimmt auch, wenn mehrere Monate auf einmal archiviert oder frühere Monate nachträglich importiert werden
-- **Entitäten mit Textzuständen**: Wenn sich am Ende eines archivierten Monats Werte ändern, gelöscht oder nachgetragen werden, stimmt jetzt auch der Folgemonat
-  - Dauer je Zustand und Zahl der Beginne waren dort bis zum nächsten Wechsel falsch
-- **Schalter und Textzustände**: Früher falsch archivierte Monate werden jetzt einmalig und automatisch im Hintergrund berichtigt
-  - Einschaltdauern und Anzahl am Monatsanfang sowie die doppelte Stunde am Ende der Sommerzeit konnten falsch sein
-  - Bestehende Werte können sich ändern; der erste archivierte Monat und Monate ohne Rohwerte bleiben unverändert
-  - Während des Laufs zeigt die Kopfleiste „Frühere Monate prüfen“
-- **Dashboards**: Der „Zurück“-Link eines Charts zeigt nicht mehr auf das Chart eines zuvor angesehenen Kachel-Popups
-- **Rollierende Zeiträume** (Woche, Monat, Quartal, Jahr): Bei automatischer Gruppierung zählt jetzt auch der angeschnittene erste Tag oder die erste Stunde
-  - Summen und Einschaltdauern waren etwas zu niedrig, wenn der Zeitraum in einem früheren Monat begann
-- **Dashboards**
-  - Fortlaufende Zeiträume wie „Letzte 7 Tage“ zeigen auch an einem früheren Datum alle Werte
-  - Kacheln für Zustände zeigen in einem früheren Zeitraum den Zustand an dessen Ende statt den heutigen
-- **Charts**: Fortlaufendes Quartal, Jahr und Jahrzehnt zählen den angeschnittenen ersten Monat jetzt mit
-  - Bisher fehlte er, Summen waren zu niedrig und steigen nach dem Update entsprechend
-- **Charts**: Der Tooltip wird am Handy nicht mehr am linken Rand abgeschnitten, lange Namen brechen um
-- **Charts**: Alle Auflösungen von „1 Tag“ bis „2 Jahre“ folgen jetzt dem Kalender
-  - Bisher konnten Februar und März in einem Balken landen, und der Tooltip nannte oft den Monat oder das Jahr davor
-  - Im Monat der Zeitumstellung konnten zwei Tage in einem Balken landen oder nach dem Vortag heißen
-  - Einzelne Balken zeigen dadurch andere Werte als bisher; gilt auch für Dashboards
-- **Tooltip in Diagrammen**
+- **Charts: Bedienung und Darstellung**
+  - Mausrad und Wischen mit einem Finger scrollen wieder die Seite, auch wenn der Zeiger über einem zoombaren Chart steht
+    - Zoomen geht weiter mit Strg und Mausrad oder mit zwei Fingern; gilt auch im Verlauf einer Entität
+  - Auf schmalen Bildschirmen stehen die Datumsangaben unter einem Chart nicht mehr direkt aneinander
+    - Ist wenig Platz, erscheinen weniger Angaben; gilt auch für Dashboards, die Karte und den Verlauf einer Entität
+  - Zahlen an der Y-Achse werden nicht mehr abgeschnitten, wenn Serien über die Legende ein- oder ausgeblendet werden
+  - Charts mit drei oder mehr Einheiten zeigen am Handy nur noch zwei Achsen, damit die Kurven Platz haben
+  - Der CSV-Export friert den Browser-Tab bei sehr vielen Werten, etwa Minutenwerten, nicht mehr minutenlang ein
+- **Zeiträume und Auflösungen**
+  - Alle Auflösungen von „1 Tag“ bis „2 Jahre“ folgen jetzt dem Kalender
+    - Bisher konnten Februar und März in einem Balken landen, und der Tooltip nannte oft den Monat oder das Jahr davor
+    - Im Monat der Zeitumstellung konnten zwei Tage in einem Balken landen oder nach dem Vortag heißen
+    - Einzelne Balken zeigen dadurch andere Werte als bisher; gilt auch für Dashboards
+  - Fortlaufendes Quartal, Jahr und Jahrzehnt zählen den angeschnittenen ersten Monat jetzt mit
+    - Bisher fehlte er, Summen waren zu niedrig und steigen nach dem Update entsprechend
+  - Rollierende Zeiträume (Woche, Monat, Quartal, Jahr): Bei automatischer Gruppierung zählt jetzt auch der angeschnittene erste Tag oder die erste Stunde
+    - Summen und Einschaltdauern waren etwas zu niedrig, wenn der Zeitraum in einem früheren Monat begann
+- **Tooltip und Vergleich**
   - Im Dunkelmodus dunkel statt weiß: in Charts, im Verlauf einer Entität, im Energiedashboard und in der Statistik
   - Beim gleitenden Durchschnitt steht der Zeitpunkt statt „Invalid Date“, und der Punkt hat die Farbe der Linie
   - Wird am Handy im Popup einer Kennzahl des Energiedashboards nicht mehr abgeschnitten
-- **Charts und Verlauf einer Entität**: Tooltip, Achse und Überschrift zeigen die Zeit des Servers, auch wenn der Browser in einer anderen Zeitzone läuft
-- **Vergleich mit einem früheren Zeitraum**: Der Tooltip zeigt den richtigen Zeitraum und alle Werte
-  - Bei Balken nennt die Überschrift den gezeigten Zeitraum statt des Vorjahres
-  - Nach einem Schaltjahr fehlt der Vorjahreswert ab März nicht mehr; gilt auch im Verlauf einer Entität
-  - Tageswerte verlieren ihren Vergleich an den Tagen nach einer Zeitumstellung nicht mehr
-- **Charts**: Charts mit drei oder mehr Einheiten zeigen am Handy nur noch zwei Achsen, damit die Kurven Platz haben
+  - Der Tooltip wird am Handy nicht mehr am linken Rand abgeschnitten, lange Namen brechen um
+  - Charts und Verlauf einer Entität: Tooltip, Achse und Überschrift zeigen die Zeit des Servers, auch wenn der Browser in einer anderen Zeitzone läuft
+  - Vergleich mit einem früheren Zeitraum: Der Tooltip zeigt den richtigen Zeitraum und alle Werte
+    - Bei Balken nennt die Überschrift den gezeigten Zeitraum statt des Vorjahres
+    - Nach einem Schaltjahr fehlt der Vorjahreswert ab März nicht mehr; gilt auch im Verlauf einer Entität
+    - Tageswerte verlieren ihren Vergleich an den Tagen nach einer Zeitumstellung nicht mehr
+- **Schalter, Textzustände und Zähler**
+  - Schalter: Bei automatischer Gruppierung zählen jetzt auch Monate zur Einschaltdauer, in denen ein Schalter durchgehend an blieb
+    - Die Dauer am Monatsanfang stimmt auch, wenn mehrere Monate auf einmal archiviert oder frühere Monate nachträglich importiert werden
+  - Entitäten mit Textzuständen: Wenn sich am Ende eines archivierten Monats Werte ändern, gelöscht oder nachgetragen werden, stimmt jetzt auch der Folgemonat
+    - Dauer je Zustand und Zahl der Beginne waren dort bis zum nächsten Wechsel falsch
+  - Schalter und Textzustände: Früher falsch archivierte Monate werden jetzt einmalig und automatisch im Hintergrund berichtigt
+    - Einschaltdauern und Anzahl am Monatsanfang sowie die doppelte Stunde am Ende der Sommerzeit konnten falsch sein
+    - Bestehende Werte können sich ändern; der erste archivierte Monat und Monate ohne Rohwerte bleiben unverändert
+    - Während des Laufs zeigt die Kopfleiste „Frühere Monate prüfen“
+  - Zähler: Änderst du den letzten Wert eines archivierten Monats, stimmt jetzt auch der Verbrauch des Folgemonats
+- **Dashboards**
+  - Fortlaufende Zeiträume wie „Letzte 7 Tage“ zeigen auch an einem früheren Datum alle Werte
+  - Kacheln für Zustände zeigen in einem früheren Zeitraum den Zustand an dessen Ende statt den heutigen
+  - Der „Zurück“-Link eines Charts zeigt nicht mehr auf das Chart eines zuvor angesehenen Kachel-Popups
+  - Wetter- und Energiedashboard: Ein Klick auf einen Zeitraum öffnet die Entität auch dann richtig, wenn dort „Rollierend“ eingestellt ist
+- **Import, Speichern und Datenpflege**
+  - Importierte Werte: Verlauf und Charts zeigen sie jetzt auch für eine Zeit, in der der Sensor als nicht verfügbar gemeldet war
+    - Bisher blieb dort eine waagerechte Linie oder eine Lücke, obwohl „Werte bearbeiten“ alle Werte zeigte
+    - Früher importierte Werte einmal erneut importieren, dann erscheinen auch sie
+  - Große Archive: Die App speichert neue Werte jetzt auch dann zügig, wenn sie im Hintergrund nach Duplikaten, Zählerrückgängen oder Ausreißern sucht
+    - Bisher konnte das minutenlang bremsen, bis zur Meldung „Datenbank kurzzeitig ausgelastet“
+    - Pakete, die Home Assistant wiederholt, kosten kaum noch Zeit
+  - Auswahl & Verlauf: „Rückgängig“ erfasst jetzt alle Entitäten eines Auftrags statt nur der ersten 50
+    - Kennt der Verlauf bei einem älteren Eintrag nicht alle Entitäten, wird „Rückgängig“ dort nicht mehr angeboten
+  - Datenqualität: Unter „Zu prüfen“ überdecken falsche Werte am Handy nicht mehr die Beschriftung im Verlauf
+    - Der letzte Wert rechts neben der Linie wird dort nicht mehr abgeschnitten
 
 ## 1.71.0 - 2026-12-26
 
