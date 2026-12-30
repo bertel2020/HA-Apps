@@ -45,7 +45,7 @@ aus zwei Teilen mit eigenen Versionsnummern:
 
 ## Neu
 
-*Kommt mit der nächsten Version (nach 1.71.0).*
+*Seit Version 1.72.0.*
 
 | | |
 | --- | --- |

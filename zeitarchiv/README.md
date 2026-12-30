@@ -45,7 +45,7 @@ their own version numbers:
 
 ## New
 
-*Coming with the next version (after 1.71.0).*
+*Since version 1.72.0.*
 
 | | |
 | --- | --- |

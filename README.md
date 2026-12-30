@@ -17,7 +17,7 @@ its own folder and can be installed and updated independently.
 
 | App | Version | Description | Documentation |
 | --- | --- | --- | --- |
-| Zeitarchiv | [1.71.0](zeitarchiv/CHANGELOG.md)<br><sub>2026-12-26</sub> | Compact time series archive with Parquet, Ingress, energy and weather dashboards, charts, imports, and safe logging and ingest diagnostics. | [Overview and installation](https://github.com/bertel2020/HA-Zeitarchiv#readme) · [The app in detail](zeitarchiv/README.md) · [User guide](zeitarchiv/docs/en/user-guide.md) |
+| Zeitarchiv | [1.72.0](zeitarchiv/CHANGELOG.md)<br><sub>2026-12-30</sub> | Compact time series archive with Parquet, Ingress, energy and weather dashboards, charts, imports, and safe logging and ingest diagnostics. | [Overview and installation](https://github.com/bertel2020/HA-Zeitarchiv#readme) · [The app in detail](zeitarchiv/README.md) · [User guide](zeitarchiv/docs/en/user-guide.md) |
 
 Further apps can later be added as an additional folder in the repository root
 and entered in this table.

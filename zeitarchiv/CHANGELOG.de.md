@@ -10,7 +10,14 @@
 >
 > 🇬🇧 [English version](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.md)
 
-## Unreleased
+## 1.72.0 - 2026-12-30
+
+### Das Wichtigste
+
+- Charts mit Bereichen: Mehrere Bereiche untereinander teilen sich Zeitachse und Zoom, mit bis zu 50 Entitäten je Chart
+- Ein Klick auf einen Balken, eine Linie oder einen Tabellenwert öffnet die Entität im passenden Zeitraum, dazu ein eigener Link je Entität
+- Springt ein Zähler nach oben, lässt sich der Sprung aus dem Verbrauch herausnehmen
+- Verknüpfte Dashboards: Links neben dem Titel führen direkt zu anderen Dashboards
 
 ### Neu
 

@@ -10,7 +10,14 @@
 >
 > 🇩🇪 [Änderungen auf Deutsch](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.de.md)
 
-## Unreleased
+## 1.72.0 - 2026-12-30
+
+### Highlights
+
+- Charts with panels: several panels below each other share the time axis and the zoom, with up to 50 entities per chart
+- Clicking a bar, a line or a table value opens the entity in the matching period, plus a custom link per entity
+- If a counter jumps upwards, the jump can be taken out of the consumption
+- Linked dashboards: links beside the title lead straight to other dashboards
 
 ### New
 
