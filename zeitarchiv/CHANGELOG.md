@@ -73,6 +73,7 @@
 
 ### Fixed
 
+- The first time label of timeline charts is no longer cut off
 - **Charts: handling and display**
   - The mouse wheel and a swipe with one finger scroll the page again when the pointer is over a zoomable chart
     - Zooming still works with Ctrl and the mouse wheel or with two fingers; also applies to the history of an entity

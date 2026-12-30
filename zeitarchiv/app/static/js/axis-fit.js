@@ -50,6 +50,8 @@ window.AxisFit = (() => {
     if (!grid || grid.length !== 1) return;
     const margins = neededMargins(chart);
     if (margins == null) return;
+    // Ohne linke Beschriftung (Zeitstrahl: leere Kategorien) bleibt der Rand der Seite: er trägt die erste Zeitbeschriftung.
+    if (margins.left === EXTRA) return;
     const need = margins.left;
     // Breite des Behälters statt der des Diagramms: beim ersten Zeichnen kennt ECharts oft nur
     // seine 100-px-Vorgabe, und Breite 0 heißt, dass der Behälter noch verborgen ist.

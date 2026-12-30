@@ -73,6 +73,7 @@
 
 ### Behoben
 
+- Beim Zeitstrahl ist die erste Zeitbeschriftung nicht mehr angeschnitten
 - **Charts: Bedienung und Darstellung**
   - Mausrad und Wischen mit einem Finger scrollen wieder die Seite, auch wenn der Zeiger über einem zoombaren Chart steht
     - Zoomen geht weiter mit Strg und Mausrad oder mit zwei Fingern; gilt auch im Verlauf einer Entität

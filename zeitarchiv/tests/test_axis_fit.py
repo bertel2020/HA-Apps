@@ -101,3 +101,31 @@ process.exit(0);
 """
     result = subprocess.run(["node", "-e", script, str(JS), str(APP / "static/vendor/echarts.min.js")], capture_output=True, text=True, check=True, timeout=20)
     assert json.loads(result.stdout) == [0, [[50, 20, False]] * 2, [len("100 W") * 7, len("100 ct/kWh") * 7]]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node fehlt")
+def test_axis_fit_keeps_the_page_margin_when_the_left_axis_has_no_labels() -> None:
+    """Zeitstrahl: leere Kategorien links. Mit 12 px Rand war die erste Datumsbeschriftung angeschnitten („1.12.“)."""
+    script = """
+const fs = require('fs');
+global.window = {};
+global.document = {createElement: () => ({getContext: () => ({measureText: text => ({width: text.length * 7})})})};
+eval(fs.readFileSync(process.argv[1], 'utf8'));
+let grid = {left: 24, right: 20, containLabel: true};
+const axisLabel = {get: () => true, getFont: () => '12px mono'};
+const axisModel = {
+  axis: {position: 'left', getViewLabels: () => ['', '', ''].map(formattedLabel => ({formattedLabel}))},
+  getModel: () => axisLabel, get: () => true,
+};
+const chart = {
+  isDisposed: () => false, getDom: () => ({clientWidth: 1000}), resize() {},
+  getOption: () => ({grid: [grid]}), getModel: () => ({queryComponents: () => [axisModel]}),
+  setOption(option) { grid = {...grid, ...option.grid}; }, on() {},
+};
+window.AxisFit.attach(chart);
+chart.setOption({});
+chart.resize();
+console.log(JSON.stringify([grid.left, grid.containLabel]));
+"""
+    result = subprocess.run(["node", "-e", script, str(JS)], capture_output=True, text=True, check=True, timeout=20)
+    assert json.loads(result.stdout) == [24, True]
