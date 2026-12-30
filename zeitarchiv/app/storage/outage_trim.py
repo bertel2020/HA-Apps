@@ -241,9 +241,10 @@ def _rebuild_marked(data_dir: Path, index: Index, entity_id: str, tz: ZoneInfo) 
     count = 0
     for marker in _markers(data_dir, entity_id):
         path = marker.with_suffix(".parquet")
-        rollup.replace_month(
-            data_dir, entity_id, "standard", pq.read_table(path), int(path.stem[:4]), int(path.stem[5:7]), tz, index=index,
-        )
+        year, month = int(path.stem[:4]), int(path.stem[5:7])
+        rollup.replace_month(data_dir, entity_id, "standard", pq.read_table(path), year, month, tz, index=index)
+        # Der gescheiterte Versuch kann vor dem Folgemonat abgebrochen sein; mit dem Marker ginge das sonst verloren.
+        rollup._replace_following_month(data_dir, entity_id, "standard", year, month, tz, index)
         marker.unlink(missing_ok=True)
         count += 1
     return count

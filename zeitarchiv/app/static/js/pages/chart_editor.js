@@ -4943,10 +4943,12 @@
             const timestamps = [...tsSet].sort((a, b) => a - b);
             const names = this.series.map(s => this.entityNames[s.entity_id] || s.friendly_name);
             lines.push([t('Zeit'), ...names].map(csvEscape).join(';'));
+            // Je Serie einmal nachschlagbar: eine Suche je Zeitstempel fror den Tab bei Minutenwerten minutenlang ein.
+            const byTs = this.series.map(s => new Map(s.points.map(p => [p.ts, p])));
             timestamps.forEach(ts => {
               const row = [new Date(ts * 1000).toLocaleString(LOCALE)];
-              this.series.forEach(s => {
-                const p = s.points.find(pt => pt.ts === ts);
+              this.series.forEach((s, i) => {
+                const p = byTs[i].get(ts);
                 if (s.aggregation_type === 'state') {
                   row.push(p && Number.isFinite(p.value) ? StateEntities.label(s.states, Math.round(p.value)) : '');
                   return;

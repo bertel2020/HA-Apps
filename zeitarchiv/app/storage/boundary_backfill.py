@@ -94,8 +94,16 @@ def process_pending(
             return
         entity_id = queue[0]
         _requeued.discard(entity_id)
-    if _is_affected(index, entity_id) and not _check_entity(data_dir, index, tz, coordinator, entity_id, stopped):
-        return
+    try:
+        if _is_affected(index, entity_id) and not _check_entity(data_dir, index, tz, coordinator, entity_id, stopped):
+            return
+    except OSError:
+        # Ans Ende der Warteschlange: Ein Fehler, der nur diese Entität trifft (Rechte, defekter Sektor), hielte
+        # sonst alle dahinter auf.
+        with _queue_lock:
+            rest = [entry for entry in _read_queue(index) or [] if entry != entity_id]
+            index.set_setting(SETTING_PENDING, json.dumps([*rest, entity_id]))
+        raise
     with _queue_lock:
         if entity_id not in _requeued:
             remaining = [entry for entry in _read_queue(index) or [] if entry != entity_id]

@@ -98,6 +98,13 @@ const scenarios = {
     const r = await SeriesLoader.load({ids: ids(25), urls: urls()});
     return {start: r.data.window_start, requests: log.length, repeated: log[3].ids[0]};
   },
+  async keep() {
+    const part = (list, start) => ({window_start: start, window_end: start + 1000, series: list.map(id => ({entity_id: id, start}))});
+    const previous = part(['a', 'b', 'c'], 1000);
+    const run = (start, failed) => SeriesLoader.keep({...part(['a', 'c'], start), failed}, previous, ['a', 'b', 'c']);
+    return {near: run(1010, ['b']).series.map(s => [s.entity_id, s.start]), moved: names(run(1200, ['b'])),
+      complete: names(run(1000, [])), failed: run(1010, ['b']).failed};
+  },
   async compare() {
     const part = (id, start) => ({window_start: start, window_end: 2000, series: [{entity_id: id, points: [],
       compare_window_start: start - 500, compare_points: [{ts: start - 500, value: 1}, {ts: 900, value: 2}]}]});
@@ -170,3 +177,10 @@ def test_an_abort_stops_the_remaining_blocks() -> None:
 
 def test_blocks_from_before_midnight_are_fetched_again() -> None:
     assert _run("midnight") == {"start": 87400, "requests": 4, "repeated": "sensor.s00"}
+
+
+def test_a_silent_reload_keeps_the_last_state_of_a_failed_series() -> None:
+    """Nur auf derselben Achse: nach einem Sprung in einen anderen Zeitraum fehlt die Serie lieber."""
+    assert _run("keep") == {
+        "near": [["a", 1010], ["b", 1000], ["c", 1010]], "moved": ["a", "c"], "complete": ["a", "c"], "failed": ["b"],
+    }

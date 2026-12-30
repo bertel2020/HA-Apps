@@ -20,6 +20,7 @@ try:
 
     from app import ai_settings, ai_tools, ai_usage, api_routes, logging_setup
     from app.storage import hotbuffer
+    from app.storage import query
     from app.storage.coordinator import StorageCoordinator
     from app.storage.index import Index
     from app.storage.ingestion import IngestionService
@@ -175,6 +176,24 @@ def test_summary_counter_gives_total_not_average(anlage) -> None:
     assert set(entry["values"]) == {"total"}
     assert entry["values"]["total"] == pytest.approx(22.0, abs=2.01)
     assert 0 < entry["coverage"] <= 1
+
+
+def test_a_rolling_summary_counts_the_cut_first_bucket_like_the_chart(anlage, tmp_path: Path) -> None:
+    client, index = anlage
+    _enable(index)
+    # Der 8. März liegt nur zur Hälfte in der rollierenden Woche (ab 12 Uhr).
+    for stunde, wert in ((13, 50.0), (15, 60.0)):
+        hotbuffer.append(tmp_path, "sensor.zaehler", _ts(-7 * 24 + stunde), wert, TZ)
+    series = query.query_series(
+        tmp_path, index, "sensor.zaehler", "week", TZ, NOW, continuous=True, anchor=NOW, chart_type="bar",
+    )
+    assert series["points"][0]["ts"] < series["window_start"] and series["points"][0]["value"] >= 10
+    body = client.post(
+        "/api/ai/get_summary",
+        json={"entity_ids": ["sensor.zaehler"], "period": "week", "rolling": True},
+        headers=AUTH,
+    ).json()
+    assert body["results"][0]["values"]["total"] == pytest.approx(sum(p["value"] for p in series["points"] if p["value"]))
 
 
 def test_summary_reports_unknown_and_hidden_entities(anlage) -> None:

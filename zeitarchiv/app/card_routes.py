@@ -50,6 +50,7 @@ from .chart_period import stichtag_or_400, stichtag_window
 from .limits import CHART_BLOCK_ENTITIES
 from .storage import query as query_mod
 from .storage.cleanup import ResultLimitExceeded
+from .storage.coordinator import CoordinatorBusy
 from .storage.index import Index
 from .storage.paths import validate_entity_id
 
@@ -290,7 +291,11 @@ def load_blocks(entity_ids: list[str], query: Callable[[list[str]], dict], *, ro
     failed: list[str] = []
     limited: list[str] = []
     first_error: Exception | None = None
-    for number, ids in enumerate(blocks):
+    busy = 0
+
+    def load(number: int) -> None:
+        nonlocal first_error, busy
+        ids = blocks[number]
         try:
             parts[number] = query(ids)
         except HTTPException:
@@ -300,20 +305,29 @@ def load_blocks(entity_ids: list[str], query: Callable[[list[str]], dict], *, ro
             limited.extend(ids)
         except Exception as exc:
             first_error = first_error or exc
+            busy += isinstance(exc, CoordinatorBusy)
             failed.extend(ids)
             if len(blocks) > 1:
                 logger.warning(
                     "Karte: Ein Teil der Serien wurde nicht geladen · event=card_block_failed count=%s error=%s",
                     len(ids), type(exc).__name__,
                 )
+
+    for number, ids in enumerate(blocks):
+        # Jede Sperre kostet bis zu ihrem Zeitbudget. Nach der zweiten liegt es an der Wartung: nicht je Block weiter warten.
+        if busy >= 2:
+            failed.extend(ids)
+        else:
+            load(number)
     if not parts and first_error is not None:
         raise first_error
     if not rolling and len(parts) > 1:
         # Über Mitternacht hinweg geladen: Die ersten Blöcke zeigen noch den alten Tag, einmal neu holen.
         latest = max(part.get("window_start") or 0 for part in parts.values())
-        for number, part in parts.items():
-            if (part.get("window_start") or 0) < latest:
-                parts[number] = query(blocks[number])
+        for number in [n for n, part in parts.items() if (part.get("window_start") or 0) < latest]:
+            # Scheitert das neue Holen, fehlt nur dieser Block; der alte Stand passt nicht mehr auf die Achse.
+            del parts[number]
+            load(number)
     data = join_blocks([parts[number] for number in sorted(parts)])
     limited.extend(
         entry["entity_id"] for entry in data.get("series", []) if entry.get("limit_exceeded") and not entry.get("columns")

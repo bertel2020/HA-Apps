@@ -127,3 +127,20 @@ def test_an_edit_in_the_middle_leaves_the_next_month_alone(store, monkeypatch) -
     monkeypatch.setattr(rollup, "replace_month", record)
     cleanup.correct_raw_value(data_dir, index, ENTITY, _ts(2025, 12, 10), 1000.0, 1001.0, TZ)
     assert calls == [(2025, 12)]
+
+
+def test_a_later_edit_does_not_swallow_an_open_repair(store, monkeypatch) -> None:
+    """Der liegengebliebene Marker bleibt, bis repair_pending() auch den Folgemonat nachgeholt hat."""
+    data_dir, index = store
+
+    def crash(*_args, **_kwargs):
+        raise RuntimeError("Absturz")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(rollup, "_replace_following_month", crash)
+        with pytest.raises(RuntimeError):
+            cleanup.correct_raw_value(data_dir, index, ENTITY, _ts(2025, 12, 31, 23), 1010.0, 1009.0, TZ)
+    assert cleanup.correct_raw_value(data_dir, index, ENTITY, _ts(2025, 12, 10), 1000.0, 1001.0, TZ)
+    assert rollup.repair_pending(data_dir, index, TZ) == 1
+    assert _rows(data_dir, "monat")["2026-01-01 00"] == pytest.approx(21.0)
+    _assert_like_a_full_rebuild(data_dir, index)

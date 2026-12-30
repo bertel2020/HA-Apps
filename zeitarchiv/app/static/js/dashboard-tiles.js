@@ -370,6 +370,8 @@
       return;
     }
     if (el.dataset.renderSeq !== seq) return;
+    data = window.SeriesLoader.keep(data, el.zaData, entityIds);
+    el.zaData = data;
     showMissing(el, data);
     const series = prepareSeries(data);
     if (!hasData(series)) {

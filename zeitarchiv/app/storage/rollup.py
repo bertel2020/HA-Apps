@@ -1133,15 +1133,26 @@ def pending(archive_path: Path, payload: dict | None = None):
     nichts nachzuziehen, dann darf der Aufrufer ihn entfernen (siehe write_archive_pending).
 
     ``payload`` (JSON) hält fest, was der Aufrufer nach dem Ersetzen der Datei noch nachziehen muss; der Archiv-Purge
-    legt hier ab, welche Markierungen er entfernen will (cleanup.finish_interrupted_purges)."""
+    legt hier ab, welche Markierungen er entfernen will (cleanup.finish_interrupted_purges).
+
+    Lag schon ein Marker (eine frühere Änderung brach ab), bleibt er auch nach einem Erfolg liegen: Diese Änderung
+    muss nicht alles nachziehen, was damals fehlte, etwa den Folgemonat. Das holt repair_pending()."""
     marker = archive_path.with_suffix(PENDING_SUFFIX)
     archive_path.parent.mkdir(parents=True, exist_ok=True)
-    if payload is None:
-        marker.touch()
-    else:
+    earlier = marker.read_bytes() if marker.exists() else None
+    if payload is not None:
         marker.write_text(json.dumps(payload), encoding="utf-8")
-    yield marker
-    marker.unlink(missing_ok=True)
+    elif earlier is None:
+        marker.touch()
+    try:
+        yield marker
+    except BaseException:
+        # write_archive_pending() entfernt den Marker, wenn die Datei unverändert blieb; der frühere gilt weiter.
+        if earlier is not None and not marker.exists():
+            marker.write_bytes(earlier)
+        raise
+    if earlier is None or payload is not None:
+        marker.unlink(missing_ok=True)
 
 
 def write_archive_pending(marker: Path, write) -> None:

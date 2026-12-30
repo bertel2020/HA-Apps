@@ -174,6 +174,13 @@ def test_comparison_of_quarters_decades_and_rolling_years() -> None:
         assert _shifted([_ts(2024, 3)], start, _ts(2024, 2, 29)) == [_ts(2025, 3) * 1000]
 
 
+def test_the_cut_first_point_of_a_rolling_year_does_not_stop_the_calendar_shift() -> None:
+    """Der erste Punkt sitzt auf dem Fensterbeginn (08:32); die übrigen wandern trotzdem um ganze Monate."""
+    cut_before, cut_now = _ts(2023, 12, 30) + 8 * 3600, _ts(2024, 12, 30) + 8 * 3600
+    stamps = [cut_before, _ts(2024, 1), _ts(2024, 3)]
+    assert _shifted(stamps, cut_now, cut_before) == [ts * 1000 for ts in (cut_now, _ts(2025, 1), _ts(2025, 3))]
+
+
 def test_days_and_hours_keep_the_plain_shift() -> None:
     """Nur Monate und Jahre wandern nach dem Kalender: bei Tagen fielen 29. Februar und 1. März zusammen."""
     days = [_ts(2024, 2, 28), _ts(2024, 2, 29), _ts(2024, 3, 1)]

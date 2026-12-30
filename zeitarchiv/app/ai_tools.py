@@ -395,7 +395,12 @@ def _query_window(
     if series.get("elapsed_seconds") is not None and series.get("comparison_points") is not None:
         raw_points = series["comparison_points"]
         end = min(end, start + timedelta(seconds=series["elapsed_seconds"]))
-    points = [p for p in raw_points if p["value"] is not None and start.timestamp() <= p["ts"] < end.timestamp()]
+    # Rollierend beginnt der angeschnittene erste Abschnitt an seiner Kalendergrenze, also vor dem Fenster; er zählt
+    # wie im Chart mit.
+    points = [
+        p for p in raw_points
+        if p["value"] is not None and (rolling or start.timestamp() <= p["ts"]) and p["ts"] < end.timestamp()
+    ]
     return _Window(start, end, natural_end, points, natural_end > real_now)
 
 

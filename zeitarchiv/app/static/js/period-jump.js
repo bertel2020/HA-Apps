@@ -97,7 +97,8 @@ window.PeriodJump = (() => {
   function label(period) {
     const [start, end] = bounds(period);
     switch (period.range) {
-      case 'hour': return `${fmtDate(start)}, ${spanLabel(start, end)}`;
+      // Die doppelte Stunde am Ende der Sommerzeit hieße sonst „02:00–02:00“.
+      case 'hour': return `${fmtDate(start)}, ${spanLabel(start, fmtTime(start) === fmtTime(end) ? end + HOUR * 1000 : end)}`;
       case 'day': return `${format(start, {weekday: 'short'}).replace(/\.$/, '')}, ${fmtDate(start)}`;
       case 'week': return spanLabel(start, end);
       case 'month': return format(start, {month: 'long', year: 'numeric'});

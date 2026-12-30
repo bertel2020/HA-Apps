@@ -205,8 +205,12 @@
       let anyRaw = false, anyThinned = false, anyLimit = false;
       for (const x of ctx.series) {
         const entry = rows.get(x.entityId);
-        if (!entry) continue;
-        if (entry.limit_exceeded) { anyLimit = true; continue; }
+        if (entry && entry.limit_exceeded) anyLimit = true;
+        if (!entry || entry.limit_exceeded) {
+          // Nicht der feine Stand eines früheren Ausschnitts: sonst wäre die Serie uneinheitlich dicht.
+          if (x.refined) { x.refined = false; updates.push({series: x, data: x.coarse}); }
+          continue;
+        }
         const merged = merge(
           x.coarse, entry.points || [], win.from * 1000, win.to * 1000,
           ctx.windowEnd != null ? ctx.windowEnd * 1000 : null, x.mapRow,

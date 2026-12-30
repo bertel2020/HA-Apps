@@ -259,6 +259,18 @@ def test_a_failed_trim_neither_fails_the_import_nor_leaves_wrong_months(
     assert not list(tmp_path.glob("archive/*/*.rollup-pending"))
 
 
+def test_an_open_repair_also_rebuilds_the_following_month(tmp_path: Path, index: Index, day: float, monkeypatch) -> None:
+    """Ein Import findet den Marker einer abgebrochenen Änderung; ohne Folgemonat bliebe dessen Anfang falsch."""
+    start = day - 70 * 24 * HOUR
+    import_rows(tmp_path, index, _rows(start, 72 * 24), ENTITY, TZ)
+    first = sorted(tmp_path.glob("archive/*/????-??.parquet"))[0]
+    first.with_suffix(".rollup-pending").touch()
+    following: list = []
+    monkeypatch.setattr(rollup, "_replace_following_month", lambda *args: following.append(args[3:5]))
+    outage_trim._rebuild_marked(tmp_path, index, ENTITY, TZ)
+    assert following == [(int(first.stem[:4]), int(first.stem[5:7]))]
+
+
 # --- Über den echten Schreibweg, mit eingestellter Auflösung ------------------------------------------------------------
 
 

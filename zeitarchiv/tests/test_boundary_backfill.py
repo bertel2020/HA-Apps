@@ -297,6 +297,9 @@ def test_a_full_disk_is_tried_again_in_the_next_tick(live, monkeypatch) -> None:
     assert list((live[0] / "archive" / SWITCH).glob("*" + rollup.PENDING_SUFFIX))
     _tick(live)
     assert _rows(live, SWITCH, "stunde") == right
+    # Der Marker des gescheiterten Versuchs bleibt bis zum nächsten Start (rollup.pending).
+    rollup.repair_pending(live[0], live[1], TZ)
+    assert _rows(live, SWITCH, "stunde") == right
     assert not list((live[0] / "archive" / SWITCH).glob("*" + rollup.PENDING_SUFFIX))
 
 
@@ -362,3 +365,21 @@ def test_the_maintenance_scheduler_runs_it_with_its_stop_signal() -> None:
     ]
     assert len(calls) == 1
     assert {kw.arg: ast.unparse(kw.value) for kw in calls[0].keywords} == {"stopped": "self._maintenance_scheduler_stop.is_set"}
+
+
+def test_a_write_error_of_one_entity_does_not_block_the_others(live, monkeypatch) -> None:
+    _archive(live, SWITCH)
+    _archive(live, STATE)
+    _spoil(live, SWITCH, 6, monkeypatch)
+    _spoil(live, STATE, 6, monkeypatch)
+    _tick(live)
+    first = _queue(live)[0]
+
+    def denied(*args, **kwargs):
+        raise PermissionError("kein Schreibrecht")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(rollup, "append_completed_month", denied)
+        with pytest.raises(PermissionError):
+            _tick(live)
+    assert _queue(live)[-1] == first and len(_queue(live)) == 2

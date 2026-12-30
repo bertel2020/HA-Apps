@@ -36,6 +36,12 @@
   const REACTION_MS = 500;
   const START = /^\/(?:uebersicht|energiedashboard|wetterdashboard)$/;  // STARTSEITE_LABELS in main.py
   const panelOf = path => path.split('/')[1] || '';
+  // Welche App oder Seite: Unter /app/… und /hassio/ingress/… teilen sich alle Apps den ersten Abschnitt.
+  const appOf = path => {
+    const [, first = '', second = '', third = ''] = path.split('/');
+    if (first === 'hassio' && second === 'ingress') return `${first}/${second}/${third}`;
+    return first === 'app' ? `${first}/${second}` : first;
+  };
   const homeAssistant = () => window.parent !== window && window.parent.document.querySelector('home-assistant');
   let waiting = false;
 
@@ -48,7 +54,7 @@
     forget();
     const url = new URL(href, location.href);
     if (!url.pathname.startsWith(root + '/')) return;
-    const state = {path: url.pathname.slice(root.length) + url.search, panel: panelOf(window.parent.location.pathname), ts: Date.now()};
+    const state = {path: url.pathname.slice(root.length) + url.search, panel: appOf(window.parent.location.pathname), ts: Date.now()};
     try { sessionStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* s. o. */ }
   }
 
@@ -63,7 +69,7 @@
       if (!homeAssistant()) return null;
       const {path, panel, ts} = JSON.parse(sessionStorage.getItem(KEY)) || {};
       // Eine eingebettete App an anderer Stelle in Home Assistant (Webseiten-Karte) geht der Merker nichts an.
-      if (panel !== undefined && panel !== panelOf(window.parent.location.pathname)) return null;
+      if (panel !== undefined && panel !== appOf(window.parent.location.pathname)) return null;
       forget();
       const now = Date.now();
       if (!(now >= ts && now - ts < MAX_AGE_MS)) return null;
@@ -90,7 +96,7 @@
     const load = () => { window.top.location.href = href; };
     const target = panelOf(new URL(href, location.href).pathname);
     // Ziel ist die App selbst: Home Assistant ließe den Rahmen stehen, nur neu geladen folgt sie dem Link.
-    if (target === panelOf(ha.location.pathname)) {
+    if (appOf(new URL(href, location.href).pathname) === appOf(ha.location.pathname)) {
       forget();
       load();
       return;

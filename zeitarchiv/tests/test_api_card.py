@@ -790,3 +790,34 @@ def test_the_metric_of_a_switch_series_goes_into_the_query_like_on_the_tile() ->
     client, calls = _client([_chart(1, ["switch.a", "switch.b", "switch.hidden"], hidden_entity_ids=["switch.hidden"], series_style=style)])
     client.get("/api/card/chart", params={"id": 1}, headers=AUTH)
     assert calls[0]["metrics"] == "switch.a:both,switch.b:count"
+
+
+def test_a_failed_reload_over_midnight_keeps_the_other_blocks() -> None:
+    from app import card_routes
+
+    calls: list = []
+
+    def query(ids):
+        calls.append(ids)
+        if len(calls) == 3:
+            raise RuntimeError("belegt")
+        return {"window_start": 0 if len(calls) == 1 else 86400, "series": [{"entity_id": i, "points": []} for i in ids]}
+
+    data = card_routes.load_blocks([f"sensor.s{i}" for i in range(20)], query, rolling=False)
+    assert [s["entity_id"] for s in data["series"]] == calls[1] and data["failed"] == calls[0]
+
+
+def test_a_lock_is_not_waited_for_once_per_block() -> None:
+    from app import card_routes
+    from app.storage.coordinator import CoordinatorBusy
+
+    calls: list = []
+
+    def query(ids):
+        calls.append(ids)
+        if len(calls) > 1:
+            raise CoordinatorBusy("Wartung")
+        return {"window_start": 0, "series": []}
+
+    data = card_routes.load_blocks([f"sensor.s{i}" for i in range(50)], query, rolling=True)
+    assert len(calls) == 3 and len(data["failed"]) == 40

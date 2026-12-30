@@ -134,7 +134,19 @@
     return error;
   }
 
-  const api = {BLOCK_SIZE, PARALLEL, load, join};
+  // Für das stille Nachladen: Ausgefallene Serien behalten ihren letzten Stand, solange er auf dieselbe Achse passt
+  // (fortlaufende Zeiträume rücken dabei nur wenig weiter). failed bleibt, der Hinweis und der neue Versuch auch.
+  function keep(data, previous, ids) {
+    if (!previous || !data.failed || !data.failed.length || previous.window_start == null) return data;
+    if (Math.abs(previous.window_start - data.window_start) > (data.window_end - data.window_start) / 20) return data;
+    const loaded = new Set((data.series || []).map(x => x.entity_id));
+    const old = (previous.series || []).filter(x => data.failed.includes(x.entity_id) && !loaded.has(x.entity_id));
+    if (!old.length) return data;
+    const all = [...(data.series || []), ...old];
+    return {...data, series: ids.flatMap(id => all.filter(x => x.entity_id === id))};
+  }
+
+  const api = {BLOCK_SIZE, PARALLEL, load, join, keep};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.SeriesLoader = api;
 })(typeof window !== 'undefined' ? window : globalThis);
