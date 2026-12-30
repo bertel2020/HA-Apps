@@ -32,9 +32,9 @@ import pyarrow.parquet as pq
 
 from . import cleanup, hot_cache, rollup, thin
 from . import counter_rule as counter_rule_mod
-from .hotbuffer import hot_path, read_rows
+from .hotbuffer import find_stale_hot_files, hot_path, read_rows
 from .index import STATE_TYPE, STATE_UNAVAILABLE_INDEX, Index, filter_deleted_occurrences, resolution_seconds
-from .paths import entity_dir, parquet_files
+from .paths import entity_dir, is_empty_file, parquet_files
 from ..limits import MAX_COMPARE_YEARS, MAX_RAW_QUERY_POINTS, MAX_RAW_SCAN_ROWS
 
 # "quarter" bieten nur die Tabellen an (ROADMAP 1.85); Charts und Karte kennen es nicht.
@@ -458,21 +458,10 @@ def _boundary_value(
     return None if point is None else point[1]
 
 
-def _boundary_point(
-    data_dir: Path, entity_id: str, before_ts: float, tz: ZoneInfo,
-    read_cache: QueryReadCache | None = None, index: Index | None = None,
+def _last_hot_point(
+    hot_file: Path, before_ts: float, deleted: dict[float, int], read_cache: QueryReadCache | None,
 ) -> tuple[float, float] | None:
-    """Letzter Rohwert (ts, value) vor ``before_ts`` aus Hot Buffer oder Monatsarchiv.
-
-    Mit ``index`` zählen als gelöscht markierte Vorkommen nicht: Jede andere Abfrage der Rohwerte lässt sie weg
-    (``_read_hot_rows_filtered``, ``cleanup.iter_raw_rows``), und als Randwert (Start eines Zählerfensters, Zustand
-    vor dem Fenster) würde ein markierter Ausreißer sonst das ganze Fenster verfälschen: ein Zählerrückgang auf 0, den
-    man gerade markiert hat, ließe die nächste Differenz als Tagesverbrauch erscheinen. Ohne ``index`` bleibt es beim
-    ungefilterten Lesen (Aufrufer ohne Zugriff auf den Index)."""
-    before_local = datetime.fromtimestamp(before_ts, tz)
-    month_start = before_local.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    hot_file = hot_path(data_dir, entity_id, before_ts, tz)
-    deleted = index.get_deleted_counts(entity_id, month_start.timestamp(), before_ts) if index is not None else {}
+    """Letztes (ts, value) einer Hot-Datei mit ``ts < before_ts``, ohne die als gelöscht markierten Vorkommen."""
     shared_prior = False
     if read_cache is not None and read_cache.shared is not None and not deleted:
         shared_prior = read_cache.shared.last_before(hot_file, before_ts)
@@ -489,28 +478,60 @@ def _boundary_point(
         # Der letzte Wert vor dem Fenster: das größte (ts, value)-Paar, ohne die ganze Datei dafür zu sortieren.
         rows = _hot_rows(hot_file, read_cache)
         prior = max(((ts, value) for ts, value in rows if ts < before_ts), default=None)
-    if prior is not None:
-        return prior[0], prior[1]
+    return None if prior is None else (prior[0], prior[1])
 
-    # Bei historischen Fenstern liegt auch der aktuelle Fenstermonat bereits
-    # im Archiv. Rueckwaerts suchen, damit der letzte bekannte Wert selbst bei
-    # einem oder mehreren Monaten ohne Messpunkt weiter gilt.
-    current_month = before_local.strftime("%Y-%m")
+
+def _boundary_point(
+    data_dir: Path, entity_id: str, before_ts: float, tz: ZoneInfo,
+    read_cache: QueryReadCache | None = None, index: Index | None = None,
+) -> tuple[float, float] | None:
+    """Letzter Rohwert (ts, value) vor ``before_ts`` aus Hot Buffer oder Monatsarchiv.
+
+    Mit ``index`` zählen als gelöscht markierte Vorkommen nicht: Jede andere Abfrage der Rohwerte lässt sie weg
+    (``_read_hot_rows_filtered``, ``cleanup.iter_raw_rows``), und als Randwert (Start eines Zählerfensters, Zustand
+    vor dem Fenster) würde ein markierter Ausreißer sonst das ganze Fenster verfälschen: ein Zählerrückgang auf 0, den
+    man gerade markiert hat, ließe die nächste Differenz als Tagesverbrauch erscheinen. Ohne ``index`` bleibt es beim
+    ungefilterten Lesen (Aufrufer ohne Zugriff auf den Index)."""
     archive_dir = entity_dir(data_dir, "archive", entity_id)
-    if not archive_dir.exists():
-        return None
-    for path in parquet_files(archive_dir, "????-??.parquet", reverse=True):
-        if path.stem > current_month:
-            continue
-        deleted_in_month: dict[float, int] = {}
+    current_month = datetime.fromtimestamp(before_ts, tz).strftime("%Y-%m")
+
+    def point_in(month: str) -> tuple[float, float] | None:
+        year, number = int(month[:4]), int(month[5:7])
+        following = (year + 1, 1) if number == 12 else (year, number + 1)
+        deleted: dict[float, int] = {}
         if index is not None:
-            year, month = int(path.stem[:4]), int(path.stem[5:7])
-            following = (year + 1, 1) if month == 12 else (year, month + 1)
-            deleted_in_month = index.get_deleted_counts(
-                entity_id, datetime(year, month, 1, tzinfo=tz).timestamp(),
+            deleted = index.get_deleted_counts(
+                entity_id, datetime(year, number, 1, tzinfo=tz).timestamp(),
                 min(before_ts, datetime(*following, 1, tzinfo=tz).timestamp()),
             )
-        point = _last_point_before(path, before_ts, deleted_in_month)
+        # Erst die Hot-Datei, dann das Archiv: Die Rotation schreibt das Archiv, bevor sie die Hot-Datei entfernt, so geht
+        # der Monat auch dann nicht verloren, wenn sie gerade dazwischen läuft.
+        try:
+            hot = _last_hot_point(hot_path(data_dir, entity_id, datetime(year, number, 15, tzinfo=tz).timestamp(), tz),
+                                  before_ts, deleted, read_cache)
+        except FileNotFoundError:
+            hot = None
+        archive = archive_dir / f"{month}.parquet"
+        archived = None
+        if archive.is_file() and not is_empty_file(archive):
+            archived = _last_point_before(archive, before_ts, deleted)
+        # Beides gibt es nach einer unterbrochenen Rotation und bei nachgetragenen Werten eines schon archivierten Monats:
+        # Der spätere Wert gilt, bei gleichem Zeitstempel das Archiv.
+        if hot is None or (archived is not None and archived[0] >= hot[0]):
+            return archived
+        return hot
+
+    point = point_in(current_month)
+    if point is not None:
+        return point
+
+    # Rückwärts weiter, damit der letzte bekannte Wert selbst bei einem oder mehreren Monaten ohne Messpunkt gilt. Ein
+    # abgeschlossener Monat, dessen Hot-Datei noch nicht rotiert ist, steht nur dort; erst die Hot-Dateien auflisten, dann
+    # das Archiv (Reihenfolge wie oben).
+    months = {path.stem[len(entity_id) + 1:] for path in find_stale_hot_files(data_dir, entity_id, before_ts, tz)}
+    months.update(path.stem for path in parquet_files(archive_dir, "????-??.parquet"))
+    for month in sorted((month for month in months if month < current_month), reverse=True):
+        point = point_in(month)
         if point is not None:
             return point
     return None
