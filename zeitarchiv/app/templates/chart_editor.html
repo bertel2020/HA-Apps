@@ -520,11 +520,15 @@
                 {# Gruppierung gibt es nur mit mehreren Bereichen; sie steht dann an der Stelle von „Auflösung“. #}
                 <div class="menu-row grouping-row" x-show="groupingActive">
                   <span class="menu-row-label">{{ _("Gruppierung") }}</span>
-                  <select aria-label="{{ _('Gruppierung') }}" @change="setGrouping(isNaN($event.target.value) ? $event.target.value : Number($event.target.value))">
-                    <template x-for="row in groupingRows" :key="row.step">
-                      <option :value="row.step" :selected="row.step === grouping" :disabled="row.locked" x-text="row.label"></option>
-                    </template>
-                  </select>
+                  <span class="dd-picker-wrap grouping-picker" x-data="{open: false}" @click.outside="open = false">
+                    <button type="button" class="btn" aria-label="{{ _('Gruppierung') }}" @click="open = !open" x-text="(groupingRows.find(r => r.step === grouping) || {}).label + ' ▾'"></button>
+                    <div class="dd-picker-popover dd-picker-popover-alpine" x-show="open" x-cloak>
+                      <template x-for="row in groupingRows" :key="row.step">
+                        <div class="dd-picker-row" :class="{active: row.step === grouping, 'is-empty': row.locked}" :aria-disabled="row.locked.toString()"
+                             @click="if (!row.locked) { setGrouping(row.step); open = false }" x-text="row.label"></div>
+                      </template>
+                    </div>
+                  </span>
                 </div>
                 {# Über die ganze Menübreite statt neben der Auswahl: so bleiben die Sätze in einer Zeile. #}
                 <div class="grouping-info" x-show="groupingActive && groupingNote" x-text="groupingNote"></div>
@@ -1302,6 +1306,7 @@
   <script src="{{ asset('js/axis-fit.js') }}"></script>
   <script src="{{ asset('js/tooltip-hold.js') }}"></script>
   <script src="{{ asset('js/dynamic-back-link.js') }}"></script>
+  <script src="{{ asset('js/dd-picker.js') }}"></script>
   <script src="{{ asset('js/menu-popover-clamp.js') }}"></script>
   <!-- Tooltips in der scrollenden Entitätenauswahl, siehe data-tooltip-fixed dort. -->
   <script src="{{ asset('js/fixed-tooltip.js') }}"></script>

@@ -971,7 +971,7 @@ def test_the_menu_replaces_resolution_and_raw_values(client) -> None:
     html = (TEMPLATES / "chart_editor.html").read_text(encoding="utf-8")
     assert html.count("!groupingActive") == 2
     menu = html.split('class="menu-row grouping-row"')[1].split("Rollierend")[0]
-    assert 'x-show="groupingActive"' in menu and ":disabled=\"row.locked\"" in menu and 'x-text="groupingLockNote"' in menu
+    assert 'x-show="groupingActive"' in menu and "if (!row.locked)" in menu and 'x-text="groupingLockNote"' in menu
 
 
 def test_turning_the_phone_keeps_the_window(page) -> None:
