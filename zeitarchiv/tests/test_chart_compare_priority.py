@@ -22,7 +22,7 @@ def test_conflicting_controls_are_disabled_while_compare_is_active() -> None:
     assert ":disabled=\"compare || areaLocks('timeline')\"" in EDITOR
     assert ":disabled=\"compare || areaLocks('horizontal')\"" in EDITOR
     assert ":disabled=\"compare || !donutAvailable || areaLocks('donut')\"" in EDITOR
-    assert ":disabled=\"option.value === 'full' && (compare || areaLocks('full'))\"" in EDITOR
+    assert "if (!(option.value === 'full' && (compare || areaLocks('full'))))" in EDITOR
 
 
 def test_activating_one_of_them_no_longer_silently_turns_compare_off() -> None:

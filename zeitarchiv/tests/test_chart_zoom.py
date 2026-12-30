@@ -254,8 +254,8 @@ def test_the_reset_chip_sits_in_the_chart_not_in_the_toolbar() -> None:
     das Element mit dem seltensten Anlass — sichtbar immer, gemeint nur während
     eines Zooms.
 
-    Im Chart überdeckt er keine Daten: ECharts beginnt erst bei grid.top
-    (36 px) zu zeichnen, und dieser Streifen ist rechts leer.
+    Im Chart überdeckt er am Rechner keine Daten: er liegt im oberen
+    Kartenrand, mittig zwischen den Achsenbeschriftungen.
     """
     template = template_text("entity_detail.html")
     leiste = template.split('<div class="toolbar">')[1].split('<div class="card">')[0]
@@ -263,7 +263,8 @@ def test_the_reset_chip_sits_in_the_chart_not_in_the_toolbar() -> None:
     assert 'class="chip chip-zoom active"' in template
     # Die Regeln stehen seit 1.98 in app.css, weil auch die Chart-Seite den Chip zeigt.
     assert ".chart-wrap{position:relative;}" in APP_CSS
-    assert ".chart-tools{display:flex;justify-content:flex-end" in APP_CSS
+    # Ohne eigene Zeile: die Leiste liegt im oberen Kartenrand.
+    assert ".chart-tools{position:absolute;" in APP_CSS
 
 
 def test_the_chip_only_exists_while_something_is_zoomed() -> None:

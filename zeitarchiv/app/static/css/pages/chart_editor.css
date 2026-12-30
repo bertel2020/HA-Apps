@@ -104,10 +104,10 @@
   .menu-row .menu-note-wrap{white-space:normal;color:var(--ink-muted);}
   .menu-popover .menu-lock{padding:6px 10px;}
   .grouping-info{margin:0;padding:0 10px 4px;font-size:calc(11.5px * var(--font-scale, 1));line-height:1.35;color:var(--ink-muted);}
-  /* Gruppierung: das Dropdown der App, so breit wie die Auswahlfelder daneben. Gesperrte Stufen bleiben sichtbar. */
-  .grouping-picker > .btn{width:150px;}
-  .grouping-picker .dd-picker-popover{width:180px;}
-  .grouping-picker .dd-picker-row.is-empty{opacity:.4;cursor:default;background:none;}
+  /* „Auflösung“ und „Gruppierung“ im Optionen-Menü: das Dropdown der App. Gesperrte Einträge bleiben sichtbar. */
+  .menu-picker > .btn{width:150px;}
+  .menu-picker .dd-picker-popover{width:180px;}
+  .menu-picker .dd-picker-row.is-empty{opacity:.4;cursor:default;background:none;}
   @media(max-width:480px){
     /* Titel und Pfeile in der ersten Zeile, der Rest in der zweiten. */
     .area-block .stack-card-head input{flex:1 1 calc(100% - 98px);}

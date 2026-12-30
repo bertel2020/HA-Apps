@@ -500,27 +500,22 @@
                        toggleTimeline()/load()) hat diese Auswahl keinerlei
                        Wirkung, deshalb deaktiviert statt eine wirkungslose
                        Einstellung bedienbar zu lassen. -->
-                  <!-- :selected zusätzlich zu x-model nötig: die <option>s
-                       entstehen erst per x-for, NACHDEM Alpine den
-                       x-model-Anfangswert bereits auf das (zu dem Zeitpunkt
-                       noch optionslose) <select> angewendet hat — der Browser
-                       wählt dann automatisch die erste Option ("Automatisch")
-                       statt des tatsächlichen Modell-Werts, ohne dass Alpine
-                       das danach korrigiert. Sichtbar z. B. beim Öffnen von
-                       "Anpassen" für ein mit Auflösung "Tag" gespeichertes
-                       Chart — der Chart selbst rendert korrekt (resolutionPreset
-                       stimmt), nur die Anzeige im Dropdown nicht. -->
-                  <select x-model="resolutionPreset" :disabled="raw" @change="onResolutionChange()">
-                    <template x-for="option in resolutionOptions" :key="option.value">
-                      <option :value="option.value" :selected="option.value === resolutionPreset"
-                              :disabled="option.value === 'full' && (compare || areaLocks('full'))" x-text="option.label"></option>
-                    </template>
-                  </select>
+                  <span class="dd-picker-wrap menu-picker" x-data="{open: false}" @click.outside="open = false">
+                    <button type="button" class="btn" aria-label="{{ _('Auflösung') }}" :disabled="raw" @click="open = !open"
+                            x-text="(resolutionOptions.find(o => o.value === resolutionPreset) || {}).label + ' ▾'"></button>
+                    <div class="dd-picker-popover dd-picker-popover-alpine" x-show="open && !raw" x-cloak>
+                      <template x-for="option in resolutionOptions" :key="option.value">
+                        <div class="dd-picker-row" :class="{active: option.value === resolutionPreset, 'is-empty': option.value === 'full' && (compare || areaLocks('full'))}"
+                             :aria-disabled="(option.value === 'full' && (compare || areaLocks('full'))).toString()"
+                             @click="if (!(option.value === 'full' && (compare || areaLocks('full')))) { resolutionPreset = option.value; open = false; onResolutionChange() }" x-text="option.label"></div>
+                      </template>
+                    </div>
+                  </span>
                 </div>
                 {# Gruppierung gibt es nur mit mehreren Bereichen; sie steht dann an der Stelle von „Auflösung“. #}
                 <div class="menu-row grouping-row" x-show="groupingActive">
                   <span class="menu-row-label">{{ _("Gruppierung") }}</span>
-                  <span class="dd-picker-wrap grouping-picker" x-data="{open: false}" @click.outside="open = false">
+                  <span class="dd-picker-wrap menu-picker" x-data="{open: false}" @click.outside="open = false">
                     <button type="button" class="btn" aria-label="{{ _('Gruppierung') }}" @click="open = !open" x-text="(groupingRows.find(r => r.step === grouping) || {}).label + ' ▾'"></button>
                     <div class="dd-picker-popover dd-picker-popover-alpine" x-show="open" x-cloak>
                       <template x-for="row in groupingRows" :key="row.step">
