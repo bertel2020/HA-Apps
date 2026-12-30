@@ -922,12 +922,12 @@ def test_few_day_bars_have_the_zoom_buttons_and_a_fixed_step_never_changes(page)
 _ASK = """globalThis.urls = [];
   page.render.constructor('f', 'const old = globalThis.fetch; globalThis.fetch = (to, init) => { f(to); return old(to, init); };')((to) => { if (to.includes('query-multi')) urls.push(Object.fromEntries(new URL(to, 'http://x').searchParams)); });
 """
-_GROUPING = "return {step: page.grouping, notice: page.groupingNotice, hint: page.groupingHint, raw: page.raw, preset: page.resolutionPreset, label: page.groupingButtonLabel, asked: (globalThis.urls || []).map((q) => [q.bucket, q.raw === 'true'])};"
+_GROUPING = "return {step: page.grouping, notice: page.groupingNotice, hint: page.groupingHint, raw: page.raw, preset: page.resolutionPreset, asked: (globalThis.urls || []).map((q) => [q.bucket, q.raw === 'true'])};"
 
 
 def test_choosing_a_step_loads_it_and_automatic_leaves_it_out(page) -> None:
     out = page([_line(C), _bar(A)], _ASK + "page.setGrouping(900);", _GROUPING, "page.setGrouping('auto');", _GROUPING, saved=_areas(c="a1", a="a2"))
-    assert (out[1]["step"], out[1]["label"], out[1]["asked"]) == (900, "Gruppierung: 15 min", [["900", False]])
+    assert (out[1]["step"], out[1]["asked"]) == (900, [["900", False]])
     assert out[3]["step"] == "auto" and out[3]["asked"][1:] == [[None, False]]
 
 
@@ -970,8 +970,8 @@ def test_the_menu_replaces_resolution_and_raw_values(client) -> None:
 
     html = (TEMPLATES / "chart_editor.html").read_text(encoding="utf-8")
     assert html.count("!groupingActive") == 2
-    menu = html.split('class="menu-wrap grouping-menu"')[1].split("_zoom_buttons.html")[0]
-    assert 'x-show="groupingActive"' in menu and ":disabled=\"row.locked\"" in menu and 'x-text="row.note"' in menu
+    menu = html.split('class="menu-row grouping-row"')[1].split("Rollierend")[0]
+    assert 'x-show="groupingActive"' in menu and ":disabled=\"row.locked\"" in menu and 'x-text="groupingLockNote"' in menu
 
 
 def test_turning_the_phone_keeps_the_window(page) -> None:

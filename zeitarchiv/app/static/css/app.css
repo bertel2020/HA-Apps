@@ -955,6 +955,8 @@ button.dd-picker-clear{
    Summe/Durchschnitt/Letzter Wert — drei Wörter in einer Zeile brauchen mehr
    als die 290px, die "Legenden-Stil" bislang als breiteste Zeile brauchte). */
 .menu-popover-wide{width:340px;}
+/* „Optionen“ etwas breiter, damit die Zeilen samt Erklärung nicht umbrechen. */
+.menu-popover-options{width:min(430px,calc(100vw - 24px));}
 
 /* Rechtsbündige Knopfgruppe am Ende einer .toolbar (Entitäts-Chart und
    Chart-Editor: "Vergleichen" + "Optionen"). Schiebt sich und alles danach an
@@ -2395,18 +2397,24 @@ table.dt tbody tr.has-pending-purge:hover td{background:var(--warning-soft);}
    Kartenbeschriftungen sind gar keine Hinweise; sie heißen .status-card-label. */
 .hint,.hint-warn,.hint-status{margin:8px 0 0;font-size:calc(12.5px * var(--font-scale, 1));line-height:1.55;color:var(--ink-faint);}
 /* Zoom (chart-zoom.js), gemeinsam für die Entitätsseite und die Chart-Seite samt Kachel-Popup. */
-/* Zoom-Zeile über dem Diagramm: Ausschnitts-Chip (nur beim Zoom) und die drei Knöpfe, rechtsbündig. Eigene Zeile
-   statt schwebend, weil oben rechts je nach Chart die Beschriftung einer zweiten y-Achse steht. */
+/* Ausschnitts-Chip (nur beim Zoom) und Zoom-Knöpfe liegen im oberen Kartenrand, ohne eigene Zeile. Mittig, weil an
+   den Rändern die Beschriftungen der y-Achsen stehen. Die Fläche daneben bleibt dem Chart. */
 .chart-wrap{position:relative;}
-.chart-tools{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-bottom:4px;}
+.chart-tools{position:absolute;top:-14px;left:50%;transform:translateX(-50%);z-index:2;display:flex;align-items:center;gap:8px;white-space:nowrap;pointer-events:none;}
+.chart-tools > *,.chart-tools .zoom-buttons > *{pointer-events:auto;}
 .chip-zoom{
   display:inline-flex;align-items:center;gap:6px;
   font-family:var(--font-mono);font-size:calc(12px * var(--font-scale, 1));
   padding:5px 11px;
 }
 .chip-zoom-x{opacity:.75;line-height:1;}
-/* Gruppierung: am Handy eine eigene Zeile, sonst Teil der Gruppe. */
-.toolbar-line{display:contents;}
+/* Am Handy passt der Chip nicht neben die Knöpfe zwischen die Achsenbeschriftungen: darunter. */
+@media (max-width:640px){
+  .chart-tools{top:-10px;}
+  .chart-tools.chart-tools-titled{position:static;transform:none;justify-content:flex-end;margin-bottom:4px;}
+  .chart-tools.chart-tools-titled .chip-zoom{position:static;transform:none;}
+  .chart-tools .chip-zoom{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);}
+}
 /* Zoom-Knöpfe über dem Diagramm (_zoom_buttons.html), am Handy groß genug für den Finger. */
 .zoom-buttons{display:inline-flex;gap:4px;}
 .zoom-buttons svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
@@ -2421,7 +2429,6 @@ table.dt tbody tr.has-pending-purge:hover td{background:var(--warning-soft);}
   .toolbar-right{flex-basis:100%;}
   .toolbar-right > .menu-wrap{flex:1 1 0;}
   .toolbar-right > .menu-wrap > .menu-btn{width:100%;justify-content:center;}
-  .toolbar-line{display:flex;gap:8px;flex-basis:100%;align-items:center;}
 }
 /* Zeitraum-Leiste der Chart- und Entitätsseite: etwas enger, damit sie auch mit einer langen Zeitraumangabe
    (Woche) in eine Zeile passt. */

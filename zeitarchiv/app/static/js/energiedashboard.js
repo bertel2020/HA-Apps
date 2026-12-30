@@ -209,7 +209,7 @@
     }
     if (data.range === 'week') return weekLabel(data, start, zone);
     let opts = {weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric'};
-    if (data.range === 'month') opts = {month: 'long', year: 'numeric'};
+    if (data.range === 'month') opts = {month: 'short', year: 'numeric'};
     if (data.range === 'year') opts = {year: 'numeric'};
     let label = start.toLocaleDateString(window.ZA_FORMAT, zone(opts));
     if (data.offset === 0 && CURRENT_PERIOD_SUFFIX_RANGES.has(data.range)) {

@@ -10,6 +10,15 @@
 >
 > 🇩🇪 [Änderungen auf Deutsch](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.de.md)
 
+## Unreleased
+
+### Changed
+
+- **Charts and entity pages take less space:**
+  - The zoom buttons no longer need a row of their own above the chart
+  - "Grouping" moved into the "Options" menu, which is a bit wider now
+  - Month names in the period bar are abbreviated
+
 ## 1.72.0 - 2026-12-30
 
 ### Highlights

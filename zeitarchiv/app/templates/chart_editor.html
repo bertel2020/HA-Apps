@@ -417,22 +417,6 @@
           <!-- Die Menüs rechtsbündig ans Ende der Leiste, wie im
                Entitäts-Chart (.toolbar-right in app.css). -->
           <div class="toolbar-right">
-            {# Gruppierung gibt es nur mit mehreren Bereichen. #}
-            <div class="toolbar-line" x-show="groupingActive">
-              <div class="menu-wrap grouping-menu" x-show="groupingActive" x-cloak @click.outside="groupingMenuOpen = false" @keydown.escape="groupingMenuOpen = false">
-                <button type="button" class="chip menu-btn" :class="{active: groupingMenuOpen}" :aria-expanded="groupingMenuOpen.toString()" @click="groupingMenuOpen = !groupingMenuOpen">
-                  <span x-text="groupingButtonLabel"></span> <span class="chevron">▾</span>
-                </button>
-                <div class="menu-popover" role="group" aria-label="{{ _('Gruppierung') }}" x-show="groupingMenuOpen" x-cloak
-                     x-transition:enter="menu-pop-enter" x-transition:enter-start="menu-pop-enter-start" x-transition:enter-end="menu-pop-enter-end">
-                  <template x-for="row in groupingRows" :key="row.step">
-                    <button type="button" class="menu-row" :class="{active: grouping === row.step}" :aria-pressed="(grouping === row.step).toString()" :disabled="row.locked" @click="setGrouping(row.step)">
-                      <span class="menu-row-label"><span x-text="row.label"></span><span class="grouping-note" x-show="row.note" x-text="row.note"></span></span>
-                    </button>
-                  </template>
-                </div>
-              </div>
-            </div>
             <div class="menu-wrap" @click.outside="compareMenuOpen = false">
               <button type="button" class="chip menu-btn" :class="{active: compare}" :disabled="raw || resolutionPreset === 'full' || donut" @click="compareMenuOpen = !compareMenuOpen">
                 <span x-text="compareButtonLabel"></span> <span class="chevron">▾</span>
@@ -494,7 +478,7 @@
               <button type="button" class="chip menu-btn" :class="{active: optionsMenuOpen}" @click="optionsMenuOpen = !optionsMenuOpen">
                 {{ _("Optionen") }} <span class="chevron">▾</span>
               </button>
-              <div class="menu-popover menu-popover-wide" x-show="optionsMenuOpen" x-cloak
+              <div class="menu-popover menu-popover-wide menu-popover-options" x-show="optionsMenuOpen" x-cloak
                    x-transition:enter="menu-pop-enter" x-transition:enter-start="menu-pop-enter-start" x-transition:enter-end="menu-pop-enter-end">
                 <div class="menu-section-label">{{ _("Daten") }}</div>
                 <!-- Auflösung/Rohwerte betreffen die Feinheit INNERHALB des
@@ -533,6 +517,18 @@
                     </template>
                   </select>
                 </div>
+                {# Gruppierung gibt es nur mit mehreren Bereichen; sie steht dann an der Stelle von „Auflösung“. #}
+                <div class="menu-row grouping-row" x-show="groupingActive">
+                  <span class="menu-row-label">{{ _("Gruppierung") }}</span>
+                  <select aria-label="{{ _('Gruppierung') }}" @change="setGrouping(isNaN($event.target.value) ? $event.target.value : Number($event.target.value))">
+                    <template x-for="row in groupingRows" :key="row.step">
+                      <option :value="row.step" :selected="row.step === grouping" :disabled="row.locked" x-text="row.label"></option>
+                    </template>
+                  </select>
+                </div>
+                {# Über die ganze Menübreite statt neben der Auswahl: so bleiben die Sätze in einer Zeile. #}
+                <div class="grouping-info" x-show="groupingActive && groupingNote" x-text="groupingNote"></div>
+                <div class="grouping-info" x-show="groupingActive && groupingLockNote" x-text="groupingLockNote"></div>
                 <!-- "Rollierend", nicht "Kontinuierlich": dieselbe Umbenennung
                      wie auf der Entität-eigenen Chart-Seite (siehe Kommentar
                      dort, entity_detail.html) — hier bislang übersehen, siehe
@@ -917,7 +913,8 @@
         <div class="card">
           {# Zoom sitzt am Diagramm, wie auf der Entitätsseite; Regeln in app.css. #}
           <div class="chart-wrap">
-            <div class="chart-tools" x-show="hasData && zoomAvailable" x-cloak>
+            {# Mit Bereichen steht links oben ein Titel; am Handy bekommen die Knöpfe dann doch eine eigene Zeile. #}
+            <div class="chart-tools" :class="{'chart-tools-titled': groupingActive}" x-show="hasData && zoomAvailable" x-cloak>
               <button type="button" class="chip chip-zoom active" x-show="zoomRange" x-cloak
                       @click="resetZoom()" title="{{ _('Zoom zurücksetzen') }}">
                 <span x-text="zoomLabel"></span>

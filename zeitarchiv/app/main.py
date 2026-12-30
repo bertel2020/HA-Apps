@@ -5181,7 +5181,7 @@ def _rows_period_label(range_key: str, offset: int, window_start: datetime, wind
             return f"{formats.format_date(window_start)}–{formats.format_date(display_end)}"
         return f"{formats.format_day_month(window_start)}–{formats.format_day_month(display_end)} {display_end.year}"
     if range_key == "month":
-        label = f"{tr(_MONTH_NAMES_DE[window_start.month - 1])} {window_start.year}"
+        label = f"{tr(_MONTH_NAMES_DE[window_start.month - 1])[:3]} {window_start.year}"
         return tr("{label} (bis heute)", label=label) if window_end >= now else label
     if range_key == "year":
         return tr("{year} (bis heute)", year=window_start.year) if window_end >= now else f"{window_start.year}"

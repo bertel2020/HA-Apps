@@ -216,7 +216,7 @@
           <button type="button" class="chip menu-btn" :class="{active: optionsMenuOpen}" @click="optionsMenuOpen = !optionsMenuOpen">
             {{ _("Optionen") }} <span class="chevron">▾</span>
           </button>
-          <div class="menu-popover menu-popover-wide" x-show="optionsMenuOpen" x-cloak
+          <div class="menu-popover menu-popover-wide menu-popover-options" x-show="optionsMenuOpen" x-cloak
                x-transition:enter="menu-pop-enter" x-transition:enter-start="menu-pop-enter-start" x-transition:enter-end="menu-pop-enter-end">
             <div class="menu-section-label">{{ _("Daten") }}</div>
             <label class="menu-row">

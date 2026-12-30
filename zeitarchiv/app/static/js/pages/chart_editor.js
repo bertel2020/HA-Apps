@@ -80,6 +80,8 @@
     const fmtDayMonth = d => d.toLocaleDateString(LOCALE, window.ServerTime.withZone({day: '2-digit', month: '2-digit'}));
     const fmtMonthYear = d => d.toLocaleDateString(LOCALE, window.ServerTime.withZone({month: 'long', year: 'numeric'}));
     const fmtTime = d => d.toLocaleTimeString(LOCALE, window.ServerTime.withZone({hour: '2-digit', minute: '2-digit'}));
+    // Für die Zeitraum-Leiste abgekürzt; Dateinamen (unten) behalten den vollen Monat.
+    const fmtMonthShort = d => d.toLocaleDateString(LOCALE, window.ServerTime.withZone({month: 'short', year: 'numeric'}));
     const serverYear = d => window.ServerTime.parts(d.getTime() / 1000).year;
 
     // Dieselbe Perioden-Beschriftungslogik wie auf der Entität-eigenen Chart-
@@ -94,8 +96,8 @@
         case 'hour': return t('{range} Uhr',{range: `${fmtDay(start)} · ${fmtTime(start)}–${fmtTime(end)}`});
         case 'day': return continuous ? `${fmtDay(start)} – ${fmtDay(end)}` : (isCurrent ? t('Heute') : fmtDay(start));
         case 'week': return `${fmtDayMonth(start)}–${fmtDayMonth(end)} ${serverYear(end)}`;
-        case 'month': return continuous ? `${fmtDay(start)} – ${fmtDay(end)}` : (isCurrent ? t('{period} (bis heute)', {period: fmtMonthYear(start)}) : fmtMonthYear(start));
-        case 'year': return continuous ? `${fmtMonthYear(start)} – ${fmtMonthYear(end)}` : (isCurrent ? t('{period} (bis heute)', {period: serverYear(start)}) : `${serverYear(start)}`);
+        case 'month': return continuous ? `${fmtDay(start)} – ${fmtDay(end)}` : (isCurrent ? t('{period} (bis heute)', {period: fmtMonthShort(start)}) : fmtMonthShort(start));
+        case 'year': return continuous ? `${fmtMonthShort(start)} – ${fmtMonthShort(end)}` : (isCurrent ? t('{period} (bis heute)', {period: serverYear(start)}) : `${serverYear(start)}`);
         case 'decade': return `${serverYear(start)}–${serverYear(end)}`;
         default: return '';
       }
@@ -848,7 +850,6 @@
         optionsMenuOpen: false,
         legendMenuOpen: false,
         compareMenuOpen: false,
-        groupingMenuOpen: false,
         // Hinweis unter der Leiste, wenn die gewählte Gruppierung nicht mehr passte und auf „Automatisch“ gesprungen ist.
         groupingNotice: '',
         // Ein bereits gespeichertes Chart öffnet sich im reinen Anzeige-Modus
@@ -2184,7 +2185,6 @@
         },
         // Wirksame Stufe: 'auto', 'raw' oder Sekunden.
         get grouping() { return this.groupingActive ? ChartAreas.grouping(this.chartAreas) : 'auto'; },
-        get groupingButtonLabel() { return t('Gruppierung: {step}', {step: ChartTileRender.stepLabel(this.grouping)}); },
         // Zeilen des Menüs: {step, label, note, locked}. note = Erklärung oder der Grund der Sperre.
         get groupingRows() {
           const notes = {auto: t('Passt sich Zeitraum und Zoom an'), raw: t('Jeder einzelne Messwert')};
@@ -2193,6 +2193,9 @@
             return {step, label: ChartTileRender.stepLabel(step), locked: !!lock, note: lock ? this.groupingLockText(lock) : (notes[step] || '')};
           });
         },
+        // Unter der Auswahl: was die gewählte Stufe tut, und warum feinere gesperrt sind.
+        get groupingNote() { return (this.groupingRows.find(r => r.step === this.grouping) || {}).note || ''; },
+        get groupingLockNote() { return (this.groupingRows.find(r => r.locked) || {}).note || ''; },
         groupingLock(step) { return ChartAreas.groupingLock(step, {range: this.range, series: this.visibleEntityIds.length}); },
         groupingLockText({reason, points, count}) {
           if (reason === 'raw') return t('Jeden einzelnen Messwert gibt es nur bis {days} Tage.', {days: ZoomRefine.MAX_WINDOW_SECONDS / 86400});
@@ -2202,7 +2205,6 @@
             : t('Zu fein für {count} Entitäten: zusammen {points} Werte, möglich sind {max}.', {...values, count});
         },
         setGrouping(step) {
-          this.groupingMenuOpen = false;
           this.groupingNotice = '';
           if (step === this.grouping || this.groupingLock(step)) return;
           this.chartAreas = ChartAreas.withGrouping(this.chartAreas, step);

@@ -112,7 +112,8 @@
       const end = new Date(windowEnd * 1000 - 1000);
       const fmtDay = d => d.toLocaleDateString(LOCALE, window.ServerTime.withZone({day: '2-digit', month: '2-digit', year: 'numeric'}));
       const fmtDayMonth = d => d.toLocaleDateString(LOCALE, window.ServerTime.withZone({day: '2-digit', month: '2-digit'}));
-      const fmtMonthYear = d => d.toLocaleDateString(LOCALE, window.ServerTime.withZone({month: 'long', year: 'numeric'}));
+      // Abgekürzt („Dez. 2026“): die Zeitraum-Leiste ist schmal.
+      const fmtMonthYear = d => d.toLocaleDateString(LOCALE, window.ServerTime.withZone({month: 'short', year: 'numeric'}));
       const fmtTime = d => d.toLocaleTimeString(LOCALE, window.ServerTime.withZone({hour: '2-digit', minute: '2-digit'}));
       const serverYear = d => window.ServerTime.parts(d.getTime() / 1000).year;
       switch (range) {

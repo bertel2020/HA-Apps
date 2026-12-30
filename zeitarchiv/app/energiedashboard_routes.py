@@ -5125,7 +5125,7 @@ class EnergieDashboardService:
             # Zeitraumleiste über dem Bericht (Monat | Jahr, ‹ Zeitraum ›), unabhängig vom Dashboard. Monat → Jahr
             # bleibt im Jahr des Monats; Jahr → Monat zeigt den Dezember, im laufenden Jahr den aktuellen Monat.
             period_nav = {
-                "label": period_title + (
+                "label": (period_title if range == "year" else f"{tr(_MONTH_NAMES_DE[window_start.month - 1])[:3]} {window_start.year}") + (
                     " · " + tr("bis {date}", date=formats.format_day_month(display_end)) if offset == 0 else ""
                 ),
                 "month_offset": offset if range == "month" else (
