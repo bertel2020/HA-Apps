@@ -10,15 +10,6 @@
 >
 > 🇬🇧 [English version](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.md)
 
-## Unreleased
-
-### Geändert
-
-- **Charts und Entitätsseiten brauchen weniger Platz:**
-  - Die Zoom-Knöpfe belegen keine eigene Zeile mehr über dem Diagramm
-  - „Gruppierung“ ist in das Menü „Optionen“ gewandert, das etwas breiter geworden ist
-  - Monatsnamen in der Zeitraum-Leiste sind abgekürzt
-
 ## 1.72.0 - 2026-12-30
 
 ### Das Wichtigste
@@ -34,7 +25,7 @@
   - Je Bereich eigene Y-Achsen, Titel und Höhe; Linien und Balken lassen sich mischen
   - Zuordnen im Editor per Ziehen oder Auswahlfeld, höchstens acht Bereiche
   - Die Legende ist nach Bereichen gegliedert
-  - Gruppierung wählbar, von Rohwerten bis 1 Tag
+  - Gruppierung im Menü „Optionen“ wählbar, von Rohwerten bis 1 Tag
     - Mit „Automatisch“ werden Balken beim Hineinzoomen feiner
   - Vergleichen, Anteile (%) und Werte an Balken gehen auch hier
     - „Kurve einfärben“ färbt auch Balken nach Schwellen
@@ -69,10 +60,11 @@
 
 - **Charts**
   - Leiste über dem Chart (Entitätsseite und Chart-Editor): aufgeräumter bei mittleren Breiten
-    - Die Zoom-Knöpfe sitzen direkt über dem Diagramm
     - „Zurück zu jetzt“ ist ein Symbol neben den Pfeilen
     - Auf schmalen Bildschirmen stehen die Menüs in einer eigenen Zeile
   - „Werte anzeigen“ beschriftet beim Vergleich auch die Balken von Vorperiode oder Vorjahr
+  - „Auflösung“ im Chart-Editor nutzt das Dropdown der App
+  - Monatsnamen in den Zeitraum-Leisten sind abgekürzt
     - Nur wenn alle Zahlen nebeneinander passen, sonst wie bisher nur über den aktuellen Balken
 - **Lücken-Erkennung**: Das Popup warnt, wenn eine eigene Schwelle feiner ist als empfohlen
   - „Empfehlung übernehmen“ geht von dort direkt für dieselbe Auswahl

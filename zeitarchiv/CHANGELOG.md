@@ -10,15 +10,6 @@
 >
 > 🇩🇪 [Änderungen auf Deutsch](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.de.md)
 
-## Unreleased
-
-### Changed
-
-- **Charts and entity pages take less space:**
-  - The zoom buttons no longer need a row of their own above the chart
-  - "Grouping" moved into the "Options" menu, which is a bit wider now
-  - Month names in the period bar are abbreviated
-
 ## 1.72.0 - 2026-12-30
 
 ### Highlights
@@ -34,7 +25,7 @@
   - Each panel has its own Y axes, title and height; lines and bars can be mixed
   - Assign series in the editor by dragging or with a select field, up to eight panels
   - The legend is grouped by panel
-  - Selectable grouping, from raw values to 1 day
+  - Grouping selectable in the “Options” menu, from raw values to 1 day
     - With “Automatic”, bars become finer when you zoom in
   - Compare, shares (%) and values on bars work here too
     - “Color the curve” also colors bars by thresholds
@@ -69,10 +60,11 @@
 
 - **Charts**
   - Chart toolbar (entity page and chart editor): tidier at medium widths
-    - Zoom buttons sit directly above the chart
     - “Back to now” is an icon next to the arrows
     - On narrow screens the menus get their own line
   - With a comparison, “Show values” now also labels the bars of the previous period or previous year
+  - “Resolution” in the chart editor uses the app’s own dropdown
+  - Month names in the period bars are abbreviated
     - Only if all numbers fit next to each other, otherwise only above the current bars as before
 - **Gap detection**: The pop-up warns if your own threshold is finer than recommended
   - “Apply recommendation” is available right there for the same selection

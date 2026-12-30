@@ -1550,13 +1550,13 @@ auseinanderhalten kann. Dann lässt sich ein Ausschnitt vergrößern:
 - **Einen Ausschnitt direkt aufziehen:** **Umschalt** gedrückt halten und mit der
   Maus über den gewünschten Zeitraum ziehen. Beim Loslassen zeigt das Diagramm
   genau diesen Ausschnitt.
-- **Mit den Knöpfen** in der Werkzeugleiste: **+** halbiert den Ausschnitt,
+- **Mit den Knöpfen** am oberen Rand des Diagramms: **+** halbiert den Ausschnitt,
   **−** verdoppelt ihn, der dritte Knopf zeigt wieder alles.
 - **Am Trackpad und auf dem Telefon:** mit zwei Fingern auseinander- bzw.
   zusammenziehen. Ein Wisch mit einem Finger scrollt wie überall sonst die
   Seite.
 
-Ist ein Ausschnitt aktiv, zeigt der Knopf **Ausschnitt** in der Werkzeugleiste
+Ist ein Ausschnitt aktiv, zeigt der Knopf **Ausschnitt** neben den Zoom-Knöpfen
 dessen Zeitspanne (z. B. "14:20 – 16:05"); ein Klick darauf zeigt wieder den
 ganzen Zeitraum. Der Ausschnitt ist bewusst flüchtig: er wird nicht
 gespeichert, und ein Wechsel des Zeitraums oder eine Änderung im
