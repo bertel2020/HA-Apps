@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
 from datetime import date, datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pytest
+from _paths import APP
 
 from app import meter_reading_page as page
 from app.storage import entity_migration, hotbuffer, meter_reading
@@ -219,7 +222,7 @@ def test_the_page_and_saving_work_through_the_app() -> None:
     main.index.get_or_create_entity("sensor.pytest_zaehlerstand", "sensor", "total_increasing", "kWh")
     try:
         empty = client.get("/zaehlerstaende")
-        assert empty.status_code == 200 and "Noch keine Zähler ausgewählt" in empty.text
+        assert empty.status_code == 200 and "Zähler auswählen" in empty.text
 
         saved = client.post("/zaehlerstaende/config", json={
             "meters": [{"entity_id": "sensor.pytest_zaehlerstand", "number": "<b>7</b>"}],
@@ -357,8 +360,11 @@ def test_the_page_is_an_app_table_and_shows_only_columns_with_content(monkeypatc
         main.index.get_or_create_entity(entity_id, "sensor", "total_increasing", "kWh")
     monkeypatch.setattr(energiedashboard_routes, "_load_config", lambda _index: {"netzbezug": ids[0]})
     try:
+        # Leerzustand: ausgewählt wird gleich auf der Seite, nicht erst in einem Dialog.
         empty = client.get("/zaehlerstaende").text
-        assert "Aus dem Energiedashboard auswählen" in empty and "Alle Zähler durchsuchen" in empty
+        first = empty[:empty.index("<dialog")]
+        assert "Zähler auswählen" in first and 'class="dt sel-table"' in first and "entityPicker(" in first
+        assert "Alle Zähler durchsuchen" not in empty
 
         page.save_config(main.index, {"meters": [{"entity_id": ids[0]}]})
         one = client.get("/zaehlerstaende").text
@@ -380,3 +386,73 @@ def test_the_page_is_an_app_table_and_shows_only_columns_with_content(monkeypatc
         assert client.post("/zaehlerstaende/from-energy").status_code in (404, 405)
     finally:
         main.index.set_setting(page.SETTING, "")
+
+
+# --- Dialog mit Reitern --------------------------------------------------------------------------------------------
+
+
+def test_the_dialog_is_named_after_what_it_edits_and_has_two_tabs() -> None:
+    from fastapi.testclient import TestClient
+
+    from app import main
+
+    client = TestClient(main.app)
+    main.index.get_or_create_entity("sensor.pytest_tabs", "sensor", "total_increasing", "kWh")
+    try:
+        page.save_config(main.index, {"meters": [{"entity_id": "sensor.pytest_tabs"}]})
+        html = client.get("/zaehlerstaende").text
+    finally:
+        main.index.set_setting(page.SETTING, "")
+    assert "Zählerstände bearbeiten" not in html and "Liste bearbeiten" not in html
+    assert html.count("Zähler und Stichtage") == 2  # Knopf der Seite und Überschrift des Dialogs
+    dialog = html[html.index('<dialog class="detail-dialog meter-editor"'):html.index("</dialog>")]
+    assert dialog.count('class="entity-tab"') == 2 and "meter-date-dt" not in dialog
+
+
+_EDITOR = r"""
+const make = new Function('t', 'fetch', 'location', require('fs').readFileSync(process.argv[1], 'utf8') + '; return meterReadings;');
+const sent = [];
+const meterReadings = make(
+  (text) => text,
+  (url, options) => { sent.push(JSON.parse(options.body)); return Promise.resolve({ok: true}); },
+  {search: ''});
+const config = {meters: [], dates: [{name: 'Abrechnung', day: '03-31'}, {name: 'Einzug', day: '2025-08-14'}]};
+const page = meterReadings('', config, [{entity_id: 'sensor.a', label: 'A'}, {entity_id: 'sensor.b', label: 'B'}], '');
+page.$refs = {editor: {showModal() {}}};
+page.openEditor();
+const opened = page.dates.map(d => ({yearly: d.yearly, day: d.day, month: d.month, date: d.date}));
+page.save();
+page.setYearly(page.dates[0], false);
+page.setYearly(page.dates[1], true);
+const switched = page.dates.map(d => ({day: d.day, month: d.month, date: d.date}));
+page.groups = [{key: 'netz', meters: [{entity_id: 'sensor.a'}]}];
+page.intoEditor = false;
+page.addExtra('sensor.b');
+page.addExtra('sensor.a');
+console.log(JSON.stringify({opened, sent: sent[0].dates, switched, picked: page.picked, extras: page.extras.map(m => m.entity_id), values: page.extras.map(m => m.value === null)}));
+"""
+
+
+def test_yearly_dates_are_edited_as_day_and_month_without_a_year() -> None:
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node fehlt")
+    script = APP / "static" / "js" / "pages" / "meter_readings.js"
+    done = subprocess.run([node, "-e", _EDITOR, str(script)], capture_output=True, text=True, check=False)
+    assert done.returncode == 0, done.stderr
+    result = json.loads(done.stdout)
+
+    assert result["opened"] == [
+        {"yearly": True, "day": "31", "month": 3, "date": ""},
+        {"yearly": False, "day": "14", "month": 8, "date": "2025-08-14"},
+    ]
+    # Das Speicherformat bleibt: MM-DD jährlich, volles Datum einmalig.
+    assert result["sent"] == [{"name": "Abrechnung", "day": "03-31"}, {"name": "Einzug", "day": "2025-08-14"}]
+    year = date.today().year
+    assert result["switched"] == [
+        {"day": "31", "month": 3, "date": f"{year}-03-31"},
+        {"day": "14", "month": 8, "date": "2025-08-14"},
+    ]
+    # Ein Zähler aus den Gruppen wird dort angekreuzt, ein anderer kommt unter „Weitere“ dazu.
+    assert result["picked"] == ["sensor.b", "sensor.a"] and result["extras"] == ["sensor.b"]
+    assert result["values"] == [True]  # ohne Stand steht in der Zelle „—“, nicht nichts

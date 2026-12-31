@@ -1,0 +1,24 @@
+{# Auswahltabelle nach Gruppen: Leerzustand der Seite „Zählerstände“ und Übernahme aus dem Bearbeiten-Dialog. #}
+<div class="tbl-wrap sel-table-wrap" x-show="shownGroups.length">
+  <table class="dt sel-table" data-cards="off">
+    <thead><tr><th class="sel-col-check"></th><th class="sel-col-entity">{{ _("Zähler") }}</th><th class="sel-col-kind">{{ _("Rolle") }}</th><th class="sel-col-state meter-right">{{ _("Aktueller Stand") }}</th></tr></thead>
+    <template x-for="group in shownGroups" :key="group.key">
+      <tbody>
+        <tr class="sel-group-row">
+          <td class="sel-col-check"><input type="checkbox" class="sel-group-all" :checked="groupState(group) === 'all'" :indeterminate="groupState(group) === 'some'"
+                 :disabled="!free(group).length" @change="toggleGroup(group, $event.target.checked)" :aria-label="t('Alle in {name} markieren', {name: group.label})"></td>
+          <th scope="colgroup" colspan="3"><span x-text="group.label"></span> <span class="sel-n" x-text="t('{count} von {total}', {count: countIn(group), total: group.meters.length})"></span></th>
+        </tr>
+        <template x-for="meter in group.meters" :key="meter.entity_id">
+          <tr class="sel-row" :class="{'is-locked': isListed(meter.entity_id)}">
+            <td class="sel-col-check"><input type="checkbox" class="sel-check" :checked="isListed(meter.entity_id) || picked.includes(meter.entity_id)"
+                   :disabled="isListed(meter.entity_id)" @change="toggle(meter.entity_id, $event.target.checked)" :aria-label="t('{name} markieren', {name: meter.name})"></td>
+            <td class="sel-col-entity"><span class="sel-name"><span x-text="meter.name"></span> <span class="edash-ha-tag" x-show="isListed(meter.entity_id)">{{ _("schon in der Liste") }}</span></span><span class="sel-id" x-text="meter.entity_id"></span></td>
+            <td class="sel-col-kind"><span class="sel-kind" x-text="meter.role"></span></td>
+            <td class="sel-col-state meter-right"><b x-text="meter.value === null ? '—' : meter.value"></b> <span class="meter-unit" x-text="meter.value === null ? '' : meter.unit"></span></td>
+          </tr>
+        </template>
+      </tbody>
+    </template>
+  </table>
+</div>

@@ -932,12 +932,15 @@ zeigt, zum Beispiel `/c1c17729_zeitarchiv`:
 einem Stichtag, zum Beispiel für die Ablesung. Der Menüpunkt erscheint, sobald
 mindestens ein Zähler im Archiv ist.
 
-- **Liste:** Über **Liste bearbeiten** wählst du die Zähler, bringst sie in die
-  Reihenfolge deines Rundgangs und kannst je Zähler die Zählernummer eintragen.
-  Ist das Energiedashboard eingerichtet, wählst du aus seinen Zählern gezielt
-  einzelne oder ganze Gruppen (Netz, Erzeuger, Speicher, Verbraucher) aus,
-  beim ersten Start und später im Bearbeiten-Dialog. Vorausgewählt sind nur
-  die Netzzähler.
+- **Auswahl:** Beim ersten Start wählst du die Zähler direkt auf der Seite. Ist
+  das Energiedashboard eingerichtet, stehen seine Zähler nach Gruppen (Netz,
+  Erzeuger, Speicher, Verbraucher) zum Ankreuzen da, vorausgewählt sind nur die
+  Netzzähler; andere fügst du einzeln hinzu.
+- **Zähler und Stichtage:** Der Dialog hat zwei Reiter.
+  - **Zähler:** in die Reihenfolge deines Rundgangs bringen, je Zähler die
+    Zählernummer eintragen, weitere hinzufügen oder entfernen.
+  - **Eigene Stichtage:** benannte Tage, die **jährlich** (Tag und Monat) oder
+    **einmalig** (volles Datum) gelten.
 - **Stichtag:** **Jetzt**, **Monatsende**, **Quartalsende**, **Jahresende**,
   eigene benannte Stichtage (jedes Jahr oder einmalig) oder ein Tag aus dem
   Kalender. Gemeint ist der letzte Tag des Zeitraums, gesucht wird bis zum

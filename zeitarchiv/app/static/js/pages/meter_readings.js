@@ -18,12 +18,18 @@ function meterReadings(base, config, options, pick) {
     if (!ok) throw new Error('copy');
   };
 
+  const monthDay = entry => `${String(entry.month).padStart(2, '0')}-${String(entry.day).padStart(2, '0')}`;
+
   return {
     meters: [], dates: [], error: '', status: '', busy: false,
-    groups: [], picked: [], intoEditor: false,
+    groups: [], extras: [], picked: [], intoEditor: false, loading: false, tab: 'meters',
+    months: [t('Januar'), t('Februar'), t('März'), t('April'), t('Mai'), t('Juni'),
+      t('Juli'), t('August'), t('September'), t('Oktober'), t('November'), t('Dezember')],
 
     // Am Handy klappt table-cards.js die Karten ein; eine mit Warnung bleibt offen.
     init() {
+      // Ohne Liste steht die Auswahl gleich auf der Seite.
+      if (this.$root.querySelector('.meter-select')) this.loadGroups();
       setTimeout(() => this.$root.querySelectorAll('.meter-dt tr[data-warn] .dt-card-toggle').forEach(button => button.click()), 0);
     },
 
@@ -33,12 +39,12 @@ function meterReadings(base, config, options, pick) {
 
     openEditor() {
       this.meters = config.meters.map(meter => ({...meter}));
-      this.dates = config.dates.map(entry => ({
-        name: entry.name,
-        yearly: entry.day.length === 5,
-        // Jährliche Stichtage brauchen fürs Datumsfeld ein Jahr; 2024 kennt auch den 29. Februar.
-        date: entry.day.length === 5 ? '2024-' + entry.day : entry.day,
-      }));
+      // Gespeichert bleibt „MM-TT“ (jährlich) oder das volle Datum (einmalig).
+      this.dates = config.dates.map(({name, day}) => {
+        const yearly = day.length === 5;
+        return {name, yearly, day: String(Number(day.slice(-2))), month: Number(day.slice(-5, -3)), date: yearly ? '' : day};
+      });
+      this.tab = 'meters';
       this.error = '';
       this.$refs.editor.showModal();
     },
@@ -47,10 +53,20 @@ function meterReadings(base, config, options, pick) {
     available() { return options.filter(o => !this.meters.some(meter => meter.entity_id === o.entity_id)); },
     add(entityId) { if (entityId) this.meters.push({entity_id: entityId, number: ''}); },
     move(i, direction) { this.meters.splice(i + direction, 0, this.meters.splice(i, 1)[0]); },
+    setYearly(entry, yearly) {
+      if (entry.yearly === yearly) return;
+      entry.yearly = yearly;
+      if (yearly) {
+        if (entry.date) Object.assign(entry, {day: String(Number(entry.date.slice(8))), month: Number(entry.date.slice(5, 7))});
+      } else if (entry.day) {
+        const year = entry.date ? entry.date.slice(0, 4) : new Date().getFullYear();
+        entry.date = `${year}-${monthDay(entry)}`;
+      }
+    },
     addDate() {
-      this.dates.push({name: '', date: '', yearly: true});
+      this.dates.push({name: '', yearly: true, day: '', month: 12, date: ''});
       this.$nextTick(() => {
-        const inputs = this.$refs.editor.querySelectorAll('.meter-date-list input[type=text]');
+        const inputs = this.$refs.editor.querySelectorAll('.meter-date-name');
         if (inputs.length) inputs[inputs.length - 1].focus();
       });
     },
@@ -74,19 +90,18 @@ function meterReadings(base, config, options, pick) {
     save() {
       this.post('/zaehlerstaende/config', JSON.stringify({
         meters: this.meters,
-        dates: this.dates.map(entry => ({name: entry.name, day: entry.yearly ? entry.date.slice(5) : entry.date})),
+        dates: this.dates.map(entry => ({name: entry.name, day: entry.yearly ? monthDay(entry) : entry.date})),
       }));
     },
 
-    // Auswahl aus dem Energiedashboard: aus dem Leerzustand wird sofort gespeichert, aus dem Bearbeiten-Dialog
-    // erst mit dessen „Speichern“.
-    async openEnergy(intoEditor) {
-      this.intoEditor = intoEditor;
+    // Auswahl nach Gruppen: im Leerzustand wird sofort gespeichert, aus dem Bearbeiten-Dialog erst mit dessen „Speichern“.
+    async loadGroups() {
       this.groups = [];
+      this.extras = [];
       this.picked = [];
       this.error = '';
       this.busy = false;
-      this.$refs.energy.showModal();
+      this.loading = true;
       try {
         const response = await fetch(base + '/zaehlerstaende/energy');
         if (!response.ok) throw new Error(String(response.status));
@@ -94,10 +109,30 @@ function meterReadings(base, config, options, pick) {
       } catch (error) {
         this.error = t('Laden fehlgeschlagen.');
         return;
+      } finally {
+        this.loading = false;
       }
       // Vorausgewählt ist nur das Netz: Diese Stände fragt der Versorger ab.
       const grid = this.groups.find(group => group.key === 'netz');
-      this.picked = grid ? this.free(grid).map(meter => meter.entity_id) : [];
+      if (grid) this.free(grid).forEach(meter => this.toggle(meter.entity_id, true));
+      this.extras = this.extras.filter(extra => !this.inGroups(extra.entity_id));
+    },
+    openEnergy(intoEditor) {
+      this.intoEditor = intoEditor;
+      this.$refs.energy.showModal();
+      return this.loadGroups();
+    },
+    get shownGroups() {
+      return this.extras.length ? [...this.groups, {key: 'weitere', label: t('Weitere'), meters: this.extras}] : this.groups;
+    },
+    inGroups(entityId) { return this.groups.some(group => group.meters.some(meter => meter.entity_id === entityId)); },
+    pickable() { return options.filter(o => !this.picked.includes(o.entity_id)); },
+    addExtra(entityId) {
+      if (!entityId) return;
+      if (!this.inGroups(entityId) && !this.extras.some(extra => extra.entity_id === entityId)) {
+        this.extras.push({entity_id: entityId, name: this.label(entityId), role: '', value: null, unit: ''});
+      }
+      this.toggle(entityId, true);
     },
     isListed(entityId) { return (this.intoEditor ? this.meters : config.meters).some(meter => meter.entity_id === entityId); },
     free(group) { return group.meters.filter(meter => !this.isListed(meter.entity_id)); },
@@ -113,7 +148,7 @@ function meterReadings(base, config, options, pick) {
     toggleGroup(group, on) { this.free(group).forEach(meter => this.toggle(meter.entity_id, on)); },
     takeOver() {
       // Reihenfolge wie in der Tabelle, nicht wie angeklickt.
-      const added = this.groups.flatMap(group => group.meters).map(meter => meter.entity_id)
+      const added = this.shownGroups.flatMap(group => group.meters).map(meter => meter.entity_id)
         .filter(id => this.picked.includes(id)).map(id => ({entity_id: id, number: ''}));
       if (this.intoEditor) {
         this.meters.push(...added);
