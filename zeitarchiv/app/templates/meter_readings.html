@@ -78,27 +78,30 @@
   {% else %}
   <div class="settings-panel is-raised meter-select">
     <section class="settings-section">
-      <h2 class="settings-section-title">{{ _("Zähler auswählen") }}</h2>
-      <p class="settings-section-description">{{ _("Diese Zähler zeigt die Seite zu jedem Stichtag. Die Auswahl lässt sich später ändern.") }}</p>
-      <p class="hint" x-show="loading">{{ _("Lädt&hellip;") }}</p>
-      {% include "_meter_energy_table.html" %}
-      <p class="meter-error" role="alert" x-show="error" x-text="error"></p>
-      <div class="meter-foot" :class="{'is-bare': !shownGroups.length}">
-        <span class="dd-picker-wrap meter-add" x-data="entityPicker([], '', (id) => addExtra(id))"
-              x-effect="options = pickable()" @click.outside="open = false" @keydown.escape="if (open) { $event.preventDefault(); open = false; }">
-          <button type="button" class="btn" :class="{primary: !shownGroups.length}" @click="toggleOpen($refs.search)" :aria-expanded="open.toString()"
-                  x-text="shownGroups.length ? t('Anderen Zähler hinzufügen …') : t('Zähler hinzufügen …')">{{ _("Zähler hinzufügen …") }}</button>
-          <div class="dd-picker-popover dd-picker-popover-alpine" x-show="open" x-cloak>
-            <input type="search" class="dd-picker-popover-search" x-ref="search" x-model="search" placeholder="{{ _('Suchen …') }}" aria-label="{{ _('Zähler hinzufügen') }}">
-            <template x-for="opt in filtered()" :key="opt.entity_id">
-              <div class="dd-picker-row" tabindex="0" :title="opt.entity_id" @click="select(opt.entity_id)"
-                   @keydown.enter.prevent="select(opt.entity_id)" x-text="opt.label"></div>
+      <div class="meter-start">
+        <span class="meter-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h2M13 12h3M9 17h6"/></svg></span>
+        <p class="hint" x-show="loading">{{ _("Lädt&hellip;") }}</p>
+        <div x-show="!loading && gridMeters.length" x-cloak>
+          <h2 x-show="gridMeters.length > 1">{{ _("Mit den Netzzählern starten?") }}</h2>
+          <h2 x-show="gridMeters.length === 1">{{ _("Mit dem Netzzähler starten?") }}</h2>
+          <p>{{ _("Diese Stände fragt der Versorger ab. Weitere Zähler kannst du jederzeit ergänzen.") }}</p>
+          <ul class="meter-quick">
+            <template x-for="meter in gridMeters" :key="meter.entity_id">
+              <li><span><span x-text="meter.name"></span><span class="meter-id" x-text="meter.entity_id"></span></span>
+                <b x-text="meter.value === null ? '—' : `${meter.value} ${meter.unit}`"></b></li>
             </template>
+          </ul>
+          <div class="meter-start-acts">
+            <button type="button" class="btn primary" @click="takeGrid()" :disabled="busy" x-text="t('{count} Zähler übernehmen', {count: gridMeters.length})"></button>
+            <button type="button" class="btn" @click="openSelection()">{{ _("Andere Zähler wählen …") }}</button>
           </div>
-        </span>
-        <span class="hint meter-counts">{% if energy_count %}{{ _("{count} im Energiedashboard, {total} im Archiv", count=energy_count, total=counter_count) }}{% else %}{{ _("{total} Zähler im Archiv", total=counter_count) }}{% endif %}</span>
-        <button type="button" class="btn primary" x-show="shownGroups.length" x-cloak @click="takeOver()" :disabled="busy || !picked.length"
-                x-text="picked.length ? t('{count} Zähler übernehmen', {count: picked.length}) : t('Nichts ausgewählt')"></button>
+        </div>
+        <div x-show="!loading && !gridMeters.length">
+          <h2>{{ _("Noch keine Zähler ausgewählt") }}</h2>
+          <p>{{ _("Wähle einmal deine Zähler. Danach siehst du ihre Stände zu jedem Stichtag und kopierst sie für die Ablesung.") }}</p>
+          <div class="meter-start-acts"><button type="button" class="btn primary" @click="openSelection()">{{ _("Zähler auswählen …") }}</button></div>
+          <p class="hint">{% if energy_count %}{{ _("{count} im Energiedashboard, {total} im Archiv", count=energy_count, total=counter_count) }}{% else %}{{ _("{total} Zähler im Archiv", total=counter_count) }}{% endif %}</p>
+        </div>
       </div>
     </section>
   </div>
@@ -204,16 +207,34 @@
 
   <dialog class="detail-dialog meter-energy" x-ref="energy" aria-labelledby="meter-energy-title">
     <div class="detail-dialog-header">
-      <div><h2 id="meter-energy-title">{{ _("Zähler aus dem Energiedashboard") }}</h2><p class="hint">{{ _("Wähle aus, welche Zähler in die Liste kommen.") }}</p></div>
+      <div>
+        <h2 id="meter-energy-title"><span x-show="intoEditor">{{ _("Zähler aus dem Energiedashboard") }}</span><span x-show="!intoEditor">{{ _("Zähler auswählen") }}</span></h2>
+        <p class="hint" x-show="intoEditor">{{ _("Wähle aus, welche Zähler in die Liste kommen.") }}</p>
+        {% if energy_count %}<p class="hint" x-show="!intoEditor">{{ _("Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.") }}</p>{% endif %}
+      </div>
       <button type="button" class="btn" @click="$refs.energy.close()" aria-label="{{ _('Schließen') }}">✕</button>
     </div>
     <p class="hint" x-show="loading">{{ _("Lädt&hellip;") }}</p>
     {% include "_meter_energy_table.html" %}
+    {% if not rows %}
+    <span class="dd-picker-wrap meter-add" x-show="!intoEditor" x-data="entityPicker([], '', (id) => addExtra(id))"
+          x-effect="options = pickable()" @click.outside="open = false" @keydown.escape="if (open) { $event.preventDefault(); open = false; }">
+      <button type="button" class="btn" @click="toggleOpen($refs.search)" :aria-expanded="open.toString()"
+              x-text="shownGroups.length ? t('Anderen Zähler hinzufügen …') : t('Zähler hinzufügen …')">{{ _("Zähler hinzufügen …") }}</button>
+      <div class="dd-picker-popover dd-picker-popover-alpine" x-show="open" x-cloak>
+        <input type="search" class="dd-picker-popover-search" x-ref="search" x-model="search" placeholder="{{ _('Suchen …') }}" aria-label="{{ _('Zähler hinzufügen') }}">
+        <template x-for="opt in filtered()" :key="opt.entity_id">
+          <div class="dd-picker-row" tabindex="0" :title="opt.entity_id" @click="select(opt.entity_id)"
+               @keydown.enter.prevent="select(opt.entity_id)" x-text="opt.label"></div>
+        </template>
+      </div>
+    </span>
+    {% endif %}
     <p class="meter-error" role="alert" x-show="error" x-text="error"></p>
     <div class="edash-dialog-footer">
       <button type="button" class="btn" @click="$refs.energy.close()">{{ _("Abbrechen") }}</button>
       <button type="button" class="btn primary" @click="takeOver()" :disabled="busy || !picked.length"
-              x-text="picked.length ? t('{count} Zähler hinzufügen', {count: picked.length}) : t('Nichts ausgewählt')"></button>
+              x-text="picked.length ? (intoEditor ? t('{count} Zähler hinzufügen', {count: picked.length}) : t('{count} Zähler übernehmen', {count: picked.length})) : t('Nichts ausgewählt')"></button>
     </div>
   </dialog>
 </div>

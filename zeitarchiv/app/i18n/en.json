@@ -5140,7 +5140,6 @@
     "Zählernummer": "Meter number",
     "optional": "optional",
     "schon in der Liste": "already in the list",
-    "Diese Zähler zeigt die Seite zu jedem Stichtag. Die Auswahl lässt sich später ändern.": "The page shows these meters at every reference date. You can change the selection later.",
     "Noch kein Zähler in der Liste.": "No meter in the list yet.",
     "Noch kein eigener Stichtag.": "No reference date of your own yet.",
     "Reihenfolge wie beim Rundgang. Die Zählernummer ist freiwillig.": "In the order you walk past them. The meter number is optional.",
@@ -5151,7 +5150,15 @@
     "jährlich": "yearly",
     "einmalig": "once",
     "{count} im Energiedashboard, {total} im Archiv": "{count} in the energy dashboard, {total} in the archive",
-    "{total} Zähler im Archiv": "{total} meters in the archive"
+    "{total} Zähler im Archiv": "{total} meters in the archive",
+    "Mit den Netzzählern starten?": "Start with the grid meters?",
+    "Mit dem Netzzähler starten?": "Start with the grid meter?",
+    "Diese Stände fragt der Versorger ab. Weitere Zähler kannst du jederzeit ergänzen.": "These are the readings your supplier asks for. You can add more meters at any time.",
+    "Andere Zähler wählen …": "Choose other meters …",
+    "Zähler auswählen …": "Choose meters …",
+    "Noch keine Zähler ausgewählt": "No meters selected yet",
+    "Wähle einmal deine Zähler. Danach siehst du ihre Stände zu jedem Stichtag und kopierst sie für die Ablesung.": "Choose your meters once. After that you see their readings for any reference date and can copy them for your meter reading.",
+    "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Tick meters from the energy dashboard or add another one."
   },
   "js": {
     "Anzahl": "Count",

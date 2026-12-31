@@ -5140,7 +5140,6 @@
     "Zählernummer": "Número do contador",
     "optional": "opcional",
     "schon in der Liste": "já na lista",
-    "Diese Zähler zeigt die Seite zu jedem Stichtag. Die Auswahl lässt sich später ändern.": "A página mostra estes contadores em cada data de referência. A seleção pode ser alterada mais tarde.",
     "Noch kein Zähler in der Liste.": "Ainda não há contadores na lista.",
     "Noch kein eigener Stichtag.": "Ainda não há datas próprias.",
     "Reihenfolge wie beim Rundgang. Die Zählernummer ist freiwillig.": "Pela ordem da sua ronda. O número do contador é opcional.",
@@ -5151,7 +5150,15 @@
     "jährlich": "anual",
     "einmalig": "uma vez",
     "{count} im Energiedashboard, {total} im Archiv": "{count} no painel de energia, {total} no arquivo",
-    "{total} Zähler im Archiv": "{total} contadores no arquivo"
+    "{total} Zähler im Archiv": "{total} contadores no arquivo",
+    "Mit den Netzzählern starten?": "Começar pelos contadores da rede?",
+    "Mit dem Netzzähler starten?": "Começar pelo contador da rede?",
+    "Diese Stände fragt der Versorger ab. Weitere Zähler kannst du jederzeit ergänzen.": "São as leituras que o fornecedor pede. Pode adicionar mais contadores quando quiser.",
+    "Andere Zähler wählen …": "Escolher outros contadores …",
+    "Zähler auswählen …": "Escolher contadores …",
+    "Noch keine Zähler ausgewählt": "Ainda não há contadores selecionados",
+    "Wähle einmal deine Zähler. Danach siehst du ihre Stände zu jedem Stichtag und kopierst sie für die Ablesung.": "Escolha os contadores uma vez. Depois vê as leituras em qualquer data de referência e pode copiá-las.",
+    "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Assinale contadores do painel de energia ou adicione outro."
   },
   "js": {
     "Anzahl": "Quantidade",

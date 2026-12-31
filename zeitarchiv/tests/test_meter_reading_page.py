@@ -360,11 +360,13 @@ def test_the_page_is_an_app_table_and_shows_only_columns_with_content(monkeypatc
         main.index.get_or_create_entity(entity_id, "sensor", "total_increasing", "kWh")
     monkeypatch.setattr(energiedashboard_routes, "_load_config", lambda _index: {"netzbezug": ids[0]})
     try:
-        # Leerzustand: ausgewählt wird gleich auf der Seite, nicht erst in einem Dialog.
+        # Leerzustand: auf der Seite nur die Startkarte, die Auswahlliste erst im Dialog.
         empty = client.get("/zaehlerstaende").text
         first = empty[:empty.index("<dialog")]
-        assert "Zähler auswählen" in first and 'class="dt sel-table"' in first and "entityPicker(" in first
-        assert "Alle Zähler durchsuchen" not in empty
+        assert "meter-start" in first and "Zähler auswählen …" in first and "Andere Zähler wählen …" in first
+        assert "sel-table" not in first and "entityPicker(" not in first
+        dialog = empty[empty.index('<dialog class="detail-dialog meter-energy"'):]
+        assert 'class="dt sel-table"' in dialog and "entityPicker(" in dialog
 
         page.save_config(main.index, {"meters": [{"entity_id": ids[0]}]})
         one = client.get("/zaehlerstaende").text
@@ -429,7 +431,8 @@ page.groups = [{key: 'netz', meters: [{entity_id: 'sensor.a'}]}];
 page.intoEditor = false;
 page.addExtra('sensor.b');
 page.addExtra('sensor.a');
-console.log(JSON.stringify({opened, sent: sent[0].dates, switched, picked: page.picked, extras: page.extras.map(m => m.entity_id), values: page.extras.map(m => m.value === null)}));
+page.takeGrid();
+console.log(JSON.stringify({grid: sent[1].meters, opened, sent: sent[0].dates, switched, picked: page.picked, extras: page.extras.map(m => m.entity_id), values: page.extras.map(m => m.value === null)}));
 """
 
 
@@ -455,4 +458,6 @@ def test_yearly_dates_are_edited_as_day_and_month_without_a_year() -> None:
     ]
     # Ein Zähler aus den Gruppen wird dort angekreuzt, ein anderer kommt unter „Weitere“ dazu.
     assert result["picked"] == ["sensor.b", "sensor.a"] and result["extras"] == ["sensor.b"]
+    # „Übernehmen“ auf der Startkarte nimmt nur die Netzzähler, nicht die Häkchen aus dem Dialog.
+    assert result["grid"] == [{"entity_id": "sensor.a", "number": ""}]
     assert result["values"] == [True]  # ohne Stand steht in der Zelle „—“, nicht nichts

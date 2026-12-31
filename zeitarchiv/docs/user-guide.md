@@ -932,10 +932,10 @@ zeigt, zum Beispiel `/c1c17729_zeitarchiv`:
 einem Stichtag, zum Beispiel für die Ablesung. Der Menüpunkt erscheint, sobald
 mindestens ein Zähler im Archiv ist.
 
-- **Auswahl:** Beim ersten Start wählst du die Zähler direkt auf der Seite. Ist
-  das Energiedashboard eingerichtet, stehen seine Zähler nach Gruppen (Netz,
-  Erzeuger, Speicher, Verbraucher) zum Ankreuzen da, vorausgewählt sind nur die
-  Netzzähler; andere fügst du einzeln hinzu.
+- **Erster Start:** Sind im Energiedashboard Netzzähler zugeordnet, zeigt die
+  Seite sie mit ihrem Stand und du übernimmst sie mit einem Klick. **Andere
+  Zähler wählen …** öffnet die Auswahl nach Gruppen (Netz, Erzeuger, Speicher,
+  Verbraucher); weitere Zähler wie Wasser oder Gas fügst du dort einzeln hinzu.
 - **Zähler und Stichtage:** Der Dialog hat zwei Reiter.
   - **Zähler:** in die Reihenfolge deines Rundgangs bringen, je Zähler die
     Zählernummer eintragen, weitere hinzufügen oder entfernen.

@@ -5140,7 +5140,6 @@
     "Zählernummer": "Numero del contatore",
     "optional": "facoltativo",
     "schon in der Liste": "già nell’elenco",
-    "Diese Zähler zeigt die Seite zu jedem Stichtag. Die Auswahl lässt sich später ändern.": "La pagina mostra questi contatori a ogni data di riferimento. La selezione si può cambiare in seguito.",
     "Noch kein Zähler in der Liste.": "Ancora nessun contatore nell’elenco.",
     "Noch kein eigener Stichtag.": "Ancora nessuna data personale.",
     "Reihenfolge wie beim Rundgang. Die Zählernummer ist freiwillig.": "Nell’ordine del tuo giro. Il numero del contatore è facoltativo.",
@@ -5151,7 +5150,15 @@
     "jährlich": "annuale",
     "einmalig": "una volta",
     "{count} im Energiedashboard, {total} im Archiv": "{count} nella dashboard energia, {total} nell’archivio",
-    "{total} Zähler im Archiv": "{total} contatori nell’archivio"
+    "{total} Zähler im Archiv": "{total} contatori nell’archivio",
+    "Mit den Netzzählern starten?": "Iniziare con i contatori di rete?",
+    "Mit dem Netzzähler starten?": "Iniziare con il contatore di rete?",
+    "Diese Stände fragt der Versorger ab. Weitere Zähler kannst du jederzeit ergänzen.": "Sono le letture che chiede il fornitore. Puoi aggiungere altri contatori in qualsiasi momento.",
+    "Andere Zähler wählen …": "Scegli altri contatori …",
+    "Zähler auswählen …": "Scegli contatori …",
+    "Noch keine Zähler ausgewählt": "Ancora nessun contatore selezionato",
+    "Wähle einmal deine Zähler. Danach siehst du ihre Stände zu jedem Stichtag und kopierst sie für die Ablesung.": "Scegli i contatori una volta. Poi vedi le letture a ogni data di riferimento e le copi per l’autolettura.",
+    "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Spunta i contatori della dashboard energia o aggiungine un altro."
   },
   "js": {
     "Anzahl": "Numero",

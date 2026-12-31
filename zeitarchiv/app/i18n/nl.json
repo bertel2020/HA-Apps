@@ -5140,7 +5140,6 @@
     "Zählernummer": "Meternummer",
     "optional": "optioneel",
     "schon in der Liste": "al in de lijst",
-    "Diese Zähler zeigt die Seite zu jedem Stichtag. Die Auswahl lässt sich später ändern.": "De pagina toont deze meters op elke peildatum. De selectie kun je later wijzigen.",
     "Noch kein Zähler in der Liste.": "Nog geen meter in de lijst.",
     "Noch kein eigener Stichtag.": "Nog geen eigen peildatum.",
     "Reihenfolge wie beim Rundgang. Die Zählernummer ist freiwillig.": "In de volgorde van je ronde. Het meternummer is optioneel.",
@@ -5151,7 +5150,15 @@
     "jährlich": "jaarlijks",
     "einmalig": "eenmalig",
     "{count} im Energiedashboard, {total} im Archiv": "{count} in het energiedashboard, {total} in het archief",
-    "{total} Zähler im Archiv": "{total} meters in het archief"
+    "{total} Zähler im Archiv": "{total} meters in het archief",
+    "Mit den Netzzählern starten?": "Beginnen met de netmeters?",
+    "Mit dem Netzzähler starten?": "Beginnen met de netmeter?",
+    "Diese Stände fragt der Versorger ab. Weitere Zähler kannst du jederzeit ergänzen.": "Dit zijn de standen waar de leverancier om vraagt. Je kunt altijd meer meters toevoegen.",
+    "Andere Zähler wählen …": "Andere meters kiezen …",
+    "Zähler auswählen …": "Meters kiezen …",
+    "Noch keine Zähler ausgewählt": "Nog geen meters geselecteerd",
+    "Wähle einmal deine Zähler. Danach siehst du ihre Stände zu jedem Stichtag und kopierst sie für die Ablesung.": "Kies je meters één keer. Daarna zie je de standen op elke peildatum en kopieer je ze voor de meteropname.",
+    "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Vink meters uit het energiedashboard aan of voeg een andere toe."
   },
   "js": {
     "Anzahl": "Aantal",

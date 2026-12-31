@@ -28,7 +28,7 @@ function meterReadings(base, config, options, pick) {
 
     // Am Handy klappt table-cards.js die Karten ein; eine mit Warnung bleibt offen.
     init() {
-      // Ohne Liste steht die Auswahl gleich auf der Seite.
+      // Die Startkarte zeigt die Netzzähler mit Stand.
       if (this.$root.querySelector('.meter-select')) this.loadGroups();
       setTimeout(() => this.$root.querySelectorAll('.meter-dt tr[data-warn] .dt-card-toggle').forEach(button => button.click()), 0);
     },
@@ -94,7 +94,7 @@ function meterReadings(base, config, options, pick) {
       }));
     },
 
-    // Auswahl nach Gruppen: im Leerzustand wird sofort gespeichert, aus dem Bearbeiten-Dialog erst mit dessen „Speichern“.
+    // Auswahl nach Gruppen: aus der Startkarte wird sofort gespeichert, aus dem Bearbeiten-Dialog erst mit dessen „Speichern“.
     async loadGroups() {
       this.groups = [];
       this.extras = [];
@@ -121,6 +121,17 @@ function meterReadings(base, config, options, pick) {
       this.intoEditor = intoEditor;
       this.$refs.energy.showModal();
       return this.loadGroups();
+    },
+    // Aus der Startkarte: Die Gruppen sind schon geladen, Häkchen bleiben beim Schließen erhalten.
+    openSelection() {
+      this.intoEditor = false;
+      this.$refs.energy.showModal();
+      if (this.error) return this.loadGroups();
+    },
+    get gridMeters() { return (this.groups.find(group => group.key === 'netz') || {}).meters || []; },
+    takeGrid() {
+      const meters = this.gridMeters.map(meter => ({entity_id: meter.entity_id, number: ''}));
+      return this.post('/zaehlerstaende/config', JSON.stringify({meters, dates: config.dates}));
     },
     get shownGroups() {
       return this.extras.length ? [...this.groups, {key: 'weitere', label: t('Weitere'), meters: this.extras}] : this.groups;

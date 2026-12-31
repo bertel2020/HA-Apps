@@ -5140,7 +5140,6 @@
     "Zählernummer": "Numéro de compteur",
     "optional": "facultatif",
     "schon in der Liste": "déjà dans la liste",
-    "Diese Zähler zeigt die Seite zu jedem Stichtag. Die Auswahl lässt sich später ändern.": "La page affiche ces compteurs à chaque date de référence. La sélection peut être modifiée plus tard.",
     "Noch kein Zähler in der Liste.": "Aucun compteur dans la liste pour l’instant.",
     "Noch kein eigener Stichtag.": "Aucune date personnelle pour l’instant.",
     "Reihenfolge wie beim Rundgang. Die Zählernummer ist freiwillig.": "Dans l’ordre de votre tournée. Le numéro de compteur est facultatif.",
@@ -5151,7 +5150,15 @@
     "jährlich": "annuel",
     "einmalig": "une fois",
     "{count} im Energiedashboard, {total} im Archiv": "{count} dans le tableau de bord énergie, {total} dans l’archive",
-    "{total} Zähler im Archiv": "{total} compteurs dans l’archive"
+    "{total} Zähler im Archiv": "{total} compteurs dans l’archive",
+    "Mit den Netzzählern starten?": "Commencer avec les compteurs réseau ?",
+    "Mit dem Netzzähler starten?": "Commencer avec le compteur réseau ?",
+    "Diese Stände fragt der Versorger ab. Weitere Zähler kannst du jederzeit ergänzen.": "Ce sont les relevés demandés par le fournisseur. Vous pouvez ajouter d’autres compteurs à tout moment.",
+    "Andere Zähler wählen …": "Choisir d’autres compteurs …",
+    "Zähler auswählen …": "Choisir les compteurs …",
+    "Noch keine Zähler ausgewählt": "Aucun compteur sélectionné pour l’instant",
+    "Wähle einmal deine Zähler. Danach siehst du ihre Stände zu jedem Stichtag und kopierst sie für die Ablesung.": "Choisissez vos compteurs une fois. Vous verrez ensuite leurs relevés à chaque date de référence et pourrez les copier.",
+    "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Cochez des compteurs du tableau de bord énergie ou ajoutez-en un autre."
   },
   "js": {
     "Anzahl": "Nombre",
