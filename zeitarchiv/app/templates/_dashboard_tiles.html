@@ -152,7 +152,7 @@
            {% if not dashboard_locked %}title="{{ _('Zum Umsortieren ziehen') }}"{% endif %}>
         {% if not dashboard_locked %}{% include "_dashboard_tile_menu.html" %}{% endif %}
         <a class="dtile-body" href="{{ href_base }}tables/{{ tile.id }}?from_dashboard={{ dashboard_id }}" draggable="false"
-           data-columns='{{ tile.columns | tojson }}' data-rows='{{ tile.rows | tojson }}' data-style='{{ tile.style | tojson }}'>
+           data-columns='{{ tile.columns | tojson }}' data-rows='{{ tile.rows | tojson }}' data-style='{{ tile.style | tojson }}' data-period-year='{{ tile.period_year | tojson }}'>
           <div class="dtile-title">{{ tile.name }}{{ missing_badge(tile.missing_ids, tile=true) }}</div>
           <div class="dtile-table-preview"><div class="dtile-loading">&hellip;</div></div>
         </a>

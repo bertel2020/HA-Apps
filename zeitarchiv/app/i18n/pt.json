@@ -5193,7 +5193,16 @@
     "Stand {date}": "Leitura {date}",
     "Tipp: Zählerstände zum Stichtag": "Dica: leituras dos contadores numa data",
     "Unter „Zählerstände“ stehen alle Zähler zu einem Datum beisammen, zum Ablesen und Kopieren. „Bericht“ druckt daraus ein Ableseprotokoll oder den Verbrauch im Zeitraum mit Vorjahresvergleich.": "“Leituras dos contadores” reúne todos os contadores numa data, para ler e copiar. “Relatório” imprime um auto de leitura ou o consumo num período comparado com o ano anterior.",
-    "Datenlücke im Vorjahr": "Falha de dados no ano anterior"
+    "Datenlücke im Vorjahr": "Falha de dados no ano anterior",
+    "Zeitbezug": "Referência temporal",
+    "Relativ zu heute": "Relativo a hoje",
+    "Kalenderjahr": "Ano civil",
+    "12 Monatsspalten anlegen": "Adicionar 12 colunas mensais",
+    "Jahr davor": "Ano anterior",
+    "Jahr danach": "Ano seguinte",
+    "Ungültiges Kalenderjahr": "Ano civil inválido",
+    "Monats- und Quartalsspalten mit Versatz sind die Monate und Quartale des Jahres (Versatz 0 = Dezember bzw. Q4). Was noch nicht begonnen hat, bleibt leer.": "As colunas de mês e trimestre com deslocamento são os meses e trimestres do ano (deslocamento 0 = dezembro ou T4). O que ainda não começou fica vazio.",
+    "Stunden-, Tages- und Wochenspalten zählen vom 31.12. des Jahres zurück.": "As colunas de hora, dia e semana contam para trás a partir de 31 de dezembro do ano."
   },
   "js": {
     "Anzahl": "Quantidade",
@@ -6749,6 +6758,8 @@
     "Nichts ausgewählt": "Nada selecionado",
     "Anderen Zähler hinzufügen …": "Adicionar outro contador …",
     "Zähler hinzufügen …": "Adicionar contador …",
-    "{count} Zähler übernehmen": "Adicionar {count} contadores"
+    "{count} Zähler übernehmen": "Adicionar {count} contadores",
+    "Laufendes Jahr ({year})": "Ano atual ({year})",
+    "Vorhandene Monats- und Quartalsspalten gelten dann für das Kalenderjahr und können doppelt erscheinen. 12 Monatsspalten anlegen?": "As colunas de mês e trimestre existentes passam a referir-se ao ano civil e podem aparecer duas vezes. Adicionar 12 colunas mensais?"
   }
 }

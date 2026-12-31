@@ -763,7 +763,8 @@ CREATE TABLE IF NOT EXISTS saved_tables (
     style_json TEXT NOT NULL DEFAULT '{}',
     is_favorite INTEGER NOT NULL DEFAULT 0,
     created_at REAL NOT NULL,
-    updated_at REAL NOT NULL
+    updated_at REAL NOT NULL,
+    period_year INTEGER
 );
 
 -- Dashboard-Kacheln (Konzept "Offene Punkte", jetzt erweitert): eine einzige
@@ -1596,6 +1597,9 @@ class Index:
                 self._conn.execute("ALTER TABLE saved_tables ADD COLUMN style_json TEXT NOT NULL DEFAULT '{}'")
             if "is_favorite" not in st_columns:
                 self._conn.execute("ALTER TABLE saved_tables ADD COLUMN is_favorite INTEGER NOT NULL DEFAULT 0")
+            if "period_year" not in st_columns:
+                # Zeitbezug (ROADMAP 1.111): NULL relativ zu heute, 0 laufendes Jahr, sonst das Jahr.
+                self._conn.execute("ALTER TABLE saved_tables ADD COLUMN period_year INTEGER")
 
         # Leer bedeutet: Einheit automatisch von den referenzierten
         # Ausgangswerten übernehmen. Bestehende Tabellen bleiben dadurch
@@ -4403,13 +4407,16 @@ class Index:
             ],
         )
 
-    def create_saved_table(self, name: str, columns: list[dict], rows: list[dict], style: dict | None = None) -> int:
+    def create_saved_table(
+        self, name: str, columns: list[dict], rows: list[dict], style: dict | None = None,
+        period_year: int | None = None,
+    ) -> int:
         now = time.time()
         with self._lock, self._conn:
             self._ensure_valid_name_locked("saved_tables", name)
             cur = self._conn.execute(
-                "INSERT INTO saved_tables (name, style_json, created_at, updated_at) VALUES (?, ?, ?, ?)",
-                (name, json.dumps(style or {}), now, now),
+                "INSERT INTO saved_tables (name, style_json, period_year, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+                (name, json.dumps(style or {}), period_year, now, now),
             )
             table_id = cur.lastrowid
             self._write_table_columns(table_id, columns)
@@ -4417,7 +4424,8 @@ class Index:
             return table_id
 
     def update_saved_table(
-        self, table_id: int, name: str, columns: list[dict], rows: list[dict], style: dict | None = None
+        self, table_id: int, name: str, columns: list[dict], rows: list[dict], style: dict | None = None,
+        period_year: int | None = None,
     ) -> None:
         # Spalten/Zeilen komplett ersetzen statt einzeln zu diffen — dieselbe
         # Konvention wie update_saved_chart() (eine gespeicherte Tabelle ist
@@ -4426,8 +4434,8 @@ class Index:
         with self._lock, self._conn:
             self._ensure_valid_name_locked("saved_tables", name, exclude_id=table_id)
             self._conn.execute(
-                "UPDATE saved_tables SET name = ?, style_json = ?, updated_at = ? WHERE id = ?",
-                (name, json.dumps(style or {}), time.time(), table_id),
+                "UPDATE saved_tables SET name = ?, style_json = ?, period_year = ?, updated_at = ? WHERE id = ?",
+                (name, json.dumps(style or {}), period_year, time.time(), table_id),
             )
             self._conn.execute("DELETE FROM table_columns WHERE table_id = ?", (table_id,))
             self._conn.execute("DELETE FROM table_rows WHERE table_id = ?", (table_id,))

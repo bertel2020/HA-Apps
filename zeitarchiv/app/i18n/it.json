@@ -5193,7 +5193,16 @@
     "Stand {date}": "Lettura {date}",
     "Tipp: Zählerstände zum Stichtag": "Suggerimento: letture dei contatori a una data",
     "Unter „Zählerstände“ stehen alle Zähler zu einem Datum beisammen, zum Ablesen und Kopieren. „Bericht“ druckt daraus ein Ableseprotokoll oder den Verbrauch im Zeitraum mit Vorjahresvergleich.": "«Letture dei contatori» riunisce tutti i contatori a una data, da leggere e copiare. «Report» stampa un verbale di lettura o il consumo di un periodo a confronto con l’anno precedente.",
-    "Datenlücke im Vorjahr": "Buco nei dati nell’anno precedente"
+    "Datenlücke im Vorjahr": "Buco nei dati nell’anno precedente",
+    "Zeitbezug": "Riferimento temporale",
+    "Relativ zu heute": "Relativo a oggi",
+    "Kalenderjahr": "Anno solare",
+    "12 Monatsspalten anlegen": "Aggiungi 12 colonne mensili",
+    "Jahr davor": "Anno precedente",
+    "Jahr danach": "Anno successivo",
+    "Ungültiges Kalenderjahr": "Anno solare non valido",
+    "Monats- und Quartalsspalten mit Versatz sind die Monate und Quartale des Jahres (Versatz 0 = Dezember bzw. Q4). Was noch nicht begonnen hat, bleibt leer.": "Le colonne mese e trimestre con scostamento sono i mesi e i trimestri dell’anno (scostamento 0 = dicembre o T4). Ciò che non è ancora iniziato resta vuoto.",
+    "Stunden-, Tages- und Wochenspalten zählen vom 31.12. des Jahres zurück.": "Le colonne ora, giorno e settimana contano a ritroso dal 31 dicembre dell’anno."
   },
   "js": {
     "Anzahl": "Numero",
@@ -6749,6 +6758,8 @@
     "Nichts ausgewählt": "Niente di selezionato",
     "Anderen Zähler hinzufügen …": "Aggiungi un altro contatore …",
     "Zähler hinzufügen …": "Aggiungi contatore …",
-    "{count} Zähler übernehmen": "Aggiungi {count} contatori"
+    "{count} Zähler übernehmen": "Aggiungi {count} contatori",
+    "Laufendes Jahr ({year})": "Anno in corso ({year})",
+    "Vorhandene Monats- und Quartalsspalten gelten dann für das Kalenderjahr und können doppelt erscheinen. 12 Monatsspalten anlegen?": "Le colonne mese e trimestre esistenti si riferiranno all’anno solare e potrebbero comparire due volte. Aggiungere 12 colonne mensili?"
   }
 }

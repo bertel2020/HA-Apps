@@ -5193,7 +5193,16 @@
     "Stand {date}": "Relevé {date}",
     "Tipp: Zählerstände zum Stichtag": "Astuce : relevés des compteurs à une date",
     "Unter „Zählerstände“ stehen alle Zähler zu einem Datum beisammen, zum Ablesen und Kopieren. „Bericht“ druckt daraus ein Ableseprotokoll oder den Verbrauch im Zeitraum mit Vorjahresvergleich.": "« Relevés des compteurs » réunit tous les compteurs à une date, à lire et à copier. « Rapport » imprime un relevé de lecture ou la consommation d’une période comparée à l’année précédente.",
-    "Datenlücke im Vorjahr": "Lacune de données l’année précédente"
+    "Datenlücke im Vorjahr": "Lacune de données l’année précédente",
+    "Zeitbezug": "Référence temporelle",
+    "Relativ zu heute": "Relatif à aujourd’hui",
+    "Kalenderjahr": "Année civile",
+    "12 Monatsspalten anlegen": "Ajouter 12 colonnes mensuelles",
+    "Jahr davor": "Année précédente",
+    "Jahr danach": "Année suivante",
+    "Ungültiges Kalenderjahr": "Année civile non valide",
+    "Monats- und Quartalsspalten mit Versatz sind die Monate und Quartale des Jahres (Versatz 0 = Dezember bzw. Q4). Was noch nicht begonnen hat, bleibt leer.": "Les colonnes mois et trimestre avec décalage correspondent aux mois et trimestres de l’année (décalage 0 = décembre ou T4). Ce qui n’a pas encore commencé reste vide.",
+    "Stunden-, Tages- und Wochenspalten zählen vom 31.12. des Jahres zurück.": "Les colonnes heure, jour et semaine comptent à rebours à partir du 31 décembre de l’année."
   },
   "js": {
     "Anzahl": "Nombre",
@@ -6749,6 +6758,8 @@
     "Nichts ausgewählt": "Rien de sélectionné",
     "Anderen Zähler hinzufügen …": "Ajouter un autre compteur …",
     "Zähler hinzufügen …": "Ajouter un compteur …",
-    "{count} Zähler übernehmen": "Ajouter {count} compteurs"
+    "{count} Zähler übernehmen": "Ajouter {count} compteurs",
+    "Laufendes Jahr ({year})": "Année en cours ({year})",
+    "Vorhandene Monats- und Quartalsspalten gelten dann für das Kalenderjahr und können doppelt erscheinen. 12 Monatsspalten anlegen?": "Les colonnes mois et trimestre existantes porteront alors sur l’année civile et peuvent apparaître deux fois. Ajouter 12 colonnes mensuelles ?"
   }
 }

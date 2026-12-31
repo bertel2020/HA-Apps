@@ -39,10 +39,10 @@ def test_units_can_be_hidden_without_changing_computed_values() -> None:
 
 
 def test_comparison_columns_and_deviation_share_pairing_logic() -> None:
-    assert "function isComparisonColumn(col)" in COMPUTE
-    assert "function comparisonIndexForBase(columns, baseIndex)" in COMPUTE
+    assert "function isComparisonColumn(col, periodYear = null)" in COMPUTE
+    assert "function comparisonIndexForBase(columns, baseIndex, periodYear = null)" in COMPUTE
     assert "function deviationText(baseCell, comparisonCell)" in COMPUTE
-    assert "TableCompute.comparisonIndexForBase(visibleCols, ci)" in DASHBOARD
+    assert "TableCompute.comparisonIndexForBase(visibleCols, ci, periodYear)" in DASHBOARD
     assert "TableCompute.deviationText(baseCell, comparisonCell)" in EDITOR
     assert "const comparisonLabel = this.renderedColumnLabel(comparisonCol);" in EDITOR
     assert "t('Gegenüber {label}" in EDITOR

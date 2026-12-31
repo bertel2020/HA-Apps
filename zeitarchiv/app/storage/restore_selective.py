@@ -928,6 +928,8 @@ def load_settings_overview(source: BackupSource, index: Index, data_dir: Path) -
                 parts.append(tr("Zeilen {a} → {b}", a=len(cstruct["rows"]), b=len(struct["rows"])))
             if row.get("style_json") != cur.get("style_json"):
                 parts.append(tr("Darstellung"))
+            if row.get("period_year") != cur.get("period_year"):
+                parts.append(tr("Zeitbezug"))
             status = "diff" if parts else "same"
             detail = " · ".join(parts) if parts else tr("Spalten: {c} · Zeilen: {r}", c=len(struct["columns"]), r=len(struct["rows"]))
         table_status[row["id"]] = status
@@ -1176,8 +1178,8 @@ def apply_settings(
                     journal.append({"op": "replace_children", "table": table, "col": "table_id", "val": cur["id"],
                                     "rows": _rows(conn, f"SELECT * FROM {table} WHERE table_id = ?", (cur["id"],))})
                     conn.execute(f"DELETE FROM {table} WHERE table_id = ?", (cur["id"],))
-                conn.execute("UPDATE saved_tables SET style_json = ?, updated_at = ? WHERE id = ?",
-                             (row.get("style_json", "{}"), now, cur["id"]))
+                conn.execute("UPDATE saved_tables SET style_json = ?, period_year = ?, updated_at = ? WHERE id = ?",
+                             (row.get("style_json", "{}"), row.get("period_year"), now, cur["id"]))
                 copy_struct(item["id"], cur["id"])
                 table_map[item["id"]] = cur["id"]
 

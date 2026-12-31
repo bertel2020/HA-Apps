@@ -1835,6 +1835,29 @@ same, non-empty group label (e.g. "2025" above several month columns)
 automatically get a common, spanning header row above them. Columns can be
 duplicated like rows (⧉).
 
+### Time reference
+
+Above the columns, **Time reference** sets what the table counts from:
+
+- **Relative to today** (default): offsets count back from today.
+- **Calendar year:** the table belongs to a year. The default is the current
+  year, which moves on with 1 January; ‹ › pins a specific year.
+  - Month columns with offset −11 … 0 are January to December (offset 0 =
+    December); quarters −3 … 0 are Q1 to Q4. Anything that has not started yet
+    stays empty.
+  - These columns are not treated as comparison columns. A previous-year
+    comparison belongs to the column with the same offset (March to March of the
+    year before).
+  - Hour, day and week columns count from today in the current year, and from 31
+    December in a past year.
+
+**Add 12 month columns** adds January to December in one step and switches a
+relative table to the current year. The top left corner names the year shown.
+When viewing, ‹ › pages through the years; this is not saved.
+
+On a dashboard and in the Lovelace card, the current year follows a date
+selection in an earlier year, a pinned year stays.
+
 ### Aggregation and formatting
 
 - **Aggregation per row:** Automatic (sum for counters, otherwise the average),

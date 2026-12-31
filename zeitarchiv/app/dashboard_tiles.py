@@ -229,7 +229,7 @@ def tiles_context(
                 tiles.append({
                     "kind": "table", "id": t["id"], "name": t["name"],
                     "missing_ids": entity_usage.missing_entity_ids(entity_usage.table_entity_ids(t), existing_ids),
-                    "columns": t["columns"], "rows": t["rows"], "style": t["style"],
+                    "columns": t["columns"], "rows": t["rows"], "style": t["style"], "period_year": t["period_year"],
                     "grid_cols": p["grid_cols"], "grid_rows": p["grid_rows"],
                 })
                 groups[-1]["tiles"].append(tiles[-1])

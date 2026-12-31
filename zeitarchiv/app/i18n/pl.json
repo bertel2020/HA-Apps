@@ -5337,7 +5337,16 @@
     "Stand {date}": "Stan {date}",
     "Tipp: Zählerstände zum Stichtag": "Wskazówka: stany liczników na wybrany dzień",
     "Unter „Zählerstände“ stehen alle Zähler zu einem Datum beisammen, zum Ablesen und Kopieren. „Bericht“ druckt daraus ein Ableseprotokoll oder den Verbrauch im Zeitraum mit Vorjahresvergleich.": "„Stany liczników” zbierają wszystkie liczniki na jeden dzień, do odczytu i kopiowania. „Raport” drukuje protokół odczytu albo zużycie w okresie w porównaniu z poprzednim rokiem.",
-    "Datenlücke im Vorjahr": "Luka w danych w poprzednim roku"
+    "Datenlücke im Vorjahr": "Luka w danych w poprzednim roku",
+    "Zeitbezug": "Odniesienie czasowe",
+    "Relativ zu heute": "Względem dzisiaj",
+    "Kalenderjahr": "Rok kalendarzowy",
+    "12 Monatsspalten anlegen": "Dodaj 12 kolumn miesięcznych",
+    "Jahr davor": "Poprzedni rok",
+    "Jahr danach": "Następny rok",
+    "Ungültiges Kalenderjahr": "Nieprawidłowy rok kalendarzowy",
+    "Monats- und Quartalsspalten mit Versatz sind die Monate und Quartale des Jahres (Versatz 0 = Dezember bzw. Q4). Was noch nicht begonnen hat, bleibt leer.": "Kolumny miesięczne i kwartalne z przesunięciem to miesiące i kwartały roku (przesunięcie 0 = grudzień lub IV kwartał). To, co się jeszcze nie zaczęło, pozostaje puste.",
+    "Stunden-, Tages- und Wochenspalten zählen vom 31.12. des Jahres zurück.": "Kolumny godzinowe, dzienne i tygodniowe liczą wstecz od 31 grudnia danego roku."
   },
   "js": {
     "Anzahl": "Liczba",
@@ -6979,6 +6988,8 @@
     "Nichts ausgewählt": "Nic nie wybrano",
     "Anderen Zähler hinzufügen …": "Dodaj inny licznik …",
     "Zähler hinzufügen …": "Dodaj licznik …",
-    "{count} Zähler übernehmen": "Przejmij liczniki: {count}"
+    "{count} Zähler übernehmen": "Przejmij liczniki: {count}",
+    "Laufendes Jahr ({year})": "Bieżący rok ({year})",
+    "Vorhandene Monats- und Quartalsspalten gelten dann für das Kalenderjahr und können doppelt erscheinen. 12 Monatsspalten anlegen?": "Istniejące kolumny miesięczne i kwartalne będą wtedy dotyczyć roku kalendarzowego i mogą wystąpić podwójnie. Dodać 12 kolumn miesięcznych?"
   }
 }

@@ -5193,7 +5193,16 @@
     "Stand {date}": "Reading {date}",
     "Tipp: Zählerstände zum Stichtag": "Tip: Meter readings on a date",
     "Unter „Zählerstände“ stehen alle Zähler zu einem Datum beisammen, zum Ablesen und Kopieren. „Bericht“ druckt daraus ein Ableseprotokoll oder den Verbrauch im Zeitraum mit Vorjahresvergleich.": "“Meter readings” shows all meters for one date, ready to read off and copy. “Report” prints a reading record or the usage in a period compared with the previous year.",
-    "Datenlücke im Vorjahr": "Data gap in previous year"
+    "Datenlücke im Vorjahr": "Data gap in previous year",
+    "Zeitbezug": "Time reference",
+    "Relativ zu heute": "Relative to today",
+    "Kalenderjahr": "Calendar year",
+    "12 Monatsspalten anlegen": "Add 12 month columns",
+    "Jahr davor": "Previous year",
+    "Jahr danach": "Next year",
+    "Ungültiges Kalenderjahr": "Invalid calendar year",
+    "Monats- und Quartalsspalten mit Versatz sind die Monate und Quartale des Jahres (Versatz 0 = Dezember bzw. Q4). Was noch nicht begonnen hat, bleibt leer.": "Month and quarter columns with an offset are the months and quarters of the year (offset 0 = December or Q4). Anything that has not started yet stays empty.",
+    "Stunden-, Tages- und Wochenspalten zählen vom 31.12. des Jahres zurück.": "Hour, day and week columns count back from 31 December of the year."
   },
   "js": {
     "Anzahl": "Count",
@@ -6749,6 +6758,8 @@
     "Nichts ausgewählt": "Nothing selected",
     "Anderen Zähler hinzufügen …": "Add another meter …",
     "Zähler hinzufügen …": "Add meter …",
-    "{count} Zähler übernehmen": "Add {count} meters"
+    "{count} Zähler übernehmen": "Add {count} meters",
+    "Laufendes Jahr ({year})": "Current year ({year})",
+    "Vorhandene Monats- und Quartalsspalten gelten dann für das Kalenderjahr und können doppelt erscheinen. 12 Monatsspalten anlegen?": "Existing month and quarter columns will then refer to the calendar year and may appear twice. Add 12 month columns?"
   }
 }

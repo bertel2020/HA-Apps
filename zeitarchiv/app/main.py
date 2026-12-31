@@ -183,7 +183,7 @@ from .energiedashboard_routes import (
 from . import meter_reading_page, meter_reading_report
 from .wetter_routes import WetterDependencies, WetterService, back_wetter, is_wetter_configured, wetter_role_count
 from . import cleanup_course, cleanup_stats, counter_bulk, data_quality, entity_usage, gap_recommendation, outlier_recommendation
-from . import backup_page, card_elements, dashboard_links, dashboard_tiles, growth_history, overview_tiles, page_layout, page_refresh, top_entities
+from . import backup_page, card_elements, dashboard_links, dashboard_tiles, growth_history, overview_tiles, page_layout, page_refresh, table_period, top_entities
 from .dashboard_tiles import tile_metric_context as _tile_metric_context
 from .route_support import (
     MAX_FORM_FIELDS,
@@ -4773,6 +4773,8 @@ class _SaveTableBody(BaseModel):
     columns: list[_TableColumnBody]
     rows: list[_TableRowBody]
     style: _TableStyleBody = _TableStyleBody()
+    # Zeitbezug (table_period.py): None relativ zu heute, 0 laufendes Kalenderjahr, sonst das Jahr.
+    period_year: int | None = None
 
 
 @app.get("/tables", response_class=HTMLResponse)
@@ -4803,6 +4805,7 @@ def _table_editor_context(table: dict | None) -> dict:
         "columns": table["columns"] if table else [],
         "rows": table["rows"] if table else [],
         "style": table["style"] if table else {},
+        "period_year": table["period_year"] if table else None,
         "entity_options": entity_options,
         "range_options": _CHART_RANGE_OPTIONS,
         "dashboard_usage": index.list_item_dashboards("table", table["id"]) if table else [],
@@ -4822,6 +4825,9 @@ def _validate_table_body(body: _SaveTableBody) -> None:
         raise HTTPException(status_code=400, detail=tr("Bitte mindestens eine Spalte anlegen"))
     if not body.rows:
         raise HTTPException(status_code=400, detail=tr("Bitte mindestens eine Zeile anlegen"))
+    year = body.period_year
+    if year is not None and year != 0 and not table_period.FIRST_YEAR <= year <= datetime.now(TZ).year:
+        raise HTTPException(status_code=400, detail=tr("Ungültiges Kalenderjahr"))
     # Dieselben Grenzen wie die Abfrage (TableQueryRequest): Sonst ließe sich eine Tabelle speichern, die Vorschau
     # und Kachel danach nie mehr laden (422) und die Karte nur mit 500 beantwortet.
     if len(body.columns) > MAX_TABLE_COLUMNS:
@@ -4895,6 +4901,7 @@ def tables_create(body: _SaveTableBody) -> dict:
         [c.model_dump() for c in body.columns],
         [r.model_dump() for r in body.rows],
         body.style.model_dump(),
+        period_year=body.period_year,
     )
     return {"id": table_id}
 
@@ -4921,6 +4928,7 @@ def tables_update(table_id: int, body: _SaveTableBody) -> dict:
         [c.model_dump() for c in body.columns],
         [r.model_dump() for r in body.rows],
         body.style.model_dump(),
+        period_year=body.period_year,
     )
     return {"id": table_id}
 
@@ -4951,7 +4959,7 @@ def tables_duplicate(table_id: int) -> dict:
         raise HTTPException(status_code=404, detail=tr("Tabelle nicht gefunden"))
     new_id = index.create_saved_table(
         index.copy_name_for("saved_tables", table["name"]),
-        table["columns"], table["rows"], table["style"],
+        table["columns"], table["rows"], table["style"], period_year=table["period_year"],
     )
     return {"id": new_id}
 

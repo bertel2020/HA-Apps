@@ -5193,7 +5193,16 @@
     "Stand {date}": "Stand {date}",
     "Tipp: Zählerstände zum Stichtag": "Tip: meterstanden op een datum",
     "Unter „Zählerstände“ stehen alle Zähler zu einem Datum beisammen, zum Ablesen und Kopieren. „Bericht“ druckt daraus ein Ableseprotokoll oder den Verbrauch im Zeitraum mit Vorjahresvergleich.": "‘Meterstanden’ toont alle meters op één datum, om af te lezen en te kopiëren. ‘Rapport’ drukt een opnameformulier af of het verbruik in een periode vergeleken met vorig jaar.",
-    "Datenlücke im Vorjahr": "Datagat in vorig jaar"
+    "Datenlücke im Vorjahr": "Datagat in vorig jaar",
+    "Zeitbezug": "Tijdreferentie",
+    "Relativ zu heute": "Ten opzichte van vandaag",
+    "Kalenderjahr": "Kalenderjaar",
+    "12 Monatsspalten anlegen": "12 maandkolommen toevoegen",
+    "Jahr davor": "Vorig jaar",
+    "Jahr danach": "Volgend jaar",
+    "Ungültiges Kalenderjahr": "Ongeldig kalenderjaar",
+    "Monats- und Quartalsspalten mit Versatz sind die Monate und Quartale des Jahres (Versatz 0 = Dezember bzw. Q4). Was noch nicht begonnen hat, bleibt leer.": "Maand- en kwartaalkolommen met een verschuiving zijn de maanden en kwartalen van het jaar (verschuiving 0 = december of K4). Wat nog niet is begonnen, blijft leeg.",
+    "Stunden-, Tages- und Wochenspalten zählen vom 31.12. des Jahres zurück.": "Uur-, dag- en weekkolommen tellen terug vanaf 31 december van het jaar."
   },
   "js": {
     "Anzahl": "Aantal",
@@ -6749,6 +6758,8 @@
     "Nichts ausgewählt": "Niets geselecteerd",
     "Anderen Zähler hinzufügen …": "Andere meter toevoegen …",
     "Zähler hinzufügen …": "Meter toevoegen …",
-    "{count} Zähler übernehmen": "{count} meters overnemen"
+    "{count} Zähler übernehmen": "{count} meters overnemen",
+    "Laufendes Jahr ({year})": "Lopend jaar ({year})",
+    "Vorhandene Monats- und Quartalsspalten gelten dann für das Kalenderjahr und können doppelt erscheinen. 12 Monatsspalten anlegen?": "Bestaande maand- en kwartaalkolommen gelden dan voor het kalenderjaar en kunnen dubbel voorkomen. 12 maandkolommen toevoegen?"
   }
 }

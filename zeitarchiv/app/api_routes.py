@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from pydantic import BaseModel, Field, ValidationError, model_validator
 
-from . import ai_settings, ha_integration, read_access, selection_jobs
+from . import ai_settings, ha_integration, read_access, selection_jobs, table_period
 from .ai_routes import AiDependencies, create_ai_router
 from .card_routes import create_card_router
 from .energy_routes import create_energy_router
@@ -165,6 +165,8 @@ class TableQueryRequest(BaseModel):
     # Stichtag der Zeitraum-Navigation eines Dashboards (JJJJ-MM-TT), siehe
     # chart_period.stichtag_window(). None = heute.
     at: str | None = None
+    # Zeitbezug (table_period.py): None relativ zu heute, 0 laufendes Kalenderjahr, sonst das Jahr.
+    period_year: int | None = None
 
 
 @dataclass
@@ -1368,12 +1370,24 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
 
         real_now = datetime.now(deps.tz)
         stichtag = stichtag_or_400(body.at)
+        period_year = body.period_year
+        if period_year is not None and period_year != 0 and not table_period.FIRST_YEAR <= period_year <= real_now.year:
+            raise HTTPException(status_code=400, detail=tr("Ungültiges Kalenderjahr"))
         read_cache = query_mod.QueryReadCache()
         column_results = []
         for column in body.columns:
-            # Tabellenspalten sind immer kalendarisch, der Stichtag verschiebt
-            # also nur den Versatz (siehe chart_period.stichtag_window()).
-            now, shift = stichtag_window(column.range_key, False, stichtag, real_now)
+            # Tabellenspalten sind immer kalendarisch, Stichtag und Kalenderjahr
+            # verschieben also nur den Versatz (siehe table_period.py).
+            period = table_period.column_period(
+                column.range_key, column.offset, column.year_over_year, period_year, stichtag, real_now,
+            )
+            if period.future_start is not None:
+                start = period.future_start.timestamp()
+                column_results.append({
+                    "series": [], "window_start": start, "window_end": start,
+                    "period_end": period.future_end.timestamp(), "is_current": False, "elapsed_seconds": None,
+                })
+                continue
             series = []
             window_start = window_end = period_end = elapsed_seconds = None
             is_current = True
@@ -1385,13 +1399,13 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
                     entity_id,
                     column.range_key,
                     deps.tz,
-                    now,
-                    offset=column.offset + shift,
-                    year_over_year=column.year_over_year,
+                    real_now,
+                    offset=period.offset,
+                    year_over_year=period.year_over_year,
                     read_cache=read_cache,
                     # Liegt der Dashboard-Stichtag vor der laufenden Periode, sind beide Spalten abgeschlossen
                     # und es gibt nichts zu kappen.
-                    same_elapsed=column.same_elapsed and shift == 0,
+                    same_elapsed=column.same_elapsed and period.relative,
                     with_coverage=True,
                 )
                 aggregates = _table_aggregates(result, empty_is_none=True)
@@ -1437,7 +1451,9 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
                 "is_current": is_current,
                 "elapsed_seconds": elapsed_seconds,
             })
-        return {"columns": column_results}
+        if period_year is None:
+            return {"columns": column_results}
+        return {"columns": column_results, "calendar_year": table_period.table_year(period_year, stichtag, real_now)}
 
     def card_table_query(body: dict) -> dict:
         """Tabellenabfrage der Karte. Eine Tabelle über den Grenzen der Abfrage (Entitäten, Spalten) ergab hier einen

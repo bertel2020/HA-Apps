@@ -14,7 +14,7 @@
     <div class="settings-panel">
         <div class="chart-title-row">
           <h2 class="popup-hide" x-text="editing ? (tableId ? t('Tabelle bearbeiten') : t('Neue Tabelle')) : (name || t('Neue Tabelle'))"></h2>
-          <div style="display:flex;gap:8px;align-items:center;">
+          <div class="tbl-title-actions">
             {% if table_id %}
             <span class="refresh-wrap" x-show="rows.length && columns.length" x-cloak @click.outside="refreshMenuOpen = false">
               <button type="button" class="refresh-chip" :class="{paused: refreshPause()}" aria-haspopup="menu" :aria-expanded="refreshMenuOpen"
@@ -30,6 +30,11 @@
               </div>
             </span>
             {% endif %}
+            <span class="tbl-year-pager" x-show="!editing && periodYear !== null" x-cloak>
+              <button type="button" class="btn" data-tooltip="{{ _('Jahr davor') }}" aria-label="{{ _('Jahr davor') }}" :disabled="shownYear <= 2000" @click="stepViewYear(-1)">‹</button>
+              <span class="tbl-year-value" x-text="shownYear"></span>
+              <button type="button" class="btn" data-tooltip="{{ _('Jahr danach') }}" aria-label="{{ _('Jahr danach') }}" :disabled="shownYear >= thisYear" @click="stepViewYear(1)">›</button>
+            </span>
             <button type="button" class="btn popup-hide" x-show="rows.length && columns.length" data-tooltip="{{ _('Aktuell berechnete Tabelle als CSV herunterladen') }}" @click="exportCsv()">{{ _("CSV") }}</button>
             {% if table_id %}
             <button type="button" class="btn popup-hide" x-show="!editing" @click="editing = true">{{ _("Anpassen") }}</button>
@@ -41,6 +46,22 @@
 
         <template x-if="editing">
           <div>
+            <h3 class="tbl-h">{{ _("Zeitbezug") }}</h3>
+            <div class="tbl-period">
+              <div class="seg">
+                <button type="button" :class="{active: periodYear === null}" @click="setPeriodYear(null)">{{ _("Relativ zu heute") }}</button>
+                <button type="button" :class="{active: periodYear !== null}" @click="periodYear === null && setPeriodYear(0)">{{ _("Kalenderjahr") }}</button>
+              </div>
+              <span class="tbl-year-pager" x-show="periodYear !== null" x-cloak>
+                <button type="button" class="btn" data-tooltip="{{ _('Jahr davor') }}" aria-label="{{ _('Jahr davor') }}" :disabled="(periodYear || thisYear) <= 2000" @click="stepPeriodYear(-1)">‹</button>
+                <span class="tbl-year-value" x-text="periodYear ? periodYear : t('Laufendes Jahr ({year})', {year: thisYear})"></span>
+                <button type="button" class="btn" data-tooltip="{{ _('Jahr danach') }}" aria-label="{{ _('Jahr danach') }}" :disabled="!periodYear" @click="stepPeriodYear(1)">›</button>
+              </span>
+              <button type="button" class="btn" :disabled="columns.length > 88" @click="addMonthColumns()">{{ _("12 Monatsspalten anlegen") }}</button>
+            </div>
+            <p class="tbl-hint" x-show="periodYear !== null" x-cloak>{{ _("Monats- und Quartalsspalten mit Versatz sind die Monate und Quartale des Jahres (Versatz 0 = Dezember bzw. Q4). Was noch nicht begonnen hat, bleibt leer.") }}</p>
+            <p class="tbl-hint" x-show="periodYear" x-cloak>{{ _("Stunden-, Tages- und Wochenspalten zählen vom 31.12. des Jahres zurück.") }}</p>
+
             <h3 class="tbl-h">{{ _("Spalten (Zeiträume)") }} {{ hint_button(_('Spalten')) }}</h3>
             {% call hint_body('tbl-hint') %}{{ _("Jede Spalte ist ein frei benannter Zeitraum — Bezeichnung und Berechnung sind getrennt; ohne eigene Beschriftung gilt der graue Vorschlag. Der Versatz zählt Perioden zurück: 0 = aktuell, -1 = eine zurück (nie positiv), für den Vorjahresmonat bei Typ „Monat“ also -12. Reihenfolge per Ziehen oder über die Pfeile.") }}{% endcall %}
             <div class="tbl-columns">
@@ -70,7 +91,7 @@
                        Input reserviert den Platz), nicht daneben — siehe
                        .tbl-label-wrap oben im CSS. -->
                   <span class="tbl-label-wrap" x-data="{ open: false, top: 0, left: 0 }" @click.outside="open = false">
-                    <input type="text" x-ref="input" :placeholder="suggestColumnLabel(col)" x-model="col.label">
+                    <input type="text" x-ref="input" :placeholder="columnPlaceholder(col)" x-model="col.label">
                     <button type="button" class="tbl-label-var-btn" data-tooltip="{{ _('Variable einfügen') }}" aria-label="{{ _('Variable einfügen') }}"
                             @click="open = !open; if (open) { const r = $el.getBoundingClientRect(); top = r.bottom + 6; left = r.left; }">{}</button>
                     <div class="dd-picker-popover dd-picker-popover-alpine tbl-var-popover" x-show="open" x-cloak
@@ -516,7 +537,7 @@
               </tr>
               <tr class="tbl-header-row">
                 <th class="tbl-label-col" :style="labelColStyle()">
-                  &nbsp;
+                  <span x-text="calendarYear || '\u00a0'"></span>
                   <span class="tbl-col-resize-handle" x-show="editing" @mousedown.stop.prevent="startLabelColResize($event)" @dblclick.stop.prevent="style.label_col_width = null" data-tooltip="{{ _('Ziehen zum Verändern der Breite, Doppelklick für automatische Breite') }}"></span>
                 </th>
                 <th class="tbl-sum-col tbl-sum-head" x-show="style.show_row_sum && style.row_sum_position === 'left'" :data-tooltip-fixed="sumOverlapping ? t('Einige Spalten überschneiden sich zeitlich (z. B. Woche und Tag). Ihre Werte zählen in der Summe doppelt.') : ''">
@@ -600,6 +621,7 @@
     const INITIAL_COLUMNS = {{ columns | tojson }};
     const INITIAL_ROWS = {{ rows | tojson }};
     const INITIAL_STYLE = {{ style | tojson }};
+    const INITIAL_PERIOD_YEAR = {{ period_year | tojson }};
     const ENTITY_OPTIONS = {{ entity_options | tojson }};
   </script>
   <script src="{{ asset('js/pages/table_editor.js') }}"></script>

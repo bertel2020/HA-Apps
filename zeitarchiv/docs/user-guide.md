@@ -2048,6 +2048,30 @@ Gruppen-Beschriftung (z. B. „2025" über mehreren Monatsspalten) bekommen
 automatisch eine gemeinsame, übergreifende Kopfzeile darüber. Spalten
 lassen sich wie Zeilen duplizieren (⧉).
 
+### Zeitbezug
+
+Über den Spalten legt **Zeitbezug** fest, wovon die Tabelle zählt:
+
+- **Relativ zu heute** (Vorgabe): Die Versätze zählen von heute zurück.
+- **Kalenderjahr:** Die Tabelle gehört zu einem Jahr. Vorgabe ist das laufende
+  Jahr, es rückt am 1. Januar weiter; mit ‹ › lässt sich ein bestimmtes Jahr
+  festlegen.
+  - Spalten vom Typ Monat mit Versatz −11 … 0 sind Januar bis Dezember
+    (Versatz 0 = Dezember), bei Quartalen −3 … 0 entsprechend Q1 bis Q4. Was
+    noch nicht begonnen hat, bleibt leer.
+  - Diese Spalten gelten nicht als Vergleichsspalten. Ein Vorjahresvergleich
+    gehört zur Spalte mit demselben Versatz (März zum März des Vorjahres).
+  - Stunden-, Tages- und Wochenspalten zählen beim laufenden Jahr wie gewohnt
+    von heute, bei einem vergangenen Jahr vom 31.12. zurück.
+
+**12 Monatsspalten anlegen** fügt Januar bis Dezember in einem Schritt hinzu und
+stellt eine relative Tabelle dabei auf das laufende Jahr um. Die Ecke oben links
+nennt das angezeigte Jahr. Beim Ansehen lässt sich mit ‹ › durch die Jahre
+blättern, gespeichert wird das nicht.
+
+Auf einem Dashboard und in der Lovelace-Karte folgt „Laufendes Jahr“ einer
+Datumswahl in ein früheres Jahr, ein fest gewähltes Jahr bleibt stehen.
+
 ### Aggregation und Formatierung
 
 - **Aggregation je Zeile:** Automatisch (bei Zählern die Summe, sonst der

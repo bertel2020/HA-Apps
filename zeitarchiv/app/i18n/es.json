@@ -5193,7 +5193,16 @@
     "Stand {date}": "Lectura {date}",
     "Tipp: Zählerstände zum Stichtag": "Consejo: lecturas de contadores en una fecha",
     "Unter „Zählerstände“ stehen alle Zähler zu einem Datum beisammen, zum Ablesen und Kopieren. „Bericht“ druckt daraus ein Ableseprotokoll oder den Verbrauch im Zeitraum mit Vorjahresvergleich.": "«Lecturas de contadores» reúne todos los contadores para una fecha, listos para leer y copiar. «Informe» imprime un acta de lectura o el consumo de un periodo comparado con el año anterior.",
-    "Datenlücke im Vorjahr": "Hueco de datos en el año anterior"
+    "Datenlücke im Vorjahr": "Hueco de datos en el año anterior",
+    "Zeitbezug": "Referencia temporal",
+    "Relativ zu heute": "Relativo a hoy",
+    "Kalenderjahr": "Año natural",
+    "12 Monatsspalten anlegen": "Añadir 12 columnas mensuales",
+    "Jahr davor": "Año anterior",
+    "Jahr danach": "Año siguiente",
+    "Ungültiges Kalenderjahr": "Año natural no válido",
+    "Monats- und Quartalsspalten mit Versatz sind die Monate und Quartale des Jahres (Versatz 0 = Dezember bzw. Q4). Was noch nicht begonnen hat, bleibt leer.": "Las columnas de mes y trimestre con desplazamiento son los meses y trimestres del año (desplazamiento 0 = diciembre o T4). Lo que aún no ha empezado queda vacío.",
+    "Stunden-, Tages- und Wochenspalten zählen vom 31.12. des Jahres zurück.": "Las columnas de hora, día y semana cuentan hacia atrás desde el 31 de diciembre del año."
   },
   "js": {
     "Anzahl": "Cantidad",
@@ -6749,6 +6758,8 @@
     "Nichts ausgewählt": "Nada seleccionado",
     "Anderen Zähler hinzufügen …": "Añadir otro contador …",
     "Zähler hinzufügen …": "Añadir contador …",
-    "{count} Zähler übernehmen": "Añadir {count} contadores"
+    "{count} Zähler übernehmen": "Añadir {count} contadores",
+    "Laufendes Jahr ({year})": "Año en curso ({year})",
+    "Vorhandene Monats- und Quartalsspalten gelten dann für das Kalenderjahr und können doppelt erscheinen. 12 Monatsspalten anlegen?": "Las columnas de mes y trimestre existentes pasarán a referirse al año natural y pueden aparecer dos veces. ¿Añadir 12 columnas mensuales?"
   }
 }

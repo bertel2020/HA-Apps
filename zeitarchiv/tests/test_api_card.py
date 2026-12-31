@@ -687,7 +687,7 @@ def _js_query_body(cases: list[dict]) -> list:
     source = (APP / "static/js/table-compute.js").read_text(encoding="utf-8")
     start = source.index("  function queryBody(")
     end = source.index("  // Die Abfrage der Oberfläche")
-    code = f"{source[start:end]}; const cases = JSON.parse(require('fs').readFileSync(0, 'utf8')); console.log(JSON.stringify(cases.map(c => queryBody(c.columns, c.rows, c.at))));"
+    code = f"{source[start:end]}; const cases = JSON.parse(require('fs').readFileSync(0, 'utf8')); console.log(JSON.stringify(cases.map(c => queryBody(c.columns, c.rows, c.at, c.periodYear))));"
     run = subprocess.run(["node", "-e", code], input=json.dumps(cases), check=True, capture_output=True, text=True)
     return json.loads(run.stdout)
 
@@ -713,12 +713,15 @@ def test_the_python_query_body_equals_the_one_of_table_compute() -> None:
         [{"row_type": "summary", "entity_ids": []}],
         [],
     ]
-    cases = [{"columns": c, "rows": r, "at": at} for c, r, at in itertools.product(column_sets, row_sets, (None, "2026-10-01"))]
+    cases = [
+        {"columns": c, "rows": r, "at": at, "periodYear": year}
+        for c, r, at, year in itertools.product(column_sets, row_sets, (None, "2026-10-01"), (None, 0, 2025))
+    ]
     expected = _js_query_body(cases)
     assert len(expected) == len(cases) and any(item is None for item in expected) and any(item for item in expected)
     assert any(c["same_elapsed"] for item in expected if item for c in item["columns"])
     for case, js in zip(cases, expected, strict=True):
-        assert table_query_body(case["columns"], case["rows"], case["at"]) == js, case
+        assert table_query_body(case["columns"], case["rows"], case["at"], case["periodYear"]) == js, case
 
 
 def _table_client(tables, query_table=None):

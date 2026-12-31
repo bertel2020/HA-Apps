@@ -176,7 +176,10 @@ def test_main_keeps_external_api_and_report_routes_out_of_the_monolith() -> None
     # Am 30. Dezember 2026 auf 5.980 angehoben: Die Seite „Zählerstände“ (ROADMAP 1.110) braucht in main.py nur die
     # Anbindung (Import, Router, Menü-Merker: drei Zeilen); alles andere steht in meter_reading_page.py. main.py: 5.976.
     # Der benannte Ausweg bleibt der Schnitt der Dashboard-Kontext-Bauer.
-    assert len(main.splitlines()) < 5_980
+    # Am 31. Dezember 2026 auf 5.990 angehoben: Der Zeitbezug einer Tabelle (ROADMAP 1.111) ist ein weiteres Feld
+    # (Speichermodell, Editor-Kontext, Prüfung, Speichern, Ändern, Duplizieren: acht Zeilen); die Auflösung steht in
+    # table_period.py. main.py: 5.986. Der benannte Ausweg bleibt der Schnitt der Dashboard-Kontext-Bauer.
+    assert len(main.splitlines()) < 5_990
 
 
 def test_api_router_has_explicit_runtime_dependencies_and_all_api_routes() -> None:

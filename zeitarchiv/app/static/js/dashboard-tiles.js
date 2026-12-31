@@ -475,7 +475,7 @@
     let table;
     try {
       table = await TableTileRender.compute(
-        JSON.parse(el.dataset.columns || '[]'), JSON.parse(el.dataset.rows || '[]'), {base, at: stichtag()});
+        JSON.parse(el.dataset.columns || '[]'), JSON.parse(el.dataset.rows || '[]'), {base, at: stichtag(), periodYear: JSON.parse(el.dataset.periodYear || 'null')});
     } catch (e) {
       if (el.dataset.renderSeq !== seq) return;
       showTileError(el, previewEl, renderTableTile);

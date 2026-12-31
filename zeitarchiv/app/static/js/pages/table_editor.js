@@ -46,8 +46,19 @@
     // Ersetzungs-Logik nie auseinanderlaufen können.
     const LABEL_VARIABLES = TableCompute.LABEL_VARIABLES;
 
-    function suggestColumnLabel(col) {
+    // Platzhalter in der Sprache, in der ihn auch das Einfüge-Menü einsetzt ({monat_kurz} bzw. {month_short}).
+    const labelToken = (name) => {
+      const index = ['jahr', 'jahr_kurz', 'quartal', 'monat', 'monat_kurz'].indexOf(name);
+      return `{${LABEL_VARIABLES[index][0]}}`;
+    };
+
+    function suggestColumnLabel(col, periodYear = null) {
       const offset = col.offset || 0;
+      // Kalenderjahr: Monats- und Quartalsspalten heißen nach ihrem Zeitraum, die Vorjahresspalte mit Jahr.
+      if (periodYear !== null && (col.range_key === 'month' || col.range_key === 'quarter')) {
+        const name = col.range_key === 'month' ? labelToken('monat_kurz') : `Q${labelToken('quartal')}`;
+        return col.year_over_year ? `${name} ${labelToken('jahr')}` : name;
+      }
       if (col.year_over_year) {
         if (offset === 0) return YEAR_OVER_YEAR_LABELS[col.range_key] || t('Vorjahreszeitraum');
         if (offset === -1) return t('{base} (Vorjahr)', {base: PREVIOUS_LABELS[col.range_key] || t('Vorperiode')});
@@ -295,6 +306,10 @@
         // erst über "Anpassen" umschalten zu müssen.
         editing: !TABLE_ID || new URLSearchParams(location.search).has('edit'),
         popup: new URLSearchParams(location.search).get('popup') === '1',
+        periodYear: INITIAL_PERIOD_YEAR,
+        viewYear: null,
+        calendarYear: null,  // das angezeigte Jahr laut Server
+        thisYear: window.ServerTime.parts(Date.now() / 1000).year,
         columns: INITIAL_COLUMNS.map(c => ({decimals: 'auto', year_over_year: false, hidden: false, group_label: '', heatmap: false, width: null, in_sum: true, ...c, uid: uid(), offset: Math.min(c.offset || 0, 0)})),
         // Entitäten der zuletzt gespeicherten Zeilen (wie table_entity_ids() in entity_usage.py): der Hinweis auf
         // fehlende Entitäten (_missing_entities.html, note live) richtet sich danach, denn Speichern lädt nicht neu.
@@ -476,7 +491,7 @@
           const visibleRowIndexes = this.rows.map((r, i) => (r.hidden ? -1 : i)).filter(i => i >= 0);
           const allValues = cols.map(c => this.rows.map(r => (this.values[c.uid] && this.values[c.uid][r.uid]) || null));
           return {
-            visibleCols: cols.map(c => ({...c, label: c.label.trim() || suggestColumnLabel(c)})),
+            visibleCols: cols.map(c => ({...c, label: c.label.trim() || TableCompute.resolveLabel(suggestColumnLabel(c, this.effectivePeriodYear), this.labelStart(c))})), periodYear: this.effectivePeriodYear, calendarYear: this.calendarYear,
             allRows, visibleRowIndexes, visibleRows: visibleRowIndexes.map(i => allRows[i]),
             allValues, values: allValues.map(colValues => visibleRowIndexes.map(i => colValues[i])),
             windowStarts: cols.map(c => this.windowStarts[c.uid] ?? null),
@@ -572,7 +587,7 @@
           const withSum = !!this.style.show_row_sum;
           const sumLeft = withSum && this.style.row_sum_position === 'left';
           const sumRight = withSum && !sumLeft;
-          lines.push(['', ...(sumLeft ? [csvEscape(this.sumLabel())] : []), ...cols.map(c => csvEscape(this.columnExportLabel(c))), ...(sumRight ? [csvEscape(this.sumLabel())] : [])]);
+          lines.push([this.calendarYear ? csvEscape(this.calendarYear) : '', ...(sumLeft ? [csvEscape(this.sumLabel())] : []), ...cols.map(c => csvEscape(this.columnExportLabel(c))), ...(sumRight ? [csvEscape(this.sumLabel())] : [])]);
           this.rows.forEach(row => {
             if (row.row_type === 'separator' || !this.rowVisible(row)) return;
             const cells = cols.map(col => {
@@ -593,7 +608,7 @@
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = `${(this.name || 'tabelle').trim() || 'tabelle'}.csv`;
+          a.download = `${(this.name || 'tabelle').trim() || 'tabelle'}${this.calendarYear ? `-${this.calendarYear}` : ''}.csv`;
           document.body.appendChild(a);
           a.click();
           a.remove();
@@ -619,6 +634,50 @@
           return false;
         },
 
+        // Das Jahr, das die Ansicht gerade zeigt, auch bevor der Server geantwortet hat.
+        get shownYear() { return this.effectivePeriodYear || this.thisYear; },
+        // Beim Bearbeiten gilt der gespeicherte Zeitbezug, beim Ansehen darf man im Jahr blättern (nicht gespeichert).
+        get effectivePeriodYear() {
+          if (this.editing || this.periodYear === null) return this.periodYear;
+          return this.viewYear ?? this.periodYear;
+        },
+        // Beginn des Spaltenzeitraums für Platzhalter. Ohne Abfrage (noch keine Zeile mit Entität) lassen sich
+        // Monate und Quartale eines Kalenderjahres selbst berechnen; der 15. liegt in jeder Zeitzone im Monat.
+        labelStart(col) {
+          if (this.windowStarts[col.uid] != null) return this.windowStarts[col.uid];
+          if (this.effectivePeriodYear === null || (col.range_key !== 'month' && col.range_key !== 'quarter')) return undefined;
+          const months = col.range_key === 'month' ? 1 : 3;
+          const back = (Math.min(col.offset || 0, 0) - (col.year_over_year ? 12 / months : 0)) * months;
+          return Date.UTC(this.effectivePeriodYear || this.thisYear, 12 - months + back, 15) / 1000;
+        },
+        stepViewYear(step) {
+          const next = Math.min(Math.max(this.shownYear + step, 2000), this.thisYear);
+          this.viewYear = next === this.thisYear ? 0 : next;
+          this.load();
+        },
+        stepPeriodYear(step) {
+          const next = Math.max((this.periodYear || this.thisYear) + step, 2000);
+          this.setPeriodYear(next >= this.thisYear ? 0 : next);
+        },
+        setPeriodYear(value) {
+          // Spaltennamen, die nur dem bisherigen Vorschlag entsprechen, gehen mit dem Zeitbezug mit.
+          this.columns.forEach(col => {
+            if (col.label.trim() === suggestColumnLabel(col, this.periodYear)) col.label = '';
+          });
+          this.periodYear = value;
+          this.load();
+        },
+        async addMonthColumns() {
+          // Vorhandene Monats- und Quartalsspalten bekommen im Kalenderjahr eine andere Bedeutung: erst fragen.
+          if (this.columns.some(c => c.range_key === 'month' || c.range_key === 'quarter')
+              && !await appConfirm(t('Vorhandene Monats- und Quartalsspalten gelten dann für das Kalenderjahr und können doppelt erscheinen. 12 Monatsspalten anlegen?'))) return;
+          if (this.periodYear === null) this.setPeriodYear(0);
+          for (let offset = -11; offset <= 0; offset += 1) {
+            this.addColumn();
+            this.columns[this.columns.length - 1].offset = offset;
+          }
+          this.load();
+        },
         addColumn() {
           this.columns.push({uid: uid(), label: '', range_key: 'month', offset: 0, year_over_year: false, decimals: 'auto', hidden: false, group_label: '', heatmap: false, width: null, in_sum: true});
         },
@@ -741,14 +800,13 @@
         },
 
         suggestRowLabel(row) { return suggestRowLabel(row); },
-        suggestColumnLabel(col) { return suggestColumnLabel(col); },
+        columnPlaceholder(col) { return TableCompute.resolveLabel(suggestColumnLabel(col, this.periodYear), this.labelStart(col)); },
         // Tatsächlich angezeigter Spaltenname: eigene Beschriftung (mit
         // aufgelösten Platzhaltern) oder sonst der Vorschlag — dasselbe
         // Fallback-Prinzip wie resolvedRowLabel() unten.
         renderedColumnLabel(col) {
           const raw = col.label.trim();
-          if (!raw) return suggestColumnLabel(col);
-          return TableCompute.resolveLabel(raw, this.windowStarts[col.uid]);
+          return TableCompute.resolveLabel(raw || suggestColumnLabel(col, this.effectivePeriodYear), this.labelStart(col));
         },
         // Tooltip für die Kopfzelle einer noch laufenden (unvollständigen)
         // Woche/Monat/Jahr-Spalte — z. B. "im laufenden Jahr · bis 21.09."
@@ -892,13 +950,13 @@
         rowVisible(row) {
           return !row.hidden && !this.rowIsEmpty(row);
         },
-        isComparisonColumn(col) { return TableCompute.isComparisonColumn(col); },
+        isComparisonColumn(col) { return TableCompute.isComparisonColumn(col, this.effectivePeriodYear); },
         // Abweichung und „Vergleichsspalten zurücknehmen“ brauchen mindestens eine Spalte mit Versatz oder
         // Vorjahresvergleich — ohne sie bleibt die Tabelle gleich, die Chips sind dann gesperrt.
-        get hasComparisonColumn() { return this.columns.some(col => TableCompute.isComparisonColumn(col)); },
+        get hasComparisonColumn() { return this.columns.some(col => TableCompute.isComparisonColumn(col, this.effectivePeriodYear)); },
         deviationText(row, col) {
           const baseIndex = this.columns.findIndex(candidate => candidate.uid === col.uid);
-          const comparisonIndex = TableCompute.comparisonIndexForBase(this.columns, baseIndex);
+          const comparisonIndex = TableCompute.comparisonIndexForBase(this.columns, baseIndex, this.effectivePeriodYear);
           if (comparisonIndex < 0) return '';
           const baseCell = this.values[col.uid] && this.values[col.uid][row.uid];
           const comparisonCol = this.columns[comparisonIndex];
@@ -907,7 +965,7 @@
         },
         deviationTitle(row, col) {
           const baseIndex = this.columns.findIndex(candidate => candidate.uid === col.uid);
-          const comparisonIndex = TableCompute.comparisonIndexForBase(this.columns, baseIndex);
+          const comparisonIndex = TableCompute.comparisonIndexForBase(this.columns, baseIndex, this.effectivePeriodYear);
           if (comparisonIndex < 0) return '';
           const comparisonCol = this.columns[comparisonIndex];
           const comparisonCell = this.values[comparisonCol.uid] && this.values[comparisonCol.uid][row.uid];
@@ -940,6 +998,7 @@
         async load({silent = false} = {}) {
           if (!this.columns.length || !this.rows.length) {
             this.values = {}; this.windowStarts = {}; this.windowEnds = {}; this.isCurrent = {}; this.elapsedSeconds = {}; this.jumpPeriods = {};
+            this.calendarYear = null;
             return;
           }
           const requestId = ++this._loadSeq;
@@ -958,14 +1017,15 @@
           }));
           let result;
           try {
-            result = await TableCompute.computeValues(BASE, plainColumns, plainRows);
+            result = await TableCompute.computeValues(BASE, plainColumns, plainRows, {periodYear: this.effectivePeriodYear});
           } catch (error) {
             // Abfragefehler (HTTP-Status, Netz): als Fehler anzeigen, nicht als leere Tabelle.
             if (requestId === this._loadSeq && !silent) { this.loading = false; this.loadError = true; }
             return;
           }
           if (requestId !== this._loadSeq) return;  // überholt von einer neueren Anfrage
-          const {values: computed, windowStarts, windowEnds, isCurrent, elapsedSeconds, summable} = result;
+          const {values: computed, windowStarts, windowEnds, isCurrent, elapsedSeconds, summable, calendarYear} = result;
+          this.calendarYear = calendarYear;
           const newValues = {};
           const newWindowStarts = {};
           const newWindowEnds = {};
@@ -1115,7 +1175,7 @@
           const body = {
             name: this.name.trim(),
             columns: this.columns.map(c => ({
-              label: c.label.trim() || suggestColumnLabel(c), range_key: c.range_key, offset: c.offset || 0,
+              label: c.label.trim() || suggestColumnLabel(c, this.periodYear), range_key: c.range_key, offset: c.offset || 0,
               year_over_year: !!c.year_over_year, decimals: c.decimals || 'auto', hidden: !!c.hidden,
               group_label: (c.group_label || '').trim(), heatmap: !!c.heatmap,
               width: c.width || null, in_sum: c.in_sum !== false,
@@ -1139,6 +1199,7 @@
               display_format: (r.row_type === 'entity' || r.row_type === 'group' || r.row_type === 'formula') ? (TableCompute.isDurationFormat(r.display_format) ? r.display_format : 'auto') : 'auto',
             })),
             style: this.style,
+            period_year: this.periodYear,
           };
           try {
             const url = TABLE_ID ? `${BASE}/tables/${TABLE_ID}` : `${BASE}/tables`;
@@ -1305,6 +1366,8 @@
             this.$watch(path, () => this.$nextTick(() => this.syncColumnNumberPositions()));
           });
           this.$watch('editing', v => {
+            // Ein geblättertes Jahr gehört nur zur Ansicht, der Editor zeigt den gespeicherten Zeitbezug.
+            if (this.periodYear !== null) { this.viewYear = null; this.load(); }
             if (v) this.$nextTick(() => { setupColumnDrag(); setupRowDrag(); this.syncLetterPositions(); this.syncColumnNumberPositions(); });
           });
           if (this.editing) this.$nextTick(() => { setupColumnDrag(); setupRowDrag(); });

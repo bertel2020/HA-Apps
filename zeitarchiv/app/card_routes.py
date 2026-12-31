@@ -221,7 +221,9 @@ def spark_points(points: list[dict], aggregation_type: str, limit: int = SPARK_M
     return out
 
 
-def table_query_body(columns: list[dict], rows: list[dict], at: str | None = None) -> dict | None:
+def table_query_body(
+    columns: list[dict], rows: list[dict], at: str | None = None, period_year: int | None = None,
+) -> dict | None:
     """Der Körper der Abfrage an /api/query-table für eine Tabelle: dieselbe Regel wie ``queryBody()``
     in table-compute.js (ein Test hält beide gleich). ``columns`` sind die sichtbaren Spalten; ohne
     Entität-/Gruppen-Zeile gibt es nichts zu fragen (None)."""
@@ -244,7 +246,9 @@ def table_query_body(columns: list[dict], rows: list[dict], at: str | None = Non
             "same_elapsed": same,
         }
 
-    return {"entity_ids": entity_ids, "at": at, "columns": [column(col) for col in columns]}
+    return {
+        "entity_ids": entity_ids, "at": at, "period_year": period_year, "columns": [column(col) for col in columns],
+    }
 
 
 def _moved(entry: dict, start: float | None, to: float | None) -> dict:
@@ -520,14 +524,17 @@ def create_card_router(
             raise HTTPException(status_code=404, detail=tr("Tabelle nicht gefunden"))
         result = {
             "spec_version": SPEC_VERSION, "id": table["id"], "name": table["name"],
-            "table": {"columns": table["columns"], "rows": table["rows"], "style": table["style"]},
+            "table": {
+                "columns": table["columns"], "rows": table["rows"], "style": table["style"],
+                "period_year": table.get("period_year"),
+            },
             "env": {"timezone": time_zone}, "query": {"columns": []},
         }
         # Ausgeblendete Spalten gehören dazu, eine sichtbare kann sich mit ihnen vergleichen. Sie stehen hinten:
         # Installierte Karten lesen die Antwort nach der Position der sichtbaren Spalten.
         ordered = sorted(table["columns"], key=lambda col: bool(col.get("hidden")))
         visible = [col for col in ordered if not col.get("hidden")]
-        body = table_query_body(ordered, table["rows"], at) if visible else None
+        body = table_query_body(ordered, table["rows"], at, table.get("period_year")) if visible else None
         if body is None or query_table is None:
             return result
         if not slots.acquire(blocking=False):
