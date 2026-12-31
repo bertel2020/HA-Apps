@@ -25,7 +25,7 @@
   - Unter „Zeitbezug“ gehört eine Tabelle zum laufenden oder zu einem festen Jahr, Januar bis Dezember bleiben an ihrem Platz
   - „12 Monatsspalten anlegen“ erzeugt die Jahresübersicht in einem Schritt
   - Beim Ansehen mit ‹ › durch die Jahre blättern
-  - Für Jahreszahl und Blättern in der Lovelace-Karte auch die Integration aktualisieren
+  - Für Jahreszahl und Blättern in der Lovelace-Karte auch die Integration auf 1.16.0 aktualisieren
 - **Zählerstände** (Menü „Dashboards“):
   - Alle ausgewählten Zähler zu einem Stichtag: jetzt, Monats-, Quartals- oder Jahresende, eigene Stichtage oder ein beliebiger Tag
   - Je Zähler der Zuwachs seit dem vorigen Stichtag, mit Vorjahresvergleich, Balken und früheren Stichtagen per Klick
@@ -36,7 +36,7 @@
 - **Zählerstände für Skripte und KI** (nur freigegebene Zähler):
   - Export-API: `/api/v1/export/readings`
   - Fertiger Bericht, etwa für eine E-Mail: `/api/v1/export/report`
-  - KI-Werkzeug für Zählerstände (braucht die passende Version der Integration; nur für Administratoren)
+  - KI-Werkzeug für Zählerstände (braucht Integration 1.16.0; nur für Administratoren)
 
 ### Behoben
 

@@ -25,7 +25,7 @@
   - “Time reference” ties a table to the current or a fixed year, January to December stay in place
   - “Add 12 month columns” creates the yearly overview in one step
   - Page through the years with ‹ › when viewing
-  - Update the integration too for the year and paging in the Lovelace card
+  - Update the integration to 1.16.0 too for the year and paging in the Lovelace card
 - **Meter readings** (Dashboards menu):
   - All chosen meters at one reference date: now, month, quarter or year end, your own dates or any day
   - Per meter the increase since the previous reference date, with comparison with the previous year, bars and earlier dates on click
@@ -36,7 +36,7 @@
 - **Meter readings for scripts and AI** (shared meters only):
   - Export API: `/api/v1/export/readings`
   - Finished report, e.g. for an e-mail: `/api/v1/export/report`
-  - AI tool for meter readings (needs the matching integration version; administrators only)
+  - AI tool for meter readings (needs integration 1.16.0; administrators only)
 
 ### Fixed
 
