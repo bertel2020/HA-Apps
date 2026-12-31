@@ -28,6 +28,7 @@
   - Für Jahreszahl und Blättern in der Lovelace-Karte auch die Integration aktualisieren
 - **Zählerstände** (Menü „Dashboards“):
   - Alle ausgewählten Zähler zu einem Stichtag: jetzt, Monats-, Quartals- oder Jahresende, eigene Stichtage oder ein beliebiger Tag
+  - Je Zähler der Zuwachs seit dem vorigen Stichtag, mit Vorjahresvergleich, Balken und früheren Stichtagen per Klick
   - Zählernummern, Reihenfolge des Rundgangs, einzelnen Stand oder die ganze Liste kopieren
   - Zähler aus dem Energiedashboard gezielt übernehmen, einzeln oder gruppenweise
   - „Bericht“ druckt ein Ableseprotokoll oder den Verbrauch im Zeitraum, mit Vorjahresvergleich und Monatswerten
@@ -40,6 +41,7 @@
 ### Behoben
 
 - **Tabellen**:
+  - Nach einem Monatswechsel ist der Vormonat sofort da; er konnte bis zu eine Stunde fehlen
   - Gespeicherte Spaltenbreiten bleiben erhalten
   - Der Durchschnitt über Quartal oder Jahr zählt einen angebrochenen Monat nicht mehr wie einen vollen
   - Vorjahresvergleiche stimmen auch um den 29. Februar

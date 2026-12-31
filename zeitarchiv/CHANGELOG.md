@@ -28,6 +28,7 @@
   - Update the integration too for the year and paging in the Lovelace card
 - **Meter readings** (Dashboards menu):
   - All chosen meters at one reference date: now, month, quarter or year end, your own dates or any day
+  - Per meter the increase since the previous reference date, with comparison with the previous year, bars and earlier dates on click
   - Meter numbers, order of your round, copy a single reading or the whole list
   - Pick meters from the energy dashboard, one by one or by group
   - “Report” prints a reading record or the usage in a period, with comparison with the previous year and monthly values
@@ -41,6 +42,7 @@
 
 - **Tables**:
   - Saved column widths are kept
+  - After a month change the previous month is there right away; it could be missing for up to an hour
   - The average over a quarter or year no longer counts a partial month like a full one
   - Comparisons with the previous year are correct around 29 February
   - Tiles and card compare against hidden columns, like the editor
