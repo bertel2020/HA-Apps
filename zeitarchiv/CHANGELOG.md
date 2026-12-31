@@ -18,6 +18,11 @@
   - All chosen meters at one reference date: now, month, quarter or year end, your own dates or any day
   - Meter numbers, order of your round, copy a single reading or the whole list
   - Pick meters from the energy dashboard, one by one or by group
+  - “Report” prints a reading record or the usage in a period, with comparison with the previous year and monthly values
+  - A new tip points to the page
+- **Meter readings for scripts and AI** (shared meters only):
+  - Export API: `/api/v1/export/readings`
+  - AI tool for meter readings (needs the matching integration version; administrators only)
 
 ### Fixed
 

@@ -18,6 +18,11 @@
   - Alle ausgewählten Zähler zu einem Stichtag: jetzt, Monats-, Quartals- oder Jahresende, eigene Stichtage oder ein beliebiger Tag
   - Zählernummern, Reihenfolge des Rundgangs, einzelnen Stand oder die ganze Liste kopieren
   - Zähler aus dem Energiedashboard gezielt übernehmen, einzeln oder gruppenweise
+  - „Bericht“ druckt ein Ableseprotokoll oder den Verbrauch im Zeitraum, mit Vorjahresvergleich und Monatswerten
+  - Ein neuer Tipp weist auf die Seite hin
+- **Zählerstände für Skripte und KI** (nur freigegebene Zähler):
+  - Export-API: `/api/v1/export/readings`
+  - KI-Werkzeug für Zählerstände (braucht die passende Version der Integration; nur für Administratoren)
 
 ### Behoben
 
