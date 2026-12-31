@@ -161,9 +161,13 @@
       <div class="meter-add-row">
     {# Der Picker der App (entity-picker.js). Ein Treffer wird sofort angehängt, das Feld bleibt leer. #}
     <span class="dd-picker-wrap meter-add" x-data="entityPicker([], '', (id) => add(id))"
-          x-effect="options = available()" @click.outside="open = false" @keydown.escape="if (open) { $event.preventDefault(); open = false; }">
-      <button type="button" class="meter-addbtn" @click="toggleOpen($refs.search)" :aria-expanded="open.toString()">+ {{ _("Zähler aufnehmen") }}</button>
-      <div class="dd-picker-popover dd-picker-popover-alpine" x-show="open" x-cloak>
+          x-effect="options = available()" @click.outside="open = false" @keydown.escape="if (open) { $event.preventDefault(); open = false; }"
+          @input="$nextTick(() => setTimeout(() => placeList($refs.opener, $refs.list, 320)))"
+          @scroll.window.capture="if (open && $event.target !== $refs.list) placeList($refs.opener, $refs.list, 320)"
+          @resize.window="if (open) placeList($refs.opener, $refs.list, 320)">
+      <button type="button" class="meter-addbtn" x-ref="opener" :aria-expanded="open.toString()"
+              @click="toggleOpen($refs.search); if (open) $nextTick(() => setTimeout(() => placeList($refs.opener, $refs.list, 320)))">+ {{ _("Zähler aufnehmen") }}</button>
+      <div class="dd-picker-popover dd-picker-popover-alpine meter-float" x-ref="list" x-show="open" x-cloak>
         <input type="search" class="dd-picker-popover-search" x-ref="search" x-model="search" placeholder="{{ _('Suchen …') }}" aria-label="{{ _('Zähler aufnehmen') }}">
         <template x-for="opt in filtered()" :key="opt.entity_id">
           <div class="dd-picker-row" tabindex="0" :title="opt.entity_id" @click="select(opt.entity_id)"

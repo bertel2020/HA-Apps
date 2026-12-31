@@ -751,3 +751,24 @@ def test_the_month_list_floats_next_to_its_button(anchor: dict, expected: dict) 
     program = script + f"\nconsole.log(JSON.stringify(meterListPlace({json.dumps(anchor)}, 390, {json.dumps(view)})));"
     out = subprocess.run([node, "-e", program], capture_output=True, text=True, check=True).stdout
     assert json.loads(out) == expected
+
+
+def test_a_long_search_list_floats_no_higher_than_its_cap() -> None:
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node fehlt")
+    script = (APP / "static/js/pages/meter_readings.js").read_text()
+    program = script + """
+    global.t = s => s; global.window = {innerWidth: 1000, innerHeight: 900};
+    const list = {style: {}, scrollHeight: 2000};
+    const button = {getBoundingClientRect: () => ({top: 100, bottom: 140, left: 200, width: 360})};
+    meterReadings('', {meters: [], dates: []}, [], '').placeList(button, list, 320);
+    console.log(JSON.stringify(list.style));
+    """
+    out = subprocess.run([node, "-e", program], capture_output=True, text=True, check=True).stdout
+    assert json.loads(out) == {"top": "144px", "left": "200px", "width": "360px", "maxHeight": "320px"}
+
+
+def test_the_meter_search_in_the_dialog_floats() -> None:
+    html = (APP / "templates/meter_readings.html").read_text()
+    assert "dd-picker-popover-alpine meter-float" in html and 'x-ref="list"' in html

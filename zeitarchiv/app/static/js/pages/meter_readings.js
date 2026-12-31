@@ -43,9 +43,9 @@ function meterReadings(base, config, options, pick) {
       t('Juli'), t('August'), t('September'), t('Oktober'), t('November'), t('Dezember')],
 
     // Die Liste schwebt über dem Dialog (position: fixed), damit er nicht wächst und nichts abschneidet.
-    placeList(button, list) {
+    placeList(button, list, cap = Infinity) {
       list.style.maxHeight = 'none';
-      const place = meterListPlace(button.getBoundingClientRect(), list.scrollHeight + 2,
+      const place = meterListPlace(button.getBoundingClientRect(), Math.min(list.scrollHeight + 2, cap),
         {width: window.innerWidth, height: window.innerHeight});
       Object.entries(place).forEach(([name, value]) => { list.style[name] = `${value}px`; });
     },

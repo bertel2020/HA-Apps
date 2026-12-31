@@ -99,6 +99,8 @@
 .meter-add-row .dd-picker-popover,.meter-add .dd-picker-popover{position:static;margin-top:6px;width:min(360px, 100%);min-width:0;box-sizing:border-box;}
 .meter-add>.dd-picker-popover{max-height:min(260px, 40vh);overflow-y:auto;width:360px;max-width:100%;}
 
+.meter-editor .meter-add>.meter-float{position:fixed;right:auto;z-index:60;margin:0;min-width:0;}
+
 /* Listen im Bearbeiten-Dialog, wie im Räume-Dialog des Wetterdashboards: Griff, Name, Eingabe, Pfeile, ✕. */
 .meter-editor{width:min(720px, calc(100vw - 32px));box-sizing:border-box;}
 .meter-editor::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;border-radius:14px 14px 0 0;background:var(--accent-line);}
