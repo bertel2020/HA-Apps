@@ -5192,7 +5192,8 @@
     "Quartal": "Kwartaal",
     "Stand {date}": "Stand {date}",
     "Tipp: Zählerstände zum Stichtag": "Tip: meterstanden op een datum",
-    "Unter „Zählerstände“ stehen alle Zähler zu einem Datum beisammen, zum Ablesen und Kopieren. „Bericht“ druckt daraus ein Ableseprotokoll oder den Verbrauch im Zeitraum mit Vorjahresvergleich.": "‘Meterstanden’ toont alle meters op één datum, om af te lezen en te kopiëren. ‘Rapport’ drukt een opnameformulier af of het verbruik in een periode vergeleken met vorig jaar."
+    "Unter „Zählerstände“ stehen alle Zähler zu einem Datum beisammen, zum Ablesen und Kopieren. „Bericht“ druckt daraus ein Ableseprotokoll oder den Verbrauch im Zeitraum mit Vorjahresvergleich.": "‘Meterstanden’ toont alle meters op één datum, om af te lezen en te kopiëren. ‘Rapport’ drukt een opnameformulier af of het verbruik in een periode vergeleken met vorig jaar.",
+    "Datenlücke im Vorjahr": "Datagat in vorig jaar"
   },
   "js": {
     "Anzahl": "Aantal",

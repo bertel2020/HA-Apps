@@ -5192,7 +5192,8 @@
     "Quartal": "Trimestre",
     "Stand {date}": "Relevé {date}",
     "Tipp: Zählerstände zum Stichtag": "Astuce : relevés des compteurs à une date",
-    "Unter „Zählerstände“ stehen alle Zähler zu einem Datum beisammen, zum Ablesen und Kopieren. „Bericht“ druckt daraus ein Ableseprotokoll oder den Verbrauch im Zeitraum mit Vorjahresvergleich.": "« Relevés des compteurs » réunit tous les compteurs à une date, à lire et à copier. « Rapport » imprime un relevé de lecture ou la consommation d’une période comparée à l’année précédente."
+    "Unter „Zählerstände“ stehen alle Zähler zu einem Datum beisammen, zum Ablesen und Kopieren. „Bericht“ druckt daraus ein Ableseprotokoll oder den Verbrauch im Zeitraum mit Vorjahresvergleich.": "« Relevés des compteurs » réunit tous les compteurs à une date, à lire et à copier. « Rapport » imprime un relevé de lecture ou la consommation d’une période comparée à l’année précédente.",
+    "Datenlücke im Vorjahr": "Lacune de données l’année précédente"
   },
   "js": {
     "Anzahl": "Nombre",

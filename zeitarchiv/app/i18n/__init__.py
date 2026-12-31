@@ -124,6 +124,15 @@ def _remember_language(index, setting: str, accept_language: str) -> None:
             index.set_setting(LAST_SEEN_KEY, language)
 
 
+def remembered_for_scripts(index, accept_language: str) -> str | None:
+    """Für Antworten mit Text an Aufrufer ohne Sprachwunsch (Skripte, Home Assistant): bei „Automatisch“ die Sprache,
+    die ein Browser zuletzt angefragt hat. ``None``, wenn die Anfrage selbst entscheidet."""
+    if _selected_setting(index.get_setting(SETTING_KEY, DEFAULT_SETTING)) != "auto" or matched_language(accept_language):
+        return None
+    remembered = _last_seen or index.get_setting(LAST_SEEN_KEY, "")
+    return remembered if remembered in LANGUAGES else None
+
+
 # Katalogwert: Text, oder bei Mehrzahl {"source_other": …, "one": …, "other": …}.
 Entry = str | dict[str, str]
 

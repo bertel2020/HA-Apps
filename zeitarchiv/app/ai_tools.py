@@ -809,7 +809,7 @@ def get_meter_readings(ctx: AiToolContext, on_date: str | None = None, entity_id
         ids = [entity_id for entity_id in numbers if _resolve(ctx, entity_id) is not None][:MAX_METERS]
     out: dict = {"as_of": as_of(ctx, now), "date": day.isoformat(), "meters": []}
     if not ids:
-        out["note"] = "No meters are chosen on the meter readings page. Pass entity_ids of counters."
+        out["note"] = "No shared meters on the meter readings page. Pass entity_ids of counters."
         return out
     read_cache = query_mod.QueryReadCache()
     for entity_id in ids:

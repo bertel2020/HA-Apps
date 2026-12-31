@@ -5192,7 +5192,8 @@
     "Quartal": "Trimestre",
     "Stand {date}": "Lectura {date}",
     "Tipp: Zählerstände zum Stichtag": "Consejo: lecturas de contadores en una fecha",
-    "Unter „Zählerstände“ stehen alle Zähler zu einem Datum beisammen, zum Ablesen und Kopieren. „Bericht“ druckt daraus ein Ableseprotokoll oder den Verbrauch im Zeitraum mit Vorjahresvergleich.": "«Lecturas de contadores» reúne todos los contadores para una fecha, listos para leer y copiar. «Informe» imprime un acta de lectura o el consumo de un periodo comparado con el año anterior."
+    "Unter „Zählerstände“ stehen alle Zähler zu einem Datum beisammen, zum Ablesen und Kopieren. „Bericht“ druckt daraus ein Ableseprotokoll oder den Verbrauch im Zeitraum mit Vorjahresvergleich.": "«Lecturas de contadores» reúne todos los contadores para una fecha, listos para leer y copiar. «Informe» imprime un acta de lectura o el consumo de un periodo comparado con el año anterior.",
+    "Datenlücke im Vorjahr": "Hueco de datos en el año anterior"
   },
   "js": {
     "Anzahl": "Cantidad",

@@ -5336,7 +5336,8 @@
     "Quartal": "Kwartał",
     "Stand {date}": "Stan {date}",
     "Tipp: Zählerstände zum Stichtag": "Wskazówka: stany liczników na wybrany dzień",
-    "Unter „Zählerstände“ stehen alle Zähler zu einem Datum beisammen, zum Ablesen und Kopieren. „Bericht“ druckt daraus ein Ableseprotokoll oder den Verbrauch im Zeitraum mit Vorjahresvergleich.": "„Stany liczników” zbierają wszystkie liczniki na jeden dzień, do odczytu i kopiowania. „Raport” drukuje protokół odczytu albo zużycie w okresie w porównaniu z poprzednim rokiem."
+    "Unter „Zählerstände“ stehen alle Zähler zu einem Datum beisammen, zum Ablesen und Kopieren. „Bericht“ druckt daraus ein Ableseprotokoll oder den Verbrauch im Zeitraum mit Vorjahresvergleich.": "„Stany liczników” zbierają wszystkie liczniki na jeden dzień, do odczytu i kopiowania. „Raport” drukuje protokół odczytu albo zużycie w okresie w porównaniu z poprzednim rokiem.",
+    "Datenlücke im Vorjahr": "Luka w danych w poprzednim roku"
   },
   "js": {
     "Anzahl": "Liczba",

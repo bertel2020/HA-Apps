@@ -220,3 +220,22 @@ def test_the_report_needs_the_token_and_is_described(year) -> None:
     assert client.get("/api/v1/export/report").status_code == 401
     operation = client.get("/api/v1/export/openapi.json").json()["paths"]["/api/v1/export/report"]["get"]
     assert {param["name"] for param in operation["parameters"]} == {"period", "date", "from", "to"}
+
+
+def test_the_report_text_follows_the_browser_language_when_the_caller_names_none(
+        year, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Home Assistant schickt kein Accept-Language; bei „Automatisch“ zählt die zuletzt gesehene Browsersprache."""
+    from app import i18n
+
+    client, headers, last = year
+    monkeypatch.setattr(i18n, "_last_seen", "en")
+
+    text = client.get("/api/v1/export/report", params={"period": "year"}, headers=headers).json()["text"]
+
+    assert text.startswith("Meter report ") and "Increase: +1,200 kWh" in text
+
+
+def test_the_ai_says_when_no_listed_meter_is_shared(tmp_path: Path, meters: Index) -> None:
+    out = ai_tools.get_meter_readings(_ai(tmp_path, meters, scope="include", entities=frozenset()))
+
+    assert out["note"].startswith("No shared meters")

@@ -35,7 +35,7 @@ from fastapi import APIRouter, Header, HTTPException, Query, Request, Response
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 
-from . import export_api, read_access
+from . import export_api, formats, i18n, read_access
 from .read_access import ReadAccess
 from .storage.index import Index
 
@@ -74,7 +74,7 @@ _ERROR = {"type": "object", "properties": {"detail": {"type": "object", "propert
 
 
 _READINGS_EXAMPLE = {
-    "api_version": "1", "time_zone": "Europe/Berlin", "at_ts": 1798757999, "at": "2026-12-31T23:59:59+01:00",
+    "api_version": "1", "time_zone": "Europe/Berlin", "at_ts": 1798758000, "at": "2027-01-01T00:00:00+01:00",
     "meters": [{
         "entity_id": "sensor.grid_import", "name": "Grid import", "meter_number": "1EMH0012345678", "unit": "kWh",
         "value": 12375.678, "ts": 1798756200, "time": "2026-12-31T23:30:00+01:00",
@@ -393,6 +393,10 @@ def create_export_router(
     ) -> dict:
         """Zählerbericht „Verbrauch im Zeitraum“."""
         access = authorize(request, authorization)
+        language = i18n.remembered_for_scripts(index, request.headers.get("accept-language", ""))
+        if language:  # gilt nur für diese Anfrage (ContextVar im Thread der Route)
+            i18n.current_language.set(language)
+            formats.current_format.set(formats._format_for(request, index, language)[1])  # noqa: SLF001
         if not slots.acquire(timeout=WAIT_SECONDS):
             raise _error(
                 429, "busy", "too many queries at the same time; try again shortly",

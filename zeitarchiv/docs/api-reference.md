@@ -645,6 +645,8 @@ Ohne `date` und `at` gilt jetzt. Antwort: `at_ts`, `at`, `time_zone` und `meters
 `meter_number`, `unit`, `value`, `ts`, `time` (`value` ist `null`, wenn es bis dahin keinen Wert gibt).
 Fehler zusätzlich: `400` `not_a_counter`.
 
+Bei `date` ist `at` der Beginn des Folgetags (= Ende des Stichtags). `entity_ids` höchstens 16.
+
 ### `GET /api/v1/export/report`
 
 „Verbrauch im Zeitraum“ für die freigegebenen Zähler der Seite „Zählerstände“.

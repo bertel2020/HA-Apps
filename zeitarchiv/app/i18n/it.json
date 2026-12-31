@@ -5192,7 +5192,8 @@
     "Quartal": "Trimestre",
     "Stand {date}": "Lettura {date}",
     "Tipp: Zählerstände zum Stichtag": "Suggerimento: letture dei contatori a una data",
-    "Unter „Zählerstände“ stehen alle Zähler zu einem Datum beisammen, zum Ablesen und Kopieren. „Bericht“ druckt daraus ein Ableseprotokoll oder den Verbrauch im Zeitraum mit Vorjahresvergleich.": "«Letture dei contatori» riunisce tutti i contatori a una data, da leggere e copiare. «Report» stampa un verbale di lettura o il consumo di un periodo a confronto con l’anno precedente."
+    "Unter „Zählerstände“ stehen alle Zähler zu einem Datum beisammen, zum Ablesen und Kopieren. „Bericht“ druckt daraus ein Ableseprotokoll oder den Verbrauch im Zeitraum mit Vorjahresvergleich.": "«Letture dei contatori» riunisce tutti i contatori a una data, da leggere e copiare. «Report» stampa un verbale di lettura o il consumo di un periodo a confronto con l’anno precedente.",
+    "Datenlücke im Vorjahr": "Buco nei dati nell’anno precedente"
   },
   "js": {
     "Anzahl": "Numero",

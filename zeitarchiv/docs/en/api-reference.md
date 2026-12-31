@@ -615,6 +615,8 @@ Without `date` and `at`: now. Answer: `at_ts`, `at`, `time_zone` and `meters` wi
 `meter_number`, `unit`, `value`, `ts`, `time` (`value` is `null` if there is none up to then).
 Additional error: `400` `not_a_counter`.
 
+With `date`, `at` is the start of the following day (= the end of the chosen day). At most 16 `entity_ids`.
+
 ### `GET /api/v1/export/report`
 
 “Usage in period” for the shared meters of the “Meter readings” page.

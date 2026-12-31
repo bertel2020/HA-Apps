@@ -257,9 +257,6 @@ def report_answer(
             raise _bad("period must be month, quarter or year")
         if date_text is not None:
             day(date_text, "date")
-        else:
-            # Abgeschlossen heißt: gestern schon zu Ende. Am letzten Tag des Zeitraums läuft er noch.
-            date_text = meter_reading_page.pick_day(period, today - timedelta(days=1), []).isoformat()
         params = {"pick": period, "date": date_text}
     config = meter_reading_page.load_config(index)
     meters = [meter for meter in config["meters"] if visible(index, access, meter["entity_id"]) is not None]

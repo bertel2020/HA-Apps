@@ -9,10 +9,12 @@
 {% from "_energiedashboard_print_parts.html" import report_mark, print_light_script with context %}
 {% block content %}
 {% macro calendar(key, iso, text) -%}
+{# Der Kalender öffnet innerhalb des Archivs, auch wenn der Zeitraum davor beginnt; sonst wäre nichts wählbar. #}
+{%- set shown = [[iso, first_date] | max, today] | min %}
 <span x-data="{ range: 'day', windowStart: null }" class="mr-cal">
   <span class="cal-wrap" x-data='calendarPicker(null, {{ app_root | tojson }}, {{ first_date | tojson }}, {{ today | tojson }}, (day) => openDay({{ key | tojson }}, day))'>
     <button type="button" class="period-label" title="{{ _('Zu einem bestimmten Tag springen') }}"
-            @click="toggle(); if (open) { year = {{ iso[:4] | int }}; month = {{ iso[5:7] | int }}; }">{{ text }}</button>
+            @click="toggle(); if (open) { year = {{ shown[:4] | int }}; month = {{ shown[5:7] | int }}; }">{{ text }}</button>
     {% include "_calendar_popover.html" %}
   </span>
 </span>
@@ -59,7 +61,7 @@
     </div>
   </div>
 
-  <div class="mr-page">
+  <div class="mr-page{{ ' mr-reading' if kind == 'reading' and rows }}">
     <div class="mr-head">
       {{ report_mark() }}
       <div class="mr-title"><h1>{{ title }}</h1><div>{{ subtitle }}</div></div>
@@ -75,14 +77,16 @@
         <tr>
           <td><b>{{ row.name }}</b></td>
           <td data-label="{{ _('Zählernummer') }}">{{ row.number or "—" }}</td>
-          <td data-label="{{ _('Zählerstand') }}">{% if row.value is not none %}<span><b class="mr-stand">{{ row.value }}</b> {{ row.unit }}</span>{% else %}<span>{{ row.note }}</span>{% endif %}</td>
+          <td data-label="{{ _('Zählerstand') }}">{% if row.value is not none %}<span><b class="mr-stand">{{ row.value }}</b> {{ row.unit }}</span>{% else %}<span class="mr-wrap">{{ row.note }}</span>{% endif %}</td>
           <td data-label="{{ _('Gemessen') }}">{{ row.measured or "—" }}</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
+    <div class="mr-end">
     <div id="meter-report-remark" class="mr-remark">{{ _("Bemerkungen") }}<i></i><i></i></div>
     <div id="meter-report-sign" class="mr-sign"><div>{{ _("Ort, Datum, Unterschrift Übergebende") }}</div><div>{{ _("Ort, Datum, Unterschrift Übernehmende") }}</div></div>
+    </div>
     {% else %}
     <table class="mr-table">
       <thead><tr><th>{{ _("Zählername") }}</th><th>{{ _("Stand {date}", date=start_label) }}</th><th>{{ _("Stand {date}", date=end_label) }}</th><th>{{ _("Zuwachs") }}</th><th class="mr-prior">{{ _("Vorjahr") }}</th><th class="mr-prior">{{ _("Änderung") }}</th></tr></thead>

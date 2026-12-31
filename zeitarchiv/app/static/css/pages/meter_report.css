@@ -33,6 +33,7 @@ body::before{display:none;}
 .mr-table td{padding:9px 0 9px 10px;border-bottom:1px solid var(--border);text-align:right;vertical-align:top;font-family:var(--font-mono);font-variant-numeric:tabular-nums;white-space:nowrap;}
 .mr-table th:first-child,.mr-table td:first-child{padding-left:0;text-align:left;}
 .mr-table td:first-child{font-family:var(--font-display);white-space:normal;}
+.mr-table .mr-wrap{white-space:normal;}
 .mr-stand{font-size:calc(16px * var(--font-scale, 1));}
 .mr-sub{display:block;font-family:var(--font-mono);font-size:calc(11px * var(--font-scale, 1));color:var(--ink-faint);}
 .mr-note{color:var(--danger);}
@@ -67,4 +68,16 @@ body::before{display:none;}
   .mr-page,:root:not([data-theme="light"]) .mr-page{border:0;border-radius:0;box-shadow:none;padding:0;}
   .mr-scroll{overflow:visible;}
   tr,.mr-sign,.mr-remark{break-inside:avoid;page-break-inside:avoid;}
+  /* Ableseprotokoll: Bemerkungen, Unterschriften und Fußzeile stehen unten auf dem Blatt (A4 abzüglich Ränder, mit
+     etwas Luft gegen eine leere zweite Seite). */
+  .mr-reading{display:flex;flex-direction:column;min-height:262mm;}
+  .mr-reading .mr-end{margin-top:auto;}
+  /* Weniger Luft im Druck: sonst rutscht allein die Fußzeile auf eine zweite Seite. */
+  .mr-head{margin-bottom:14px;padding-bottom:10px;}
+  .meter-report h2{margin:16px 0 6px;}
+  .mr-table td{padding-top:6px;padding-bottom:6px;}
+  .mr-scroll{margin-bottom:6px;}
+  .mr-remark{margin-top:18px;}
+  .mr-sign{margin-top:36px;}
+  .mr-foot{margin-top:12px;padding-top:8px;}
 }

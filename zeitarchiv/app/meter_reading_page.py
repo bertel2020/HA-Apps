@@ -408,19 +408,20 @@ def _change_text(gain: Decimal | None, decimals: int | None = None) -> str | Non
 def _gain(data_dir: Path, index: Index, entity_id: str, start_ts: float, end_ts: float, difference: Decimal,
           stale: list[tuple[float, float]], tz: ZoneInfo, now: datetime, cache) -> Decimal:
     """Zuwachs in [start, end) nach der Zählerregel der App, aus denselben Monats- und Tageswerten wie die Charts
-    (Rücksetzer zählen wie dort). Reicht ein noch nicht archivierter früherer Monat hinein oder gibt es keine solchen
-    Werte, gilt der Unterschied der beiden Stände."""
-    if any(first < end_ts and following > start_ts for first, following in stale):
-        return difference
+    (Rücksetzer zählen wie dort). Gibt es keine solchen Werte, gilt der Unterschied der beiden Stände."""
     start, end = datetime.fromtimestamp(start_ts, tz), datetime.fromtimestamp(end_ts, tz)
     current = now.astimezone(tz).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    # Ein noch nicht archivierter früherer Monat hat keine Rollups: ab ihm wird wie im laufenden Monat gerechnet.
+    waiting = [first for first, following in stale if first < end_ts and following > start_ts]
+    if waiting:
+        current = min(current, datetime.fromtimestamp(min(waiting), tz))
     found = []
     if start < current:  # archivierte Monate aus den Rollups
         found = query._month_rows_until(  # noqa: SLF001
             data_dir, index, entity_id, "counter", start, min(end, current), tz, now, cache)
         if not found:
             return difference
-    if end > current:  # der laufende Monat steht noch in keinem Rollup
+    if end > current:  # der laufende (und ein noch wartender) Monat steht in keinem Rollup
         found += query._counter_sections(  # noqa: SLF001
             data_dir, index, entity_id, max(start, current), end, tz, now, rollup.named_bucket_key(tz, "monat"),
             cache, query.RowBudget(query.MAX_RAW_SCAN_ROWS))
@@ -438,8 +439,18 @@ def _unarchived(data_dir: Path, entity_id: str, tz: ZoneInfo, now: datetime) -> 
     return result
 
 
+def year_before_day(day: date) -> date:
+    """Derselbe Tag ein Jahr früher; ein Monatsletzter bleibt Monatsletzter (28.02.2029 → 29.02.2028)."""
+    length = monthrange(day.year - 1, day.month)[1]
+    last = day.day == monthrange(day.year, day.month)[1]
+    return date(day.year - 1, day.month, length if last else min(day.day, length))
+
+
 def _year_before(moment_ts: float, tz: ZoneInfo) -> float:
     at = datetime.fromtimestamp(moment_ts, tz)
+    if (at.hour, at.minute, at.second) == (0, 0, 0):
+        # Ein Tagesende: den Tag davor verschieben, sonst fehlt um den 28.02. eines Schaltjahres ein Tag.
+        return meter_reading.end_of_day(year_before_day(at.date() - timedelta(days=1)), tz)
     return at.replace(year=at.year - 1, day=min(at.day, monthrange(at.year - 1, at.month)[1])).timestamp()
 
 
@@ -463,9 +474,9 @@ def period_reader(data_dir: Path, index: Index, entity_id: str, first_ts: float,
     return stand, gained
 
 
-def stale(point: tuple | None, at: float) -> bool:
+def stale(point: tuple | None, at: float, after: float = GAP_AFTER) -> bool:
     """Ist der Stand an einer Grenze so alt, dass sich der Zeitraum nicht vergleichen lässt?"""
-    return point is not None and at - point[1] > GAP_AFTER
+    return point is not None and at - point[1] > after
 
 
 def add_history(data_dir: Path, index: Index, meter_rows: list[dict], moment: Moment, dates: list[dict],

@@ -19,6 +19,7 @@ from .formatting import decimals_to_int, entity_display_name
 from .i18n import tr
 from .storage import hot_cache, meter_reading, query
 from .storage.index import Index
+from .storage.manual_reading import inactive_after_days
 
 #: Mehr Monatsspalten als zwei Jahre liest niemand; längere freie Zeiträume bekommen keine Monatswerte.
 MAX_MONTHS = 24
@@ -81,9 +82,10 @@ def _period(params, dates: list[dict], now: datetime) -> dict:
     if free:
         start_day, until, pick = first - timedelta(days=1), min(last, today), ""
     else:
-        until = page.pick_day(pick, today, dates)
+        # Vorgabe ist der letzte abgeschlossene Zeitraum: am letzten Tag selbst läuft er noch.
+        until = page.pick_day(pick, today - timedelta(days=1), dates)
         chosen = _parse_day(params.get("date"))
-        if chosen is not None:
+        if chosen is not None and chosen <= today + timedelta(days=366):
             at = page.pick_day(pick, chosen, dates)
             if at != chosen:
                 at = page.neighbour(at, pick, 1, dates)
@@ -142,6 +144,8 @@ def _use(data_dir: Path, index: Index, config: dict, params, tz: ZoneInfo, now: 
             row["note"] = tr("Noch keine Werte")
             continue
         decimals = decimals_to_int(entity["decimals"])
+        # Von Hand abgelesen heißt ein Wert im Monat: Dort ist erst ein ausgebliebener Ablesetermin eine Lücke.
+        gap_after = inactive_after_days(entity, page.GAP_AFTER / 86400) * 86400
         stand, gained = page.period_reader(data_dir, index, entity_id, entity["first_ts"], tz, now, cache)
         start, end = stand(start_ts), stand(end_ts)
         for key, point in (("start", start), ("end", end)):
@@ -150,24 +154,35 @@ def _use(data_dir: Path, index: Index, config: dict, params, tz: ZoneInfo, now: 
                 row[key] = page._text(page.truncate(point[0], decimals), grouped=True)  # noqa: SLF001
         gain = gained(start, end, start_ts, end_ts)
         old_start, old_end = stand(before_start), stand(before_end)
-        prior = gained(old_start, old_end, before_start, before_end)
+        # Nach einer Lücke im Vorjahr gehört ein Teil des Zuwachses in einen anderen Zeitraum: lieber keine Zahl.
+        old_gap = page.stale(old_start, before_start, gap_after) or page.stale(old_end, before_end, gap_after)
+        prior = None if old_gap else gained(old_start, old_end, before_start, before_end)
         row.update(gain=page._change_text(gain, decimals), prior=page._change_text(prior, decimals))  # noqa: SLF001
         row["raw"].update({key: None if value is None else float(value) for key, value in (("gain", gain), ("prior", prior))})
-        gap = page.stale(start, start_ts) or page.stale(end, end_ts)
+        gap = page.stale(start, start_ts, gap_after) or page.stale(end, end_ts, gap_after)
         if end is None:
             row["note"] = tr("Kein Wert vor diesem Zeitpunkt")
         elif start is None:
             row["note"] = tr("erst seit {date}", date=_date_text(datetime.fromtimestamp(entity["first_ts"], tz).date()))
         elif gap:
             row["note"] = tr("Datenlücke")
+        if old_gap and not row["note"]:
+            row["note"] = tr("Datenlücke im Vorjahr")
         percent = page._percent(gain, prior)  # noqa: SLF001
-        if percent is not None and not (gap or page.stale(old_start, before_start) or page.stale(old_end, before_end)):
+        if percent is not None and not gap:
             row.update(percent=page._percent_text(percent), tone=page._tone(percent, directions.get(entity_id)))  # noqa: SLF001
             row["raw"]["change_percent"] = percent
         if bounds:
             points = [stand(at) for at in bounds]
             amounts = [gained(points[i], points[i + 1], bounds[i], bounds[i + 1]) for i in range(len(bounds) - 1)]
-            monthly.append((row, [page._change_text(amount, decimals) or "—" for amount in amounts]))  # noqa: SLF001
+            values = []
+            for i, amount in enumerate(amounts):
+                # Fehlen an einer Monatsgrenze Werte, stünde sonst erst „0“ und danach eine Spitze da.
+                if amount is not None and (page.stale(points[i], bounds[i], gap_after) or page.stale(points[i + 1], bounds[i + 1], gap_after)):
+                    values.append(tr("Lücke"))
+                else:
+                    values.append(page._change_text(amount, decimals) or "—")  # noqa: SLF001
+            monthly.append((row, values))
 
     labels = [datetime.fromtimestamp(at, tz).strftime("%m/%y") for at in bounds[:-1]]
     months = [{"columns": [{"label": label} for label in labels[i:i + 12]],

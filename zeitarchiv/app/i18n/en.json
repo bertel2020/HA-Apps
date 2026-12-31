@@ -5192,7 +5192,8 @@
     "Quartal": "Quarter",
     "Stand {date}": "Reading {date}",
     "Tipp: Zählerstände zum Stichtag": "Tip: Meter readings on a date",
-    "Unter „Zählerstände“ stehen alle Zähler zu einem Datum beisammen, zum Ablesen und Kopieren. „Bericht“ druckt daraus ein Ableseprotokoll oder den Verbrauch im Zeitraum mit Vorjahresvergleich.": "“Meter readings” shows all meters for one date, ready to read off and copy. “Report” prints a reading record or the usage in a period compared with the previous year."
+    "Unter „Zählerstände“ stehen alle Zähler zu einem Datum beisammen, zum Ablesen und Kopieren. „Bericht“ druckt daraus ein Ableseprotokoll oder den Verbrauch im Zeitraum mit Vorjahresvergleich.": "“Meter readings” shows all meters for one date, ready to read off and copy. “Report” prints a reading record or the usage in a period compared with the previous year.",
+    "Datenlücke im Vorjahr": "Data gap in previous year"
   },
   "js": {
     "Anzahl": "Count",

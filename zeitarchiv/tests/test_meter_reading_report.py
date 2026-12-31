@@ -204,3 +204,121 @@ def test_the_report_pages_and_the_button_appear_in_the_app() -> None:
 def test_the_report_stylesheet_prints_without_the_toolbar() -> None:
     css = (APP / "static/css/pages/meter_report.css").read_text()
     assert "@media print" in css and ".noprint" in css
+
+
+def _daily(first: datetime, last: datetime, skip: tuple[datetime, datetime] | None = None) -> list[tuple[datetime, float]]:
+    """10 kWh je Tag, Wert jeweils um 23 Uhr; in ``skip`` fehlen die Werte, der Zähler läuft aber weiter."""
+    values, at, value = [], first, 0.0
+    while at <= last:
+        if not (skip and skip[0] <= at <= skip[1]):
+            values.append((at, value))
+        at, value = at + timedelta(days=1), value + 10.0
+    return values
+
+
+@pytest.mark.parametrize(("start", "end", "amount"), [
+    ("2028-02-01", "2028-02-28", "+280"), ("2028-02-28", "2028-02-28", "+10"), ("2027-03-01", "2028-02-28", "+3.650"),
+])
+def test_the_year_before_has_as_many_days_around_the_end_of_february(
+        tmp_path: Path, index: Index, start: str, end: str, amount: str) -> None:
+    _setup(tmp_path, index, _daily(datetime(2026, 1, 1, 23, tzinfo=TZ), datetime(2028, 3, 5, 23, tzinfo=TZ)))
+
+    row = report.context(tmp_path, index, {"kind": "use", "from": start, "to": end}, TZ,
+                         datetime(2028, 3, 10, 12, tzinfo=TZ))["rows"][0]
+
+    assert (row["gain"], row["prior"], row["percent"]) == (amount, amount, "± 0 %")
+
+
+def test_a_gap_inside_the_period_marks_the_months_instead_of_showing_zero(tmp_path: Path, index: Index) -> None:
+    gap = (datetime(2025, 2, 20, tzinfo=TZ), datetime(2025, 5, 9, 23, 59, tzinfo=TZ))
+    _setup(tmp_path, index, _daily(datetime(2023, 12, 1, 23, tzinfo=TZ), datetime(2025, 12, 31, 23, tzinfo=TZ), gap))
+
+    data = _context(tmp_path, index, kind="use")
+
+    values = data["months"][0]["rows"][0]["values"]
+    assert values[0] == "+310" and values[1:5] == ["Lücke"] * 4 and values[5] == "+300"
+    assert data["rows"][0]["note"] == ""  # Anfang und Ende sind gemessen, der Gesamtzuwachs stimmt
+
+
+def test_a_gap_a_year_earlier_withholds_the_prior_amount(tmp_path: Path, index: Index) -> None:
+    gap = (datetime(2025, 10, 20, tzinfo=TZ), datetime(2025, 11, 19, 23, 59, tzinfo=TZ))
+    _setup(tmp_path, index, _daily(datetime(2024, 12, 1, 23, tzinfo=TZ), datetime(2026, 12, 14, 23, tzinfo=TZ), gap))
+
+    row = _context(tmp_path, index, kind="use", pick="month")["rows"][0]
+
+    assert (row["gain"], row["prior"], row["percent"], row["note"]) == ("+300", None, "", "Datenlücke im Vorjahr")
+    assert row["raw"]["prior"] is None
+
+
+def test_a_month_not_yet_archived_still_counts_resets(tmp_path: Path, index: Index) -> None:
+    """Zähler, der täglich bei 0 beginnt; der November liegt noch nicht im Archiv."""
+    values = [(datetime(2026, 10, 31, 1, tzinfo=TZ), 0.0), (datetime(2026, 10, 31, 23, tzinfo=TZ), 10.0)]
+    for day in range(1, 31):
+        values += [(datetime(2026, 11, day, 1, tzinfo=TZ), 0.0), (datetime(2026, 11, day, 23, tzinfo=TZ), 10.0)]
+    _setup(tmp_path, index, values)
+
+    row = _context(tmp_path, index, kind="use", pick="month")["rows"][0]
+
+    assert row["gain"] == "+300"
+
+
+def test_an_absurd_date_does_not_break_the_page(tmp_path: Path, index: Index) -> None:
+    _setup(tmp_path, index, _monthly(), [{"name": "Abrechnung", "day": "03-31"}])
+
+    data = _context(tmp_path, index, kind="use", pick="d0", date="9999-06-01")
+
+    assert data["subtitle"].startswith("01.04.2025 – 31.03.2026")
+
+
+def test_on_the_last_day_of_a_period_the_default_is_the_one_before(tmp_path: Path, index: Index) -> None:
+    _setup(tmp_path, index, _monthly())
+
+    data = report.context(tmp_path, index, {"kind": "use"}, TZ, datetime(2026, 12, 31, 12, tzinfo=TZ))
+
+    assert data["subtitle"] == "01.01.2025 – 31.12.2025"
+
+
+def test_the_calendar_opens_inside_the_archive(tmp_path: Path, index: Index) -> None:
+    from fastapi.testclient import TestClient
+
+    from app import main
+
+    client = TestClient(main.app)
+    entity_id = "sensor.pytest_meter_calendar"
+    main.index.get_or_create_entity(entity_id, "sensor", "total_increasing", "kWh")
+    try:
+        at = datetime.now(main.TZ) - timedelta(days=1)
+        hotbuffer.append(main.DATA_DIR, entity_id, at.timestamp(), 1.0, main.TZ)
+        main.index.record_write(entity_id, at.timestamp(), 1.0)
+        page.save_config(main.index, {"meters": [{"entity_id": entity_id}]})
+
+        html = client.get("/zaehlerstaende/bericht?kind=use&from=2001-05-05&to=2001-06-05").text
+
+        assert f"year = {at.year}; month = {at.month};" in html and "year = 2001" not in html
+    finally:
+        main.index.set_setting(page.SETTING, "")
+
+
+def test_the_printed_protocol_puts_remarks_and_signatures_at_the_foot_of_the_page() -> None:
+    css = (APP / "static/css/pages/meter_report.css").read_text()
+    printed = css[css.index("@media print"):]
+    assert ".mr-reading{display:flex;flex-direction:column;min-height:262mm;}" in printed
+    assert ".mr-reading .mr-end{margin-top:auto;}" in printed
+    template = (APP / "templates/meter_report.html").read_text()
+    assert 'class="mr-end"' in template and "mr-reading" in template
+
+
+def test_long_notes_may_wrap() -> None:
+    css = (APP / "static/css/pages/meter_report.css").read_text()
+    assert ".mr-table .mr-wrap{white-space:normal;}" in css
+
+
+def test_a_hand_read_meter_with_one_value_a_month_shows_no_gaps(tmp_path: Path, index: Index) -> None:
+    values = [(datetime(2023 + (11 + i) // 12, (11 + i) % 12 + 1, 8, 9, tzinfo=TZ), 100.0 * i) for i in range(37)]
+    _setup(tmp_path, index, values)
+    index.set_capture_mode("sensor.strom", "manual", 5)
+
+    data = _context(tmp_path, index, kind="use")
+
+    assert data["months"][0]["rows"][0]["values"] == ["+100"] * 12
+    assert (data["rows"][0]["prior"], data["rows"][0]["note"]) == ("+1.200", "")
