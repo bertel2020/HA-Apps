@@ -109,6 +109,7 @@ für Schritt, aufgabenorientiert, jede Seite im Detail. Für einen kurzen
   - [Duplikatschutz](#duplikatschutz)
   - [CSV-Export](#csv-export)
   - [Monatsbericht per E-Mail](#monatsbericht-per-e-mail)
+  - [Zählerbericht per E-Mail](#zählerbericht-per-e-mail)
 - [Backup / Restore](#backup--restore)
 - [Demo-Modus](#demo-modus)
 
@@ -963,11 +964,17 @@ mindestens ein Zähler im Archiv ist.
   - Ein Klick auf die Zeile klappt die früheren Stichtage auf.
 - **Bericht:** Der Knopf **Bericht** öffnet eine Druckseite (Drucken oder als PDF
   speichern, über den Browser):
-  - **Ableseprotokoll:** alle Zählerstände zu einem Stichtag mit Zählernummer und
-    Messzeit, wahlweise mit Feld für Bemerkungen und Unterschriftszeilen.
+  - **Ableseprotokoll:** alle Zählerstände zu einem Stichtag mit Messzeit, die
+    Zählernummer unter dem Namen, wahlweise mit Feld für Bemerkungen und
+    Unterschriftszeilen; im Druck stehen beide unten auf dem Blatt.
   - **Verbrauch im Zeitraum:** Anfangs- und Endstand, Zuwachs, Vorjahr und
     Monatswerte, für Monat, Quartal, Jahr, einen eigenen jährlichen Stichtag oder
     frei von/bis. Vorgabe ist das letzte abgeschlossene Jahr.
+  - **Datenlücken:** Fehlen an einer Monatsgrenze Werte, steht bei den
+    betroffenen Monaten **Lücke** statt einer Zahl; bei einer Lücke im Vorjahr
+    bleibt der Vorjahreswert leer. Als Lücke gelten mehr als zwei Tage ohne
+    Wert, bei [von Hand abgelesenen Zählern](#art-der-erfassung) erst mehr
+    als 40 Tage.
 - **Für Skripte und KI:** Die Stände liefern auch die
   [Export-API](api-reference.md) (`/api/v1/export/readings`, mit dem Lese-Token)
   und das KI-Werkzeug „Zeitarchiv: Zählerstände“ (braucht eine Integration, die

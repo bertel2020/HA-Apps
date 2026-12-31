@@ -34,6 +34,7 @@ internals for developers are in the other documents of this folder (see
   - [Daily load profile](#daily-load-profile)
   - [Energy report](#energy-report)
   - [Link to a period](#link-to-a-period)
+- [Meter readings](#meter-readings)
 - [Weather dashboard](#weather-dashboard)
   - [Roles](#roles)
   - [Tiles and comparison table](#tiles-and-comparison-table)
@@ -108,6 +109,7 @@ internals for developers are in the other documents of this folder (see
   - [Duplicate protection](#duplicate-protection)
   - [CSV export](#csv-export)
   - [Monthly report by email](#monthly-report-by-email)
+  - [Meter report by email](#meter-report-by-email)
 - [Backup / Restore](#backup--restore)
 - [Demo mode](#demo-mode)
 
@@ -859,6 +861,61 @@ Home Assistant shows when you open Zeitarchiv from the sidebar, for example
 | `…_zeitarchiv/energiedashboard/2025-11` | November 2025 |
 | `…_zeitarchiv/energiedashboard/2025-11-03` | 3 November 2025 |
 | `…_zeitarchiv/energiedashboard/report/2025` | the energy report for 2025, also with a month |
+
+## Meter readings
+
+**Dashboards → Meter readings** shows the readings of all chosen meters at one
+reference date, for example for a meter reading appointment. The menu entry
+appears as soon as at least one counter is in the archive.
+
+- **First start:** if grid meters are assigned in the energy dashboard, the page
+  shows them with their reading and you take them over with one click. **Choose
+  other meters …** opens the selection by groups (grid, producers, storage,
+  consumers); other meters such as water or gas are added there one by one.
+- **Meters and reference dates:** the dialog has two tabs.
+  - **Meters:** put them in the order of your round, enter the meter number per
+    meter, add or remove meters.
+  - **Your reference dates:** named days, valid **yearly** (day and month) or
+    **once** (full date).
+- **Reference date:** **Now**, **Month end**, **Quarter end**, **Year end**, your
+  own named dates, or a day from the calendar. The last day of the period is
+  meant and the search runs up to the end of that day; optionally up to a time.
+- **Display:** the last stored value before the reference date with the time it
+  was measured; nothing is estimated. If it is older than one hour, the time of
+  the next value is shown too. Decimals are cut off, not rounded.
+- **Change and history:**
+  - **Since …** shows the increase since the previous reference date, rounded;
+    the reading itself keeps all digits. Resets count as in the charts.
+  - The comparison with the previous year is green or red depending on whether
+    the change is favourable for the role in the energy dashboard; otherwise it
+    stays neutral.
+  - A period that is **still running** or a **Partial period** is compared with
+    the same part of the previous year.
+  - If values are missing at a period boundary for more than two days, **Data
+    gap** is shown instead of a comparison.
+  - The bars show the last 12 months, 8 quarters or 5 years, depending on the
+    chosen quick selection.
+  - A click on the row opens the earlier reference dates.
+- **Report:** the **Report** button opens a page for printing or saving as PDF
+  through the browser:
+  - **Reading record:** all readings at one reference date with the time of
+    measurement and the meter number below the name, optionally with a field for
+    remarks and signature lines; in print both sit at the foot of the page.
+  - **Usage in period:** reading at start and end, increase, previous year and
+    monthly values, for a month, quarter, year, a yearly date of your own or any
+    range. The default is the last finished year.
+  - **Data gaps:** if values are missing at a month boundary, the affected months
+    show **Gap** instead of a number; with a gap in the previous year the
+    previous value stays empty. A gap means more than two days without a value,
+    for [meters read by hand](#recording-type) only more than 40 days.
+- **For scripts and AI:** the readings are also available through the
+  [export API](api-reference.md) (`/api/v1/export/readings`, with the read
+  token) and the AI tool for meter readings (needs an integration that knows
+  it). Both show shared meters only.
+- **Copying:** the button per meter copies the number only, **Copy all** the whole
+  list with name, number, reading, unit and time of measurement.
+- **Retention:** for yearly readings, keep the meters for at least two years; the
+  list warns about shorter periods.
 
 ## Weather dashboard
 
@@ -3532,6 +3589,52 @@ Counters give the consumption of the month, measurements the average with minimu
 and maximum, switches the on-time in seconds. "–" means there is no value for
 that month. If Zeitarchiv does not answer or returns an error, no email is sent;
 the trace of the automation shows the reason.
+
+### Meter report by email
+
+For the meters of the page **Meter readings** the API delivers the report “Usage
+in period” as ready-made text (reading at start and end, increase, previous
+year). Token, sharing of the meters and SMTP as above. In `configuration.yaml`
+(then restart Home Assistant; if `rest_command:` exists already, add only the
+entry below it):
+
+```yaml
+rest_command:
+  zeitarchiv_meter_report:
+    url: "http://c1c17729-zeitarchiv:8127/api/v1/export/report?period={{ period }}"
+    headers:
+      Authorization: !secret zeitarchiv_auth
+    timeout: 60
+```
+
+The automation that sends the previous month on the first of a month:
+
+```yaml
+alias: Meter report by email
+triggers:
+  - trigger: time
+    at: "07:00:00"
+conditions:
+  - condition: template
+    value_template: "{{ now().day == 1 }}"
+actions:
+  - action: rest_command.zeitarchiv_meter_report
+    data:
+      period: month
+    response_variable: response
+  - condition: template
+    value_template: "{{ response.status == 200 and response.content.meters | count > 0 }}"
+  - action: notify.send_message
+    target:
+      entity_id: notify.my_email
+    data:
+      title: "Meter report {{ response.content['from'] }} to {{ response.content.to }}"
+      message: "{{ response.content.text }}"
+```
+
+`period: quarter` or `year` sends the last finished quarter or year (adjust the
+condition for the day then). The API does not send a PDF; that is created only
+when printing in the browser.
 
 ## Backup / Restore
 
