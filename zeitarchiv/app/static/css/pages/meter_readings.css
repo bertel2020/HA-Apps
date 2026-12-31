@@ -57,7 +57,7 @@
 .meter-add>.dd-picker-popover{max-height:min(260px, 40vh);overflow-y:auto;width:360px;max-width:100%;}
 
 /* Listen im Bearbeiten-Dialog, wie im Räume-Dialog des Wetterdashboards: Griff, Name, Eingabe, Pfeile, ✕. */
-.meter-editor{width:min(640px, calc(100vw - 32px));box-sizing:border-box;}
+.meter-editor{width:min(720px, calc(100vw - 32px));box-sizing:border-box;}
 .meter-editor::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;border-radius:14px 14px 0 0;background:var(--accent-line);}
 .meter-list{border:1px solid var(--border);border-radius:10px;}
 .meter-row{display:grid;grid-template-columns:auto minmax(0,1fr) 170px auto auto;grid-template-areas:"grip name num arrows del";align-items:center;gap:10px;padding:8px 8px 8px 10px;}
