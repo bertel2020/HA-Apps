@@ -136,7 +136,7 @@
 .meter-day-no{width:52px;text-align:right;}
 .meter-day .dd-picker-wrap{flex:1;min-width:0;}
 .meter-day .dd-picker-wrap>.btn{width:100%;text-align:left;}
-.meter-day .dd-picker-popover{position:static;margin-top:4px;width:100%;min-width:0;max-height:200px;overflow-y:auto;box-sizing:border-box;}
+.meter-day .meter-months{position:fixed;right:auto;z-index:60;min-width:0;box-sizing:border-box;}
 .meter-day input[type="date"]{width:100%;}
 
 /* Leerzustand: Startkarte; ausgewählt wird im Dialog. */

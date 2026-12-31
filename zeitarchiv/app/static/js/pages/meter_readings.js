@@ -1,4 +1,20 @@
 // Seite „Zählerstände“: Stichtag wechseln (die Seite wird dafür neu geladen), Liste bearbeiten, Stände kopieren.
+// Lage einer schwebenden Liste an ihrem Knopf: darunter, sonst darüber, sonst so hoch wie der größere Platz.
+function meterListPlace(anchor, height, view) {
+  const gap = 4, edge = 8;
+  const below = view.height - anchor.bottom - gap - edge;
+  const above = anchor.top - gap - edge;
+  const up = height > below && above > below;
+  const maxHeight = Math.min(height, up ? above : below);
+  const width = Math.max(anchor.width, 160);
+  return {
+    top: up ? anchor.top - gap - maxHeight : anchor.bottom + gap,
+    left: Math.max(edge, Math.min(anchor.left, view.width - width - edge)),
+    width,
+    maxHeight,
+  };
+}
+
 function meterReadings(base, config, options, pick) {
   const go = params => {
     const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value)).toString();
@@ -25,6 +41,14 @@ function meterReadings(base, config, options, pick) {
     groups: [], extras: [], picked: [], intoEditor: false, loading: false, tab: 'meters', unfolded: [], opened: [], dragFrom: null, dragOver: null,
     months: [t('Januar'), t('Februar'), t('März'), t('April'), t('Mai'), t('Juni'),
       t('Juli'), t('August'), t('September'), t('Oktober'), t('November'), t('Dezember')],
+
+    // Die Liste schwebt über dem Dialog (position: fixed), damit er nicht wächst und nichts abschneidet.
+    placeList(button, list) {
+      list.style.maxHeight = 'none';
+      const place = meterListPlace(button.getBoundingClientRect(), list.scrollHeight + 2,
+        {width: window.innerWidth, height: window.innerHeight});
+      Object.entries(place).forEach(([name, value]) => { list.style[name] = `${value}px`; });
+    },
 
     init() {
       // Die Startkarte zeigt die Netzzähler mit Stand.

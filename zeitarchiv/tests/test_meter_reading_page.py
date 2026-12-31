@@ -732,3 +732,22 @@ def test_copying_twice_does_not_keep_the_done_label() -> None:
         pytest.skip("node fehlt")
     out = subprocess.run([node, "-e", program], capture_output=True, text=True, check=True).stdout.strip()
     assert out == "Alle kopieren"
+
+
+@pytest.mark.parametrize("anchor,expected", [
+    # Platz darunter: alle Monate passen.
+    ({"top": 200, "bottom": 236, "left": 500, "width": 130}, {"top": 240, "left": 500, "width": 160, "maxHeight": 390}),
+    # Unten knapp: nach oben klappen.
+    ({"top": 600, "bottom": 636, "left": 500, "width": 180}, {"top": 206, "left": 500, "width": 180, "maxHeight": 390}),
+    # Niedriges Fenster: so hoch wie möglich, Rest wird gescrollt. Rechts nicht aus dem Fenster.
+    ({"top": 100, "bottom": 136, "left": 950, "width": 130}, {"top": 140, "left": 832, "width": 160, "maxHeight": 152}),
+])
+def test_the_month_list_floats_next_to_its_button(anchor: dict, expected: dict) -> None:
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node fehlt")
+    view = {"width": 1000, "height": 300 if anchor["top"] == 100 else 800}
+    script = (APP / "static/js/pages/meter_readings.js").read_text()
+    program = script + f"\nconsole.log(JSON.stringify(meterListPlace({json.dumps(anchor)}, 390, {json.dumps(view)})));"
+    out = subprocess.run([node, "-e", program], capture_output=True, text=True, check=True).stdout
+    assert json.loads(out) == expected

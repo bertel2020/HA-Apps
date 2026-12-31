@@ -192,9 +192,10 @@
               <template x-if="entry.yearly">
                 <span class="meter-day-parts">
                   <input type="text" class="meter-day-no" inputmode="numeric" maxlength="2" x-model="entry.day" aria-label="{{ _('Tag') }}">
-                  <span class="dd-picker-wrap" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="if (open) { $event.preventDefault(); open = false; }">
-                    <button type="button" class="btn" @click="open = !open" :aria-expanded="open.toString()" aria-label="{{ _('Monat') }}"><span x-text="months[entry.month - 1]"></span> ▾</button>
-                    <div class="dd-picker-popover dd-picker-popover-alpine" x-show="open" x-cloak>
+                  <span class="dd-picker-wrap" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="if (open) { $event.preventDefault(); open = false; }"
+                        @scroll.window.capture="if ($event.target !== $refs.months) open = false" @resize.window="open = false">
+                    <button type="button" class="btn" @click="open = !open; if (open) { const button = $el; $nextTick(() => setTimeout(() => placeList(button, $refs.months))); }" :aria-expanded="open.toString()" aria-label="{{ _('Monat') }}"><span x-text="months[entry.month - 1]"></span> ▾</button>
+                    <div class="dd-picker-popover dd-picker-popover-alpine meter-months" x-ref="months" x-show="open" x-cloak>
                       <template x-for="(month, m) in months" :key="m">
                         <div class="dd-picker-row" tabindex="0" :class="{active: entry.month === m + 1}" @click="entry.month = m + 1; open = false"
                              @keydown.enter.prevent="entry.month = m + 1; open = false" x-text="month"></div>
