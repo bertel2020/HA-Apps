@@ -690,7 +690,7 @@ def test_the_change_columns_and_the_history_appear_in_the_page() -> None:
     from app import main
 
     client = TestClient(main.app)
-    entity_id = "sensor.pytest_history"
+    entity_id = "sensor.pytest_meter_history"
     main.index.get_or_create_entity(entity_id, "sensor", "total_increasing", "kWh")
     try:
         page.save_config(main.index, {"meters": [{"entity_id": entity_id}]})
