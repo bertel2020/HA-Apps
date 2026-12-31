@@ -22,7 +22,7 @@ function meterReadings(base, config, options, pick) {
 
   return {
     meters: [], dates: [], error: '', status: '', busy: false,
-    groups: [], extras: [], picked: [], intoEditor: false, loading: false, tab: 'meters', unfolded: [], dragFrom: null, dragOver: null,
+    groups: [], extras: [], picked: [], intoEditor: false, loading: false, tab: 'meters', unfolded: [], opened: [], dragFrom: null, dragOver: null,
     months: [t('Januar'), t('Februar'), t('März'), t('April'), t('Mai'), t('Juni'),
       t('Juli'), t('August'), t('September'), t('Oktober'), t('November'), t('Dezember')],
 
@@ -62,6 +62,11 @@ function meterReadings(base, config, options, pick) {
         const year = entry.date ? entry.date.slice(0, 4) : new Date().getFullYear();
         entry.date = `${year}-${monthDay(entry)}`;
       }
+    },
+    // Klick auf die Zeile; Links und Knöpfe darin behalten ihre eigene Wirkung.
+    toggleRow(event, entityId) {
+      if (event && event.target.closest('a, button')) return;
+      this.opened = this.opened.includes(entityId) ? this.opened.filter(id => id !== entityId) : [...this.opened, entityId];
     },
     // Ziehen am Griff; am Handy gibt es das nicht, dafür sind die Pfeile da.
     dragStart(i, event) {

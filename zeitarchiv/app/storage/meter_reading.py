@@ -32,7 +32,7 @@ def end_of_day(day: date, tz: ZoneInfo) -> float:
 
 def reading_at(
     data_dir: Path, index: Index, entity_id: str, before_ts: float, tz: ZoneInfo, now: datetime | None = None,
-    read_cache: query.QueryReadCache | None = None,
+    read_cache: query.QueryReadCache | None = None, with_next: bool = True,
 ) -> Reading | None:
     """Stand unmittelbar vor ``before_ts``, None ohne Wert davor. Als gelöscht markierte Werte zählen nicht."""
     point = query._boundary_point(data_dir, entity_id, before_ts, tz, read_cache, index=index)  # noqa: SLF001
@@ -42,7 +42,7 @@ def reading_at(
     following = None
     now = now or datetime.now(tz)
     # Reicht der Stichtag bis jetzt, kann danach nichts kommen; die Monatsdatei bliebe umsonst ein zweites Mal zu lesen.
-    if before_ts - ts > STALE_AFTER and before_ts <= now.timestamp():
+    if with_next and before_ts - ts > STALE_AFTER and before_ts <= now.timestamp():
         rows = cleanup.iter_raw_rows(
             data_dir, index, entity_id, before_ts, now.timestamp() + 1.0, tz, now=now,
             hot_rows_loader=read_cache.read_hot_rows if read_cache is not None else None,

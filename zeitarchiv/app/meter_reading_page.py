@@ -339,6 +339,93 @@ def _pad(fractions: list[tuple[dict, str]]) -> None:
         row["pad"] = separator + missing if missing and not fraction else missing
 
 
+# --- Änderung und Verlauf -----------------------------------------------------------------------------------------
+
+#: Gezeigte Zeiträume je Takt; eigene jährliche Stichtage zählen wie Jahre.
+SPAN = {"month": 12, "quarter": 8}
+PER_YEAR = {"month": 12, "quarter": 4}
+
+
+def _percent(current: Decimal | None, before: Decimal | None) -> int | None:
+    """Veränderung gegenüber demselben Zeitraum ein Jahr zuvor."""
+    if current is None or before is None or current < 0 or before <= 0:
+        return None
+    return round((current - before) / before * 100)
+
+
+def _compare_text(percent: int | None) -> str:
+    if percent is None:
+        return ""
+    if percent == 0:
+        return tr("wie im Vorjahr")
+    if percent > 0:
+        return tr("{percent} % mehr als im Vorjahr", percent=percent)
+    return tr("{percent} % weniger als im Vorjahr", percent=-percent)
+
+
+def add_history(data_dir: Path, index: Index, meter_rows: list[dict], moment: Moment, dates: list[dict],
+                tz: ZoneInfo, now: datetime) -> dict:
+    """Ergänzt je Zeile Zuwachs seit dem vorigen Stichtag, Balken und frühere Stichtage; liefert die Spaltenköpfe.
+
+    Der Takt folgt der Schnellwahl; „Jetzt“, ein freier Tag und ein einmaliger Stichtag zählen in Monaten."""
+    own = _own(moment.pick, dates)
+    kind = moment.pick if moment.pick in SPAN or moment.pick == "year" or (own and _YEARLY.fullmatch(own)) else "month"
+    span, per_year = SPAN.get(kind, 5), PER_YEAR.get(kind, 1)
+    days = [pick_day(kind, moment.day - timedelta(days=1), dates)]
+    while len(days) < span + per_year:
+        days.append(neighbour(days[-1], kind, -1, dates))
+    # Ein angebrochener Zeitraum wird nicht mit einem ganzen aus dem Vorjahr verglichen.
+    full = pick_day(kind, moment.day, dates) == moment.day and moment.before_ts >= meter_reading.end_of_day(moment.day, tz)
+    moments = [moment.before_ts] + [meter_reading.end_of_day(day, tz) for day in days]
+    labels = [formats.format_date(datetime.combine(day, datetime.min.time())) for day in [moment.day, *days]]
+
+    cache = query.QueryReadCache(hot_cache.SHARED)
+    entities = index.get_entities([row["entity_id"] for row in meter_rows])
+    for row in meter_rows:
+        row.update(change=None, compare="", more=False, bars=[], history=[])
+        entity = entities.get(row["entity_id"])
+        if entity is None or entity["first_ts"] is None:
+            continue
+        decimals = decimals_to_int(entity["decimals"])
+        values: list[Decimal | None] = []
+        for before_ts in moments:
+            reading = None if before_ts <= entity["first_ts"] else meter_reading.reading_at(
+                data_dir, index, row["entity_id"], before_ts, tz, now=now, read_cache=cache, with_next=False)
+            values.append(None if reading is None else _decimal(reading.value))
+        gains = [None if a is None or b is None else a - b for a, b in zip(values, values[1:])]
+        percents = [_percent(gains[i], gains[i + per_year]) for i in range(span)]
+        if not full:
+            percents[0] = None
+        top = max((gain for gain in gains[:span] if gain is not None and gain > 0), default=None)
+
+        def signed(gain: Decimal | None, decimals: int | None = decimals) -> str | None:
+            if gain is None:
+                return None
+            return ("+" if gain > 0 else "") + _text(truncate(gain, decimals), grouped=True)
+
+        history = []
+        for i in range(span):
+            if values[i] is None:
+                break
+            gain, percent = gains[i], percents[i]
+            bar = max(4, round(gain / top * 100)) if top and gain is not None and gain > 0 else 0
+            history.append({"date": labels[i], "value": _text(truncate(values[i], decimals), grouped=True),
+                            "change": signed(gain), "bar": bar,
+                            "percent": "" if percent is None else f"{'+' if percent > 0 else ''}{percent} %"})
+        if not any(entry["change"] is not None for entry in history):
+            continue
+        bars = [entry["bar"] for entry in reversed(history)]
+        row.update(change=signed(gains[0]), compare=_compare_text(percents[0]), more=(percents[0] or 0) > 0,
+                   bars=[0] * (span - len(bars)) + bars, history=history)
+
+    title = {"month": tr("{count} Monate", count=span), "quarter": tr("{count} Quartale", count=span)}
+    return {
+        "since_label": tr("Seit {date}", date=labels[1]),
+        "span_label": title.get(kind, tr("{count} Jahre", count=span)),
+        "has_history": any(row["history"] for row in meter_rows),
+    }
+
+
 def _url(pick: str, day: date | None, clock: str) -> str:
     params = {key: value for key, value in (("pick", pick), ("date", day.isoformat() if day else ""), ("time", clock)) if value}
     return f"?{urlencode(params)}" if params else "?"
@@ -369,6 +456,7 @@ def context(data_dir: Path, index: Index, params, tz: ZoneInfo, now: datetime | 
             end = datetime.fromtimestamp(meter_reading.end_of_day(moment.day, tz), tz)
             hint = tr("Ende des Tages, entspricht {date}, 00:00 Uhr", date=formats.format_date(end))
     meter_rows = rows(data_dir, index, config, moment, tz, now)
+    history = add_history(data_dir, index, meter_rows, moment, dates, tz, now)
     counters = index.list_entities(type_filter="counter", sort="entity_id")
     options = [
         {"entity_id": e["entity_id"], "label": entity_display_name(e["entity_id"], e["friendly_name"], e["custom_name"]),
@@ -379,6 +467,7 @@ def context(data_dir: Path, index: Index, params, tz: ZoneInfo, now: datetime | 
     ]
     firsts = [e["first_ts"] for e in counters if e["first_ts"] is not None]
     return {
+        **history,
         "rows": meter_rows, "config": config, "options": options, "chips": chips,
         "moment": moment, "date_label": formats.format_date(datetime.combine(moment.day, datetime.min.time())),
         "date_iso": moment.day.isoformat(), "hint": hint,

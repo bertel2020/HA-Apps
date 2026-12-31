@@ -5158,7 +5158,17 @@
     "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Cochez des compteurs du tableau de bord énergie ou ajoutez-en un autre.",
     "Wasser, Gas und alles außerhalb des Energiedashboards": "Eau, gaz et tout ce qui est hors du tableau de bord énergie",
     "Die Reihenfolge gilt für die Tabelle und zum Kopieren.": "L’ordre s’applique au tableau et à la copie.",
-    "Aus dem Energiedashboard": "Depuis le tableau de bord énergie"
+    "Aus dem Energiedashboard": "Depuis le tableau de bord énergie",
+    "Seit {date}": "Depuis le {date}",
+    "{count} Monate": "{count} mois",
+    "{count} Quartale": "{count} trimestres",
+    "{count} Jahre": "{count} ans",
+    "wie im Vorjahr": "comme l’année précédente",
+    "{percent} % mehr als im Vorjahr": "{percent} % de plus que l’année précédente",
+    "{percent} % weniger als im Vorjahr": "{percent} % de moins que l’année précédente",
+    "Verlauf von {name}": "Historique de {name}",
+    "Zuwachs": "Hausse",
+    "zum Vorjahr": "vs année précédente"
   },
   "js": {
     "Anzahl": "Nombre",

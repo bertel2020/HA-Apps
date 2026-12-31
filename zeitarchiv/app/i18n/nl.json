@@ -5158,7 +5158,17 @@
     "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Vink meters uit het energiedashboard aan of voeg een andere toe.",
     "Wasser, Gas und alles außerhalb des Energiedashboards": "Water, gas en alles buiten het energiedashboard",
     "Die Reihenfolge gilt für die Tabelle und zum Kopieren.": "De volgorde geldt voor de tabel en bij het kopiëren.",
-    "Aus dem Energiedashboard": "Uit het energiedashboard"
+    "Aus dem Energiedashboard": "Uit het energiedashboard",
+    "Seit {date}": "Sinds {date}",
+    "{count} Monate": "{count} maanden",
+    "{count} Quartale": "{count} kwartalen",
+    "{count} Jahre": "{count} jaar",
+    "wie im Vorjahr": "gelijk aan het jaar ervoor",
+    "{percent} % mehr als im Vorjahr": "{percent}% meer dan het jaar ervoor",
+    "{percent} % weniger als im Vorjahr": "{percent}% minder dan het jaar ervoor",
+    "Verlauf von {name}": "Verloop van {name}",
+    "Zuwachs": "Toename",
+    "zum Vorjahr": "t.o.v. jaar ervoor"
   },
   "js": {
     "Anzahl": "Aantal",

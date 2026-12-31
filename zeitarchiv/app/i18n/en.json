@@ -5158,7 +5158,17 @@
     "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Tick meters from the energy dashboard or add another one.",
     "Wasser, Gas und alles außerhalb des Energiedashboards": "Water, gas and anything outside the energy dashboard",
     "Die Reihenfolge gilt für die Tabelle und zum Kopieren.": "The order applies to the table and to copying.",
-    "Aus dem Energiedashboard": "From the energy dashboard"
+    "Aus dem Energiedashboard": "From the energy dashboard",
+    "Seit {date}": "Since {date}",
+    "{count} Monate": "{count} months",
+    "{count} Quartale": "{count} quarters",
+    "{count} Jahre": "{count} years",
+    "wie im Vorjahr": "same as a year before",
+    "{percent} % mehr als im Vorjahr": "{percent}% more than a year before",
+    "{percent} % weniger als im Vorjahr": "{percent}% less than a year before",
+    "Verlauf von {name}": "History of {name}",
+    "Zuwachs": "Increase",
+    "zum Vorjahr": "vs. year before"
   },
   "js": {
     "Anzahl": "Count",

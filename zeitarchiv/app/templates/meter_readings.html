@@ -50,16 +50,16 @@
       </span>
     </div>
     <div class="tbl-wrap">
-      <table class="dt meter-dt" data-card-lead="{{ _('Stand') }}">
-        <thead><tr><th>{{ _("Zähler") }}</th>{% if has_numbers %}<th>{{ _("Zählernummer") }}</th>{% endif %}<th>{{ _("Gemessen") }}</th>{% if has_notes %}<th>{{ _("Hinweis") }}</th>{% endif %}<th class="meter-right">{{ _("Stand") }}</th></tr></thead>
+      <table class="dt meter-dt" data-cards="off">
+        <thead><tr><th>{{ _("Zähler") }}</th>{% if has_numbers %}<th>{{ _("Zählernummer") }}</th>{% endif %}<th>{{ _("Gemessen") }}</th>{% if has_notes %}<th>{{ _("Hinweis") }}</th>{% endif %}<th class="meter-right">{{ _("Stand") }}</th>{% if has_history %}<th class="meter-right">{{ since_label }}</th><th>{{ span_label }}</th>{% endif %}</tr></thead>
         <tbody>
           {% for row in rows %}
-          <tr data-name="{{ row.name }}" data-number="{{ row.number }}" data-value="{{ row.copy_value }}" data-unit="{{ row.unit }}" data-measured="{{ row.measured }}"{% if row.warn %} data-warn="1"{% endif %}>
-            <td class="entity"><a href="{{ app_root }}/entities/{{ row.entity_id }}"><span class="name"><span class="name-text">{{ row.name }}</span></span><span class="id">{{ row.entity_id }}</span></a></td>
+          <tr data-name="{{ row.name }}" data-number="{{ row.number }}" data-value="{{ row.copy_value }}" data-unit="{{ row.unit }}" data-measured="{{ row.measured }}"{% if row.warn %} data-warn="1"{% endif %}{% if row.history %} class="meter-has-history" @click="toggleRow($event, {{ row.entity_id | tojson | forceescape }})" :class="{ 'is-open': opened.includes({{ row.entity_id | tojson | forceescape }}) }"{% endif %}>
+            <td class="entity">{% if row.history %}<button type="button" class="meter-toggle" @click="toggleRow(null, {{ row.entity_id | tojson | forceescape }})" :aria-expanded="opened.includes({{ row.entity_id | tojson | forceescape }}).toString()" aria-label="{{ _('Verlauf von {name}', name=row.name) }}">›</button>{% endif %}<a href="{{ app_root }}/entities/{{ row.entity_id }}"><span class="name"><span class="name-text">{{ row.name }}</span></span><span class="id">{{ row.entity_id }}</span></a></td>
             {% if has_numbers %}<td class="va-mid">{% if row.number %}<span class="mono">{{ row.number }}</span>{% else %}<span class="cat-none">—</span>{% endif %}</td>{% endif %}
             <td class="va-mid">{% if row.date %}<span>{{ row.date }}<span class="ts-time">{{ row.time }}</span></span>{% else %}<span class="cat-none">—</span>{% endif %}</td>
             {% if has_notes %}<td class="va-mid">{% if row.note %}<span class="meter-note{{ ' is-warn' if row.warn }}">{{ row.note }}</span>{% else %}<span class="cat-none">—</span>{% endif %}</td>{% endif %}
-            <td class="va-mid meter-right">
+            <td class="va-mid meter-right meter-value">
               <span class="meter-stand">
                 {% if row.value is not none %}
                 <b>{{ row.value }}{% if row.pad %}<i class="meter-pad" aria-hidden="true">{{ row.pad }}</i>{% endif %}</b> <span class="meter-unit">{{ row.unit }}</span>
@@ -69,7 +69,27 @@
                 {% endif %}
               </span>
             </td>
+            {% if has_history %}
+            <td class="va-mid meter-right meter-change" data-label="{{ since_label }}">
+              {% if row.change is not none %}<span><b>{{ row.change }}</b> <span class="meter-unit">{{ row.unit }}</span></span>{% if row.compare %}<span class="meter-compare{{ ' is-more' if row.more }}">{{ row.compare }}</span>{% endif %}{% else %}<span class="cat-none">—</span>{% endif %}
+            </td>
+            <td class="va-mid meter-bars">{% if row.bars %}<span class="meter-spark" aria-hidden="true">{% for bar in row.bars %}<i style="height:{{ bar }}%"></i>{% endfor %}</span>{% endif %}</td>
+            {% endif %}
           </tr>
+          {% if row.history %}
+          <tr class="meter-detail" x-show="opened.includes({{ row.entity_id | tojson | forceescape }})" x-cloak>
+            <td colspan="{{ 5 + (1 if has_numbers else 0) + (1 if has_notes else 0) }}">
+              <table class="meter-hist">
+                <thead><tr><th>{{ _("Stichtag") }}</th><th>{{ _("Stand") }} {{ row.unit }}</th><th>{{ _("Zuwachs") }}</th><th>{{ _("zum Vorjahr") }}</th><th class="meter-hbar"></th></tr></thead>
+                <tbody>
+                  {% for entry in row.history %}
+                  <tr><td>{{ entry.date }}</td><td>{{ entry.value }}</td><td><b>{{ entry.change if entry.change is not none else "—" }}</b></td><td>{{ entry.percent }}</td><td class="meter-hbar"><i style="width:{{ entry.bar }}%"></i></td></tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </td>
+          </tr>
+          {% endif %}
           {% endfor %}
         </tbody>
       </table>

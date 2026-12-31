@@ -949,6 +949,12 @@ mindestens ein Zähler im Archiv ist.
   Messzeitpunkt, nichts wird geschätzt. Ist er älter als eine Stunde, steht
   dabei, wann der nächste Wert kam. Nachkommastellen werden abgeschnitten,
   nicht gerundet.
+- **Änderung und Verlauf:**
+  - **Seit …** zeigt den Zuwachs seit dem vorigen Stichtag und, bei einem
+    vollen Zeitraum, den Vergleich mit dem Vorjahr.
+  - Die Balken zeigen die letzten 12 Monate, 8 Quartale oder 5 Jahre, je nach
+    gewählter Schnellwahl.
+  - Ein Klick auf die Zeile klappt die früheren Stichtage auf.
 - **Kopieren:** Der Knopf je Zähler kopiert nur die Zahl, **Alle kopieren** die
   ganze Liste mit Name, Nummer, Stand, Einheit und Messzeitpunkt.
 - **Aufbewahrung:** Für Jahresablesungen sollten die Zähler mindestens zwei

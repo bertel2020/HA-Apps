@@ -44,6 +44,44 @@
   .meter-dt td.entity .id{display:block;font-family:var(--font-mono);font-size:calc(11px * var(--font-scale, 1));color:var(--ink-faint);overflow-wrap:anywhere;}
 
 
+/* Zuwachs, Balken und aufklappbarer Verlauf. */
+.meter-has-history{cursor:pointer;}
+.meter-has-history.is-open{background:var(--surface-alt);}
+.meter-dt td.entity .meter-toggle{float:left;width:18px;margin:0 4px 0 -4px;padding:0;border:0;background:none;font:inherit;color:var(--ink-muted);cursor:pointer;}
+.meter-has-history.is-open .meter-toggle{transform:rotate(90deg);}
+.meter-change>span:first-child{white-space:nowrap;}
+.meter-change b{font-variant-numeric:tabular-nums;white-space:nowrap;}
+.meter-compare{display:block;font-size:calc(11px * var(--font-scale, 1));color:var(--accent-line);}
+.meter-compare.is-more{color:var(--warning);}
+.meter-spark{display:inline-flex;align-items:flex-end;gap:2px;height:28px;}
+.meter-spark i{width:6px;border-radius:2px 2px 0 0;background:var(--accent-line);opacity:.35;}
+.meter-spark i:last-child{opacity:1;}
+.meter-dt tr.meter-detail>td{padding:4px 14px 14px;background:var(--surface-alt);}
+.meter-hist{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--border);border-radius:8px;font-size:calc(12.5px * var(--font-scale, 1));}
+.meter-dt .meter-hist th,.meter-dt .meter-hist td{padding:6px 10px;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.meter-dt .meter-hist th:first-child,.meter-dt .meter-hist td:first-child{text-align:left;}
+.meter-hist .meter-hbar{width:28%;}
+.meter-hist .meter-hbar i{display:block;height:8px;border-radius:4px;background:var(--accent-line);}
+/* Am Handy je Zähler ein Block statt Spalten; table-cards.js kann die Detailzeile nicht, daher hier. */
+@media (max-width:640px){
+  .meter-dt,.meter-dt>tbody{display:block;}
+  .meter-dt>thead{display:none;}
+  .meter-dt>tbody>tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:12px;border-bottom:1px solid var(--border);}
+  .meter-dt>tbody>tr>td{display:block;padding:0;border:0;text-align:left;}
+  .meter-dt>tbody>tr>td.entity,.meter-dt>tbody>tr>td.meter-value,.meter-dt>tbody>tr>td.meter-bars{grid-column:1 / -1;}
+  .meter-dt>tbody>tr:not(.meter-detail)>td:not(.entity):not(.meter-value):not(.meter-change):not(.meter-bars){display:none;}
+  .meter-dt>tbody>tr>td.meter-value .meter-stand{justify-content:flex-start;}
+  .meter-dt>tbody>tr>td.meter-change{grid-column:1 / -1;}
+  .meter-dt>tbody>tr>td.meter-right{text-align:left;}
+  .meter-change::before{content:attr(data-label) " ";font-size:calc(11px * var(--font-scale, 1));color:var(--ink-faint);}
+  .meter-dt td.entity .meter-toggle{min-height:36px;width:24px;}
+  .meter-dt>tbody>tr.meter-detail{display:block;padding:0 8px 8px;background:var(--surface-alt);}
+  .meter-dt>tbody>tr.meter-detail>td{display:block;padding:0;}
+  .meter-dt .meter-hist th,.meter-dt .meter-hist td{padding:6px;white-space:normal;}
+  .meter-hist .meter-hbar{display:none;}
+}
+
+
 /* Bearbeiten-Dialog: zwei Reiter, leere Listen als Hinweiskasten, die Fußzeile bleibt beim Scrollen stehen. */
 .meter-editor .entity-tabs{margin:0 0 14px;}
 .meter-editor .entity-tab{background:none;border:0;cursor:pointer;font-family:inherit;}

@@ -5302,7 +5302,17 @@
     "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Zaznacz liczniki z panelu energii lub dodaj inny.",
     "Wasser, Gas und alles außerhalb des Energiedashboards": "Woda, gaz i wszystko spoza panelu energii",
     "Die Reihenfolge gilt für die Tabelle und zum Kopieren.": "Kolejność obowiązuje w tabeli i przy kopiowaniu.",
-    "Aus dem Energiedashboard": "Z panelu energii"
+    "Aus dem Energiedashboard": "Z panelu energii",
+    "Seit {date}": "Od {date}",
+    "{count} Monate": "{count} mies.",
+    "{count} Quartale": "{count} kw.",
+    "{count} Jahre": "{count} lat",
+    "wie im Vorjahr": "tyle co rok wcześniej",
+    "{percent} % mehr als im Vorjahr": "o {percent}% więcej niż rok wcześniej",
+    "{percent} % weniger als im Vorjahr": "o {percent}% mniej niż rok wcześniej",
+    "Verlauf von {name}": "Historia: {name}",
+    "Zuwachs": "Przyrost",
+    "zum Vorjahr": "do roku wcześniej"
   },
   "js": {
     "Anzahl": "Liczba",

@@ -5158,7 +5158,17 @@
     "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Spunta i contatori della dashboard energia o aggiungine un altro.",
     "Wasser, Gas und alles außerhalb des Energiedashboards": "Acqua, gas e tutto ciò che è fuori dalla dashboard energia",
     "Die Reihenfolge gilt für die Tabelle und zum Kopieren.": "L’ordine vale per la tabella e per la copia.",
-    "Aus dem Energiedashboard": "Dalla dashboard energia"
+    "Aus dem Energiedashboard": "Dalla dashboard energia",
+    "Seit {date}": "Dal {date}",
+    "{count} Monate": "{count} mesi",
+    "{count} Quartale": "{count} trimestri",
+    "{count} Jahre": "{count} anni",
+    "wie im Vorjahr": "come l’anno precedente",
+    "{percent} % mehr als im Vorjahr": "{percent}% in più dell’anno precedente",
+    "{percent} % weniger als im Vorjahr": "{percent}% in meno dell’anno precedente",
+    "Verlauf von {name}": "Cronologia di {name}",
+    "Zuwachs": "Incremento",
+    "zum Vorjahr": "vs anno prec."
   },
   "js": {
     "Anzahl": "Numero",

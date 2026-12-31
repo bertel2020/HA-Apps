@@ -5158,7 +5158,17 @@
     "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Assinale contadores do painel de energia ou adicione outro.",
     "Wasser, Gas und alles außerhalb des Energiedashboards": "Água, gás e tudo o que está fora do painel de energia",
     "Die Reihenfolge gilt für die Tabelle und zum Kopieren.": "A ordem aplica-se à tabela e à cópia.",
-    "Aus dem Energiedashboard": "Do painel de energia"
+    "Aus dem Energiedashboard": "Do painel de energia",
+    "Seit {date}": "Desde {date}",
+    "{count} Monate": "{count} meses",
+    "{count} Quartale": "{count} trimestres",
+    "{count} Jahre": "{count} anos",
+    "wie im Vorjahr": "igual ao ano anterior",
+    "{percent} % mehr als im Vorjahr": "{percent}% mais do que no ano anterior",
+    "{percent} % weniger als im Vorjahr": "{percent}% menos do que no ano anterior",
+    "Verlauf von {name}": "Histórico de {name}",
+    "Zuwachs": "Aumento",
+    "zum Vorjahr": "face ao ano anterior"
   },
   "js": {
     "Anzahl": "Quantidade",

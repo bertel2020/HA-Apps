@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import shutil
 import subprocess
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -506,3 +506,91 @@ def test_only_the_grid_group_starts_unfolded(keys: list[str], start: list[str], 
     assert result["start"] == start
     # Ein selbst hinzugefügter Zähler muss zu sehen sein.
     assert [key for key in result["after"] if key != "netz"] == [key for key in after if key != "netz"]
+
+
+# --- Änderung und Verlauf -----------------------------------------------------------------------------------------
+
+
+def _monthly(tmp_path: Path, index: Index, entity_id: str = "sensor.verlauf") -> None:
+    """Stand zu jedem Monatsende Okt 2024 bis Nov 2026: 2025 je 100, 2026 je 110 Zuwachs; dazu 50 im Dezember."""
+    _counter(index, entity_id)
+    value = 1000.0
+    for number in range(10, 36):
+        year, month = 2024 + (number - 1) // 12, (number - 1) % 12 + 1
+        value += 110 if year == 2026 else 100
+        _write(tmp_path, index, entity_id, datetime.combine(page._month_end(year, month), datetime.min.time(), TZ).replace(hour=23), value)
+    _write(tmp_path, index, entity_id, datetime(2026, 12, 10, 8, 0, tzinfo=TZ), value + 50)
+    page.save_config(index, {"meters": [{"entity_id": entity_id}], "dates": [{"name": "a", "day": "03-31"}]})
+
+
+def _view(tmp_path: Path, index: Index, **params) -> tuple[dict, dict]:
+    data = page.context(tmp_path, index, params, TZ, NOW)
+    return data, data["rows"][0]
+
+
+def test_a_month_end_shows_the_consumption_and_the_year_before(tmp_path: Path, index: Index) -> None:
+    _monthly(tmp_path, index)
+    data, row = _view(tmp_path, index, pick="month")
+
+    assert (data["since_label"], data["span_label"]) == ("Seit 31.10.2026", "12 Monate")
+    assert (row["change"], row["compare"]) == ("+110", "10 % mehr als im Vorjahr")
+    assert len(row["history"]) == 12 and len(row["bars"]) == 12
+    newest, oldest = row["history"][0], row["history"][-1]
+    assert (newest["date"], newest["change"], newest["percent"], newest["bar"]) == ("30.11.2026", "+110", "+10 %", 100)
+    assert (oldest["date"], oldest["change"], oldest["percent"]) == ("31.12.2025", "+100", "0 %")
+    assert row["bars"][-1] == 100 and row["bars"][0] == 91
+
+
+def test_now_counts_since_the_last_month_end_without_comparing_half_a_month(tmp_path: Path, index: Index) -> None:
+    _monthly(tmp_path, index)
+    data, row = _view(tmp_path, index)
+
+    assert data["since_label"] == "Seit 30.11.2026"
+    assert (row["change"], row["compare"], row["history"][0]["percent"]) == ("+50", "", "")
+
+
+def test_the_span_follows_the_active_choice(tmp_path: Path, index: Index) -> None:
+    _monthly(tmp_path, index)
+    quarter, row = _view(tmp_path, index, pick="quarter")
+    assert (quarter["since_label"], quarter["span_label"], row["change"]) == ("Seit 30.06.2026", "8 Quartale", "+330")
+    year, row = _view(tmp_path, index, pick="year")
+    assert (year["since_label"], year["span_label"], row["change"]) == ("Seit 31.12.2024", "5 Jahre", "+1.200")
+    own, row = _view(tmp_path, index, pick="d0")
+    assert (own["since_label"], own["span_label"], row["change"]) == ("Seit 31.03.2025", "5 Jahre", "+1.230")
+    # Vor dem Archivbeginn gibt es nichts zu zeigen.
+    assert [entry["date"] for entry in row["history"]] == ["31.03.2026", "31.03.2025"]
+
+
+def test_a_falling_counter_is_shown_without_bar_or_percent(tmp_path: Path, index: Index) -> None:
+    _counter(index, "sensor.neu")
+    for day, value in ((datetime(2026, 10, 31, 23, 0), 900.0), (datetime(2026, 11, 30, 23, 0), 5.0)):
+        _write(tmp_path, index, "sensor.neu", day.replace(tzinfo=TZ), value)
+    page.save_config(index, {"meters": [{"entity_id": "sensor.neu"}]})
+
+    _, row = _view(tmp_path, index, pick="month")
+
+    assert (row["change"], row["compare"], row["history"][0]["bar"]) == ("-895", "", 0)
+
+
+def test_the_change_columns_and_the_history_appear_in_the_page() -> None:
+    from fastapi.testclient import TestClient
+
+    from app import main
+
+    client = TestClient(main.app)
+    entity_id = "sensor.pytest_history"
+    main.index.get_or_create_entity(entity_id, "sensor", "total_increasing", "kWh")
+    try:
+        page.save_config(main.index, {"meters": [{"entity_id": entity_id}]})
+        # Ohne Werte keine leeren Spalten.
+        assert "meter-detail" not in client.get("/zaehlerstaende").text
+
+        for days, value in ((70, 100.0), (40, 150.0), (1, 210.0)):
+            at = datetime.now(main.TZ) - timedelta(days=days)
+            hotbuffer.append(main.DATA_DIR, entity_id, at.timestamp(), value, main.TZ)
+            main.index.record_write(entity_id, at.timestamp(), value)
+        html = client.get("/zaehlerstaende").text
+        assert "meter-detail" in html and 'class="meter-spark"' in html and "Seit " in html
+        assert 'data-cards="off"' in html and "toggleRow" in html
+    finally:
+        main.index.set_setting(page.SETTING, "")
