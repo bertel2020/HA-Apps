@@ -79,6 +79,13 @@
       </div>
       <p class="calendar-loading" x-show="loading">{{ _("Lädt&hellip;") }}</p>
       <button type="button" class="btn calendar-today-btn" @click="goToday()">{{ _("Heute") }}</button>
+      {# Nur wo die Seite eine Uhrzeit kennt (Zählerstände). Nicht bei @change: das feuert schon nach der ersten Ziffer. #}
+      {% if time_day is defined %}
+      <label class="calendar-time">{{ _("Uhrzeit") }}
+        <input type="time" value="{{ time_value }}" @blur='openTime({{ time_day | tojson }}, $event.target)'
+               @keydown.enter.prevent='openTime({{ time_day | tojson }}, $event.target)'>
+      </label>
+      {% endif %}
     </div>
   </template>
 </div>

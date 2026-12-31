@@ -17,6 +17,7 @@
 - **Meter readings** (Dashboards menu):
   - All chosen meters at one reference date: now, month, quarter or year end, your own dates or any day
   - Meter numbers, order of your round, copy a single reading or the whole list
+  - Pick meters from the energy dashboard, one by one or by group
 
 ### Fixed
 

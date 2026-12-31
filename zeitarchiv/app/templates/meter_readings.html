@@ -1,93 +1,128 @@
 {% extends "base.html" %}
 {% block title %}{{ _("Zeitarchiv — Zählerstände") }}{% endblock %}
 {% block page_css %}
+<link rel="stylesheet" href="{{ asset('css/pages/energiedashboard.css') }}">
+<link rel="stylesheet" href="{{ asset('css/pages/selection.css') }}">
 <link rel="stylesheet" href="{{ asset('css/pages/meter_readings.css') }}">
 {% endblock %}
 {% block content %}
-{% set copy_icon %}<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>{% endset %}
+{% set copy_icon %}<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>{% endset %}
 <div class="page meter-page" x-data='meterReadings({{ app_root | tojson }}, {{ config | tojson }}, {{ options | tojson }}, {{ moment.pick | tojson }})'>
   <h1>{{ _("Zählerstände") }}</h1>
   <p class="sub">{{ _("Alle Zähler zu einem Stichtag.") }}</p>
 
   {% if rows %}
-  <div class="meter-bar">
-    <div class="meter-nav" role="group" aria-label="{{ _('Stichtag') }}">
-      <a class="btn navbtn"{% if previous_url %} href="{{ previous_url }}"{% else %} aria-disabled="true"{% endif %} aria-label="{{ _('Vorheriger Zeitraum') }}">‹</a>
+  <div class="dash-tabs-bar meter-bar">
+    <nav class="edash-period-pills" aria-label="{{ _('Stichtag') }}">
+      {% for chip in chips %}
+      {% if chip.url %}
+      <a class="{{ 'is-active' if chip.active }}"{% if chip.active %} aria-current="true"{% endif %} href="{{ chip.url }}">{{ chip.label }}</a>
+      {% else %}
+      <span class="is-disabled" title="{{ _('Dieser Tag liegt noch in der Zukunft.') }}">{{ chip.label }}</span>
+      {% endif %}
+      {% endfor %}
+    </nav>
+    <div class="edash-period-nav">
+      {% if date_chosen %}
+      {% if previous_url %}<a class="meter-arrow" href="{{ previous_url }}" aria-label="{{ _('Vorheriger Zeitraum') }}">‹</a>{% else %}<span class="meter-arrow is-disabled">‹</span>{% endif %}
+      {% endif %}
       {# range liest der Kalender vom Elternelement; nur hier, damit $root außerhalb die ganze Seite bleibt. #}
       <span x-data="{ range: 'day', windowStart: null }" class="meter-cal">
       <span class="cal-wrap" x-data='calendarPicker(null, {{ app_root | tojson }}, {{ first_date | tojson }}, {{ today | tojson }}, (day) => openDay(day))'>
-        <button type="button" class="btn meter-date{{ ' is-past' if not moment.is_now }}" title="{{ _('Zu einem bestimmten Tag springen') }}"
-                @click="toggle(); if (open) { year = {{ date_iso[:4] | int }}; month = {{ date_iso[5:7] | int }}; }">{{ date_label }}</button>
+        <button type="button" class="edash-period-nav-pick{{ ' is-past' if date_chosen }}" title="{{ _('Zu einem bestimmten Tag springen') }}"
+                @click="toggle(); if (open) { year = {{ date_iso[:4] | int }}; month = {{ date_iso[5:7] | int }}; }">{% if date_chosen %}{{ date_label }}{% if moment.time %}, {{ moment.time }}{% endif %}{% else %}{{ _("Datum wählen …") }}{% endif %}</button>
+        {% set time_day = date_iso %}{% set time_value = moment.time %}
         {% include "_calendar_popover.html" %}
       </span>
       </span>
-      <a class="btn navbtn"{% if next_url %} href="{{ next_url }}"{% else %} aria-disabled="true"{% endif %} aria-label="{{ _('Nächster Zeitraum') }}">›</a>
-      <label class="meter-time">{{ _("Uhrzeit") }}
-        {# Nicht bei @change: das feuert schon nach der ersten getippten Ziffer. #}
-        <input type="time" value="{{ moment.time }}" @blur='openTime({{ date_iso | tojson }}, $event.target)'
-               @keydown.enter.prevent='openTime({{ date_iso | tojson }}, $event.target)'>
-      </label>
-      <span class="meter-actions">
-        <button type="button" class="btn" @click="openEditor()">{{ _("Liste bearbeiten") }}</button>
-        <button type="button" class="btn primary" @click="copyAll($event.currentTarget)" data-done="{{ _('Kopiert') }}">{{ _("Alle kopieren") }}</button>
-      </span>
-    </div>
-    <p class="meter-hint">{{ hint }}</p>
-    <nav class="meter-chips" aria-label="{{ _('Schnellwahl') }}">
-      {% for chip in chips %}
-      {% if chip.url %}
-      <a class="chip{{ ' active' if chip.active }}"{% if chip.active %} aria-current="true"{% endif %} href="{{ chip.url }}">{{ chip.label }}</a>
-      {% else %}
-      <span class="chip is-disabled" title="{{ _('Dieser Tag liegt noch in der Zukunft.') }}">{{ chip.label }}</span>
+      {% if date_chosen %}
+      {% if next_url %}<a class="meter-arrow" href="{{ next_url }}" aria-label="{{ _('Nächster Zeitraum') }}">›</a>{% else %}<span class="meter-arrow is-disabled">›</span>{% endif %}
       {% endif %}
-      {% endfor %}
-      <button type="button" class="chip" @click="openEditor(true)">{{ _("+ Stichtag") }}</button>
-    </nav>
+    </div>
   </div>
 
-  <div class="meter-list" role="table" aria-label="{{ _('Zählerstände') }}">
-    <div class="meter-row meter-head" role="row">
-      <span role="columnheader">{{ _("Zähler") }}</span><span class="meter-value" role="columnheader">{{ _("Stand") }}</span>
-      <span role="columnheader"><span class="sr-only">{{ _("Kopieren") }}</span></span><span role="columnheader">{{ _("Gemessen") }}</span>
-    </div>
-    {% for row in rows %}
-    <div class="meter-row" role="row" data-name="{{ row.name }}" data-number="{{ row.number }}" data-value="{{ row.copy_value }}"
-         data-unit="{{ row.unit }}" data-measured="{{ row.measured }}">
-      <div class="meter-name" role="cell">
-        <a href="{{ app_root }}/entities/{{ row.entity_id }}">{{ row.name }}</a>
-        {% if row.number %}<span class="meter-number">{{ _("Nr. {number}", number=row.number) }}</span>{% endif %}
-      </div>
-      <div class="meter-value" role="cell">
-        {% if row.value is not none %}<strong>{{ row.value }}{% if row.pad %}<i class="meter-pad" aria-hidden="true">{{ row.pad }}</i>{% endif %}</strong> <span>{{ row.unit }}</span>{% else %}<strong class="is-missing">–</strong>{% endif %}
-      </div>
-      <div class="meter-copy" role="cell">
-        {% if row.value is not none %}
-        <button type="button" class="btn" @click="copyOne($event.currentTarget)" aria-label="{{ _('{name} kopieren', name=row.name) }}" title="{{ _('Stand kopieren') }}">{{ copy_icon }}</button>
+  <div class="settings-panel is-raised">
+    <div class="toolbar">
+      <span class="hint meter-hint">{{ hint }}</span>
+      <span class="toolbar-right">
+        <button type="button" class="btn" @click="openEditor()">{{ _("Liste bearbeiten") }}</button>
+        {% if rows | length > 1 %}
+        <button type="button" class="btn primary" @click="copyAll($event.currentTarget)" data-done="{{ _('Kopiert') }}">{{ _("Alle kopieren") }}</button>
         {% endif %}
-      </div>
-      <div class="meter-when" role="cell">
-        {% if row.measured %}<span>{{ row.measured }}</span>{% endif %}
-        {% if row.note %}<span class="meter-note{{ ' is-warn' if row.warn }}">{{ row.note }}</span>{% endif %}
-      </div>
+      </span>
     </div>
-    {% endfor %}
+    <div class="tbl-wrap">
+      <table class="dt meter-dt" data-card-lead="{{ _('Stand') }}">
+        <thead><tr><th>{{ _("Zähler") }}</th>{% if has_numbers %}<th>{{ _("Zählernummer") }}</th>{% endif %}<th>{{ _("Gemessen") }}</th>{% if has_notes %}<th>{{ _("Hinweis") }}</th>{% endif %}<th class="meter-right">{{ _("Stand") }}</th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+          <tr data-name="{{ row.name }}" data-number="{{ row.number }}" data-value="{{ row.copy_value }}" data-unit="{{ row.unit }}" data-measured="{{ row.measured }}"{% if row.warn %} data-warn="1"{% endif %}>
+            <td class="entity"><a href="{{ app_root }}/entities/{{ row.entity_id }}"><span class="name"><span class="name-text">{{ row.name }}</span></span><span class="id">{{ row.entity_id }}</span></a></td>
+            {% if has_numbers %}<td class="va-mid">{% if row.number %}<span class="mono">{{ row.number }}</span>{% else %}<span class="cat-none">—</span>{% endif %}</td>{% endif %}
+            <td class="va-mid">{% if row.date %}<span>{{ row.date }}<span class="ts-time">{{ row.time }}</span></span>{% else %}<span class="cat-none">—</span>{% endif %}</td>
+            {% if has_notes %}<td class="va-mid">{% if row.note %}<span class="meter-note{{ ' is-warn' if row.warn }}">{{ row.note }}</span>{% else %}<span class="cat-none">—</span>{% endif %}</td>{% endif %}
+            <td class="va-mid meter-right">
+              <span class="meter-stand">
+                {% if row.value is not none %}
+                <b>{{ row.value }}{% if row.pad %}<i class="meter-pad" aria-hidden="true">{{ row.pad }}</i>{% endif %}</b> <span class="meter-unit">{{ row.unit }}</span>
+                <button type="button" class="btn navbtn" @click="copyOne($event.currentTarget)" aria-label="{{ _('{name} kopieren', name=row.name) }}" title="{{ _('Stand kopieren') }}">{{ copy_icon }}</button>
+                {% else %}
+                <span class="cat-none">—</span>
+                {% endif %}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
   </div>
-  <p class="meter-foot">{{ _("Gezeigt wird der letzte gespeicherte Wert vor dem Stichtag, nichts wird geschätzt.") }}</p>
   {% else %}
-  <div class="settings-panel is-raised meter-empty">
-    <h2>{{ _("Noch keine Zähler ausgewählt") }}</h2>
-    <p>{{ _("Wähle die Zähler, die du ablesen willst, in der Reihenfolge deines Rundgangs.") }}</p>
-    <button type="button" class="btn primary" @click="openEditor()">{{ _("Zähler auswählen") }}</button>
-    {% if energy_available %}
-    <button type="button" class="btn" @click="fromEnergy()">{{ _("Aus dem Energiedashboard übernehmen") }}</button>
-    {% endif %}
+  <div class="settings-panel is-raised">
+    <section class="settings-section">
+      <h2 class="settings-section-title">{{ _("Noch keine Zähler ausgewählt") }}</h2>
+      <p class="settings-section-description">{{ _("Wähle die Zähler, deren Stände du zu einem Stichtag brauchst.") }}</p>
+      <div class="toolbar">
+        {% if energy_count %}
+        <button type="button" class="btn primary" @click="openEnergy(false)">{{ _("Aus dem Energiedashboard auswählen …") }}</button>
+        {% endif %}
+        <button type="button" class="btn{{ '' if energy_count else ' primary' }}" @click="openEditor()">{{ _("Alle Zähler durchsuchen …") }}</button>
+      </div>
+      {% if energy_count %}
+      <p class="hint">{{ _("Im Energiedashboard sind {count} Zähler zugeordnet, im Archiv liegen {total}.", count=energy_count, total=counter_count) }}</p>
+      {% endif %}
+    </section>
   </div>
   {% endif %}
   <p class="meter-status" role="status" x-text="status"></p>
 
-  <dialog class="meter-editor" x-ref="editor" aria-labelledby="meter-editor-title">
-    <h2 id="meter-editor-title">{{ _("Zähler für die Ablesung") }}</h2>
-    <p class="meter-editor-sub">{{ _("Reihenfolge wie beim Rundgang.") }}</p>
+  <dialog class="detail-dialog meter-editor" x-ref="editor" aria-labelledby="meter-editor-title">
+    <div class="detail-dialog-header">
+      <div><h2 id="meter-editor-title">{{ _("Zählerstände bearbeiten") }}</h2><p class="hint">{{ _("Reihenfolge wie beim Rundgang.") }}</p></div>
+      <button type="button" class="btn" @click="$refs.editor.close()" aria-label="{{ _('Schließen') }}">✕</button>
+    </div>
+    <div class="tbl-wrap" x-show="meters.length">
+      <table class="dt meter-edit-dt" data-cards="off">
+        <thead><tr><th>{{ _("Zähler") }}</th><th>{{ _("Zählernummer") }}</th><th></th></tr></thead>
+        <tbody>
+          <template x-for="(meter, i) in meters" :key="meter.entity_id">
+            <tr>
+              <td class="entity">
+                <span class="name"><span class="name-text" x-text="label(meter.entity_id)"></span></span><span class="id" x-text="meter.entity_id"></span>
+                <span class="meter-note is-warn" x-show="warning(meter.entity_id)" x-text="warning(meter.entity_id)"></span>
+              </td>
+              <td class="va-mid"><input type="text" class="search" maxlength="40" x-model="meter.number" placeholder="{{ _('optional') }}" :aria-label="t('Zählernummer {name}', {name: label(meter.entity_id)})"></td>
+              <td class="va-mid meter-right"><span class="meter-acts">
+                <button type="button" class="btn navbtn" @click="move(i, -1)" :disabled="i === 0" :aria-label="t('{name} nach oben', {name: label(meter.entity_id)})">↑</button>
+                <button type="button" class="btn navbtn" @click="move(i, 1)" :disabled="i === meters.length - 1" :aria-label="t('{name} nach unten', {name: label(meter.entity_id)})">↓</button>
+                <button type="button" class="btn navbtn" @click="meters.splice(i, 1)" :aria-label="t('{name} entfernen', {name: label(meter.entity_id)})">×</button>
+              </span></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+    <div class="meter-add-row">
     {# Der Picker der App (entity-picker.js). Ein Treffer wird sofort angehängt, das Feld bleibt leer. #}
     <span class="dd-picker-wrap meter-add" x-data="entityPicker([], '', (id) => add(id))"
           x-effect="options = available()" @click.outside="open = false" @keydown.escape="if (open) { $event.preventDefault(); open = false; }">
@@ -100,44 +135,74 @@
         </template>
       </div>
     </span>
-    <ul class="meter-edit-list">
-      <template x-for="(meter, i) in meters" :key="meter.entity_id">
-        <li>
-          <span class="meter-move">
-            <button type="button" class="btn navbtn" @click="move(i, -1)" :disabled="i === 0" :aria-label="t('{name} nach oben', {name: label(meter.entity_id)})">↑</button>
-            <button type="button" class="btn navbtn" @click="move(i, 1)" :disabled="i === meters.length - 1" :aria-label="t('{name} nach unten', {name: label(meter.entity_id)})">↓</button>
-          </span>
-          <span class="meter-edit-name">
-            <strong x-text="label(meter.entity_id)"></strong>
-            <code x-text="meter.entity_id"></code>
-            <span class="meter-note is-warn" x-show="warning(meter.entity_id)" x-text="warning(meter.entity_id)"></span>
-          </span>
-          <input type="text" maxlength="40" x-model="meter.number" placeholder="{{ _('Zählernummer (optional)') }}" :aria-label="t('Zählernummer {name}', {name: label(meter.entity_id)})">
-          <button type="button" class="btn navbtn" @click="meters.splice(i, 1)" :aria-label="t('{name} entfernen', {name: label(meter.entity_id)})">×</button>
-        </li>
-      </template>
-    </ul>
+      {% if energy_count %}
+      <button type="button" class="btn" @click="openEnergy(true)">{{ _("Aus dem Energiedashboard …") }}</button>
+      {% endif %}
+    </div>
 
-    <h2>{{ _("Eigene Stichtage") }}</h2>
-    <p class="meter-editor-sub">{{ _("Gemeint ist jeweils der letzte Tag des Zeitraums, zum Beispiel das Ende deiner Stromabrechnung.") }}</p>
-    <ul class="meter-edit-list meter-date-list">
-      <template x-for="(entry, i) in dates" :key="i">
-        <li>
-          <input type="text" maxlength="40" x-model="entry.name" placeholder="{{ _('Name') }}" aria-label="{{ _('Name des Stichtags') }}">
-          <input type="date" x-model="entry.date" aria-label="{{ _('Datum des Stichtags') }}">
-          <label class="meter-yearly"><input type="checkbox" x-model="entry.yearly"> {{ _("jedes Jahr") }}</label>
-          <button type="button" class="btn navbtn" @click="dates.splice(i, 1)" aria-label="{{ _('Stichtag entfernen') }}">×</button>
-        </li>
-      </template>
-    </ul>
-    <button type="button" class="btn" x-ref="addDate" @click="addDate()">{{ _("+ Stichtag") }}</button>
+    <h2 class="meter-h2">{{ _("Eigene Stichtage") }}</h2>
+    <p class="hint">{{ _("Gemeint ist jeweils der letzte Tag des Zeitraums, zum Beispiel das Ende deiner Stromabrechnung.") }}</p>
+    <div class="tbl-wrap" x-show="dates.length">
+      <table class="dt meter-date-dt" data-cards="off">
+        <thead><tr><th>{{ _("Name") }}</th><th>{{ _("Datum") }}</th><th>{{ _("jedes Jahr") }}</th><th></th></tr></thead>
+        <tbody>
+          <template x-for="(entry, i) in dates" :key="i">
+            <tr>
+              <td class="va-mid"><input type="text" class="search" maxlength="40" x-model="entry.name" placeholder="{{ _('Name') }}" aria-label="{{ _('Name des Stichtags') }}"></td>
+              <td class="va-mid"><input type="date" x-model="entry.date" aria-label="{{ _('Datum des Stichtags') }}"></td>
+              <td class="va-mid"><input type="checkbox" class="sel-check" x-model="entry.yearly" aria-label="{{ _('jedes Jahr') }}"></td>
+              <td class="va-mid meter-right"><button type="button" class="btn navbtn" @click="dates.splice(i, 1)" aria-label="{{ _('Stichtag entfernen') }}">×</button></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+    <button type="button" class="btn" @click="addDate()">{{ _("+ Stichtag") }}</button>
     <p class="meter-error" role="alert" x-show="error" x-text="error"></p>
-    <div class="meter-editor-actions">
+    <div class="edash-dialog-footer">
       <button type="button" class="btn" @click="$refs.editor.close()">{{ _("Abbrechen") }}</button>
       <button type="button" class="btn primary" @click="save()" :disabled="busy">{{ _("Speichern") }}</button>
     </div>
   </dialog>
+
+  <dialog class="detail-dialog meter-energy" x-ref="energy" aria-labelledby="meter-energy-title">
+    <div class="detail-dialog-header">
+      <div><h2 id="meter-energy-title">{{ _("Zähler aus dem Energiedashboard") }}</h2><p class="hint">{{ _("Wähle aus, welche Zähler in die Liste kommen.") }}</p></div>
+      <button type="button" class="btn" @click="$refs.energy.close()" aria-label="{{ _('Schließen') }}">✕</button>
+    </div>
+    <p class="hint" x-show="!groups.length && !error">{{ _("Lädt&hellip;") }}</p>
+    <div class="tbl-wrap sel-table-wrap" x-show="groups.length">
+      <table class="dt sel-table" data-cards="off">
+        <thead><tr><th class="sel-col-check"></th><th class="sel-col-entity">{{ _("Zähler") }}</th><th class="sel-col-kind">{{ _("Rolle") }}</th><th class="sel-col-state meter-right">{{ _("Aktueller Stand") }}</th></tr></thead>
+        <template x-for="group in groups" :key="group.key">
+          <tbody>
+            <tr class="sel-group-row">
+              <td class="sel-col-check"><input type="checkbox" class="sel-group-all" :checked="groupState(group) === 'all'" :indeterminate="groupState(group) === 'some'"
+                     :disabled="!free(group).length" @change="toggleGroup(group, $event.target.checked)" :aria-label="t('Alle in {name} markieren', {name: group.label})"></td>
+              <th scope="colgroup" colspan="3"><span x-text="group.label"></span> <span class="sel-n" x-text="t('{count} von {total}', {count: countIn(group), total: group.meters.length})"></span></th>
+            </tr>
+            <template x-for="meter in group.meters" :key="meter.entity_id">
+              <tr class="sel-row" :class="{'is-locked': isListed(meter.entity_id)}">
+                <td class="sel-col-check"><input type="checkbox" class="sel-check" :checked="isListed(meter.entity_id) || picked.includes(meter.entity_id)"
+                       :disabled="isListed(meter.entity_id)" @change="toggle(meter.entity_id, $event.target.checked)" :aria-label="t('{name} markieren', {name: meter.name})"></td>
+                <td class="sel-col-entity"><span class="sel-name"><span x-text="meter.name"></span> <span class="edash-ha-tag" x-show="isListed(meter.entity_id)">{{ _("schon in der Liste") }}</span></span><span class="sel-id" x-text="meter.entity_id"></span></td>
+                <td class="sel-col-kind"><span class="sel-kind" x-text="meter.role"></span></td>
+                <td class="sel-col-state meter-right"><b x-text="meter.value === null ? '—' : meter.value"></b> <span class="meter-unit" x-text="meter.value === null ? '' : meter.unit"></span></td>
+              </tr>
+            </template>
+          </tbody>
+        </template>
+      </table>
+    </div>
+    <p class="meter-error" role="alert" x-show="error" x-text="error"></p>
+    <div class="edash-dialog-footer">
+      <button type="button" class="btn" @click="$refs.energy.close()">{{ _("Abbrechen") }}</button>
+      <button type="button" class="btn primary" @click="takeOver()" :disabled="busy || !picked.length"
+              x-text="picked.length ? t('{count} Zähler hinzufügen', {count: picked.length}) : t('Nichts ausgewählt')"></button>
+    </div>
+  </dialog>
 </div>
+<script src="{{ asset('js/table-cards.js') }}"></script>
 <script src="{{ asset('js/calendar-picker.js') }}"></script>
 <script src="{{ asset('js/entity-picker.js') }}"></script>
 <script src="{{ asset('js/pages/meter_readings.js') }}"></script>

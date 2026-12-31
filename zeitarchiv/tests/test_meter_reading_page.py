@@ -239,7 +239,7 @@ def test_the_page_and_saving_work_through_the_app() -> None:
         assert 'href="zaehlerstaende"' in card and "1 Zähler" in card
         # Zähler wählt man mit dem Picker der App, nicht mit dem Auswahlfeld des Browsers.
         html = client.get("/zaehlerstaende").text
-        dialog = html[html.index('<dialog class="meter-editor"'):html.index("</dialog>")]
+        dialog = html[html.index('<dialog class="detail-dialog meter-editor"'):html.index("</dialog>")]
         assert "entityPicker(" in dialog and "<select" not in dialog
         assert "js/entity-picker.js" in html
         # Die Attribute der Bedienung müssen als Ganzes beim Browser ankommen (tojson in "…" schnitte sie ab).
@@ -311,3 +311,72 @@ def test_arrows_leave_a_one_time_date(tmp_path: Path, index: Index) -> None:
     context = page.context(tmp_path, index, {"pick": "d0"}, TZ, NOW)
 
     assert "pick" not in context["previous_url"] and "date=2025-08-13" in context["previous_url"]
+
+
+# --- Oberfläche nach Richtung A: App-Tabelle, Auswahl aus dem Energiedashboard ------------------------------------
+
+
+def test_row_splits_the_measured_time_like_the_entity_list(tmp_path: Path, index: Index) -> None:
+    _counter(index, "sensor.strom")
+    _write(tmp_path, index, "sensor.strom", datetime(2026, 11, 30, 16, 42, tzinfo=TZ), 5.0)
+    config = {"meters": [{"entity_id": "sensor.strom", "number": ""}], "dates": []}
+
+    (row,) = page.rows(tmp_path, index, config, page.resolve_moment({"pick": "month"}, [], NOW), TZ, NOW)
+
+    assert (row["date"], row["time"]) == ("30.11.2026", "16:42")
+
+
+def test_energy_meters_come_grouped_with_their_role(index: Index, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app import energiedashboard_routes
+
+    for entity_id in ("sensor.bezug", "sensor.pv", "sensor.laden", "sensor.box"):
+        _counter(index, entity_id)
+    config = {"netzbezug": "sensor.bezug", "einspeisung": "sensor.fehlt", "erzeuger": [{"entity_id": "sensor.pv"}],
+              "speicher": [{"laden_entity_id": "sensor.laden"}], "verbraucher": [{"entity_id": "sensor.box"}, {"entity_id": "sensor.pv"}]}
+    monkeypatch.setattr(energiedashboard_routes, "_load_config", lambda _index: config)
+
+    groups = page.energy_groups(index)
+
+    # Jeder Zähler steht einmal, in seiner ersten Rolle; Unbekanntes und leere Gruppen fallen weg.
+    assert [(g["key"], [(m["entity_id"], m["role"]) for m in g["meters"]]) for g in groups] == [
+        ("netz", [("sensor.bezug", "Bezug")]),
+        ("erzeuger", [("sensor.pv", "Erzeugung")]),
+        ("speicher", [("sensor.laden", "Laden")]),
+        ("verbraucher", [("sensor.box", "Verbrauch")]),
+    ]
+
+
+def test_the_page_is_an_app_table_and_shows_only_columns_with_content(monkeypatch: pytest.MonkeyPatch) -> None:
+    from fastapi.testclient import TestClient
+
+    from app import energiedashboard_routes, main
+
+    client = TestClient(main.app)
+    ids = ("sensor.pytest_ui_a", "sensor.pytest_ui_b")
+    for entity_id in ids:
+        main.index.get_or_create_entity(entity_id, "sensor", "total_increasing", "kWh")
+    monkeypatch.setattr(energiedashboard_routes, "_load_config", lambda _index: {"netzbezug": ids[0]})
+    try:
+        empty = client.get("/zaehlerstaende").text
+        assert "Aus dem Energiedashboard auswählen" in empty and "Alle Zähler durchsuchen" in empty
+
+        page.save_config(main.index, {"meters": [{"entity_id": ids[0]}]})
+        one = client.get("/zaehlerstaende").text
+        assert 'class="dt meter-dt"' in one and "js/table-cards.js" in one
+        table = one[one.index('class="dt meter-dt"'):one.index("</table>")]
+        assert "<th>Zählernummer</th>" not in table and "Alle kopieren" not in one
+        assert "+ Stichtag</button>" not in one[:one.index("<dialog")]
+        assert 'type="time"' in one
+
+        page.save_config(main.index, {"meters": [{"entity_id": ids[0], "number": "1EMH"}, {"entity_id": ids[1]}]})
+        two = client.get("/zaehlerstaende").text
+        table = two[two.index('class="dt meter-dt"'):two.index("</table>")]
+        assert "<th>Zählernummer</th>" in table and "Alle kopieren" in two
+
+        energy = client.get("/zaehlerstaende/energy").json()
+        (meter,) = energy["groups"][0]["meters"]
+        assert (meter["entity_id"], meter["role"], meter["unit"]) == (ids[0], "Bezug", "kWh")
+        assert "value" in meter
+        assert client.post("/zaehlerstaende/from-energy").status_code in (404, 405)
+    finally:
+        main.index.set_setting(page.SETTING, "")

@@ -20,7 +20,14 @@ from starlette.requests import Request
 
 from . import formats
 from .energie_langzeit import grid_meters
-from .formatting import decimals_to_int, entity_display_name, format_datetime_ts, format_retention
+from .formatting import (
+    decimals_to_int,
+    entity_display_name,
+    format_datetime_ts,
+    format_retention,
+    format_time_short,
+    format_timestamp,
+)
 from .i18n import tr
 from .storage import hot_cache, meter_reading, query
 from .storage.index import Index
@@ -110,19 +117,47 @@ def save_config(index: Index, payload: dict) -> dict:
     return config
 
 
-def energy_meters(index: Index) -> list[str]:
-    """Zähler aus dem Energiedashboard, in der Reihenfolge Netz, Erzeuger, Speicher, Verbraucher."""
+def energy_groups(index: Index) -> list[dict]:
+    """Zähler aus dem Energiedashboard zum Auswählen: nach Netz, Erzeuger, Speicher, Verbraucher, jeder einmal mit
+    seiner ersten Rolle. Was nicht (mehr) als Zähler im Archiv steht, fehlt."""
     from .energiedashboard_routes import _load_config  # spät: das Modul ist groß
 
     config = _load_config(index)
-    found = grid_meters(config, "netzbezug") + grid_meters(config, "einspeisung")
-    found += [row.get("entity_id") for row in config.get("erzeuger") or []]
-    for row in config.get("speicher") or []:
-        found += [row.get("laden_entity_id"), row.get("entladen_entity_id")]
-    found += [row.get("entity_id") for row in config.get("verbraucher") or []]
-    ids = [entity_id for entity_id in dict.fromkeys(found) if entity_id]
-    known = index.get_entities(ids)
-    return [e for e in ids if e in known and known[e]["aggregation_type"] == "counter"][:MAX_METERS]
+    speicher = config.get("speicher") or []
+    groups = [
+        ("netz", tr("Netz"), [(e, tr("Bezug")) for e in grid_meters(config, "netzbezug")]
+         + [(e, tr("Einspeisung")) for e in grid_meters(config, "einspeisung")]),
+        ("erzeuger", tr("Erzeuger"), [(row.get("entity_id"), tr("Erzeugung")) for row in config.get("erzeuger") or []]),
+        ("speicher", tr("Speicher"), [pair for row in speicher for pair in
+                                      ((row.get("laden_entity_id"), tr("Laden")), (row.get("entladen_entity_id"), tr("Entladen")))]),
+        ("verbraucher", tr("Verbraucher"), [(row.get("entity_id"), tr("Verbrauch")) for row in config.get("verbraucher") or []]),
+    ]
+    known = index.get_entities([e for _, _, members in groups for e, _ in members if e])
+    seen: set[str] = set()
+    result = []
+    for key, label, members in groups:
+        meters = []
+        for entity_id, role in members:
+            entity = known.get(entity_id)
+            if entity is None or entity["aggregation_type"] != "counter" or entity_id in seen:
+                continue
+            seen.add(entity_id)
+            name = entity_display_name(entity_id, entity["friendly_name"], entity["custom_name"])
+            meters.append({"entity_id": entity_id, "name": name, "role": role})
+        if meters:
+            result.append({"key": key, "label": label, "meters": meters})
+    return result
+
+
+def energy_choice(data_dir: Path, index: Index, tz: ZoneInfo, now: datetime | None = None) -> list[dict]:
+    """``energy_groups`` mit dem aktuellen Stand je Zähler: Er zeigt, was sich zum Ablesen eignet."""
+    now = now or datetime.now(tz)
+    groups = energy_groups(index)
+    meters = [meter for group in groups for meter in group["meters"]]
+    config = {"meters": [{"entity_id": m["entity_id"], "number": ""} for m in meters]}
+    for meter, row in zip(meters, rows(data_dir, index, config, resolve_moment({}, [], now), tz, now), strict=True):
+        meter.update(value=row["value"], unit=row["unit"])
+    return groups
 
 
 # --- Stichtag -----------------------------------------------------------------------------------------------------
@@ -256,7 +291,7 @@ def rows(data_dir: Path, index: Index, config: dict, moment: Moment, tz: ZoneInf
         entity_id = meter["entity_id"]
         entity = entities.get(entity_id)
         row = {"entity_id": entity_id, "name": entity_id, "number": meter["number"], "unit": "",
-               "value": None, "pad": "", "copy_value": "", "measured": "", "note": "", "warn": False}
+               "value": None, "pad": "", "copy_value": "", "measured": "", "date": "", "time": "", "note": "", "warn": False}
         result.append(row)
         if entity is None:
             row.update(note=tr("Nicht mehr im Archiv"), warn=True)
@@ -279,7 +314,8 @@ def rows(data_dir: Path, index: Index, config: dict, moment: Moment, tz: ZoneInf
         parts = truncate(reading.value, decimals)
         fractions.append((row, parts[1]))
         row.update(value=_text(parts, grouped=True), copy_value=_text(parts, grouped=False),
-                   measured=format_datetime_ts(reading.ts, tz))
+                   measured=format_datetime_ts(reading.ts, tz), date=format_timestamp(reading.ts, tz),
+                   time=format_time_short(reading.ts, tz))
         if reading.next_ts is None:
             continue
         when = format_datetime_ts(reading.next_ts, tz)
@@ -325,7 +361,7 @@ def context(data_dir: Path, index: Index, params, tz: ZoneInfo, now: datetime | 
     step = "" if own is not None and _ONCE.fullmatch(own) else moment.pick
     previous = neighbour(moment.day, step, -1, dates)
     following = neighbour(moment.day, step, 1, dates)
-    hint = ""
+    hint = tr("Letzter gespeicherter Wert je Zähler.")
     if not moment.is_now:
         if moment.time:
             hint = tr("Letzter Wert bis {time} Uhr", time=moment.time)
@@ -342,7 +378,6 @@ def context(data_dir: Path, index: Index, params, tz: ZoneInfo, now: datetime | 
         for e in counters
     ]
     firsts = [e["first_ts"] for e in counters if e["first_ts"] is not None]
-    listed = {m["entity_id"] for m in config["meters"]}
     return {
         "rows": meter_rows, "config": config, "options": options, "chips": chips,
         "moment": moment, "date_label": formats.format_date(datetime.combine(moment.day, datetime.min.time())),
@@ -351,7 +386,11 @@ def context(data_dir: Path, index: Index, params, tz: ZoneInfo, now: datetime | 
         "next_url": _url(step, following, moment.time) if following <= today else "",
         "first_date": datetime.fromtimestamp(min(firsts), tz).date().isoformat() if firsts else today.isoformat(),
         "today": today.isoformat(),
-        "energy_available": not listed and bool(energy_meters(index)),
+        "date_chosen": bool(moment.pick) or not moment.is_now,
+        "has_numbers": any(row["number"] for row in meter_rows),
+        "has_notes": any(row["note"] for row in meter_rows),
+        "energy_count": sum(len(group["meters"]) for group in energy_groups(index)),
+        "counter_count": len(counters),
     }
 
 
@@ -372,12 +411,8 @@ def make_router(get_index, templates, data_dir: Path, tz: ZoneInfo) -> APIRouter
             raise HTTPException(status_code=422, detail=str(exc)) from exc
         return {"ok": True}
 
-    @router.post("/zaehlerstaende/from-energy")
-    def meter_readings_from_energy():
-        index = get_index()
-        config = load_config(index)
-        if not config["meters"]:
-            save_config(index, {**config, "meters": [{"entity_id": e} for e in energy_meters(index)]})
-        return {"ok": True}
+    @router.get("/zaehlerstaende/energy")
+    def meter_readings_energy():
+        return {"groups": energy_choice(data_dir, get_index(), tz)}
 
     return router

@@ -934,8 +934,10 @@ mindestens ein Zähler im Archiv ist.
 
 - **Liste:** Über **Liste bearbeiten** wählst du die Zähler, bringst sie in die
   Reihenfolge deines Rundgangs und kannst je Zähler die Zählernummer eintragen.
-  Ist das Energiedashboard eingerichtet, lassen sich seine Zähler beim ersten
-  Start übernehmen.
+  Ist das Energiedashboard eingerichtet, wählst du aus seinen Zählern gezielt
+  einzelne oder ganze Gruppen (Netz, Erzeuger, Speicher, Verbraucher) aus,
+  beim ersten Start und später im Bearbeiten-Dialog. Vorausgewählt sind nur
+  die Netzzähler.
 - **Stichtag:** **Jetzt**, **Monatsende**, **Quartalsende**, **Jahresende**,
   eigene benannte Stichtage (jedes Jahr oder einmalig) oder ein Tag aus dem
   Kalender. Gemeint ist der letzte Tag des Zeitraums, gesucht wird bis zum

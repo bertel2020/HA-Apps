@@ -20,18 +20,18 @@ function meterReadings(base, config, options, pick) {
 
   return {
     meters: [], dates: [], error: '', status: '', busy: false,
+    groups: [], picked: [], intoEditor: false,
 
-    // Die klebende Stichtagsleiste (Handy) sitzt unter der Kopfzeile, deren Höhe mit Demo-Banner abweicht.
+    // Am Handy klappt table-cards.js die Karten ein; eine mit Warnung bleibt offen.
     init() {
-      const header = document.querySelector('.page-sticky-header');
-      if (header) this.$el.style.setProperty('--meter-top', header.offsetHeight + 'px');
+      setTimeout(() => this.$root.querySelectorAll('.meter-dt tr[data-warn] .dt-card-toggle').forEach(button => button.click()), 0);
     },
 
     // Die Uhrzeit bleibt beim Tageswechsel über den Kalender bewusst nicht stehen: neuer Tag, wieder Tagesende.
     openDay(day) { go({date: day}); },
     openTime(day, input) { if (input.value !== input.defaultValue) go({pick, date: day, time: input.value}); },
 
-    openEditor(withDate = false) {
+    openEditor() {
       this.meters = config.meters.map(meter => ({...meter}));
       this.dates = config.dates.map(entry => ({
         name: entry.name,
@@ -41,7 +41,6 @@ function meterReadings(base, config, options, pick) {
       }));
       this.error = '';
       this.$refs.editor.showModal();
-      if (withDate) this.addDate();
     },
     label(entityId) { return (options.find(o => o.entity_id === entityId) || {}).label || entityId; },
     warning(entityId) { return (options.find(o => o.entity_id === entityId) || {}).warning || ''; },
@@ -78,7 +77,51 @@ function meterReadings(base, config, options, pick) {
         dates: this.dates.map(entry => ({name: entry.name, day: entry.yearly ? entry.date.slice(5) : entry.date})),
       }));
     },
-    fromEnergy() { this.post('/zaehlerstaende/from-energy'); },
+
+    // Auswahl aus dem Energiedashboard: aus dem Leerzustand wird sofort gespeichert, aus dem Bearbeiten-Dialog
+    // erst mit dessen „Speichern“.
+    async openEnergy(intoEditor) {
+      this.intoEditor = intoEditor;
+      this.groups = [];
+      this.picked = [];
+      this.error = '';
+      this.busy = false;
+      this.$refs.energy.showModal();
+      try {
+        const response = await fetch(base + '/zaehlerstaende/energy');
+        if (!response.ok) throw new Error(String(response.status));
+        this.groups = (await response.json()).groups;
+      } catch (error) {
+        this.error = t('Laden fehlgeschlagen.');
+        return;
+      }
+      // Vorausgewählt ist nur das Netz: Diese Stände fragt der Versorger ab.
+      const grid = this.groups.find(group => group.key === 'netz');
+      this.picked = grid ? this.free(grid).map(meter => meter.entity_id) : [];
+    },
+    isListed(entityId) { return (this.intoEditor ? this.meters : config.meters).some(meter => meter.entity_id === entityId); },
+    free(group) { return group.meters.filter(meter => !this.isListed(meter.entity_id)); },
+    countIn(group) { return group.meters.filter(meter => this.isListed(meter.entity_id) || this.picked.includes(meter.entity_id)).length; },
+    groupState(group) {
+      const count = this.countIn(group);
+      return count === group.meters.length ? 'all' : count ? 'some' : 'none';
+    },
+    toggle(entityId, on) {
+      this.picked = this.picked.filter(id => id !== entityId);
+      if (on) this.picked.push(entityId);
+    },
+    toggleGroup(group, on) { this.free(group).forEach(meter => this.toggle(meter.entity_id, on)); },
+    takeOver() {
+      // Reihenfolge wie in der Tabelle, nicht wie angeklickt.
+      const added = this.groups.flatMap(group => group.meters).map(meter => meter.entity_id)
+        .filter(id => this.picked.includes(id)).map(id => ({entity_id: id, number: ''}));
+      if (this.intoEditor) {
+        this.meters.push(...added);
+        this.$refs.energy.close();
+        return;
+      }
+      this.post('/zaehlerstaende/config', JSON.stringify({meters: [...config.meters, ...added], dates: config.dates}));
+    },
 
     async copy(text, button) {
       try {
@@ -100,9 +143,9 @@ function meterReadings(base, config, options, pick) {
       }, 2000);
     },
     // Einzeln nur die Zahl: Sie soll in das Eingabefeld beim Versorger passen.
-    copyOne(button) { this.copy(button.closest('.meter-row').dataset.value, button); },
+    copyOne(button) { this.copy(button.closest('tr').dataset.value, button); },
     copyAll(button) {
-      const lines = [...document.querySelectorAll('.meter-list .meter-row[data-value]')]
+      const lines = [...document.querySelectorAll('.meter-dt tr[data-value]')]
         .filter(row => row.dataset.value)
         .map(row => ['name', 'number', 'value', 'unit', 'measured'].map(key => row.dataset[key]).join('\t'));
       this.copy(lines.join('\n'), button);

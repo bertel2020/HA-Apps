@@ -17,6 +17,7 @@
 - **Zählerstände** (Menü „Dashboards“):
   - Alle ausgewählten Zähler zu einem Stichtag: jetzt, Monats-, Quartals- oder Jahresende, eigene Stichtage oder ein beliebiger Tag
   - Zählernummern, Reihenfolge des Rundgangs, einzelnen Stand oder die ganze Liste kopieren
+  - Zähler aus dem Energiedashboard gezielt übernehmen, einzeln oder gruppenweise
 
 ### Behoben
 
