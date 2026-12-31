@@ -77,7 +77,7 @@
         <tr>
           <td><b>{{ row.name }}</b></td>
           <td data-label="{{ _('Zählernummer') }}">{{ row.number or "—" }}</td>
-          <td data-label="{{ _('Zählerstand') }}">{% if row.value is not none %}<span><b class="mr-stand">{{ row.value }}</b> {{ row.unit }}</span>{% else %}<span class="mr-wrap">{{ row.note }}</span>{% endif %}</td>
+          <td data-label="{{ _('Zählerstand') }}">{% if row.value is not none %}<span><b class="mr-stand">{{ row.value }}</b><span class="mr-unit">{{ row.unit }}</span></span>{% else %}<span class="mr-wrap">{{ row.note }}</span>{% endif %}</td>
           <td data-label="{{ _('Gemessen') }}">{{ row.measured or "—" }}</td>
         </tr>
         {% endfor %}

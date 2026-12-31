@@ -34,7 +34,16 @@ body::before{display:none;}
 .mr-table th:first-child,.mr-table td:first-child{padding-left:0;text-align:left;}
 .mr-table td:first-child{font-family:var(--font-display);white-space:normal;}
 .mr-table .mr-wrap{white-space:normal;}
-.mr-stand{font-size:calc(16px * var(--font-scale, 1));}
+/* Ableseprotokoll: getönte Kopfzeile, alles auf einer Grundlinie, der Stand nur durch Fettdruck hervorgehoben. */
+.mr-reading .mr-table th{padding:7px 12px;border-bottom:0;background:var(--surface-alt);-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.mr-reading .mr-table th:first-child{border-radius:6px 0 0 6px;}
+.mr-reading .mr-table th:last-child{border-radius:0 6px 6px 0;}
+.mr-reading .mr-table td{padding:11px 12px;vertical-align:baseline;}
+.mr-reading .mr-table td:nth-child(2),.mr-reading .mr-table td:nth-child(4){font-size:calc(11.5px * var(--font-scale, 1));color:var(--ink-muted);}
+.mr-stand{font-size:calc(13.5px * var(--font-scale, 1));}
+/* „Noch keine Werte“ bleibt in einer Zeile, ein langer Hinweis bricht um. */
+.mr-reading .mr-table td .mr-wrap{display:inline-block;width:max-content;max-width:16em;}
+.mr-unit{display:inline-block;min-width:2.6em;margin-left:4px;text-align:left;color:var(--ink-muted);}
 .mr-sub{display:block;font-family:var(--font-mono);font-size:calc(11px * var(--font-scale, 1));color:var(--ink-faint);}
 .mr-note{color:var(--danger);}
 .mr-table td.is-good{color:var(--positive);}
@@ -60,6 +69,8 @@ body::before{display:none;}
   .mr-table:not(.mr-months) td::before{content:attr(data-label);font-family:var(--font-display);color:var(--ink-faint);}
   .mr-table:not(.mr-months) td:first-child{display:block;}
   .mr-table:not(.mr-months) td:first-child::before{content:none;}
+  .mr-reading .mr-table td{padding:2px 0;}
+  .mr-unit{min-width:0;}
 }
 @media print{
   body{background:#fff;padding:0;}
@@ -76,8 +87,9 @@ body::before{display:none;}
   .mr-head{margin-bottom:14px;padding-bottom:10px;}
   .meter-report h2{margin:16px 0 6px;}
   .mr-table td{padding-top:6px;padding-bottom:6px;}
+  .mr-reading .mr-table td{padding-top:9px;padding-bottom:9px;}
   .mr-scroll{margin-bottom:6px;}
   .mr-remark{margin-top:18px;}
-  .mr-sign{margin-top:36px;}
+  .mr-sign{margin-top:68px;}
   .mr-foot{margin-top:12px;padding-top:8px;}
 }
