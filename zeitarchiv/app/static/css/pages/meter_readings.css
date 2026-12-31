@@ -102,7 +102,11 @@
 .meter-quick b{font-variant-numeric:tabular-nums;white-space:nowrap;}
 .meter-id{display:block;font-family:var(--font-mono);font-size:calc(11px * var(--font-scale, 1));color:var(--ink-faint);overflow-wrap:anywhere;}
 .meter-start-acts{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;}
-.meter-energy .meter-add{display:block;margin-top:10px;}
+.meter-energy .meter-add{display:block;margin-bottom:10px;}
+/* Gruppen sind eingeklappt; die ganze Kopfzeile schaltet um. */
+.meter-fold{display:flex;align-items:center;gap:6px;width:100%;padding:4px 0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;}
+.meter-fold-ico{width:6px;height:6px;margin-right:4px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);}
+.meter-fold[aria-expanded="true"] .meter-fold-ico{transform:rotate(45deg);}
 .meter-energy .edash-dialog-footer{position:sticky;bottom:-20px;margin-bottom:-20px;padding-bottom:20px;background:var(--surface);box-shadow:0 0 0 2px var(--surface);}
 
 @media (max-width:640px){

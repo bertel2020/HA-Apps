@@ -214,8 +214,6 @@
       </div>
       <button type="button" class="btn" @click="$refs.energy.close()" aria-label="{{ _('Schließen') }}">✕</button>
     </div>
-    <p class="hint" x-show="loading">{{ _("Lädt&hellip;") }}</p>
-    {% include "_meter_energy_table.html" %}
     {% if not rows %}
     <span class="dd-picker-wrap meter-add" x-show="!intoEditor" x-data="entityPicker([], '', (id) => addExtra(id))"
           x-effect="options = pickable()" @click.outside="open = false" @keydown.escape="if (open) { $event.preventDefault(); open = false; }">
@@ -230,6 +228,8 @@
       </div>
     </span>
     {% endif %}
+    <p class="hint" x-show="loading">{{ _("Lädt&hellip;") }}</p>
+    {% include "_meter_energy_table.html" %}
     <p class="meter-error" role="alert" x-show="error" x-text="error"></p>
     <div class="edash-dialog-footer">
       <button type="button" class="btn" @click="$refs.energy.close()">{{ _("Abbrechen") }}</button>

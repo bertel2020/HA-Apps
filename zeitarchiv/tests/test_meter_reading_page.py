@@ -461,3 +461,36 @@ def test_yearly_dates_are_edited_as_day_and_month_without_a_year() -> None:
     # „Übernehmen“ auf der Startkarte nimmt nur die Netzzähler, nicht die Häkchen aus dem Dialog.
     assert result["grid"] == [{"entity_id": "sensor.a", "number": ""}]
     assert result["values"] == [True]  # ohne Stand steht in der Zelle „—“, nicht nichts
+
+
+_FOLDS = r"""
+const make = new Function('t', 'fetch', 'location', require('fs').readFileSync(process.argv[1], 'utf8') + '; return meterReadings;');
+const groups = JSON.parse(process.argv[2]);
+const page = make((text) => text, () => Promise.resolve({ok: true, json: () => Promise.resolve({groups})}), {search: ''})(
+  '', {meters: [], dates: []}, [{entity_id: 'sensor.w', label: 'Wasser'}], '');
+page.loadGroups().then(() => {
+  const start = page.shownGroups.filter(g => page.isOpen(g)).map(g => g.key);
+  page.toggleFold('netz');
+  page.addExtra('sensor.w');
+  console.log(JSON.stringify({start, after: page.shownGroups.filter(g => page.isOpen(g)).map(g => g.key)}));
+});
+"""
+
+
+@pytest.mark.parametrize("keys, start, after", [
+    (["netz", "erzeuger"], ["netz"], ["weitere"]),
+    (["erzeuger", "speicher"], ["erzeuger"], ["erzeuger", "netz", "weitere"]),  # ohne Netz: die erste Gruppe
+])
+def test_only_the_grid_group_starts_unfolded(keys: list[str], start: list[str], after: list[str]) -> None:
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node fehlt")
+    groups = [{"key": key, "meters": [{"entity_id": "sensor." + key}]} for key in keys]
+    script = APP / "static" / "js" / "pages" / "meter_readings.js"
+    done = subprocess.run([node, "-e", _FOLDS, str(script), json.dumps(groups)], capture_output=True, text=True, check=False)
+    assert done.returncode == 0, done.stderr
+    result = json.loads(done.stdout)
+
+    assert result["start"] == start
+    # Ein selbst hinzugefügter Zähler muss zu sehen sein.
+    assert [key for key in result["after"] if key != "netz"] == [key for key in after if key != "netz"]

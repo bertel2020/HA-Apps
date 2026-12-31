@@ -22,7 +22,7 @@ function meterReadings(base, config, options, pick) {
 
   return {
     meters: [], dates: [], error: '', status: '', busy: false,
-    groups: [], extras: [], picked: [], intoEditor: false, loading: false, tab: 'meters',
+    groups: [], extras: [], picked: [], intoEditor: false, loading: false, tab: 'meters', unfolded: [],
     months: [t('Januar'), t('Februar'), t('März'), t('April'), t('Mai'), t('Juni'),
       t('Juli'), t('August'), t('September'), t('Oktober'), t('November'), t('Dezember')],
 
@@ -112,6 +112,8 @@ function meterReadings(base, config, options, pick) {
       } finally {
         this.loading = false;
       }
+      // Nur eine Gruppe steht offen, sonst wird der Dialog zur langen Liste.
+      this.unfolded = this.groups.length ? [(this.groups.find(group => group.key === 'netz') || this.groups[0]).key] : [];
       // Vorausgewählt ist nur das Netz: Diese Stände fragt der Versorger ab.
       const grid = this.groups.find(group => group.key === 'netz');
       if (grid) this.free(grid).forEach(meter => this.toggle(meter.entity_id, true));
@@ -136,6 +138,8 @@ function meterReadings(base, config, options, pick) {
     get shownGroups() {
       return this.extras.length ? [...this.groups, {key: 'weitere', label: t('Weitere'), meters: this.extras}] : this.groups;
     },
+    isOpen(group) { return this.unfolded.includes(group.key); },
+    toggleFold(key) { this.unfolded = this.unfolded.includes(key) ? this.unfolded.filter(k => k !== key) : [...this.unfolded, key]; },
     inGroups(entityId) { return this.groups.some(group => group.meters.some(meter => meter.entity_id === entityId)); },
     pickable() { return options.filter(o => !this.picked.includes(o.entity_id)); },
     addExtra(entityId) {
@@ -144,6 +148,9 @@ function meterReadings(base, config, options, pick) {
         this.extras.push({entity_id: entityId, name: this.label(entityId), role: '', value: null, unit: ''});
       }
       this.toggle(entityId, true);
+      // Die Gruppe des Treffers aufklappen, sonst sieht man nicht, was passiert ist.
+      const hit = this.shownGroups.find(group => group.meters.some(meter => meter.entity_id === entityId));
+      if (hit && !this.isOpen(hit)) this.toggleFold(hit.key);
     },
     isListed(entityId) { return (this.intoEditor ? this.meters : config.meters).some(meter => meter.entity_id === entityId); },
     free(group) { return group.meters.filter(meter => !this.isListed(meter.entity_id)); },

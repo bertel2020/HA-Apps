@@ -7,10 +7,10 @@
         <tr class="sel-group-row">
           <td class="sel-col-check"><input type="checkbox" class="sel-group-all" :checked="groupState(group) === 'all'" :indeterminate="groupState(group) === 'some'"
                  :disabled="!free(group).length" @change="toggleGroup(group, $event.target.checked)" :aria-label="t('Alle in {name} markieren', {name: group.label})"></td>
-          <th scope="colgroup" colspan="3"><span x-text="group.label"></span> <span class="sel-n" x-text="t('{count} von {total}', {count: countIn(group), total: group.meters.length})"></span></th>
+          <th scope="colgroup" colspan="3"><button type="button" class="meter-fold" @click="toggleFold(group.key)" :aria-expanded="isOpen(group).toString()"><span class="meter-fold-ico" aria-hidden="true"></span><span x-text="group.label"></span> <span class="sel-n" x-text="t('{count} von {total}', {count: countIn(group), total: group.meters.length})"></span></button></th>
         </tr>
         <template x-for="meter in group.meters" :key="meter.entity_id">
-          <tr class="sel-row" :class="{'is-locked': isListed(meter.entity_id)}">
+          <tr class="sel-row" x-show="isOpen(group)" :class="{'is-locked': isListed(meter.entity_id)}">
             <td class="sel-col-check"><input type="checkbox" class="sel-check" :checked="isListed(meter.entity_id) || picked.includes(meter.entity_id)"
                    :disabled="isListed(meter.entity_id)" @change="toggle(meter.entity_id, $event.target.checked)" :aria-label="t('{name} markieren', {name: meter.name})"></td>
             <td class="sel-col-entity"><span class="sel-name"><span x-text="meter.name"></span> <span class="edash-ha-tag" x-show="isListed(meter.entity_id)">{{ _("schon in der Liste") }}</span></span><span class="sel-id" x-text="meter.entity_id"></span></td>
