@@ -5163,12 +5163,16 @@
     "{count} Monate": "{count} mois",
     "{count} Quartale": "{count} trimestres",
     "{count} Jahre": "{count} ans",
-    "wie im Vorjahr": "comme l’année précédente",
-    "{percent} % mehr als im Vorjahr": "{percent} % de plus que l’année précédente",
-    "{percent} % weniger als im Vorjahr": "{percent} % de moins que l’année précédente",
     "Verlauf von {name}": "Historique de {name}",
     "Zuwachs": "Hausse",
-    "zum Vorjahr": "vs année précédente"
+    "{delta} zum Vorjahr": "{delta} vs année précédente",
+    "läuft noch": "en cours",
+    "Zählername": "Compteur",
+    "Zählerliste": "Compteurs",
+    "Zähler aufnehmen": "Ajouter un compteur",
+    "Datenlücke": "Lacune de données",
+    "Teilzeitraum": "Période partielle",
+    "erst seit {date}": "seulement depuis le {date}"
   },
   "js": {
     "Anzahl": "Nombre",

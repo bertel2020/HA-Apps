@@ -5163,12 +5163,16 @@
     "{count} Monate": "{count} meses",
     "{count} Quartale": "{count} trimestres",
     "{count} Jahre": "{count} anos",
-    "wie im Vorjahr": "igual ao ano anterior",
-    "{percent} % mehr als im Vorjahr": "{percent}% mais do que no ano anterior",
-    "{percent} % weniger als im Vorjahr": "{percent}% menos do que no ano anterior",
     "Verlauf von {name}": "Histórico de {name}",
     "Zuwachs": "Aumento",
-    "zum Vorjahr": "face ao ano anterior"
+    "{delta} zum Vorjahr": "{delta} face ao ano anterior",
+    "läuft noch": "em curso",
+    "Zählername": "Contador",
+    "Zählerliste": "Contadores",
+    "Zähler aufnehmen": "Adicionar contador",
+    "Datenlücke": "Falha de dados",
+    "Teilzeitraum": "Período parcial",
+    "erst seit {date}": "só desde {date}"
   },
   "js": {
     "Anzahl": "Quantidade",

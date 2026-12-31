@@ -26,11 +26,9 @@ function meterReadings(base, config, options, pick) {
     months: [t('Januar'), t('Februar'), t('März'), t('April'), t('Mai'), t('Juni'),
       t('Juli'), t('August'), t('September'), t('Oktober'), t('November'), t('Dezember')],
 
-    // Am Handy klappt table-cards.js die Karten ein; eine mit Warnung bleibt offen.
     init() {
       // Die Startkarte zeigt die Netzzähler mit Stand.
       if (this.$root.querySelector('.meter-select')) this.loadGroups();
-      setTimeout(() => this.$root.querySelectorAll('.meter-dt tr[data-warn] .dt-card-toggle').forEach(button => button.click()), 0);
     },
 
     // Die Uhrzeit bleibt beim Tageswechsel über den Kalender bewusst nicht stehen: neuer Tag, wieder Tagesende.
@@ -202,10 +200,11 @@ function meterReadings(base, config, options, pick) {
       this.status = '';
       button.classList.add('is-copied');
       // Knöpfe mit Text sagen es selbst; der Symbolknopf wird nur eingefärbt und meldet es in der Statuszeile.
-      const label = button.dataset.done ? button.textContent : '';
+      const label = button.dataset.done ? (button.dataset.label ||= button.textContent) : '';
       if (label) button.textContent = button.dataset.done;
       else this.status = t('In Zwischenablage kopiert.');
-      setTimeout(() => {
+      clearTimeout(button.copyTimer);
+      button.copyTimer = setTimeout(() => {
         button.classList.remove('is-copied');
         if (label) button.textContent = label;
         this.status = '';

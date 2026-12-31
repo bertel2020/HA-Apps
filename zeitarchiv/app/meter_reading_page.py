@@ -10,7 +10,7 @@ import re
 from calendar import monthrange
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from decimal import ROUND_DOWN, Decimal, localcontext
+from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal, localcontext
 from pathlib import Path
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
@@ -29,7 +29,7 @@ from .formatting import (
     format_timestamp,
 )
 from .i18n import tr
-from .storage import hot_cache, meter_reading, query
+from .storage import hot_cache, hotbuffer, meter_reading, query, rollup
 from .storage.index import Index
 
 SETTING = meter_reading.SETTING
@@ -39,6 +39,8 @@ MAX_NUMBER_LENGTH = 40
 MAX_NAME_LENGTH = 40
 #: Kürzere Fristen als zwei Jahre reichen für eine Jahresabrechnung nicht.
 SHORT_RETENTION = {"30d", "90d", "365d"}
+#: Ist der Stand an einer Zeitraumgrenze älter, wird mit diesem Zeitraum nicht verglichen.
+GAP_AFTER = 2 * 86400.0
 _YEARLY = re.compile(r"\d{2}-\d{2}", re.ASCII)
 _ONCE = re.compile(r"\d{4}-\d{2}-\d{2}", re.ASCII)
 _TIME = re.compile(r"([01]\d|2[0-3]):[0-5]\d", re.ASCII)
@@ -243,9 +245,12 @@ def resolve_moment(params, dates: list[dict], now: datetime) -> Moment:
     if not _TIME.fullmatch(clock):
         clock = ""
     if clock:
-        # Die gewählte Minute zählt mit: gesucht wird vor dem Beginn der nächsten.
-        chosen = datetime.combine(day, datetime.strptime(clock, "%H:%M").time(), now.tzinfo).timestamp() + 60.0
-        return Moment(day, clock, min(chosen, latest), False, pick)
+        # fold=1: In der doppelten Stunde der Zeitumstellung ist der zweite Durchlauf gemeint.
+        chosen = datetime.combine(day, datetime.strptime(clock, "%H:%M").time(), now.tzinfo).replace(fold=1).timestamp()
+        if chosen <= now.timestamp():
+            # Die gewählte Minute zählt mit: gesucht wird vor dem Beginn der nächsten.
+            return Moment(day, clock, min(chosen + 60.0, latest), False, pick)
+        clock = ""  # Uhrzeit, die erst noch kommt
     return Moment(day, "", min(meter_reading.end_of_day(day, now.tzinfo), latest), day == today, pick)
 
 
@@ -353,14 +358,89 @@ def _percent(current: Decimal | None, before: Decimal | None) -> int | None:
     return round((current - before) / before * 100)
 
 
-def _compare_text(percent: int | None) -> str:
+def _directions(index: Index) -> dict[str, str]:
+    """Ob mehr günstig ("up") oder ungünstig ("down") ist, nach der Rolle im Energiedashboard. Was dort fehlt,
+    bleibt ohne Wertung."""
+    from .energiedashboard_routes import _load_config  # spät: das Modul ist groß
+
+    config = _load_config(index)
+
+    def of(key: str) -> list:
+        return [row.get("entity_id") for row in config.get(key) or []]
+
+    result = dict.fromkeys(of("verbraucher") + list(grid_meters(config, "netzbezug")), "down")
+    result.update(dict.fromkeys(of("erzeuger") + list(grid_meters(config, "einspeisung")), "up"))
+    return result
+
+
+def _percent_text(percent: int | None) -> str:
+    """Wie in den Vergleichstabellen: Pfeil und echtes Minus."""
     if percent is None:
         return ""
     if percent == 0:
-        return tr("wie im Vorjahr")
-    if percent > 0:
-        return tr("{percent} % mehr als im Vorjahr", percent=percent)
-    return tr("{percent} % weniger als im Vorjahr", percent=-percent)
+        return "± 0 %"
+    if percent > 999:
+        return "▲ > 999 %"
+    return f"▲ +{percent} %" if percent > 0 else f"▼ −{-percent} %"
+
+
+def _tone(percent: int | None, better: str | None) -> str:
+    if not percent or not better:
+        return ""
+    return "good" if (percent > 0) == (better == "up") else "bad"
+
+
+def _change_text(gain: Decimal | None, decimals: int | None = None) -> str | None:
+    """Ein Zuwachs braucht weniger Stellen als ein Stand: ab 100 keine, unter 1 bis zu drei, nie mehr als der Zähler."""
+    if gain is None:
+        return None
+    size = abs(gain)
+    digits = 0 if size >= Decimal("99.95") else 1 if size >= Decimal("9.995") else 2 if size >= Decimal("0.9995") else 3
+    if decimals is not None:
+        digits = min(digits, decimals)
+    with localcontext() as context:
+        context.prec = 400
+        rounded = gain.quantize(Decimal(1).scaleb(-digits), rounding=ROUND_HALF_UP)
+    text = _text(truncate(rounded, None), grouped=True)
+    return "+" + text if rounded > 0 else text.replace("-", "−")
+
+
+def _gain(data_dir: Path, index: Index, entity_id: str, start_ts: float, end_ts: float, difference: Decimal,
+          stale: list[tuple[float, float]], tz: ZoneInfo, now: datetime, cache) -> Decimal:
+    """Zuwachs in [start, end) nach der Zählerregel der App, aus denselben Monats- und Tageswerten wie die Charts
+    (Rücksetzer zählen wie dort). Reicht ein noch nicht archivierter früherer Monat hinein oder gibt es keine solchen
+    Werte, gilt der Unterschied der beiden Stände."""
+    if any(first < end_ts and following > start_ts for first, following in stale):
+        return difference
+    start, end = datetime.fromtimestamp(start_ts, tz), datetime.fromtimestamp(end_ts, tz)
+    current = now.astimezone(tz).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    found = []
+    if start < current:  # archivierte Monate aus den Rollups
+        found = query._month_rows_until(  # noqa: SLF001
+            data_dir, index, entity_id, "counter", start, min(end, current), tz, now, cache)
+        if not found:
+            return difference
+    if end > current:  # der laufende Monat steht noch in keinem Rollup
+        found += query._counter_sections(  # noqa: SLF001
+            data_dir, index, entity_id, max(start, current), end, tz, now, rollup.named_bucket_key(tz, "monat"),
+            cache, query.RowBudget(query.MAX_RAW_SCAN_ROWS))
+    values = [item.value for item in found if item.value is not None]
+    return _decimal(sum(values)) if values else difference
+
+
+def _unarchived(data_dir: Path, entity_id: str, tz: ZoneInfo, now: datetime) -> list[tuple[float, float]]:
+    """(Beginn, Ende) der früheren Monate, die noch nicht im Archiv stehen."""
+    result = []
+    for path in hotbuffer.find_stale_hot_files(data_dir, entity_id, now.timestamp(), tz):
+        year, month = int(path.stem[-7:-3]), int(path.stem[-2:])
+        result.append((datetime(year, month, 1, tzinfo=tz).timestamp(),
+                       datetime(year + month // 12, month % 12 + 1, 1, tzinfo=tz).timestamp()))
+    return result
+
+
+def _year_before(moment_ts: float, tz: ZoneInfo) -> float:
+    at = datetime.fromtimestamp(moment_ts, tz)
+    return at.replace(year=at.year - 1, day=min(at.day, monthrange(at.year - 1, at.month)[1])).timestamp()
 
 
 def add_history(data_dir: Path, index: Index, meter_rows: list[dict], moment: Moment, dates: list[dict],
@@ -374,34 +454,57 @@ def add_history(data_dir: Path, index: Index, meter_rows: list[dict], moment: Mo
     days = [pick_day(kind, moment.day - timedelta(days=1), dates)]
     while len(days) < span + per_year:
         days.append(neighbour(days[-1], kind, -1, dates))
-    # Ein angebrochener Zeitraum wird nicht mit einem ganzen aus dem Vorjahr verglichen.
     full = pick_day(kind, moment.day, dates) == moment.day and moment.before_ts >= meter_reading.end_of_day(moment.day, tz)
     moments = [moment.before_ts] + [meter_reading.end_of_day(day, tz) for day in days]
+    # Ein angebrochener Zeitraum wird nur mit demselben Stück aus dem Vorjahr verglichen.
+    period_note = "" if full else tr("läuft noch") if moment.before_ts >= now.timestamp() else tr("Teilzeitraum")
+    directions = _directions(index)
     labels = [formats.format_date(datetime.combine(day, datetime.min.time())) for day in [moment.day, *days]]
 
     cache = query.QueryReadCache(hot_cache.SHARED)
     entities = index.get_entities([row["entity_id"] for row in meter_rows])
     for row in meter_rows:
-        row.update(change=None, compare="", more=False, bars=[], history=[])
+        row.update(change=None, compare="", tone="", since="", bars=[], history=[])
         entity = entities.get(row["entity_id"])
         if entity is None or entity["first_ts"] is None:
             continue
         decimals = decimals_to_int(entity["decimals"])
-        values: list[Decimal | None] = []
-        for before_ts in moments:
-            reading = None if before_ts <= entity["first_ts"] else meter_reading.reading_at(
-                data_dir, index, row["entity_id"], before_ts, tz, now=now, read_cache=cache, with_next=False)
-            values.append(None if reading is None else _decimal(reading.value))
-        gains = [None if a is None or b is None else a - b for a, b in zip(values, values[1:])]
-        percents = [_percent(gains[i], gains[i + per_year]) for i in range(span)]
-        if not full:
-            percents[0] = None
-        top = max((gain for gain in gains[:span] if gain is not None and gain > 0), default=None)
-
-        def signed(gain: Decimal | None, decimals: int | None = decimals) -> str | None:
-            if gain is None:
+        def stand(before_ts: float, row: dict = row, entity: dict = entity) -> tuple[Decimal, float] | None:
+            if before_ts <= entity["first_ts"]:
                 return None
-            return ("+" if gain > 0 else "") + _text(truncate(gain, decimals), grouped=True)
+            reading = meter_reading.reading_at(
+                data_dir, index, row["entity_id"], before_ts, tz, now=now, read_cache=cache, with_next=False)
+            return None if reading is None else (_decimal(reading.value), reading.ts)
+
+        unarchived = _unarchived(data_dir, row["entity_id"], tz, now)
+
+        def gained(older: tuple | None, newer: tuple | None, start_ts: float, end_ts: float, row: dict = row,
+                   unarchived: list = unarchived) -> Decimal | None:
+            if older is None or newer is None:
+                return None
+            return _gain(data_dir, index, row["entity_id"], start_ts, end_ts, newer[0] - older[0], unarchived, tz, now, cache)
+
+        def stale(point: tuple | None, at: float) -> bool:
+            return point is not None and at - point[1] > GAP_AFTER
+
+        points = [stand(before_ts) for before_ts in moments]
+        values = [None if point is None else point[0] for point in points]
+        gains = [gained(points[i + 1], points[i], moments[i + 1], moments[i]) for i in range(len(moments) - 1)]
+        gaps = [stale(points[i], moments[i]) or stale(points[i + 1], moments[i + 1]) for i in range(len(gains))]
+        priors = [(gains[i + per_year], gaps[i + per_year]) for i in range(span)]
+        if not full:
+            then_ts = _year_before(moment.before_ts, tz)
+            then = stand(then_ts)
+            priors[0] = (gained(points[per_year + 1], then, moments[per_year + 1], then_ts),
+                         stale(then, then_ts) or stale(points[per_year + 1], moments[per_year + 1]))
+        percents = [_percent(gains[i], priors[i][0]) for i in range(span)]
+        # Nach einer Datenlücke sähe der Vergleich wie Sparen oder Mehrverbrauch aus.
+        lacking = [percents[i] is not None and (gaps[i] or priors[i][1]) for i in range(span)]
+        percents = [None if lacking[i] else percents[i] for i in range(span)]
+        if values[0] is not None and values[1] is None and entity["first_ts"] >= moments[1]:
+            row["since"] = tr("erst seit {date}", date=formats.format_date(datetime.fromtimestamp(entity["first_ts"], tz)))
+        top = max((gain for gain in gains[:span] if gain is not None and gain > 0), default=None)
+        better = directions.get(row["entity_id"])
 
         history = []
         for i in range(span):
@@ -410,19 +513,23 @@ def add_history(data_dir: Path, index: Index, meter_rows: list[dict], moment: Mo
             gain, percent = gains[i], percents[i]
             bar = max(4, round(gain / top * 100)) if top and gain is not None and gain > 0 else 0
             history.append({"date": labels[i], "value": _text(truncate(values[i], decimals), grouped=True),
-                            "change": signed(gain), "bar": bar,
-                            "percent": "" if percent is None else f"{'+' if percent > 0 else ''}{percent} %"})
+                            "change": _change_text(gain, decimals), "bar": bar,
+                            "percent": tr("Lücke") if lacking[i] else _percent_text(percent), "tone": _tone(percent, better)})
         if not any(entry["change"] is not None for entry in history):
             continue
-        bars = [entry["bar"] for entry in reversed(history)]
-        row.update(change=signed(gains[0]), compare=_compare_text(percents[0]), more=(percents[0] or 0) > 0,
-                   bars=[0] * (span - len(bars)) + bars, history=history)
+        bars = [{"height": entry["bar"], "title": f"{entry['date']}: {entry['change'] or '—'} {row['unit']}".strip()}
+                for entry in reversed(history)]
+        compare = _percent_text(percents[0])
+        row.update(change=history[0]["change"], tone=_tone(percents[0], better), history=history,
+                   compare=tr("{delta} zum Vorjahr", delta=compare) if compare else tr("Datenlücke") if lacking[0] else "",
+                   bars=[{"height": 0, "title": ""}] * (span - len(bars)) + bars)
 
     title = {"month": tr("{count} Monate", count=span), "quarter": tr("{count} Quartale", count=span)}
     return {
         "since_label": tr("Seit {date}", date=labels[1]),
         "span_label": title.get(kind, tr("{count} Jahre", count=span)),
-        "has_history": any(row["history"] for row in meter_rows),
+        "has_history": any(row["history"] or row["since"] for row in meter_rows),
+        "period_note": period_note,
     }
 
 

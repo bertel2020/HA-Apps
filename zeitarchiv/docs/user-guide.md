@@ -950,8 +950,14 @@ mindestens ein Zähler im Archiv ist.
   dabei, wann der nächste Wert kam. Nachkommastellen werden abgeschnitten,
   nicht gerundet.
 - **Änderung und Verlauf:**
-  - **Seit …** zeigt den Zuwachs seit dem vorigen Stichtag und, bei einem
-    vollen Zeitraum, den Vergleich mit dem Vorjahr.
+  - **Seit …** zeigt den Zuwachs seit dem vorigen Stichtag, gerundet; der
+    Zählerstand selbst behält alle Stellen. Rücksetzer zählen wie in den Charts.
+  - Der Vergleich mit dem Vorjahr ist grün oder rot, je nachdem, ob die Änderung
+    nach der Rolle im Energiedashboard günstig ist; sonst bleibt er neutral.
+  - Ein noch laufender oder angebrochener Zeitraum (**läuft noch**,
+    **Teilzeitraum**) wird mit demselben Stück des Vorjahres verglichen.
+  - Fehlen an einer Zeitraumgrenze seit mehr als zwei Tagen Werte, steht
+    **Datenlücke** statt eines Vergleichs.
   - Die Balken zeigen die letzten 12 Monate, 8 Quartale oder 5 Jahre, je nach
     gewählter Schnellwahl.
   - Ein Klick auf die Zeile klappt die früheren Stichtage auf.

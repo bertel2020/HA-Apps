@@ -5163,12 +5163,16 @@
     "{count} Monate": "{count} mesi",
     "{count} Quartale": "{count} trimestri",
     "{count} Jahre": "{count} anni",
-    "wie im Vorjahr": "come l’anno precedente",
-    "{percent} % mehr als im Vorjahr": "{percent}% in più dell’anno precedente",
-    "{percent} % weniger als im Vorjahr": "{percent}% in meno dell’anno precedente",
     "Verlauf von {name}": "Cronologia di {name}",
     "Zuwachs": "Incremento",
-    "zum Vorjahr": "vs anno prec."
+    "{delta} zum Vorjahr": "{delta} vs anno prec.",
+    "läuft noch": "in corso",
+    "Zählername": "Contatore",
+    "Zählerliste": "Contatori",
+    "Zähler aufnehmen": "Aggiungi contatore",
+    "Datenlücke": "Dati mancanti",
+    "Teilzeitraum": "Periodo parziale",
+    "erst seit {date}": "solo dal {date}"
   },
   "js": {
     "Anzahl": "Numero",

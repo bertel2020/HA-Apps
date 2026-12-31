@@ -13,7 +13,7 @@ import pytest
 from _paths import APP
 
 from app import meter_reading_page as page
-from app.storage import entity_migration, hotbuffer, meter_reading
+from app.storage import entity_migration, hotbuffer, meter_reading, rotate
 from app.storage.index import Index
 
 TZ = ZoneInfo("Europe/Berlin")
@@ -519,7 +519,7 @@ def _monthly(tmp_path: Path, index: Index, entity_id: str = "sensor.verlauf") ->
         year, month = 2024 + (number - 1) // 12, (number - 1) % 12 + 1
         value += 110 if year == 2026 else 100
         _write(tmp_path, index, entity_id, datetime.combine(page._month_end(year, month), datetime.min.time(), TZ).replace(hour=23), value)
-    _write(tmp_path, index, entity_id, datetime(2026, 12, 10, 8, 0, tzinfo=TZ), value + 50)
+    _write(tmp_path, index, entity_id, datetime(2026, 12, 14, 8, 0, tzinfo=TZ), value + 50)
     page.save_config(index, {"meters": [{"entity_id": entity_id}], "dates": [{"name": "a", "day": "03-31"}]})
 
 
@@ -533,20 +533,55 @@ def test_a_month_end_shows_the_consumption_and_the_year_before(tmp_path: Path, i
     data, row = _view(tmp_path, index, pick="month")
 
     assert (data["since_label"], data["span_label"]) == ("Seit 31.10.2026", "12 Monate")
-    assert (row["change"], row["compare"]) == ("+110", "10 % mehr als im Vorjahr")
+    assert (row["change"], row["compare"], data["period_note"]) == ("+110", "▲ +10 % zum Vorjahr", "")
     assert len(row["history"]) == 12 and len(row["bars"]) == 12
     newest, oldest = row["history"][0], row["history"][-1]
-    assert (newest["date"], newest["change"], newest["percent"], newest["bar"]) == ("30.11.2026", "+110", "+10 %", 100)
-    assert (oldest["date"], oldest["change"], oldest["percent"]) == ("31.12.2025", "+100", "0 %")
-    assert row["bars"][-1] == 100 and row["bars"][0] == 91
+    assert (newest["date"], newest["change"], newest["percent"], newest["bar"]) == ("30.11.2026", "+110", "▲ +10 %", 100)
+    assert (oldest["date"], oldest["change"], oldest["percent"]) == ("31.12.2025", "+100", "± 0 %")
+    assert [row["bars"][i]["height"] for i in (0, -1)] == [91, 100]
+    assert row["bars"][-1]["title"] == "30.11.2026: +110 kWh"
 
 
-def test_now_counts_since_the_last_month_end_without_comparing_half_a_month(tmp_path: Path, index: Index) -> None:
+def test_a_running_month_is_compared_with_the_same_part_a_year_before(tmp_path: Path, index: Index) -> None:
     _monthly(tmp_path, index)
+    _write(tmp_path, index, "sensor.verlauf", datetime(2025, 12, 14, 8, 0, tzinfo=TZ), 2440.0)
+
     data, row = _view(tmp_path, index)
 
-    assert data["since_label"] == "Seit 30.11.2026"
-    assert (row["change"], row["compare"], row["history"][0]["percent"]) == ("+50", "", "")
+    assert (data["since_label"], data["period_note"]) == ("Seit 30.11.2026", "läuft noch")
+    assert (row["change"], row["compare"], row["history"][0]["percent"]) == ("+50", "▲ +25 % zum Vorjahr", "▲ +25 %")
+
+
+@pytest.mark.parametrize(("config", "tone"), [
+    ({"netzbezug": "sensor.verlauf"}, "bad"), ({"einspeisung": "sensor.verlauf"}, "good"),
+    ({"erzeuger": [{"entity_id": "sensor.verlauf"}]}, "good"), ({"verbraucher": [{"entity_id": "sensor.verlauf"}]}, "bad"),
+    ({}, ""),
+])
+def test_the_colour_says_whether_more_is_good(
+    tmp_path: Path, index: Index, monkeypatch: pytest.MonkeyPatch, config: dict, tone: str,
+) -> None:
+    from app import energiedashboard_routes
+
+    monkeypatch.setattr(energiedashboard_routes, "_load_config", lambda _index: config)
+    _monthly(tmp_path, index)
+
+    _, row = _view(tmp_path, index, pick="month")
+
+    assert (row["tone"], row["history"][0]["tone"]) == (tone, tone)
+
+
+@pytest.mark.parametrize(("gain", "text"), [
+    (1088.342, "+1.088"), (99.96, "+100"), (50.04, "+50"), (2.841, "+2,84"), (0.04, "+0,04"), (0.24, "+0,24"), (-0.01, "−0,01"), (0.0, "0"),
+])
+def test_a_change_is_shown_with_fewer_digits_than_a_reading(tmp_path: Path, index: Index, gain: float, text: str) -> None:
+    _counter(index, "sensor.klein")
+    _write(tmp_path, index, "sensor.klein", datetime(2026, 10, 31, 23, 0, tzinfo=TZ), 2000.0)
+    _write(tmp_path, index, "sensor.klein", datetime(2026, 11, 30, 23, 0, tzinfo=TZ), 2000.0 + gain)
+    page.save_config(index, {"meters": [{"entity_id": "sensor.klein"}]})
+
+    _, row = _view(tmp_path, index, pick="month")
+
+    assert row["change"] == text
 
 
 def test_the_span_follows_the_active_choice(tmp_path: Path, index: Index) -> None:
@@ -561,15 +596,92 @@ def test_the_span_follows_the_active_choice(tmp_path: Path, index: Index) -> Non
     assert [entry["date"] for entry in row["history"]] == ["31.03.2026", "31.03.2025"]
 
 
-def test_a_falling_counter_is_shown_without_bar_or_percent(tmp_path: Path, index: Index) -> None:
+def test_a_reset_counts_like_in_the_rest_of_the_app(tmp_path: Path, index: Index) -> None:
     _counter(index, "sensor.neu")
-    for day, value in ((datetime(2026, 10, 31, 23, 0), 900.0), (datetime(2026, 11, 30, 23, 0), 5.0)):
+    for day, value in ((datetime(2026, 11, 30, 23, 0), 900.0), (datetime(2026, 12, 5, 12, 0), 0.0),
+                       (datetime(2026, 12, 10, 12, 0), 1000.0)):
         _write(tmp_path, index, "sensor.neu", day.replace(tzinfo=TZ), value)
     page.save_config(index, {"meters": [{"entity_id": "sensor.neu"}]})
 
+    _, row = _view(tmp_path, index)
+
+    assert row["change"] == "+1.000"
+
+
+def test_an_archived_month_with_a_reset_uses_the_rollup(tmp_path: Path, index: Index) -> None:
+    _counter(index, "sensor.alt")
+    for day, value in ((datetime(2026, 10, 31, 23, 0), 900.0), (datetime(2026, 11, 30, 23, 0), 5.0)):
+        _write(tmp_path, index, "sensor.alt", day.replace(tzinfo=TZ), value)
+    rotate.rotate_all_stale(tmp_path, index, TZ, now=NOW)
+    page.save_config(index, {"meters": [{"entity_id": "sensor.alt"}]})
+
     _, row = _view(tmp_path, index, pick="month")
 
-    assert (row["change"], row["compare"], row["history"][0]["bar"]) == ("-895", "", 0)
+    assert (row["change"], row["history"][0]["bar"]) == ("+5", 100)
+
+
+@pytest.mark.parametrize("rotated", [False, True])
+def test_the_increase_is_the_same_before_and_after_archiving(tmp_path: Path, index: Index, rotated: bool) -> None:
+    _monthly(tmp_path, index)
+    if rotated:
+        rotate.rotate_all_stale(tmp_path, index, TZ, now=NOW)
+    for pick, change in (("month", "+110"), ("quarter", "+330"), ("year", "+1.200"), ("d0", "+1.230")):
+        assert _view(tmp_path, index, pick=pick)[1]["change"] == change, pick
+
+
+def test_a_gap_is_not_reported_as_a_saving(tmp_path: Path, index: Index) -> None:
+    _counter(index, "sensor.still")
+    for month in range(8, 32):  # Aug 2024 bis Jul 2026, danach verstummt
+        year, number = 2024 + (month - 1) // 12, (month - 1) % 12 + 1
+        _write(tmp_path, index, "sensor.still",
+               datetime.combine(page._month_end(year, number), datetime.min.time(), TZ).replace(hour=23), 100.0 * month)
+    page.save_config(index, {"meters": [{"entity_id": "sensor.still"}]})
+
+    _, row = _view(tmp_path, index, pick="month")
+
+    assert (row["compare"], row["tone"], row["history"][0]["percent"]) == ("Datenlücke", "", "Lücke")
+
+
+@pytest.mark.parametrize(("params", "note"), [
+    ({}, "läuft noch"), ({"pick": "month"}, ""), ({"date": "2026-12-05"}, "Teilzeitraum"),
+    ({"pick": "month", "date": "2026-11-30", "time": "12:00"}, "Teilzeitraum"),
+])
+def test_only_a_period_reaching_now_is_called_running(tmp_path: Path, index: Index, params: dict, note: str) -> None:
+    _monthly(tmp_path, index)
+    assert _view(tmp_path, index, **params)[0]["period_note"] == note
+
+
+def test_a_huge_percentage_is_capped() -> None:
+    assert page._percent_text(299900) == "▲ > 999 %"
+
+
+def test_a_meter_that_started_in_the_period_says_since_when(tmp_path: Path, index: Index) -> None:
+    _counter(index, "sensor.jung")
+    _write(tmp_path, index, "sensor.jung", datetime(2026, 12, 3, 8, 0, tzinfo=TZ), 7.0)
+    page.save_config(index, {"meters": [{"entity_id": "sensor.jung"}]})
+
+    data, row = _view(tmp_path, index)
+
+    assert (row["change"], row["since"], data["has_history"]) == (None, "erst seit 03.12.2026", True)
+
+
+def test_a_time_still_to_come_means_now() -> None:
+    moment = page.resolve_moment({"date": "2026-12-15", "time": "23:00"}, [], NOW)
+    assert (moment.time, moment.is_now) == ("", True)
+
+
+def test_the_repeated_hour_means_its_second_pass() -> None:
+    moment = page.resolve_moment({"date": "2026-10-25", "time": "02:30"}, [], NOW)
+    assert moment.before_ts == datetime(2026, 10, 25, 2, 30, fold=1, tzinfo=TZ).timestamp() + 60
+
+
+def test_a_value_stamped_at_midnight_belongs_to_the_day_before(tmp_path: Path, index: Index) -> None:
+    # Zusammengefasste Werte tragen das Ende ihres Fensters.
+    _counter(index, "sensor.stunde")
+    _write(tmp_path, index, "sensor.stunde", datetime(2026, 8, 15, 0, 0, tzinfo=TZ), 42.0)
+    reading = meter_reading.reading_at(
+        tmp_path, index, "sensor.stunde", meter_reading.end_of_day(date(2026, 8, 14), TZ), TZ, now=NOW)
+    assert reading is not None and reading.value == 42.0
 
 
 def test_the_change_columns_and_the_history_appear_in_the_page() -> None:
@@ -592,5 +704,31 @@ def test_the_change_columns_and_the_history_appear_in_the_page() -> None:
         html = client.get("/zaehlerstaende").text
         assert "meter-detail" in html and 'class="meter-spark"' in html and "Seit " in html
         assert 'data-cards="off"' in html and "toggleRow" in html
+        assert "▸" in html and 'class="meter-slot" title="' in html
+        # Am Handy stehen Messzeit und Hinweis unter dem Stand; die Balken sind vorlesbar.
+        assert "meter-m-info" in html and 'role="img" aria-label="' in html
+        assert "<th class=\"meter-right\">Zählerstand</th>" in html and "<th>Zählername</th>" in html
     finally:
         main.index.set_setting(page.SETTING, "")
+
+
+def test_copying_twice_does_not_keep_the_done_label() -> None:
+    script = (APP / "static/js/pages/meter_readings.js").read_text()
+    program = script + """
+    const timers = [];
+    global.t = s => s; global.window = {isSecureContext: true};
+    global.setTimeout = fn => timers.push(fn) - 1; global.clearTimeout = id => { timers[id] = null; };
+    Object.defineProperty(global, 'navigator', {value: {clipboard: {writeText: async () => {}}}});
+    const page = meterReadings('', {meters: [], dates: []}, [], '');
+    const button = {textContent: 'Alle kopieren', dataset: {done: 'Kopiert'}, classList: {add() {}, remove() {}}};
+    (async () => {
+      await page.copy('x', button); await page.copy('x', button);
+      timers.filter(Boolean).forEach(fn => fn());
+      console.log(button.textContent);
+    })();
+    """
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node fehlt")
+    out = subprocess.run([node, "-e", program], capture_output=True, text=True, check=True).stdout.strip()
+    assert out == "Alle kopieren"

@@ -1,7 +1,7 @@
 {# Auswahltabelle nach Gruppen: Leerzustand der Seite „Zählerstände“ und Übernahme aus dem Bearbeiten-Dialog. #}
 <div class="tbl-wrap sel-table-wrap" x-show="shownGroups.length">
   <table class="dt sel-table" data-cards="off">
-    <thead><tr><th class="sel-col-check"></th><th class="sel-col-entity">{{ _("Zähler") }}</th><th class="sel-col-kind">{{ _("Rolle") }}</th><th class="sel-col-state meter-right">{{ _("Aktueller Stand") }}</th></tr></thead>
+    <thead><tr><th class="sel-col-check"></th><th class="sel-col-entity">{{ _("Zählername") }}</th><th class="sel-col-kind">{{ _("Rolle") }}</th><th class="sel-col-state meter-right">{{ _("Aktueller Stand") }}</th></tr></thead>
     <template x-for="group in shownGroups" :key="group.key">
       <tbody>
         <tr class="sel-group-row">

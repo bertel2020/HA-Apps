@@ -5163,12 +5163,16 @@
     "{count} Monate": "{count} months",
     "{count} Quartale": "{count} quarters",
     "{count} Jahre": "{count} years",
-    "wie im Vorjahr": "same as a year before",
-    "{percent} % mehr als im Vorjahr": "{percent}% more than a year before",
-    "{percent} % weniger als im Vorjahr": "{percent}% less than a year before",
     "Verlauf von {name}": "History of {name}",
     "Zuwachs": "Increase",
-    "zum Vorjahr": "vs. year before"
+    "{delta} zum Vorjahr": "{delta} vs. year before",
+    "läuft noch": "still running",
+    "Zählername": "Meter",
+    "Zählerliste": "Meters",
+    "Zähler aufnehmen": "Add meter",
+    "Datenlücke": "Data gap",
+    "Teilzeitraum": "Partial period",
+    "erst seit {date}": "only since {date}"
   },
   "js": {
     "Anzahl": "Count",

@@ -34,7 +34,11 @@ def reading_at(
     data_dir: Path, index: Index, entity_id: str, before_ts: float, tz: ZoneInfo, now: datetime | None = None,
     read_cache: query.QueryReadCache | None = None, with_next: bool = True,
 ) -> Reading | None:
-    """Stand unmittelbar vor ``before_ts``, None ohne Wert davor. Als gelöscht markierte Werte zählen nicht."""
+    """Stand bis ``before_ts``, None ohne Wert davor. Als gelöscht markierte Werte zählen nicht."""
+    # Ein zusammengefasster Wert trägt das Ende seines Fensters: Steht er genau auf Mitternacht, zählt er noch zum Tag.
+    # Am Monatsersten nicht, dort stempelt die Verdichtung das letzte Fenster vor die Grenze.
+    if datetime.fromtimestamp(before_ts, tz).day != 1:
+        before_ts += 0.001
     point = query._boundary_point(data_dir, entity_id, before_ts, tz, read_cache, index=index)  # noqa: SLF001
     if point is None:
         return None

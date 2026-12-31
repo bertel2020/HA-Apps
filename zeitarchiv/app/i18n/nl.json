@@ -5163,12 +5163,16 @@
     "{count} Monate": "{count} maanden",
     "{count} Quartale": "{count} kwartalen",
     "{count} Jahre": "{count} jaar",
-    "wie im Vorjahr": "gelijk aan het jaar ervoor",
-    "{percent} % mehr als im Vorjahr": "{percent}% meer dan het jaar ervoor",
-    "{percent} % weniger als im Vorjahr": "{percent}% minder dan het jaar ervoor",
     "Verlauf von {name}": "Verloop van {name}",
     "Zuwachs": "Toename",
-    "zum Vorjahr": "t.o.v. jaar ervoor"
+    "{delta} zum Vorjahr": "{delta} t.o.v. jaar ervoor",
+    "läuft noch": "loopt nog",
+    "Zählername": "Meter",
+    "Zählerliste": "Meters",
+    "Zähler aufnehmen": "Meter toevoegen",
+    "Datenlücke": "Datagat",
+    "Teilzeitraum": "Deelperiode",
+    "erst seit {date}": "pas sinds {date}"
   },
   "js": {
     "Anzahl": "Aantal",

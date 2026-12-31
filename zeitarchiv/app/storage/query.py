@@ -430,13 +430,14 @@ def _last_point_before(
         if stats is not None and stats.has_min_max and stats.min >= before_ts:
             continue
         table = parquet_file.read_row_group(group_index, columns=["ts", "value"])
-        candidates = [
-            (ts, value)
-            for ts, value in zip(
-                table.column("ts").to_pylist(), table.column("value").to_pylist()
-            )
-            if ts < before_ts
-        ]
+        table = table.filter(pc.less(table.column("ts"), before_ts))
+        if table.num_rows == 0:
+            continue
+        if not deleted:
+            # Spaltenweise statt Zeile für Zeile: Bei doppeltem Zeitstempel gilt wie unten der spätere in der Datei.
+            latest = pc.indices_nonzero(pc.equal(table.column("ts"), pc.max(table.column("ts"))))[-1].as_py()
+            return table.column("ts")[latest].as_py(), table.column("value")[latest].as_py()
+        candidates = list(zip(table.column("ts").to_pylist(), table.column("value").to_pylist()))
         if deleted and candidates:
             candidates = filter_deleted_occurrences(candidates, deleted)
         if candidates:
@@ -493,7 +494,8 @@ def _boundary_point(
     man gerade markiert hat, ließe die nächste Differenz als Tagesverbrauch erscheinen. Ohne ``index`` bleibt es beim
     ungefilterten Lesen (Aufrufer ohne Zugriff auf den Index)."""
     archive_dir = entity_dir(data_dir, "archive", entity_id)
-    current_month = datetime.fromtimestamp(before_ts, tz).strftime("%Y-%m")
+    # Der Monat unmittelbar VOR before_ts: Liegt die Grenze auf einem Monatsersten, kann dessen Datei nichts davor enthalten.
+    current_month = datetime.fromtimestamp(before_ts - 0.002, tz).strftime("%Y-%m")
 
     def point_in(month: str) -> tuple[float, float] | None:
         year, number = int(month[:4]), int(month[5:7])

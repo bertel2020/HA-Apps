@@ -51,11 +51,11 @@
     </div>
     <div class="tbl-wrap">
       <table class="dt meter-dt" data-cards="off">
-        <thead><tr><th>{{ _("Zähler") }}</th>{% if has_numbers %}<th>{{ _("Zählernummer") }}</th>{% endif %}<th>{{ _("Gemessen") }}</th>{% if has_notes %}<th>{{ _("Hinweis") }}</th>{% endif %}<th class="meter-right">{{ _("Stand") }}</th>{% if has_history %}<th class="meter-right">{{ since_label }}</th><th>{{ span_label }}</th>{% endif %}</tr></thead>
+        <thead><tr><th>{{ _("Zählername") }}</th>{% if has_numbers %}<th>{{ _("Zählernummer") }}</th>{% endif %}<th>{{ _("Gemessen") }}</th>{% if has_notes %}<th>{{ _("Hinweis") }}</th>{% endif %}<th class="meter-right">{{ _("Zählerstand") }}</th>{% if has_history %}<th class="meter-right">{{ since_label }}</th><th>{{ span_label }}</th>{% endif %}</tr></thead>
         <tbody>
           {% for row in rows %}
           <tr data-name="{{ row.name }}" data-number="{{ row.number }}" data-value="{{ row.copy_value }}" data-unit="{{ row.unit }}" data-measured="{{ row.measured }}"{% if row.warn %} data-warn="1"{% endif %}{% if row.history %} class="meter-has-history" @click="toggleRow($event, {{ row.entity_id | tojson | forceescape }})" :class="{ 'is-open': opened.includes({{ row.entity_id | tojson | forceescape }}) }"{% endif %}>
-            <td class="entity">{% if row.history %}<button type="button" class="meter-toggle" @click="toggleRow(null, {{ row.entity_id | tojson | forceescape }})" :aria-expanded="opened.includes({{ row.entity_id | tojson | forceescape }}).toString()" aria-label="{{ _('Verlauf von {name}', name=row.name) }}">›</button>{% endif %}<a href="{{ app_root }}/entities/{{ row.entity_id }}"><span class="name"><span class="name-text">{{ row.name }}</span></span><span class="id">{{ row.entity_id }}</span></a></td>
+            <td class="entity">{% if row.history %}<button type="button" class="meter-toggle" @click="toggleRow(null, {{ row.entity_id | tojson | forceescape }})" :aria-expanded="opened.includes({{ row.entity_id | tojson | forceescape }}).toString()" aria-label="{{ _('Verlauf von {name}', name=row.name) }}" x-text="opened.includes({{ row.entity_id | tojson | forceescape }}) ? '▾' : '▸'">▸</button>{% endif %}<a href="{{ app_root }}/entities/{{ row.entity_id }}"><span class="name"><span class="name-text">{{ row.name }}</span></span><span class="id">{{ row.entity_id }}</span></a>{% if row.number %}<span class="meter-m-info mono">{{ row.number }}</span>{% endif %}</td>
             {% if has_numbers %}<td class="va-mid">{% if row.number %}<span class="mono">{{ row.number }}</span>{% else %}<span class="cat-none">—</span>{% endif %}</td>{% endif %}
             <td class="va-mid">{% if row.date %}<span>{{ row.date }}<span class="ts-time">{{ row.time }}</span></span>{% else %}<span class="cat-none">—</span>{% endif %}</td>
             {% if has_notes %}<td class="va-mid">{% if row.note %}<span class="meter-note{{ ' is-warn' if row.warn }}">{{ row.note }}</span>{% else %}<span class="cat-none">—</span>{% endif %}</td>{% endif %}
@@ -68,22 +68,23 @@
                 <span class="cat-none">—</span>
                 {% endif %}
               </span>
+              {% if row.date or row.note %}<span class="meter-m-info">{% if row.date %}{{ row.date }} {{ row.time }}{% endif %}{% if row.date and row.note %} · {% endif %}{% if row.note %}<span class="meter-note{{ ' is-warn' if row.warn }}">{{ row.note }}</span>{% endif %}</span>{% endif %}
             </td>
             {% if has_history %}
             <td class="va-mid meter-right meter-change" data-label="{{ since_label }}">
-              {% if row.change is not none %}<span><b>{{ row.change }}</b> <span class="meter-unit">{{ row.unit }}</span></span>{% if row.compare %}<span class="meter-compare{{ ' is-more' if row.more }}">{{ row.compare }}</span>{% endif %}{% else %}<span class="cat-none">—</span>{% endif %}
+              {% if row.change is not none %}<span><b>{{ row.change }}</b> <span class="meter-unit">{{ row.unit }}</span></span>{% if row.compare %}<span class="meter-compare{% if row.tone %} is-{{ row.tone }}{% endif %}">{{ row.compare }}</span>{% endif %}{% if period_note %}<span class="meter-running">{{ period_note }}</span>{% endif %}{% elif row.since %}<span class="meter-running">{{ row.since }}</span>{% else %}<span class="cat-none">—</span>{% endif %}
             </td>
-            <td class="va-mid meter-bars">{% if row.bars %}<span class="meter-spark" aria-hidden="true">{% for bar in row.bars %}<i style="height:{{ bar }}%"></i>{% endfor %}</span>{% endif %}</td>
+            <td class="va-mid meter-bars">{% if row.bars %}<span class="meter-spark" role="img" aria-label="{{ span_label }}: {{ row.bars | selectattr('title') | map(attribute='title') | join(', ') }}">{% for bar in row.bars %}<span class="meter-slot" title="{{ bar.title }}"><i style="height:{{ bar.height }}%"></i></span>{% endfor %}</span>{% endif %}</td>
             {% endif %}
           </tr>
           {% if row.history %}
           <tr class="meter-detail" x-show="opened.includes({{ row.entity_id | tojson | forceescape }})" x-cloak>
             <td colspan="{{ 5 + (1 if has_numbers else 0) + (1 if has_notes else 0) }}">
               <table class="meter-hist">
-                <thead><tr><th>{{ _("Stichtag") }}</th><th>{{ _("Stand") }} {{ row.unit }}</th><th>{{ _("Zuwachs") }}</th><th>{{ _("zum Vorjahr") }}</th><th class="meter-hbar"></th></tr></thead>
+                <thead><tr><th>{{ _("Stichtag") }}</th><th>{{ _("Zählerstand") }} {{ row.unit }}</th><th>{{ _("Zuwachs") }}</th><th>{{ _("Vorjahr") }}</th><th class="meter-hbar"></th></tr></thead>
                 <tbody>
                   {% for entry in row.history %}
-                  <tr><td>{{ entry.date }}</td><td>{{ entry.value }}</td><td><b>{{ entry.change if entry.change is not none else "—" }}</b></td><td>{{ entry.percent }}</td><td class="meter-hbar"><i style="width:{{ entry.bar }}%"></i></td></tr>
+                  <tr><td>{{ entry.date }}</td><td>{{ entry.value }}</td><td><b>{{ entry.change if entry.change is not none else "—" }}</b></td><td><span class="meter-compare{% if entry.tone %} is-{{ entry.tone }}{% endif %}">{{ entry.percent }}</span></td><td class="meter-hbar"><i style="width:{{ entry.bar }}%"></i></td></tr>
                   {% endfor %}
                 </tbody>
               </table>
@@ -134,7 +135,7 @@
       <button type="button" class="btn" @click="$refs.editor.close()" aria-label="{{ _('Schließen') }}">✕</button>
     </div>
     <div class="entity-tabs" role="tablist">
-      <button type="button" role="tab" class="entity-tab" :class="{'is-active': tab === 'meters'}" :aria-selected="(tab === 'meters').toString()" @click="tab = 'meters'">{{ _("Zähler") }}<span class="meter-n" x-show="meters.length" x-text="meters.length"></span></button>
+      <button type="button" role="tab" class="entity-tab" :class="{'is-active': tab === 'meters'}" :aria-selected="(tab === 'meters').toString()" @click="tab = 'meters'">{{ _("Zählerliste") }}<span class="meter-n" x-show="meters.length" x-text="meters.length"></span></button>
       <button type="button" role="tab" class="entity-tab" :class="{'is-active': tab === 'dates'}" :aria-selected="(tab === 'dates').toString()" @click="tab = 'dates'">{{ _("Eigene Stichtage") }}<span class="meter-n" x-show="dates.length" x-text="dates.length"></span></button>
     </div>
 
@@ -161,9 +162,9 @@
     {# Der Picker der App (entity-picker.js). Ein Treffer wird sofort angehängt, das Feld bleibt leer. #}
     <span class="dd-picker-wrap meter-add" x-data="entityPicker([], '', (id) => add(id))"
           x-effect="options = available()" @click.outside="open = false" @keydown.escape="if (open) { $event.preventDefault(); open = false; }">
-      <button type="button" class="meter-addbtn" @click="toggleOpen($refs.search)" :aria-expanded="open.toString()">+ {{ _("Zähler hinzufügen") }}</button>
+      <button type="button" class="meter-addbtn" @click="toggleOpen($refs.search)" :aria-expanded="open.toString()">+ {{ _("Zähler aufnehmen") }}</button>
       <div class="dd-picker-popover dd-picker-popover-alpine" x-show="open" x-cloak>
-        <input type="search" class="dd-picker-popover-search" x-ref="search" x-model="search" placeholder="{{ _('Suchen …') }}" aria-label="{{ _('Zähler hinzufügen') }}">
+        <input type="search" class="dd-picker-popover-search" x-ref="search" x-model="search" placeholder="{{ _('Suchen …') }}" aria-label="{{ _('Zähler aufnehmen') }}">
         <template x-for="opt in filtered()" :key="opt.entity_id">
           <div class="dd-picker-row" tabindex="0" :title="opt.entity_id" @click="select(opt.entity_id)"
                @keydown.enter.prevent="select(opt.entity_id)" x-text="opt.label"></div>
@@ -238,7 +239,7 @@
       </button>
       {% if energy_count %}<span class="hint">{{ _("Wasser, Gas und alles außerhalb des Energiedashboards") }}</span>{% endif %}
       <div class="dd-picker-popover dd-picker-popover-alpine" x-show="open" x-cloak>
-        <input type="search" class="dd-picker-popover-search" x-ref="search" x-model="search" placeholder="{{ _('Suchen …') }}" aria-label="{{ _('Zähler hinzufügen') }}">
+        <input type="search" class="dd-picker-popover-search" x-ref="search" x-model="search" placeholder="{{ _('Suchen …') }}" aria-label="{{ _('Zähler aufnehmen') }}">
         <template x-for="opt in filtered()" :key="opt.entity_id">
           <div class="dd-picker-row" tabindex="0" :title="opt.entity_id" @click="select(opt.entity_id)"
                @keydown.enter.prevent="select(opt.entity_id)" x-text="opt.label"></div>

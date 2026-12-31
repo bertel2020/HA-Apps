@@ -5307,12 +5307,16 @@
     "{count} Monate": "{count} mies.",
     "{count} Quartale": "{count} kw.",
     "{count} Jahre": "{count} lat",
-    "wie im Vorjahr": "tyle co rok wcześniej",
-    "{percent} % mehr als im Vorjahr": "o {percent}% więcej niż rok wcześniej",
-    "{percent} % weniger als im Vorjahr": "o {percent}% mniej niż rok wcześniej",
     "Verlauf von {name}": "Historia: {name}",
     "Zuwachs": "Przyrost",
-    "zum Vorjahr": "do roku wcześniej"
+    "{delta} zum Vorjahr": "{delta} do roku wcześniej",
+    "läuft noch": "trwa",
+    "Zählername": "Licznik",
+    "Zählerliste": "Liczniki",
+    "Zähler aufnehmen": "Dodaj licznik",
+    "Datenlücke": "Luka w danych",
+    "Teilzeitraum": "Okres częściowy",
+    "erst seit {date}": "dopiero od {date}"
   },
   "js": {
     "Anzahl": "Liczba",

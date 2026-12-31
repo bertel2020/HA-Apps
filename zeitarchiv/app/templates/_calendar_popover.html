@@ -83,6 +83,7 @@
       {% if time_day is defined %}
       <label class="calendar-time">{{ _("Uhrzeit") }}
         <input type="time" value="{{ time_value }}" @blur='openTime({{ time_day | tojson }}, $event.target)'
+               @keydown.escape="$event.target.value = $event.target.defaultValue"
                @keydown.enter.prevent='openTime({{ time_day | tojson }}, $event.target)'>
       </label>
       {% endif %}
