@@ -34,7 +34,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from . import energy_series, meter_reading_page
+from . import energy_series, meter_reading_page, meter_reading_report
 from .formatting import entity_display_name
 from .read_access import ReadAccess
 from .storage import cleanup, hot_cache, meter_reading, rollup
@@ -220,6 +220,60 @@ def readings_answer(
     at_ts = min(before, moment) if at is None else before - 1.0
     return {"api_version": API_VERSION, "time_zone": app_tz.key, "at_ts": _ts_out(at_ts), "at": iso(at_ts, app_tz),
             "meters": meters}
+
+
+# --- Zählerbericht --------------------------------------------------------------------------------------------------
+
+REPORT_PERIODS = ("month", "quarter", "year")
+
+
+def report_answer(
+    data_dir: Path, index: Index, access: ReadAccess, app_tz: ZoneInfo, *, period: str | None, date_text: str | None,
+    start: str | None, end: str | None, now: datetime,
+) -> dict:
+    """Verbrauch im Zeitraum für die freigegebenen Zähler der Seite „Zählerstände“, als Zahlen und als Text. Anders
+    als die Seite rät die API nicht: Ein unklarer Zeitraum ist ein Fehler."""
+    now = now.astimezone(app_tz)
+    today = now.date()
+
+    def day(text: str, name: str) -> date:
+        try:
+            value = date.fromisoformat(text)
+        except ValueError:
+            raise _bad(f"{name} must be YYYY-MM-DD") from None
+        if not 1971 <= value.year <= 9999 or value > today:
+            raise _bad(f"{name} must not be in the future")
+        return value
+
+    if start is not None or end is not None:
+        if start is None or end is None or period is not None or date_text is not None:
+            raise _bad("use from and to together, without period and date")
+        if day(start, "from") > day(end, "to"):
+            raise _bad("from must not be after to")
+        params = {"from": start, "to": end}
+    else:
+        period = period or "month"
+        if period not in REPORT_PERIODS:
+            raise _bad("period must be month, quarter or year")
+        if date_text is not None:
+            day(date_text, "date")
+        else:
+            # Abgeschlossen heißt: gestern schon zu Ende. Am letzten Tag des Zeitraums läuft er noch.
+            date_text = meter_reading_page.pick_day(period, today - timedelta(days=1), []).isoformat()
+        params = {"pick": period, "date": date_text}
+    config = meter_reading_page.load_config(index)
+    meters = [meter for meter in config["meters"] if visible(index, access, meter["entity_id"]) is not None]
+    data = meter_reading_report.use_report(data_dir, index, meters, config["dates"], params, app_tz, now)
+    return {
+        "api_version": API_VERSION, "time_zone": app_tz.key, "from": data["from_iso"], "to": data["to_iso"],
+        "running": data["running"],
+        "meters": [{
+            "entity_id": row["entity_id"], "name": row["name"], "meter_number": row["number"],
+            "unit": row["unit"] or None, **{key: value if value is None else _round(value) if key != "change_percent"
+            else value for key, value in row["raw"].items()}, "note": row["note"],
+        } for row in data["rows"]],
+        "text": meter_reading_report.as_text(data),
+    }
 
 
 # --- Parameter ----------------------------------------------------------------------------------------------------

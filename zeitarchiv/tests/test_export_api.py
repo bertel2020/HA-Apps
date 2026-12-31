@@ -622,7 +622,7 @@ def test_openapi_describes_only_health_and_the_export_without_a_token(api) -> No
     assert answer.status_code == 200
     assert answer.headers["X-Zeitarchiv-Api-Version"] == "1"
     spec = answer.json()
-    assert list(spec["paths"]) == ["/api/health", "/api/v1/export/entities", "/api/v1/export/query", "/api/v1/export/readings"]
+    assert list(spec["paths"]) == ["/api/health", "/api/v1/export/entities", "/api/v1/export/query", "/api/v1/export/readings", "/api/v1/export/report"]
     assert spec["security"] == [{"readToken": []}]
     assert spec["components"]["securitySchemes"]["readToken"]["scheme"] == "bearer"
     assert "schemas" not in spec["components"]  # keine FastAPI-Validierungsfehler

@@ -130,8 +130,9 @@ def _use(data_dir: Path, index: Index, config: dict, params, tz: ZoneInfo, now: 
     for meter in config["meters"]:
         entity_id = meter["entity_id"]
         entity = entities.get(entity_id)
-        row = {"name": entity_id, "number": meter["number"], "unit": "", "start": None, "end": None, "gain": None,
-               "prior": None, "percent": "", "tone": "", "note": ""}
+        row = {"entity_id": entity_id, "name": entity_id, "number": meter["number"], "unit": "", "start": None,
+               "end": None, "gain": None, "prior": None, "percent": "", "tone": "", "note": "",
+               "raw": dict.fromkeys(("start", "end", "gain", "prior", "change_percent"))}
         rows.append(row)
         if entity is None:
             row["note"] = tr("Nicht mehr im Archiv")
@@ -145,11 +146,13 @@ def _use(data_dir: Path, index: Index, config: dict, params, tz: ZoneInfo, now: 
         start, end = stand(start_ts), stand(end_ts)
         for key, point in (("start", start), ("end", end)):
             if point is not None:
+                row["raw"][key] = float(point[0])
                 row[key] = page._text(page.truncate(point[0], decimals), grouped=True)  # noqa: SLF001
         gain = gained(start, end, start_ts, end_ts)
         old_start, old_end = stand(before_start), stand(before_end)
         prior = gained(old_start, old_end, before_start, before_end)
         row.update(gain=page._change_text(gain, decimals), prior=page._change_text(prior, decimals))  # noqa: SLF001
+        row["raw"].update({key: None if value is None else float(value) for key, value in (("gain", gain), ("prior", prior))})
         gap = page.stale(start, start_ts) or page.stale(end, end_ts)
         if end is None:
             row["note"] = tr("Kein Wert vor diesem Zeitpunkt")
@@ -160,6 +163,7 @@ def _use(data_dir: Path, index: Index, config: dict, params, tz: ZoneInfo, now: 
         percent = page._percent(gain, prior)  # noqa: SLF001
         if percent is not None and not (gap or page.stale(old_start, before_start) or page.stale(old_end, before_end)):
             row.update(percent=page._percent_text(percent), tone=page._tone(percent, directions.get(entity_id)))  # noqa: SLF001
+            row["raw"]["change_percent"] = percent
         if bounds:
             points = [stand(at) for at in bounds]
             amounts = [gained(points[i], points[i + 1], bounds[i], bounds[i + 1]) for i in range(len(bounds) - 1)]
@@ -178,6 +182,7 @@ def _use(data_dir: Path, index: Index, config: dict, params, tz: ZoneInfo, now: 
            if page._YEARLY.fullmatch(entry["day"])]  # noqa: SLF001
     return {
         "kind": "use", "title": tr("Zählerbericht"), "subtitle": subtitle, "landscape": True, "rows": rows,
+        "running": period["running"],
         "months": months, "chips": [{"label": label, "url": _link(kind="use", pick=pick), "active": period["pick"] == pick}
                                     for pick, label in fixed + own],
         "start_label": _date_text(period["start_day"]), "end_label": _date_text(period["end_day"]),
@@ -185,6 +190,36 @@ def _use(data_dir: Path, index: Index, config: dict, params, tz: ZoneInfo, now: 
         "previous_url": period["previous_url"], "next_url": period["next_url"],
         "pick": period["pick"], "date": params.get("date") or "", "time": "",
     }
+
+
+# --- Für die Export-API -------------------------------------------------------------------------------------------
+
+
+def as_text(data: dict) -> str:
+    """Der Bericht als reiner Text, etwa für eine E-Mail aus Home Assistant."""
+    lines = [f"{data['title']} {data['subtitle']}"]
+    for row in data["rows"]:
+        lines += ["", f"{row['name']} ({row['number']})" if row["number"] else row["name"]]
+        for label, key in ((data["start_label"], "start"), (data["end_label"], "end")):
+            if row[key] is not None:
+                lines.append(f"  {tr('Stand {date}', date=label)}: {row[key]} {row['unit']}".rstrip())
+        if row["gain"]:
+            compare = ""
+            if row["prior"]:
+                change = f", {row['percent']}" if row["percent"] else ""
+                compare = f" ({tr('Vorjahr')}: {row['prior']} {row['unit']}{change})"
+            lines.append(f"  {tr('Zuwachs')}: {row['gain']} {row['unit']}{compare}")
+        if row["note"]:
+            lines.append(f"  {row['note']}")
+    if not data["rows"]:
+        lines += ["", tr("Noch keine Zähler ausgewählt.")]
+    return "\n".join(lines)
+
+
+def use_report(data_dir: Path, index: Index, meters: list[dict], dates: list[dict], params: dict, tz: ZoneInfo,
+               now: datetime) -> dict:
+    """„Verbrauch im Zeitraum“ für genau diese Zähler (die Export-API gibt nur freigegebene hinein)."""
+    return _use(data_dir, index, {"meters": meters, "dates": dates}, params, tz, now)
 
 
 def context(data_dir: Path, index: Index, params, tz: ZoneInfo, now: datetime | None = None) -> dict:

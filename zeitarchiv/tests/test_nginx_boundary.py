@@ -45,6 +45,7 @@ PUBLIC_ENDPOINTS = {
     # Export-API für Skripte und Grafana (ROADMAP 1.65): nur mit dem Lese-Token.
     "/api/v1/export/entities", "/api/v1/export/query", "/api/v1/export/openapi.json",
     "/api/v1/export/readings",
+    "/api/v1/export/report",
 }
 
 #: Der Ingress-Proxy von Home Assistant, dazu der eigene Container.

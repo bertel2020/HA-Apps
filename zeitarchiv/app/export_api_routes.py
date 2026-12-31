@@ -51,7 +51,8 @@ REQUIRED = ("entity_ids", "start", "end")
 #: Gruppe in Swagger UI (sonst „default“).
 TAG = "Export"
 #: Was die Beschreibung zeigt, in dieser Reihenfolge.
-DOCUMENTED = ("/api/health", "/api/v1/export/entities", "/api/v1/export/query", "/api/v1/export/readings")
+DOCUMENTED = ("/api/health", "/api/v1/export/entities", "/api/v1/export/query", "/api/v1/export/readings",
+              "/api/v1/export/report")
 
 # Texte der Beschreibung: Englisch wie die Fehlermeldungen (Clients und Postman lesen sie, nicht die Oberfläche).
 DESCRIPTION = (
@@ -78,6 +79,16 @@ _READINGS_EXAMPLE = {
         "entity_id": "sensor.grid_import", "name": "Grid import", "meter_number": "1EMH0012345678", "unit": "kWh",
         "value": 12375.678, "ts": 1798756200, "time": "2026-12-31T23:30:00+01:00",
     }],
+}
+
+
+_REPORT_EXAMPLE = {
+    "api_version": "1", "time_zone": "Europe/Berlin", "from": "2026-11-01", "to": "2026-11-30", "running": False,
+    "meters": [{
+        "entity_id": "sensor.grid_import", "name": "Grid import", "meter_number": "1EMH0012345678", "unit": "kWh",
+        "start": 12100.2, "end": 12375.7, "gain": 275.5, "prior": 260.0, "change_percent": 6, "note": "",
+    }],
+    "text": "Meter report 01/11/2026 – 30/11/2026\n\nGrid import (1EMH0012345678)\n  …",
 }
 
 
@@ -345,6 +356,51 @@ def create_export_router(
         try:
             answer = export_api.readings_answer(
                 data_dir, index, access, tz, entity_ids=entity_ids, date_text=date, at=at, now=clock(),
+            )
+        except export_api.ExportError as err:
+            raise _error(err.status, err.code, err.message) from None
+        finally:
+            slots.release()
+        response.headers[VERSION_HEADER] = export_api.API_VERSION
+        return answer
+
+    @router.get(
+        "/api/v1/export/report",
+        summary="Meter report for a period",
+        description="Start and end reading, increase, the same period a year before and the change for the shared "
+        "meters of the page \"Meter readings\", plus the same as ready-made `text` in the app's language (e.g. for "
+        "an e-mail). Without parameters: the last finished month. `period` with `date` gives the period containing "
+        "that day; `from` and `to` any range, both days included.",
+        responses={
+            200: {"content": {"application/json": {"example": _REPORT_EXAMPLE}}},
+            **_errors(
+                (400, "bad_parameter", "a value is missing or invalid"), *_AUTH_ERRORS[:2],
+                (429, "busy", "two queries are already running; see Retry-After"), _AUTH_ERRORS[2],
+            ),
+        },
+    )
+    def export_report(
+        request: Request,
+        response: Response,
+        period: str | None = Query(
+            default=None, description="`month` (default), `quarter` or `year`.",
+            json_schema_extra={"enum": list(export_api.REPORT_PERIODS)},
+        ),
+        date: str | None = Query(default=None, description="YYYY-MM-DD, a day inside the wanted period."),
+        from_: str | None = Query(default=None, alias="from", description="YYYY-MM-DD, first day."),
+        to: str | None = Query(default=None, description="YYYY-MM-DD, last day."),
+        authorization: str | None = Header(default=None),
+    ) -> dict:
+        """Zählerbericht „Verbrauch im Zeitraum“."""
+        access = authorize(request, authorization)
+        if not slots.acquire(timeout=WAIT_SECONDS):
+            raise _error(
+                429, "busy", "too many queries at the same time; try again shortly",
+                {"Retry-After": str(RETRY_AFTER_SECONDS)},
+            )
+        try:
+            answer = export_api.report_answer(
+                data_dir, index, access, tz, period=period, date_text=date, start=from_, end=to, now=clock(),
             )
         except export_api.ExportError as err:
             raise _error(err.status, err.code, err.message) from None

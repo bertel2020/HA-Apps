@@ -9,7 +9,7 @@ Zwei Zielgruppen, zwei Erreichbarkeiten (siehe [security.md](security.md)):
   - Auswahl-Assistent: `/api/catalog`, `/api/selection/jobs`, `/api/selection/ack`
   - Lovelace-Karte: `/api/card/*` (je Route einzeln freigegeben)
   - Energie für andere Integrationen: `/api/energy/months`, `/api/energy`
-  - Export für Skripte und Grafana: `/api/v1/export/entities`, `/api/v1/export/query`, `/api/v1/export/readings` (nur mit dem Lese-Token)
+  - Export für Skripte und Grafana: `/api/v1/export/entities`, `/api/v1/export/query`, `/api/v1/export/readings`, `/api/v1/export/report` (nur mit dem Lese-Token)
   - KI-Zugriff: `/api/ai/*` (zusätzlich hinter dem Schalter „KI-Zugriff“)
 
   Der Token der Integration berechtigt zum Lesen und zum Schreiben. Für
@@ -644,6 +644,20 @@ Zählerstände zu einem Zeitpunkt: je Zähler der letzte gespeicherte Wert bis d
 Ohne `date` und `at` gilt jetzt. Antwort: `at_ts`, `at`, `time_zone` und `meters` mit `entity_id`, `name`,
 `meter_number`, `unit`, `value`, `ts`, `time` (`value` ist `null`, wenn es bis dahin keinen Wert gibt).
 Fehler zusätzlich: `400` `not_a_counter`.
+
+### `GET /api/v1/export/report`
+
+„Verbrauch im Zeitraum“ für die freigegebenen Zähler der Seite „Zählerstände“.
+
+| Parameter | Bedeutung |
+|---|---|
+| `period` | `month` (Vorgabe), `quarter` oder `year` |
+| `date` | `JJJJ-MM-TT`, ein Tag im gewünschten Zeitraum; ohne Angabe der letzte abgeschlossene |
+| `from`, `to` | statt `period`/`date`: freier Zeitraum, beide Tage zählen mit |
+
+Antwort: `from`, `to`, `running`, `time_zone`, `meters` mit `entity_id`, `name`, `meter_number`, `unit`, `start`,
+`end`, `gain`, `prior`, `change_percent`, `note` (fehlende Werte sind `null`) und `text`: derselbe Inhalt als fertiger
+Text in der Sprache der App. Unklare Zeiträume ergeben `400` `bad_parameter`.
 
 ### `GET /api/v1/export/openapi.json`
 

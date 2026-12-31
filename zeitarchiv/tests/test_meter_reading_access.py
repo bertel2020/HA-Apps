@@ -141,3 +141,82 @@ def test_the_tool_is_offered_as_an_entity_tool(tmp_path: Path, meters: Index) ->
 def test_a_tip_points_to_the_meter_readings() -> None:
     [tip] = [tip for tip in tips.TIPS if tip["slug"] == "zaehlerstaende"]
     assert tip["link"] == "/zaehlerstaende"
+
+
+@pytest.fixture
+def year(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """Zwei Zähler mit Ständen an den Jahresenden, nur "sensor.netz" ist freigegeben."""
+    from starlette.testclient import TestClient
+
+    app, index, _state, now = _client(tmp_path, monkeypatch)
+    token = read_access.generate(index)
+    read_access.save(index, enabled=True, scope="include", entities=["sensor.strom"], exclude_presence=True)
+    last = now.year - 1
+    for entity_id in ("sensor.strom", "sensor.heimlich"):
+        index.get_or_create_entity(entity_id, "sensor", "total_increasing", "kWh", friendly_name=entity_id[7:])
+        for at, value in (
+            (datetime(last - 2, 12, 31, 23, 0, tzinfo=TZ), 100.0), (datetime(last - 1, 12, 31, 23, 0, tzinfo=TZ), 1100.0),
+            (datetime(last, 12, 31, 23, 0, tzinfo=TZ), 2300.0),
+        ):
+            hotbuffer.append(tmp_path, entity_id, at.timestamp(), value, TZ)
+            index.record_write(entity_id, at.timestamp(), value)
+    page.save_config(index, {"meters": [{"entity_id": "sensor.strom", "number": "1EMH"}, {"entity_id": "sensor.heimlich"}]})
+    with TestClient(app) as client:
+        yield client, {"Authorization": f"Bearer {token}"}, last
+    index.close()
+
+
+def test_the_report_comes_as_numbers_and_as_text_for_an_email(year) -> None:
+    client, headers, last = year
+
+    answer = client.get("/api/v1/export/report", params={"period": "year"}, headers=headers)
+
+    assert answer.status_code == 200 and answer.headers["X-Zeitarchiv-Api-Version"] == "1"
+    body = answer.json()
+    assert (body["from"], body["to"], body["running"]) == (f"{last}-01-01", f"{last}-12-31", False)
+    [meter] = body["meters"]
+    assert meter == {
+        "entity_id": "sensor.strom", "name": "strom", "meter_number": "1EMH", "unit": "kWh", "start": 1100.0,
+        "end": 2300.0, "gain": 1200.0, "prior": 1000.0, "change_percent": 20, "note": "",
+    }
+    assert body["text"].splitlines() == [
+        f"Zählerbericht 01.01.{last} – 31.12.{last}",
+        "",
+        "strom (1EMH)",
+        f"  Stand 31.12.{last - 1}: 1.100 kWh",
+        f"  Stand 31.12.{last}: 2.300 kWh",
+        "  Zuwachs: +1.200 kWh (Vorjahr: +1.000 kWh, ▲ +20 %)",
+    ]
+    assert "heimlich" not in answer.text
+
+
+def test_the_report_takes_a_free_range_and_the_period_of_a_date(year) -> None:
+    client, headers, last = year
+
+    free = client.get("/api/v1/export/report", params={"from": f"{last}-01-01", "to": f"{last}-12-31"}, headers=headers)
+    quarter = client.get("/api/v1/export/report", params={"period": "quarter", "date": f"{last}-02-15"}, headers=headers)
+    default = client.get("/api/v1/export/report", headers=headers)
+
+    assert free.json()["meters"][0]["gain"] == 1200.0
+    assert (quarter.json()["from"], quarter.json()["to"]) == (f"{last}-01-01", f"{last}-03-31")
+    assert default.json()["from"].endswith("-01")  # Vorgabe: der letzte abgeschlossene Monat
+
+
+@pytest.mark.parametrize("params", [
+    {"period": "week"}, {"from": "2025-01-01"}, {"from": "2025-02-01", "to": "2025-01-01"}, {"date": "kaputt"},
+    {"date": "2999-01-01"}, {"from": "2025-01-01", "to": "2025-01-31", "period": "month"},
+])
+def test_the_report_rejects_unclear_periods_instead_of_guessing(year, params: dict) -> None:
+    client, headers, _last = year
+
+    answer = client.get("/api/v1/export/report", params=params, headers=headers)
+
+    assert (answer.status_code, answer.json()["detail"]["code"]) == (400, "bad_parameter")
+
+
+def test_the_report_needs_the_token_and_is_described(year) -> None:
+    client, _headers, _last = year
+
+    assert client.get("/api/v1/export/report").status_code == 401
+    operation = client.get("/api/v1/export/openapi.json").json()["paths"]["/api/v1/export/report"]["get"]
+    assert {param["name"] for param in operation["parameters"]} == {"period", "date", "from", "to"}

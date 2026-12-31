@@ -3816,6 +3816,52 @@ Maximum, Schalter die Einschaltdauer in Sekunden. „–“ heißt: für diesen 
 gibt es keinen Wert. Antwortet Zeitarchiv nicht oder mit einem Fehler, kommt
 keine E-Mail; den Grund zeigt der Ablauf (Trace) der Automation.
 
+### Zählerbericht per E-Mail
+
+Für die Zähler der Seite **Zählerstände** liefert die API den Bericht
+„Verbrauch im Zeitraum“ schon als fertigen Text (Anfangs- und Endstand, Zuwachs,
+Vorjahr). Token, Freigabe der Zähler und SMTP wie oben. In
+`configuration.yaml` (danach Home Assistant neu starten; gibt es `rest_command:`
+schon, nur den Eintrag darunter ergänzen):
+
+```yaml
+rest_command:
+  zeitarchiv_zaehlerbericht:
+    url: "http://c1c17729-zeitarchiv:8127/api/v1/export/report?period={{ period }}"
+    headers:
+      Authorization: !secret zeitarchiv_auth
+    timeout: 60
+```
+
+Die Automation, die am Monatsersten den Vormonat verschickt:
+
+```yaml
+alias: Zählerbericht per E-Mail
+triggers:
+  - trigger: time
+    at: "07:00:00"
+conditions:
+  - condition: template
+    value_template: "{{ now().day == 1 }}"
+actions:
+  - action: rest_command.zeitarchiv_zaehlerbericht
+    data:
+      period: month
+    response_variable: antwort
+  - condition: template
+    value_template: "{{ antwort.status == 200 and antwort.content.meters | count > 0 }}"
+  - action: notify.send_message
+    target:
+      entity_id: notify.meine_email
+    data:
+      title: "Zählerbericht {{ antwort.content['from'] }} bis {{ antwort.content.to }}"
+      message: "{{ antwort.content.text }}"
+```
+
+`period: quarter` oder `year` verschickt das letzte abgeschlossene Quartal oder
+Jahr (dann die Bedingung für den Tag anpassen). Eine PDF verschickt die API
+nicht; die entsteht nur beim Drucken im Browser.
+
 ## Backup / Restore
 
 Eigener Menüpunkt **System → Backup / Restore** (nicht unter Einstellungen):

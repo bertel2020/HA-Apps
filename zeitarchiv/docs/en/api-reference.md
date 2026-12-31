@@ -9,7 +9,7 @@ Two audiences, two reachabilities (see [security.md](security.md)):
   - Selection assistant: `/api/catalog`, `/api/selection/jobs`, `/api/selection/ack`
   - Lovelace card: `/api/card/*` (each route released individually)
   - Energy for other integrations: `/api/energy/months`, `/api/energy`
-  - Export for scripts and Grafana: `/api/v1/export/entities`, `/api/v1/export/query`, `/api/v1/export/readings` (read token only)
+  - Export for scripts and Grafana: `/api/v1/export/entities`, `/api/v1/export/query`, `/api/v1/export/readings`, `/api/v1/export/report` (read token only)
   - AI access: `/api/ai/*` (additionally behind the "AI access" switch)
 
   The integration token allows both reading and writing. For your own
@@ -614,6 +614,20 @@ Meter readings at a point in time: for each counter the last stored value up to 
 Without `date` and `at`: now. Answer: `at_ts`, `at`, `time_zone` and `meters` with `entity_id`, `name`,
 `meter_number`, `unit`, `value`, `ts`, `time` (`value` is `null` if there is none up to then).
 Additional error: `400` `not_a_counter`.
+
+### `GET /api/v1/export/report`
+
+“Usage in period” for the shared meters of the “Meter readings” page.
+
+| Parameter | Meaning |
+|---|---|
+| `period` | `month` (default), `quarter` or `year` |
+| `date` | `YYYY-MM-DD`, a day inside the wanted period; without it the last finished one |
+| `from`, `to` | instead of `period`/`date`: any range, both days included |
+
+Answer: `from`, `to`, `running`, `time_zone`, `meters` with `entity_id`, `name`, `meter_number`, `unit`, `start`,
+`end`, `gain`, `prior`, `change_percent`, `note` (missing values are `null`) and `text`: the same as ready-made text in
+the app's language. Unclear periods give `400` `bad_parameter`.
 
 ### `GET /api/v1/export/openapi.json`
 
