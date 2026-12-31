@@ -10,10 +10,11 @@
 >
 > 🇩🇪 [Änderungen auf Deutsch](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.de.md)
 
-## Unreleased
+## 1.73.0 - 2026-12-31
 
 ### Highlights
 
+- Tables with a calendar year: January to December stay in place, and you can page through the years
 - Meter readings: all chosen meters at one reference date, ready to copy or print as a report
 - Meter readings for scripts and AI through the export API and a new AI tool
 - Several fixes for tables and for slow saving with very large entities

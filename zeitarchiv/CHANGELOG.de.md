@@ -10,10 +10,11 @@
 >
 > 🇬🇧 [English version](https://github.com/bertel2020/HA-Apps/blob/main/zeitarchiv/CHANGELOG.md)
 
-## Unreleased
+## 1.73.0 - 2026-12-31
 
 ### Das Wichtigste
 
+- Tabellen mit Kalenderjahr: Januar bis Dezember bleiben an ihrem Platz, und du kannst durch die Jahre blättern
 - Zählerstände: alle ausgewählten Zähler zu einem Stichtag, zum Kopieren oder als gedruckter Bericht
 - Zählerstände für Skripte und KI über die Export-API und ein neues KI-Werkzeug
 - Mehrere Korrekturen an Tabellen und beim langsamen Speichern sehr großer Entitäten

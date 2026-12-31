@@ -16,7 +16,7 @@ werden.
 
 | App | Version | Beschreibung | Dokumentation |
 | --- | --- | --- | --- |
-| Zeitarchiv | [1.72.0](zeitarchiv/CHANGELOG.de.md)<br><sub>30.12.2026</sub> | Kompaktes Zeitreihen-Archiv mit Parquet, Ingress, Energie- und Wetterdashboard, Charts, Importen sowie sicherer Logging- und Ingest-Diagnose. | [Überblick und Installation](https://github.com/bertel2020/HA-Zeitarchiv/blob/main/README.de.md) · [App im Detail](zeitarchiv/README.de.md) · [Dokumentation](zeitarchiv/docs/README.md) |
+| Zeitarchiv | [1.73.0](zeitarchiv/CHANGELOG.de.md)<br><sub>31.12.2026</sub> | Kompaktes Zeitreihen-Archiv mit Parquet, Ingress, Energie- und Wetterdashboard, Charts, Importen sowie sicherer Logging- und Ingest-Diagnose. | [Überblick und Installation](https://github.com/bertel2020/HA-Zeitarchiv/blob/main/README.de.md) · [App im Detail](zeitarchiv/README.de.md) · [Dokumentation](zeitarchiv/docs/README.md) |
 
 Weitere Apps können später als zusätzlicher Ordner im Repository-Stamm ergänzt
 und in dieser Tabelle eingetragen werden.
