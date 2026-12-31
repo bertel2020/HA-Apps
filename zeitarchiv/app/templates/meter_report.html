@@ -71,12 +71,11 @@
     <p class="hint">{{ _("Noch keine Zähler ausgewählt.") }}</p>
     {% elif kind == "reading" %}
     <table class="mr-table">
-      <thead><tr><th>{{ _("Zählername") }}</th><th>{{ _("Zählernummer") }}</th><th>{{ _("Zählerstand") }}</th><th>{{ _("Gemessen") }}</th></tr></thead>
+      <thead><tr><th>{{ _("Zählername") }}</th><th>{{ _("Zählerstand") }}</th><th>{{ _("Gemessen") }}</th></tr></thead>
       <tbody>
         {% for row in rows %}
         <tr>
-          <td><b>{{ row.name }}</b></td>
-          <td data-label="{{ _('Zählernummer') }}">{{ row.number or "—" }}</td>
+          <td><b>{{ row.name }}</b>{% if row.number %}<span class="mr-sub">{{ row.number }}</span>{% endif %}</td>
           <td data-label="{{ _('Zählerstand') }}">{% if row.value is not none %}<span><b class="mr-stand">{{ row.value }}</b><span class="mr-unit">{{ row.unit }}</span></span>{% else %}<span class="mr-wrap">{{ row.note }}</span>{% endif %}</td>
           <td data-label="{{ _('Gemessen') }}">{{ row.measured or "—" }}</td>
         </tr>

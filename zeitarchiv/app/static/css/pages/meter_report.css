@@ -39,11 +39,13 @@ body::before{display:none;}
 .mr-reading .mr-table th:first-child{border-radius:6px 0 0 6px;}
 .mr-reading .mr-table th:last-child{border-radius:0 6px 6px 0;}
 .mr-reading .mr-table td{padding:11px 12px;vertical-align:baseline;}
-.mr-reading .mr-table td:nth-child(2),.mr-reading .mr-table td:nth-child(4){font-size:calc(11.5px * var(--font-scale, 1));color:var(--ink-muted);}
+.mr-reading .mr-table td:nth-child(3){font-size:calc(11.5px * var(--font-scale, 1));color:var(--ink-muted);}
+/* Die Überschrift endet über den Ziffern, nicht über der Einheit (deren Breite plus Abstand). */
+.mr-reading .mr-table th:nth-child(2){padding-right:calc(12px + 36px * var(--font-scale, 1));}
 .mr-stand{font-size:calc(13.5px * var(--font-scale, 1));}
 /* „Noch keine Werte“ bleibt in einer Zeile, ein langer Hinweis bricht um. */
 .mr-reading .mr-table td .mr-wrap{display:inline-block;width:max-content;max-width:16em;}
-.mr-unit{display:inline-block;min-width:2.6em;margin-left:4px;text-align:left;color:var(--ink-muted);}
+.mr-unit{display:inline-block;width:32px;margin-left:4px;text-align:left;color:var(--ink-muted);}
 .mr-sub{display:block;font-family:var(--font-mono);font-size:calc(11px * var(--font-scale, 1));color:var(--ink-faint);}
 .mr-note{color:var(--danger);}
 .mr-table td.is-good{color:var(--positive);}
@@ -70,7 +72,7 @@ body::before{display:none;}
   .mr-table:not(.mr-months) td:first-child{display:block;}
   .mr-table:not(.mr-months) td:first-child::before{content:none;}
   .mr-reading .mr-table td{padding:2px 0;}
-  .mr-unit{min-width:0;}
+  .mr-unit{width:auto;}
 }
 @media print{
   body{background:#fff;padding:0;}
