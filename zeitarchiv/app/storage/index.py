@@ -4487,7 +4487,7 @@ class Index:
                     "label": c["label"], "range_key": c["range_key"], "offset": c["offset"],
                     "year_over_year": bool(c["year_over_year"]), "decimals": c["decimals"],
                     "hidden": bool(c["hidden"]), "group_label": c["group_label"], "heatmap": bool(c["heatmap"]),
-                    "in_sum": bool(c["in_sum"]),
+                    "in_sum": bool(c["in_sum"]), "width": c["width"],
                 }
                 for c in column_rows
             ]

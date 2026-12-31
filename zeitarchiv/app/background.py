@@ -181,6 +181,7 @@ class BackgroundService:
         # bedeutet, keinen verlorenen.
         self._resolution_flush_last_run = 0.0
         self._rotation_last_run = 0.0
+        self._rotation_last_month = ""
         self._compact_last_run = 0.0
         self._purge_last_run = 0.0
         self._backup_prune_last_run = 0.0
@@ -1156,13 +1157,15 @@ class BackgroundService:
 
         Rotiert wurde sonst nur beim nächsten Schreibvorgang der Entität (oder von Hand). Bis dahin liest jede
         Auswertung für einen vergangenen Monat nur das Archiv und fand dort nichts: Ein selten schaltender Sensor
-        hatte seinen Vormonat in keiner Tages-, Wochen-, Monats- und Jahresansicht. Läuft höchstens stündlich;
+        hatte seinen Vormonat in keiner Tages-, Wochen-, Monats- und Jahresansicht. Läuft höchstens stündlich,
+        nach einem Monatswechsel aber sofort: Sonst fehlte der alte Monat bis zu eine Stunde lang;
         der Fund kostet ein einziges Verzeichnis-Listing, geschrieben wird nur, wenn etwas fällig ist. Je
         Entität unter ihrer Entitätssperre (wie die Rotation beim Schreiben), nicht unter der globalen."""
         now_ts = now.timestamp()
-        if now_ts - self._rotation_last_run < 3600:
+        month = now.astimezone(self.tz).strftime("%Y-%m")
+        if month == self._rotation_last_month and now_ts - self._rotation_last_run < 3600:
             return
-        self._rotation_last_run = now_ts
+        self._rotation_last_run, self._rotation_last_month = now_ts, month
         entity_ids = {row["entity_id"] for row in self.index.list_entities()}
         for entity_id in sorted(hotbuffer.find_entities_with_stale_hot_files(self.data_dir, entity_ids, now_ts, self.tz)):
             try:

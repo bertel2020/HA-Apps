@@ -307,7 +307,8 @@
         style: {...DEFAULT_STYLE, ...INITIAL_STYLE},
         rowSums: {},  // row.uid -> Σ-Zelle {value, unit} | null (siehe recomputeRowSums)
         sumOverlapping: false,
-        _computedValues: null,
+        // Werte je Spalten-uid: Nach Verschieben oder Entfernen einer Spalte stimmt ihre Position nicht mehr.
+        _computedByUid: null,
         _summable: null,
         values: {},  // col.uid -> row.uid -> {value, unit, error} | null
         windowStarts: {},  // col.uid -> tatsächlich aufgelöster Fensterbeginn (Sekunden) | null
@@ -628,12 +629,13 @@
           const index = this.columns.findIndex(c => c.uid === colUid);
           if (index < 0) return;
           this.columns.splice(index + 1, 0, {...this.columns[index], uid: uid()});
+          this.load();
         },
         duplicateRow(rowUid) {
           const index = this.rows.findIndex(r => r.uid === rowUid);
           if (index < 0) return;
           const oldLetterToUid = this.snapshotRowLetters();
-          this.rows.splice(index + 1, 0, {...this.rows[index], uid: uid()});
+          this.rows.splice(index + 1, 0, {...this.rows[index], uid: uid(), entity_ids: [...this.rows[index].entity_ids]});
           this.correctFormulaLetters(oldLetterToUid);
           this.load();
         },
@@ -981,7 +983,7 @@
           // "in Σ"/"ausgeblendet" ohne neue Serverabfrage neu summiert (siehe
           // recomputeRowSums()).
           if (silent) this.markChangedCells(newValues);
-          this._computedValues = computed;
+          this._computedByUid = Object.fromEntries(this.columns.map((col, ci) => [col.uid, computed[ci]]));
           this._summable = summable;
           this.values = newValues;
           this.windowStarts = newWindowStarts;
@@ -1055,13 +1057,14 @@
         // Σ-Spalte (style.show_row_sum): reine Client-Rechnung auf den schon
         // geladenen Werten, siehe TableCompute.computeRowSums().
         recomputeRowSums() {
-          if (!this._computedValues) { this.rowSums = {}; this.sumOverlapping = false; return; }
+          if (!this._computedByUid) { this.rowSums = {}; this.sumOverlapping = false; return; }
+          const values = this.columns.map(c => this._computedByUid[c.uid] || []);
           const cols = this.columns.map(c => ({hidden: !!c.hidden, in_sum: c.in_sum !== false}));
           const rows = this.rows.map(r => ({
             row_type: r.row_type, formula: r.formula, formula_unit: r.formula_unit || '',
             aggregation: r.aggregation || 'auto', percent_of_total: !!r.percent_of_total, sum_mode: r.sum_mode || 'auto',
           }));
-          const sums = TableCompute.computeRowSums(cols, rows, this._computedValues, this._summable);
+          const sums = TableCompute.computeRowSums(cols, rows, values, this._summable);
           const bySums = {};
           this.rows.forEach((row, ri) => { bySums[row.uid] = sums[ri]; });
           this.rowSums = bySums;

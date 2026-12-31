@@ -742,15 +742,16 @@ def test_items_list_the_saved_tables_apart_from_the_charts() -> None:
     ]
 
 
-def test_a_table_comes_with_its_structure_and_the_query_of_its_visible_columns() -> None:
+def test_a_table_comes_with_its_structure_and_a_query_with_the_hidden_columns_last() -> None:
     client, calls = _table_client([_table(1)])
     body = client.get("/api/card/table", params={"id": 1}, headers=AUTH).json()
     assert body["table"]["style"] == {"zebra": True} and len(body["table"]["columns"]) == 3 and len(body["table"]["rows"]) == 4
-    # Die ausgeblendete Spalte wird nicht abgefragt (die Kachel fragt sie auch nicht), die Zeilen alle.
-    assert [c["range_key"] for c in calls[0]["columns"]] == ["day", "day"]
+    # Auch die ausgeblendete Spalte wird abgefragt (eine sichtbare kann sich mit ihr vergleichen), aber hinten:
+    # Installierte Karten lesen die Antwort nach der Position der sichtbaren Spalten.
+    assert [c["offset"] for c in calls[0]["columns"]][:2] == [c["offset"] for c in body["table"]["columns"] if not c.get("hidden")]
     assert calls[0]["entity_ids"] == ["sensor.a", "sensor.b"]
     assert calls[0]["columns"][1]["same_elapsed"] is True
-    assert len(body["query"]["columns"]) == 2 and body["env"] == {"timezone": "Europe/Berlin"}
+    assert len(body["query"]["columns"]) == 3 and body["env"] == {"timezone": "Europe/Berlin"}
 
 
 def test_a_table_without_entities_asks_nothing() -> None:

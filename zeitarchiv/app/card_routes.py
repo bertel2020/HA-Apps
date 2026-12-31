@@ -236,7 +236,7 @@ def table_query_body(columns: list[dict], rows: list[dict], at: str | None = Non
 
     def column(col: dict) -> dict:
         offset = col.get("offset") or 0
-        same = not at and offset < 0 and not col.get("year_over_year") and any(
+        same = offset < 0 and not col.get("year_over_year") and any(
             other["range_key"] == col["range_key"] and base_column(other) for other in columns
         )
         return {
@@ -523,8 +523,11 @@ def create_card_router(
             "table": {"columns": table["columns"], "rows": table["rows"], "style": table["style"]},
             "env": {"timezone": time_zone}, "query": {"columns": []},
         }
-        visible = [col for col in table["columns"] if not col.get("hidden")]
-        body = table_query_body(visible, table["rows"], at)
+        # Ausgeblendete Spalten gehören dazu, eine sichtbare kann sich mit ihnen vergleichen. Sie stehen hinten:
+        # Installierte Karten lesen die Antwort nach der Position der sichtbaren Spalten.
+        ordered = sorted(table["columns"], key=lambda col: bool(col.get("hidden")))
+        visible = [col for col in ordered if not col.get("hidden")]
+        body = table_query_body(ordered, table["rows"], at) if visible else None
         if body is None or query_table is None:
             return result
         if not slots.acquire(blocking=False):

@@ -76,7 +76,7 @@ def test_sum_options_are_validated_on_the_server() -> None:
 def test_editor_and_tile_share_one_sum_calculation() -> None:
     assert "function computeRowSums(columns, rows, values, summable)" in COMPUTE
     assert "computeRowSums, sumOverlap" in COMPUTE
-    assert "TableCompute.computeRowSums(cols, rows, this._computedValues, this._summable)" in EDITOR_JS
+    assert "TableCompute.computeRowSums(cols, rows, values, this._summable)" in EDITOR_JS
     assert "TableCompute.computeRowSums(visibleCols, allRows, allValues, summable)" in DASHBOARD
 
 

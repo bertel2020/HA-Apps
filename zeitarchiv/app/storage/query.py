@@ -187,6 +187,17 @@ def _shift_year(dt: datetime, years: int) -> datetime:
         return dt.replace(year=dt.year + years, day=28)
 
 
+def _previous_year_window(
+    range_key: str, start: datetime, end: datetime, period_end: datetime,
+) -> tuple[datetime, datetime, datetime]:
+    """Das Fenster ein Jahr früher. Tag und Woche behalten ihre Länge: Beide Enden einzeln zu verschieben ergäbe um
+    den 29.2. einen Tag mit 0 oder 48 Stunden und Wochen mit sechs oder acht Tagen."""
+    shifted = _shift_year(start, -1)
+    if range_key in ("day", "week"):
+        return shifted, shifted + (end - start), shifted + (period_end - start)
+    return shifted, _shift_year(end, -1), _shift_year(period_end, -1)
+
+
 class InvalidPeriodError(ValueError):
     """Ein Zeitraum, der nicht berechenbar ist (zu weit zurück): ein Eingabefehler, kein Serverfehler."""
 
@@ -1893,9 +1904,7 @@ def _missing_entity_result(
     verkürztes Ergebnis endete dort als KeyError (HTTP 500) und das Diagramm hing auf „Lädt …"."""
     window_start, window_end, period_end = _window(range_key, (anchor or now).astimezone(tz), offset, continuous, elapsed=cap_to)
     if year_over_year:
-        window_start = _shift_year(window_start, -1)
-        window_end = _shift_year(window_end, -1)
-        period_end = _shift_year(period_end, -1)
+        window_start, window_end, period_end = _previous_year_window(range_key, window_start, window_end, period_end)
     return {
         "entity_id": entity_id,
         "aggregation_type": None,
@@ -1909,7 +1918,7 @@ def _missing_entity_result(
     }
 
 
-def _points_of(fine: list[rollup.FineRow], aggregation_type: str) -> list[dict]:
+def _points_of(fine: list[rollup.FineRow], aggregation_type: str, with_coverage: bool = False) -> list[dict]:
     """Rollup-Zeilen als Punkte der Antwort."""
     points = [
         {
@@ -1920,6 +1929,11 @@ def _points_of(fine: list[rollup.FineRow], aggregation_type: str) -> list[dict]:
         }
         for row in fine
     ]
+    if aggregation_type == "standard" and with_coverage:
+        # Abgedeckte Zeit je Bucket: das Gewicht für den Durchschnitt einer Tabellenzelle.
+        for point, row in zip(points, fine, strict=True):
+            if row.covered_seconds is not None:
+                point["covered"] = row.covered_seconds
     if aggregation_type == "standard":
         # Nur gehalten, nichts gemeldet: zählt für das Mittel, aber nicht für Min/Max (points_for_extremes).
         for point, row in zip(points, fine, strict=True):
@@ -1956,6 +1970,7 @@ def query_series(
     cap_to: timedelta | None = None,
     full_period: bool = False,
     anchor: datetime | None = None,
+    with_coverage: bool = False,
 ) -> dict:
     """anchor: Bezugszeitpunkt des Fensters, wenn er nicht "jetzt" ist (rollierendes Fenster mit Stichtag, siehe
     chart_period.stichtag_window()). ``now`` bleibt immer die tatsächliche Uhrzeit: aus ihr folgt, welcher Monat noch im
@@ -2015,9 +2030,7 @@ def query_series(
         # siehe Kopf-Kommentar) bleibt so unverändert an der tatsächlichen
         # aktuellen Periode orientiert, das verschobene Fenster liegt für offset<=0
         # immer schon vollständig in der Vergangenheit.
-        window_start = _shift_year(window_start, -1)
-        window_end = _shift_year(window_end, -1)
-        period_end = _shift_year(period_end, -1)
+        window_start, window_end, period_end = _previous_year_window(range_key, window_start, window_end, period_end)
         if full_period:
             window_end = period_end
 
@@ -2044,7 +2057,7 @@ def query_series(
                 replace(row, bucket_start=max(row.bucket_start, window_start.timestamp())) for row in fine
             ]
 
-    points = _points_of(fine, aggregation_type)
+    points = _points_of(fine, aggregation_type, with_coverage)
 
     # Standard-Linien stellen einen Zustand dar: der letzte bekannte Rohwert
     # gilt bis zum naechsten Messpunkt. Ein Randpunkt am Fensteranfang verhindert
@@ -2074,7 +2087,7 @@ def query_series(
         # zählte dann komplett mit.
         result["comparison_points"] = query_series(
             data_dir, index, entity_id, range_key, tz, now, offset=offset, continuous=continuous,
-            chart_type=chart_type, read_cache=read_cache, cap_to=elapsed,
+            chart_type=chart_type, read_cache=read_cache, cap_to=elapsed, with_coverage=with_coverage,
         )["points"]
     return result
 

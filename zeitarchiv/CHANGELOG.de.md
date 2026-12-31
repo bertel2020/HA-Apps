@@ -26,6 +26,13 @@
 
 ### Behoben
 
+- **Tabellen**:
+  - Gespeicherte Spaltenbreiten bleiben erhalten
+  - Der Durchschnitt über Quartal oder Jahr zählt einen angebrochenen Monat nicht mehr wie einen vollen
+  - Vorjahresvergleiche stimmen auch um den 29. Februar
+  - Kachel und Karte vergleichen wie der Editor auch mit ausgeblendeten Spalten
+  - Liegt der Dashboard-Stichtag im laufenden Zeitraum, endet der Vergleich zum selben Zeitpunkt
+  - Editor: Die Summenspalte stimmt nach dem Verschieben oder Duplizieren von Spalten, und eine duplizierte Gruppenzeile ändert das Original nicht mehr mit
 - Kurz nach einem Monatswechsel konnte der letzte Wert des Vormonats fehlen
 - **Langsames Speichern bei sehr großen Entitäten**:
   - Die Ausreißerprüfung braucht deutlich weniger Arbeitsspeicher

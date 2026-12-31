@@ -286,6 +286,17 @@ def _table_aggregates(result: dict, empty_is_none: bool = False) -> dict[str, fl
     has_values = any(point["value"] is not None for point in points)
     total = sum((point["value"] or 0.0) for point in points)
     average = total / len(points) if points else 0.0
+    if result["aggregation_type"] == "standard" and any("covered" in point for point in points):
+        # Nach abgedeckter Zeit: Ein angebrochener Monat zählt sonst so viel wie ein voller. Punkte aus alten
+        # Rollups ohne diese Angabe zählen wie ein voller Bucket, nur gehaltene Randpunkte gar nicht.
+        full = max(point.get("covered", 0.0) for point in points)
+        weighted = [
+            (point["value"], point.get("covered", 0.0 if point.get("held") else full))
+            for point in points if point["value"] is not None
+        ]
+        weight = sum(seconds for _value, seconds in weighted)
+        if weight:
+            average = sum(value * seconds for value, seconds in weighted) / weight
     measured = query_mod.points_for_extremes(points)
     minima = [
         point["min"] if point["min"] is not None else point["value"]
@@ -1378,7 +1389,10 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
                     offset=column.offset + shift,
                     year_over_year=column.year_over_year,
                     read_cache=read_cache,
-                    same_elapsed=column.same_elapsed,
+                    # Liegt der Dashboard-Stichtag vor der laufenden Periode, sind beide Spalten abgeschlossen
+                    # und es gibt nichts zu kappen.
+                    same_elapsed=column.same_elapsed and shift == 0,
+                    with_coverage=True,
                 )
                 aggregates = _table_aggregates(result, empty_is_none=True)
                 comparison_aggregates = _table_comparison_aggregates(result)

@@ -26,6 +26,13 @@
 
 ### Fixed
 
+- **Tables**:
+  - Saved column widths are kept
+  - The average over a quarter or year no longer counts a partial month like a full one
+  - Comparisons with the previous year are correct around 29 February
+  - Tiles and card compare against hidden columns, like the editor
+  - With a dashboard date inside the running period, the comparison stops at the same point in time
+  - Editor: the sum column stays correct after moving or copying columns, and a copied group row no longer changes the original
 - Right after a month change, the last value of the previous month could be missing
 - **Slow saving with very large entities**:
   - The outlier check needs much less memory
