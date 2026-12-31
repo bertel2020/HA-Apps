@@ -5158,7 +5158,8 @@
     "Zähler auswählen …": "Choose meters …",
     "Noch keine Zähler ausgewählt": "No meters selected yet",
     "Wähle einmal deine Zähler. Danach siehst du ihre Stände zu jedem Stichtag und kopierst sie für die Ablesung.": "Choose your meters once. After that you see their readings for any reference date and can copy them for your meter reading.",
-    "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Tick meters from the energy dashboard or add another one."
+    "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Tick meters from the energy dashboard or add another one.",
+    "Wasser, Gas und alles außerhalb des Energiedashboards": "Water, gas and anything outside the energy dashboard"
   },
   "js": {
     "Anzahl": "Count",

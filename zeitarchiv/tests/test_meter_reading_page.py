@@ -367,6 +367,8 @@ def test_the_page_is_an_app_table_and_shows_only_columns_with_content(monkeypatc
         assert "sel-table" not in first and "entityPicker(" not in first
         dialog = empty[empty.index('<dialog class="detail-dialog meter-energy"'):]
         assert 'class="dt sel-table"' in dialog and "entityPicker(" in dialog
+        # Der Knopf für Zähler außerhalb des Energiedashboards muss ins Auge fallen und sagt, wofür er da ist.
+        assert "meter-accent" in dialog and "Wasser, Gas und alles außerhalb des Energiedashboards" in dialog
 
         page.save_config(main.index, {"meters": [{"entity_id": ids[0]}]})
         one = client.get("/zaehlerstaende").text

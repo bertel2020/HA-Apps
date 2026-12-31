@@ -5158,7 +5158,8 @@
     "Zähler auswählen …": "Scegli contatori …",
     "Noch keine Zähler ausgewählt": "Ancora nessun contatore selezionato",
     "Wähle einmal deine Zähler. Danach siehst du ihre Stände zu jedem Stichtag und kopierst sie für die Ablesung.": "Scegli i contatori una volta. Poi vedi le letture a ogni data di riferimento e le copi per l’autolettura.",
-    "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Spunta i contatori della dashboard energia o aggiungine un altro."
+    "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Spunta i contatori della dashboard energia o aggiungine un altro.",
+    "Wasser, Gas und alles außerhalb des Energiedashboards": "Acqua, gas e tutto ciò che è fuori dalla dashboard energia"
   },
   "js": {
     "Anzahl": "Numero",

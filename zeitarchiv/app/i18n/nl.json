@@ -5158,7 +5158,8 @@
     "Zähler auswählen …": "Meters kiezen …",
     "Noch keine Zähler ausgewählt": "Nog geen meters geselecteerd",
     "Wähle einmal deine Zähler. Danach siehst du ihre Stände zu jedem Stichtag und kopierst sie für die Ablesung.": "Kies je meters één keer. Daarna zie je de standen op elke peildatum en kopieer je ze voor de meteropname.",
-    "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Vink meters uit het energiedashboard aan of voeg een andere toe."
+    "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Vink meters uit het energiedashboard aan of voeg een andere toe.",
+    "Wasser, Gas und alles außerhalb des Energiedashboards": "Water, gas en alles buiten het energiedashboard"
   },
   "js": {
     "Anzahl": "Aantal",

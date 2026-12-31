@@ -217,8 +217,11 @@
     {% if not rows %}
     <span class="dd-picker-wrap meter-add" x-show="!intoEditor" x-data="entityPicker([], '', (id) => addExtra(id))"
           x-effect="options = pickable()" @click.outside="open = false" @keydown.escape="if (open) { $event.preventDefault(); open = false; }">
-      <button type="button" class="btn" @click="toggleOpen($refs.search)" :aria-expanded="open.toString()"
-              x-text="shownGroups.length ? t('Anderen Zähler hinzufügen …') : t('Zähler hinzufügen …')">{{ _("Zähler hinzufügen …") }}</button>
+      <button type="button" class="btn meter-accent" @click="toggleOpen($refs.search)" :aria-expanded="open.toString()">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span x-text="shownGroups.length ? t('Anderen Zähler hinzufügen …') : t('Zähler hinzufügen …')">{{ _("Zähler hinzufügen …") }}</span>
+      </button>
+      {% if energy_count %}<span class="hint">{{ _("Wasser, Gas und alles außerhalb des Energiedashboards") }}</span>{% endif %}
       <div class="dd-picker-popover dd-picker-popover-alpine" x-show="open" x-cloak>
         <input type="search" class="dd-picker-popover-search" x-ref="search" x-model="search" placeholder="{{ _('Suchen …') }}" aria-label="{{ _('Zähler hinzufügen') }}">
         <template x-for="opt in filtered()" :key="opt.entity_id">

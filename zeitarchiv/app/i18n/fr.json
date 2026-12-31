@@ -5158,7 +5158,8 @@
     "Zähler auswählen …": "Choisir les compteurs …",
     "Noch keine Zähler ausgewählt": "Aucun compteur sélectionné pour l’instant",
     "Wähle einmal deine Zähler. Danach siehst du ihre Stände zu jedem Stichtag und kopierst sie für die Ablesung.": "Choisissez vos compteurs une fois. Vous verrez ensuite leurs relevés à chaque date de référence et pourrez les copier.",
-    "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Cochez des compteurs du tableau de bord énergie ou ajoutez-en un autre."
+    "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Cochez des compteurs du tableau de bord énergie ou ajoutez-en un autre.",
+    "Wasser, Gas und alles außerhalb des Energiedashboards": "Eau, gaz et tout ce qui est hors du tableau de bord énergie"
   },
   "js": {
     "Anzahl": "Nombre",

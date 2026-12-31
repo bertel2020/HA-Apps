@@ -5302,7 +5302,8 @@
     "Zähler auswählen …": "Wybierz liczniki …",
     "Noch keine Zähler ausgewählt": "Nie wybrano jeszcze liczników",
     "Wähle einmal deine Zähler. Danach siehst du ihre Stände zu jedem Stichtag und kopierst sie für die Ablesung.": "Wybierz liczniki raz. Potem zobaczysz ich stany na każdą datę odczytu i skopiujesz je.",
-    "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Zaznacz liczniki z panelu energii lub dodaj inny."
+    "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Zaznacz liczniki z panelu energii lub dodaj inny.",
+    "Wasser, Gas und alles außerhalb des Energiedashboards": "Woda, gaz i wszystko spoza panelu energii"
   },
   "js": {
     "Anzahl": "Liczba",

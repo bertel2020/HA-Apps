@@ -5158,7 +5158,8 @@
     "Zähler auswählen …": "Escolher contadores …",
     "Noch keine Zähler ausgewählt": "Ainda não há contadores selecionados",
     "Wähle einmal deine Zähler. Danach siehst du ihre Stände zu jedem Stichtag und kopierst sie für die Ablesung.": "Escolha os contadores uma vez. Depois vê as leituras em qualquer data de referência e pode copiá-las.",
-    "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Assinale contadores do painel de energia ou adicione outro."
+    "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Assinale contadores do painel de energia ou adicione outro.",
+    "Wasser, Gas und alles außerhalb des Energiedashboards": "Água, gás e tudo o que está fora do painel de energia"
   },
   "js": {
     "Anzahl": "Quantidade",
