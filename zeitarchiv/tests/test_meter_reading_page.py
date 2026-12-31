@@ -772,3 +772,19 @@ def test_a_long_search_list_floats_no_higher_than_its_cap() -> None:
 def test_the_meter_search_in_the_dialog_floats() -> None:
     html = (APP / "templates/meter_readings.html").read_text()
     assert "dd-picker-popover-alpine meter-float" in html and 'x-ref="list"' in html
+
+
+def test_the_meter_search_in_the_energy_dialog_floats_too() -> None:
+    html = (APP / "templates/meter_readings.html").read_text()
+    assert html.count("dd-picker-popover-alpine meter-float") == 2
+
+
+def test_a_wider_list_stays_inside_a_phone_screen() -> None:
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node fehlt")
+    script = (APP / "static/js/pages/meter_readings.js").read_text()
+    anchor = {"top": 200, "bottom": 236, "left": 44, "width": 287}
+    program = script + f"\nconsole.log(JSON.stringify(meterListPlace({json.dumps(anchor)}, 320, {{width: 375, height: 800}}, 360)));"
+    out = subprocess.run([node, "-e", program], capture_output=True, text=True, check=True).stdout
+    assert json.loads(out) == {"top": 240, "left": 8, "width": 359, "maxHeight": 320}

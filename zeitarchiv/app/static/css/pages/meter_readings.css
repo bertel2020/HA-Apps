@@ -99,7 +99,7 @@
 .meter-add-row .dd-picker-popover,.meter-add .dd-picker-popover{position:static;margin-top:6px;width:min(360px, 100%);min-width:0;box-sizing:border-box;}
 .meter-add>.dd-picker-popover{max-height:min(260px, 40vh);overflow-y:auto;width:360px;max-width:100%;}
 
-.meter-editor .meter-add>.meter-float{position:fixed;right:auto;z-index:60;margin:0;min-width:0;}
+.meter-editor .meter-add>.meter-float,.meter-energy .meter-add>.meter-float{position:fixed;right:auto;z-index:60;margin:0;min-width:0;}
 
 /* Listen im Bearbeiten-Dialog, wie im Räume-Dialog des Wetterdashboards: Griff, Name, Eingabe, Pfeile, ✕. */
 .meter-editor{width:min(720px, calc(100vw - 32px));box-sizing:border-box;}
@@ -155,7 +155,6 @@
 .meter-start-acts{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;}
 .meter-energy .meter-add{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px;}
 .meter-energy .meter-add .hint{margin:0;}
-.meter-energy .meter-add>.dd-picker-popover{flex-basis:100%;margin-top:0;}
 .meter-energy .meter-add>.btn.meter-accent{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-color:var(--accent-line);background:var(--surface);color:var(--accent-line);font-weight:600;}
 .meter-energy .meter-add>.btn.meter-accent:hover{background:var(--accent-line-soft);}
 /* Gruppen sind eingeklappt; die ganze Kopfzeile schaltet um. */
@@ -179,7 +178,7 @@
   .meter-quick li{flex-direction:column;align-items:flex-start;gap:4px;}
   .meter-add-row>.meter-addbtn,.meter-add,.meter-add>.btn{width:100%;box-sizing:border-box;}
   .meter-energy .meter-add{flex-direction:column;align-items:stretch;text-align:center;}
-  .meter-energy .meter-add>.dd-picker-popover{text-align:left;flex-basis:auto;}
+  .meter-energy .meter-add>.dd-picker-popover{text-align:left;}
   .meter-add-row>.meter-add,.meter-add-row>.meter-addbtn{flex:none;}
   .meter-add>.dd-picker-popover{width:100%;}
   .meter-editor .edash-dialog-footer .btn,.meter-energy .edash-dialog-footer .btn{flex:1;}

@@ -1,12 +1,12 @@
 // Seite „Zählerstände“: Stichtag wechseln (die Seite wird dafür neu geladen), Liste bearbeiten, Stände kopieren.
 // Lage einer schwebenden Liste an ihrem Knopf: darunter, sonst darüber, sonst so hoch wie der größere Platz.
-function meterListPlace(anchor, height, view) {
+function meterListPlace(anchor, height, view, min = 160) {
   const gap = 4, edge = 8;
   const below = view.height - anchor.bottom - gap - edge;
   const above = anchor.top - gap - edge;
   const up = height > below && above > below;
   const maxHeight = Math.min(height, up ? above : below);
-  const width = Math.max(anchor.width, 160);
+  const width = Math.min(Math.max(anchor.width, min), view.width - 2 * edge);
   return {
     top: up ? anchor.top - gap - maxHeight : anchor.bottom + gap,
     left: Math.max(edge, Math.min(anchor.left, view.width - width - edge)),
@@ -43,10 +43,10 @@ function meterReadings(base, config, options, pick) {
       t('Juli'), t('August'), t('September'), t('Oktober'), t('November'), t('Dezember')],
 
     // Die Liste schwebt über dem Dialog (position: fixed), damit er nicht wächst und nichts abschneidet.
-    placeList(button, list, cap = Infinity) {
+    placeList(button, list, cap = Infinity, min = 160) {
       list.style.maxHeight = 'none';
       const place = meterListPlace(button.getBoundingClientRect(), Math.min(list.scrollHeight + 2, cap),
-        {width: window.innerWidth, height: window.innerHeight});
+        {width: window.innerWidth, height: window.innerHeight}, min);
       Object.entries(place).forEach(([name, value]) => { list.style[name] = `${value}px`; });
     },
 
