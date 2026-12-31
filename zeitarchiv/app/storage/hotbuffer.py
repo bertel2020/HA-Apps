@@ -315,19 +315,62 @@ def write_records(path: Path, records: list[HotRecord]) -> None:
     )
 
 
+_SEARCH_BLOCK = 1024 * 1024
+
+
+def _records_containing(path: Path, text: str) -> Iterator[HotRecord]:
+    """Datensätze, deren Zeile ``text`` enthält, die zuletzt geschriebenen Blöcke zuerst.
+
+    Gesucht wird in den Bytes, ausgewertet werden nur die Treffer: Jede Zeile zu parsen kostete bei 1,5 Mio. Zeilen
+    0,9 s, und zwar je Wert, der älter ist als der letzte gespeicherte (HA-Zeitarchiv, Issue 25). Die Datei muss dafür
+    nicht nach Zeit sortiert sein. Kaputte Zeilen werden still übergangen, sie meldet das normale Lesen."""
+    needle = text.encode("utf-8")
+    if not needle:
+        return
+    try:
+        handle = path.open("rb")
+    except FileNotFoundError:
+        return
+    with handle:
+        start = handle.seek(0, 2)
+        rest = b""  # Anfang des Blocks dahinter: das Ende einer Zeile, die in diesem Block beginnt
+        while start > 0:
+            size = min(_SEARCH_BLOCK, start)
+            start -= size
+            handle.seek(start)
+            data = handle.read(size) + rest
+            rest = b""
+            if start > 0:
+                cut = data.find(b"\n") + 1
+                if cut == 0:
+                    rest = data
+                    continue
+                rest, data = data[:cut], data[cut:]
+            position = data.find(needle)
+            while position != -1:
+                line_start = data.rfind(b"\n", 0, position) + 1
+                line_end = data.find(b"\n", position)
+                if line_end == -1:
+                    line_end = len(data)
+                try:
+                    record = _parse_line(data[line_start:line_end].decode("utf-8", errors="replace").strip())
+                except ValueError:
+                    record = None
+                if record is not None:
+                    yield record
+                position = data.find(needle, line_end)
+
+
 def contains_event_id(path: Path, event_id: str) -> bool:
     """Bricht die Suche ab, sobald die Event-ID gefunden wurde."""
-    return any(
-        row_event_id == event_id
-        for _ts, _value, row_event_id, _min_value, _max_value in iter_records(path)
-    )
+    return any(record[2] == event_id for record in _records_containing(path, event_id))
 
 
 def contains_timestamp(path: Path, ts: float) -> bool:
-    """Bricht die Suche ab, sobald der Zeitstempel gefunden wurde."""
-    return any(
-        row_ts == ts for row_ts, _value, _event_id, _min_value, _max_value in iter_records(path)
-    )
+    """Bricht die Suche ab, sobald der Zeitstempel gefunden wurde.
+
+    Gesucht wird nach den vollen Sekunden: Sie stehen in jeder Schreibweise desselben Zeitstempels (5, 5.0, 5.50)."""
+    return any(record[0] == ts for record in _records_containing(path, str(int(ts))))
 
 
 def find_stale_hot_files(data_dir: Path, entity_id: str, current_ts: float, tz: ZoneInfo) -> list[Path]:

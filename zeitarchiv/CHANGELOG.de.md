@@ -22,6 +22,10 @@
 ### Behoben
 
 - Kurz nach einem Monatswechsel konnte der letzte Wert des Vormonats fehlen
+- **Langsames Speichern bei sehr großen Entitäten**:
+  - Die Ausreißerprüfung braucht deutlich weniger Arbeitsspeicher
+  - Verspätet eintreffende Werte werden schneller gespeichert
+  - Das Protokoll zeigt jetzt, worauf ein langsames Speichern gewartet hat
 
 ## 1.72.0 - 2026-12-30
 

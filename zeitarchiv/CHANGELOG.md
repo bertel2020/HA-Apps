@@ -22,6 +22,10 @@
 ### Fixed
 
 - Right after a month change, the last value of the previous month could be missing
+- **Slow saving with very large entities**:
+  - The outlier check needs much less memory
+  - Values that arrive late are saved faster
+  - The log now shows what a slow save was waiting for
 
 ## 1.72.0 - 2026-12-30
 

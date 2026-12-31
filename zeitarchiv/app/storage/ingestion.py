@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 
 import pyarrow.parquet as pq
 
-from . import hotbuffer, resolution, rollup, rotate
+from . import hotbuffer, resolution, rollup, rotate, timing
 from . import retention as retention_mod
 from .coordinator import StorageCoordinator
 from .index import (
@@ -142,7 +142,7 @@ def _rebuild_after_type_change(
     index: Index | None = None,
 ) -> None:
     """Baut die Rollups nach einem Typwechsel neu und meldet das solange an."""
-    with _rollup_rebuild_progress.track():
+    with _rollup_rebuild_progress.track(), timing.phase("rollup"):
         _rollup_rebuild_progress.set_phase("Rollups werden neu aufgebaut")
         _rollup_rebuild_progress.set_detail(entity_id)
         rollup.rebuild_entity_rollups(
@@ -200,6 +200,7 @@ def _timestamp_exists(
     if last_ts is None or ts > last_ts:
         return False
 
+    timing.count("late")
     hot_path = hotbuffer.hot_path(data_dir, entity_id, ts, tz)
     if hotbuffer.contains_timestamp(hot_path, ts):
         return True
@@ -386,7 +387,8 @@ class IngestionService:
         Entitäten stauen. Der neue Wert gehört in die Hot-Datei des aktuellen Monats; die alte
         bleibt liegen und wird beim nächsten Schreiben erneut versucht."""
         try:
-            rotate.rotate_if_needed(self._data_dir, entity_id, ts, self._index, self._tz)
+            with timing.phase("rotate"):
+                rotate.rotate_if_needed(self._data_dir, entity_id, ts, self._index, self._tz)
         except Exception as exc:
             log_rate_limited(
                 logger,
@@ -575,7 +577,8 @@ class IngestionService:
                     # Ein Messwert fällt aus: kein Rohwert, nur der Beginn des Ausfalls. Vor dem Ledger, weil die
                     # Meldung von selbst folgenlos wiederholbar ist.
                     if self._index.open_value_outage(event.entity_id, event.ts):
-                        self._recompute_archived_outage(event.entity_id, event.ts)
+                        with timing.phase("rollup"):
+                            self._recompute_archived_outage(event.entity_id, event.ts)
                 return "skipped"
             event = replace(event, value=state_value)
         else:
@@ -624,7 +627,8 @@ class IngestionService:
         # diesem Service geschriebene Dateizeile und darf den stetig wachsenden
         # Hot Buffer deshalb nicht vollständig durchsuchen.
         if not claim["is_new"]:
-            found = self._find_written(event.entity_id, event.ts, event.event_id)
+            with timing.phase("search"):
+                found = self._find_written(event.entity_id, event.ts, event.event_id)
             if found is not None:
                 self._complete(event, recorded=True, stored_ts=found)
                 return "recovered"
@@ -633,14 +637,16 @@ class IngestionService:
         # anhaengen. Für den normalen monotonen Live-Pfad beendet
         # _timestamp_exists() die Prüfung ohne Datei-I/O.
         entity = self._index.get_entity(event.entity_id)
-        if _timestamp_exists(
-            self._data_dir,
-            event.entity_id,
-            event.ts,
-            entity["last_ts"],
-            self._tz,
-            archive_cache,
-        ):
+        with timing.phase("search"):
+            already_stored = _timestamp_exists(
+                self._data_dir,
+                event.entity_id,
+                event.ts,
+                entity["last_ts"],
+                self._tz,
+                archive_cache,
+            )
+        if already_stored:
             self._complete(event, recorded=False)
             return "duplicate"
 
@@ -712,28 +718,32 @@ class IngestionService:
         self._rotate(event.entity_id, min(event.ts, now))
         if live_resolution_interval is not None:
             path = hotbuffer.hot_path(self._data_dir, event.entity_id, event.ts, self._tz)
-            pending_end = resolution.pending_bucket_end(path, live_resolution_interval)
+            with timing.phase("file"):
+                pending_end = resolution.pending_bucket_end(path, live_resolution_interval)
             new_bucket_end = resolution.bucket_end(live_resolution_interval, event.ts)
             # Nur vorwärts schließen — ein leicht verspätet eintreffender Wert
             # für das noch offene Fenster darf es nicht fälschlich abschließen.
             if pending_end is not None and new_bucket_end > pending_end:
-                resolution.close_window(
-                    self._data_dir, self._index, event.entity_id, path, live_resolution_interval, self._tz
-                )
-        hotbuffer.append(
-            self._data_dir,
-            event.entity_id,
-            saved_ts,
-            event.value,
-            self._tz,
-            event_id=event.event_id,
-        )
+                with timing.phase("file"):
+                    resolution.close_window(
+                        self._data_dir, self._index, event.entity_id, path, live_resolution_interval, self._tz
+                    )
+        with timing.phase("file"):
+            hotbuffer.append(
+                self._data_dir,
+                event.entity_id,
+                saved_ts,
+                event.value,
+                self._tz,
+                event_id=event.event_id,
+            )
         if (
             live_resolution_interval is not None
             and (entity["last_ts"] is None or event.ts > entity["last_ts"])
             and new_bucket_end < now
         ):
-            resolution.note_late_value(self._index, event.entity_id, path, event.ts, event.value)
+            with timing.phase("file"):
+                resolution.note_late_value(self._index, event.entity_id, path, event.ts, event.value)
         self._complete(event, recorded=True, stored_ts=saved_ts)
         if saved_ts != event.ts:
             # Der Vormonat ist schon abgeschlossen: gleich übernehmen, sonst fehlt der Verbrauch bis zur stündlichen Rotation.

@@ -491,7 +491,7 @@ class RequestLoggingMiddleware:
             return
         started = time.perf_counter()
         request_id = secrets.token_hex(6)
-        scope.setdefault("state", {})["request_id"] = request_id
+        scope.setdefault("state", {}).update(request_id=request_id, started=started)
         status_code = 500
 
         async def send_wrapper(message) -> None:

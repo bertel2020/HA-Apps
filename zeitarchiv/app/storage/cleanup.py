@@ -34,8 +34,9 @@ import pyarrow.parquet as pq
 from .. import formats
 from ..formatting import decimals_to_int, format_value
 from .. import gap_recommendation
-from . import hotbuffer, rollup, write_priority
+from . import hotbuffer, rollup, timing, write_priority
 from . import resolution as resolution_mod
+from .hot_cache import CompactHotRows
 from .hotbuffer import append as hot_append
 from .hotbuffer import hot_path, iter_records, month_key, read_rows
 from .atomic import write_archive_table, write_file_atomically
@@ -994,7 +995,9 @@ def _archive_batches(archive_path: Path, start_ts: float, end_ts: float, extreme
         # alle anderen Lesepfade. Gestreamt: gehalten wird immer nur ein Stapel.
         return [_sorted_within_timestamp(
             row
-            for batch in archive.iter_batches(batch_size=8192, row_groups=groups, columns=columns)
+            for batch in timing.timed_iter(
+                "archive", archive.iter_batches(batch_size=8192, row_groups=groups, columns=columns)
+            )
             for row in _raw_rows(_in_window(batch, start_ts, end_ts), extremes)
         )]
     # Archiv aus der Zeit vor der sortierten Rotation (siehe rotate.sort_archive_table): die gelesenen Gruppen nach
@@ -1014,7 +1017,7 @@ def iter_raw_rows(
     max_rows: int | None = None,
     hot_rows_loader: Callable[[Path], list[tuple]] | None = None,
     extremes: bool = False,
-    hot_window_loader: Callable[[Path, float, float, bool], list[tuple] | None] | None = None,
+    hot_window_loader: Callable[[Path, float, float, bool], Iterable[tuple] | None] | None = None,
 ):
     """Streamt Rohwerte monatsweise und wendet Soft-Deletes je Partition an.
 
@@ -1022,11 +1025,14 @@ def iter_raw_rows(
     solche Zeilen liefern.
 
     ``hot_window_loader(path, start_ts, end_ts, extremes)`` darf die Zeilen der Hot-Datei in [start_ts, end_ts) fertig
-    sortiert liefern (hot_cache.py) oder None, dann wird die ganze Datei wie bisher gelesen und sortiert."""
+    sortiert liefern (hot_cache.py) oder None, dann wird die ganze Datei wie bisher gelesen und sortiert. Ohne beide
+    Lader kommen die Zeilen platzsparend aus CompactHotRows."""
     if hot_rows_loader is None:
         hot_rows_loader = read_rows_with_extremes if extremes else read_rows
+        if hot_window_loader is None:
+            hot_window_loader = CompactHotRows().window
 
-    def hot_batch(hot_file: Path) -> list[tuple]:
+    def hot_batch(hot_file: Path) -> Iterable[tuple]:
         if hot_window_loader is not None:
             rows = hot_window_loader(hot_file, start_ts, end_ts, extremes)
             if rows is not None:
@@ -1058,7 +1064,8 @@ def iter_raw_rows(
                     continue
                 batches = [hot_batch(stale_hot)]
             else:
-                batches = _archive_batches(archive_path, start_ts, end_ts, extremes)
+                with timing.phase("archive"):
+                    batches = _archive_batches(archive_path, start_ts, end_ts, extremes)
         marked_values = deleted_values_of(deleted)
         for batch in batches:
             # Die Zeilen eines Zeitstempels liegen hintereinander (nach (ts, Wert) sortiert); welche davon markiert

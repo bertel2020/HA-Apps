@@ -23,6 +23,7 @@ from typing import Any
 
 from ..limits import MAX_EVENT_TS
 from ..staleness import STALE_MODES
+from . import timing
 from .dashboard_link_store import MAX_LINKS, dump_links, is_target, parse_links
 from .manual_reading import CAPTURE_MODES, READING_DAYS
 from .paths import validate_entity_id
@@ -1058,7 +1059,12 @@ class _TimeoutLock:
         self._busy_events: deque[float] = deque()
 
     def __enter__(self) -> None:
-        if not self._lock.acquire(timeout=self._timeout):
+        timing.enter("index_lock")
+        try:
+            acquired = self._lock.acquire(timeout=self._timeout)
+        finally:
+            timing.leave()
+        if not acquired:
             now = time.time()
             self._busy_events.append(now)
             while self._busy_events and now - self._busy_events[0] > _BUSY_EVENTS_WINDOW_SECONDS:
@@ -1066,8 +1072,11 @@ class _TimeoutLock:
             raise IndexBusy(
                 tr("Index-Lock nicht innerhalb von {_timeout:g}s erhalten", _timeout=self._timeout)
             )
+        # Bis zur Freigabe arbeitet die Datenbank, das Festschreiben eingeschlossen ("with self._lock, self._conn").
+        timing.enter("index")
 
     def __exit__(self, *exc_info: object) -> None:
+        timing.leave()
         self._lock.release()
 
     def recent_busy_events(self, window_seconds: float = _BUSY_EVENTS_WINDOW_SECONDS) -> int:
@@ -5168,10 +5177,11 @@ class Index:
         ).fetchone() is not None
 
     def get_entity(self, entity_id: str) -> sqlite3.Row | None:
-        return self._read_conn().execute(
-            "SELECT * FROM entities WHERE entity_id = ?",
-            (entity_id,),
-        ).fetchone()
+        with timing.phase("index"):
+            return self._read_conn().execute(
+                "SELECT * FROM entities WHERE entity_id = ?",
+                (entity_id,),
+            ).fetchone()
 
     def get_entities(self, entity_ids: list[str]) -> dict[str, sqlite3.Row]:
         """Mehrere Entitäten in einer Abfrage, nach ID; fehlende fehlen im Ergebnis."""

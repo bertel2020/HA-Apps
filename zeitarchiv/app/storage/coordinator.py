@@ -10,7 +10,7 @@ from collections import deque
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from . import write_priority
+from . import timing, write_priority
 from .paths import validate_entity_id
 
 # Fenster, über das CoordinatorBusy-Vorkommen für die Meldung "Kurzzeitige
@@ -102,9 +102,20 @@ class StorageCoordinator:
         HTTP-Anfragen (siehe storage_locked() in route_support.py), die sonst
         bei einem hängenden Halter für immer blockieren würden."""
         validate_entity_id(entity_id)
+        entity_lock = self._acquire_entity(entity_id, timeout)
+        try:
+            with write_priority.holding_lock():
+                yield
+        finally:
+            entity_lock.release()
+            self._finish_entity_operation()
+
+    def _acquire_entity(self, entity_id: str, timeout: float | None) -> threading.RLock:
+        """Zulassung und Sperre für entity(); wirft CoordinatorBusy, wenn das Zeitbudget nicht reicht."""
         entity_lock = self._lock_for(entity_id)
         deadline = None if timeout is None else time.monotonic() + timeout
-        with self._condition:
+        # Getrennt gemessen: Backup, Import und andere globale Wartung halten alle auf, nicht nur diese Entität.
+        with timing.phase("maintenance_lock"), self._condition:
             acquired = self._condition.wait_for(
                 lambda: not self._exclusive_active and self._exclusive_waiters == 0,
                 timeout=_wait_timeout(deadline),
@@ -115,18 +126,15 @@ class StorageCoordinator:
                     tr("Speicherzugriff für {entity_id!r} nicht innerhalb von {timeout:g}s erhalten", entity_id=entity_id, timeout=timeout)
                 )
             self._active_entity_operations += 1
-        if not entity_lock.acquire(timeout=_acquire_timeout(deadline)):
+        with timing.phase("entity_lock"):
+            acquired = entity_lock.acquire(timeout=_acquire_timeout(deadline))
+        if not acquired:
             self._finish_entity_operation()
             self._record_busy_event()
             raise CoordinatorBusy(
                 tr("Speicherzugriff für {entity_id!r} nicht innerhalb von {timeout:g}s erhalten", entity_id=entity_id, timeout=timeout)
             )
-        try:
-            with write_priority.holding_lock():
-                yield
-        finally:
-            entity_lock.release()
-            self._finish_entity_operation()
+        return entity_lock
 
     @contextmanager
     def entities(self, entity_ids: list[str], timeout: float | None = None) -> Iterator[None]:

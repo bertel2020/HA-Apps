@@ -16,7 +16,7 @@ import pytest
 from app.storage import cleanup, hotbuffer
 from app.storage import hot_cache as hot_cache_mod
 from app.storage.atomic import write_text_atomically
-from app.storage.hot_cache import HotRowsCache
+from app.storage.hot_cache import CompactHotRows, HotRowsCache
 from app.storage.index import Index
 from app.storage.query import query_raw_window
 
@@ -213,3 +213,26 @@ def test_the_window_query_gives_the_same_answer_with_and_without_the_shared_cach
     assert first == plain_first and second == plain_second
     assert not any(math.isnan(p["value"]) for p in second["points"])
     index.close()
+
+
+@pytest.mark.parametrize("ordered", [True, False])
+def test_the_compact_reader_matches_a_full_read(csv: Path, monkeypatch: pytest.MonkeyPatch, ordered: bool) -> None:
+    monkeypatch.setattr(hot_cache_mod, "_COMPACT_CHUNK_ROWS", 7)
+    rng = random.Random(8)
+    rows = [(BASE + rng.randint(0, 2000), rng.randint(0, 9) + 0.5) for _ in range(600)]
+    _append(csv, [f"{ts},{value}" for ts, value in (sorted(rows) if ordered else rows)])
+    reader = CompactHotRows()
+    for start, end in WINDOWS:
+        assert list(reader.window(csv, start, end)) == _reference(csv, start, end, False)
+    assert reader.window(csv, BASE, BASE + 10, True) is None  # Min/Max liest der bisherige Weg
+
+
+def test_the_compact_reader_reads_the_file_once_and_copes_without_one(csv: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _append(csv, [f"{BASE},1.0", f"{BASE + 1},2.0"])
+    reads: list[Path] = []
+    original = hotbuffer.iter_records
+    monkeypatch.setattr(hotbuffer, "iter_records", lambda path: reads.append(path) or original(path))
+    reader = CompactHotRows()
+    assert list(reader.window(csv, BASE, BASE + 10)) == list(reader.window(csv, BASE, BASE + 10))
+    assert reads == [csv]
+    assert list(reader.window(csv.with_name("fehlt.csv"), BASE, BASE + 10)) == []

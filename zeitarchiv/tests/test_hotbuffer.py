@@ -6,6 +6,7 @@ Stromausfall/hartem Kill)."""
 from __future__ import annotations
 
 import logging
+import random
 import tempfile
 from pathlib import Path
 
@@ -118,3 +119,38 @@ def test_the_tail_reader_skips_an_implausible_line_too(tmp_path: Path) -> None:
     path.write_text("1758470000.0,21.5\n1.796e16,1.0\n1758470060.0,21.7\n", encoding="utf-8")
     _offset, records = hotbuffer.read_tail_after(path, lambda record: False)
     assert [record[0] for record in records] == [1758470000.0, 1758470060.0]
+
+
+def test_the_search_finds_exactly_what_a_full_read_finds(tmp_path: Path, monkeypatch) -> None:
+    """Zeitstempel und Event-ID werden in den Bytes gesucht; Maßstab ist das Lesen jeder Zeile."""
+    rng = random.Random(3)
+    lines = []
+    for i in range(400):
+        ts = 1758470000 + rng.randint(0, 300) + rng.choice([0, 0.5, 0.123456])
+        # Schreibweisen: ganze Zahl, mit Nachkommastellen, aufgefüllte Nullen; Reihenfolge absichtlich nicht nach Zeit.
+        text = rng.choice([str(ts), f"{ts:.6f}", str(int(ts))])
+        lines.append(rng.choice([f"{text},1.5", f"{text},1.5,id{i}", f"{text},1.5,id{i},1.0,2.0"]))
+    lines[100:100] = ["1758470400.0", "1758470401.0,kaputt,idkaputt", "", "\x00" * 90, "\x00" * 9 + "1758470402.5,3.0,idnul"]
+    lines.append("1758470403.0,4.0,idohneumbruch")
+    path = tmp_path / "sensor.test-2026-12.csv"
+    path.write_text("\n".join(lines), encoding="utf-8")
+    records = hotbuffer.read_records(path)
+    stamps, ids = {r[0] for r in records}, {r[2] for r in records}
+    assert 1758470402.5 in stamps and "idohneumbruch" in ids
+
+    for block in (7, 64, 1000, 1024 * 1024):  # Zeilen über Blockgrenzen hinweg
+        monkeypatch.setattr(hotbuffer, "_SEARCH_BLOCK", block)
+        for second in range(1758469995, 1758470410):
+            for part in (0, 0.5, 0.123456, 0.25):
+                assert hotbuffer.contains_timestamp(path, second + part) == (second + part in stamps), (block, second, part)
+        for name in [f"id{i}" for i in range(402)] + ["idnul", "idohneumbruch", "idkaputt", "1.5"]:
+            assert hotbuffer.contains_event_id(path, name) == (name in ids), (block, name)
+
+
+def test_the_search_copes_with_a_missing_or_empty_file(tmp_path: Path) -> None:
+    path = tmp_path / "sensor.test-2026-12.csv"
+    assert not hotbuffer.contains_timestamp(path, 1758470000.0) and not hotbuffer.contains_event_id(path, "a")
+    path.write_text("", encoding="utf-8")
+    assert not hotbuffer.contains_timestamp(path, 1758470000.0) and not hotbuffer.contains_event_id(path, "a")
+    path.write_text("1758470000.0,1.0\n", encoding="utf-8")
+    assert not hotbuffer.contains_event_id(path, "")

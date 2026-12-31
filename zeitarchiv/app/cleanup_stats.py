@@ -21,6 +21,7 @@ from .limits import MAX_EVENT_TS, MIN_EVENT_TS
 from .formatting import OUTLIER_THRESHOLD_LABELS, format_int, format_value
 from .storage import cleanup
 from .storage import query as query_mod
+from .storage.hot_cache import CompactHotRows
 from .storage.index import Index, effective_outlier_threshold, gap_method, value_filter_decimals
 
 # Zeiträume der Bereinigungsseite — dieselben Perioden wie im Chart
@@ -145,16 +146,15 @@ def alltime_counts(
     outlier_threshold = effective_outlier_threshold(
         entity["aggregation_type"], entity["outlier_threshold"]
     )
-    # Siehe _rows_fragment(): analyze_raw_rows_page() ruft rows_factory()
-    # zweimal auf, ohne Cache liest das bei "Gesamt" die laufende Monats-CSV
-    # doppelt (PERFORMANCE.md, ZP-012).
-    read_cache = query_mod.QueryReadCache()
+    # analyze_raw_rows_page() ruft rows_factory() womöglich zweimal auf: Die laufende
+    # Monats-CSV wird einmal gelesen (PERFORMANCE.md, ZP-012) und platzsparend gehalten.
+    hot_rows = CompactHotRows()
 
     def rows_factory():
         return cleanup.iter_raw_rows(
             data_dir, index, entity_id,
             window_start.timestamp(), window_end.timestamp(), tz, now=now,
-            hot_rows_loader=read_cache.read_hot_rows,
+            hot_window_loader=hot_rows.window,
         )
 
     analysis = cleanup.analyze_raw_rows_page(

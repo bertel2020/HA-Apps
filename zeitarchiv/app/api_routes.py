@@ -46,7 +46,7 @@ from .logging_setup import log_rate_limited
 from .route_support import storage_locked
 from .storage import query as query_mod
 from .storage import thin as thin_mod
-from .storage import write_priority
+from .storage import timing, write_priority
 from .storage.cleanup import ResultLimitExceeded
 from .storage.coordinator import StorageCoordinator
 from .storage.index import DASHBOARD_TILE_RANGES, Index
@@ -62,6 +62,9 @@ INGEST_WARNING_MIN_EVENTS = 20
 INGEST_DUPLICATE_WARNING_RATIO = 0.50
 INGEST_DISCARDED_WARNING_RATIO = 0.95
 INGEST_SLOW_BATCH_MS = 1_000.0
+# Ab hier wird jedes Paket gemeldet, sonst höchstens eines in fünf Minuten: Gerade die langsamsten fehlten im Protokoll.
+INGEST_VERY_SLOW_BATCH_MS = 10_000.0
+INGEST_PHASES = ("maintenance_lock", "entity_lock", "index_lock", "index", "search", "rotate", "rollup", "file")
 
 EntityId = Annotated[
     str,
@@ -247,6 +250,24 @@ def schedule_write_capture_expiry(state: ApiState) -> None:
     )
     timer.daemon = True
     timer.start()
+
+
+def log_slow_batch(
+    request_id: str, events: int, before_ms: float, duration_ms: float, spent: timing.Timing, slowest: tuple[float, str],
+) -> None:
+    """Meldet ein langsames Paket und worauf es gewartet hat (Abschnitte: storage/timing.py)."""
+    message = (
+        "Langsamer Ingest-Batch · event=ingest_batch_slow request_id=%s events=%d duration_ms=%.1f "
+        "before_ms=%.1f %s late=%d slowest_entity=%s slowest_ms=%.1f %s"
+    )
+    args = (
+        request_id, events, duration_ms, before_ms, spent.fields(INGEST_PHASES), spent.counts.get("late", 0),
+        slowest[1], slowest[0] * 1000, timing.memory_fields(),
+    )
+    if before_ms + duration_ms >= INGEST_VERY_SLOW_BATCH_MS:
+        logger.warning(message, *args)
+    else:
+        log_rate_limited(logger, logging.WARNING, "ingest_slow_batch", message, *args, interval_seconds=300)
 
 
 def _validate_entity_id_or_400(entity_id: str) -> None:
@@ -728,11 +749,15 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
         # dem ersten Treffer.
         archive_cache: dict[tuple[str, float], bool] = {}
         started = time.perf_counter()
+        slowest = (0.0, "-")
+        spent: timing.Timing | None = None
         try:
-            with write_priority.writing():
+            with write_priority.writing(), timing.track() as spent:
                 # Wiederholt Home Assistant ein Paket, sind dessen Werte schon gespeichert: ein Zugriff statt mehrerer je Wert.
-                known = deps.index.completed_ingest_events([event.event_id for event in payload.events if event.event_id])
+                with timing.phase("index"):
+                    known = deps.index.completed_ingest_events([event.event_id for event in payload.events if event.event_id])
                 for event in payload.events:
+                    event_started = time.perf_counter()
                     event_data = event.model_dump()
                     # state/state_label nur in den Hash, wenn gesetzt: sonst
                     # änderte sich die Übergangs-ID alter Integrationen ohne
@@ -751,6 +776,7 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
                             key: value for key, value in event_data.items() if key != "event_id"
                         }), archive_cache)
                     counts[result] += 1
+                    slowest = max(slowest, (time.perf_counter() - event_started, event.entity_id))
                     if trace_active and event.entity_id == trace_entity:
                         trace_logger.debug(
                             "Entity-Trace · event=entity_trace request_id=%s entity_id=%s "
@@ -768,9 +794,11 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
                         )
         except Exception:
             logger.exception(
-                "Ingest-Batch fehlgeschlagen · event=ingest_batch_failed request_id=%s events=%d",
+                "Ingest-Batch fehlgeschlagen · event=ingest_batch_failed request_id=%s events=%d duration_ms=%.1f %s",
                 request_id,
                 len(payload.events),
+                (time.perf_counter() - started) * 1000,
+                spent.fields(INGEST_PHASES) if spent is not None else "",
             )
             raise
         duration_ms = (time.perf_counter() - started) * 1000
@@ -790,17 +818,10 @@ def create_api_router(deps: ApiDependencies, state: ApiState) -> APIRouter:
             throughput,
         )
         event_count = len(payload.events)
-        if duration_ms >= INGEST_SLOW_BATCH_MS:
-            log_rate_limited(
-                logger,
-                logging.WARNING,
-                "ingest_slow_batch",
-                "Langsamer Ingest-Batch · event=ingest_batch_slow request_id=%s events=%d duration_ms=%.1f",
-                request_id,
-                event_count,
-                duration_ms,
-                interval_seconds=300,
-            )
+        # Vor dem Speichern: Übertragung, Prüfung des Tokens und Warten auf einen freien Thread.
+        before_ms = (started - getattr(request.state, "started", started)) * 1000
+        if before_ms + duration_ms >= INGEST_SLOW_BATCH_MS:
+            log_slow_batch(request_id, event_count, before_ms, duration_ms, spent, slowest)
         if event_count >= INGEST_WARNING_MIN_EVENTS:
             duplicate_ratio = counts["duplicate"] / event_count
             discarded_ratio = (counts["filtered"] + counts["skipped"]) / event_count

@@ -21,9 +21,12 @@ import math
 import threading
 from bisect import bisect_left
 from collections import OrderedDict
+from collections.abc import Iterator
 from pathlib import Path
 
-from . import hotbuffer
+import pyarrow as pa
+
+from . import hotbuffer, timing
 
 #: Höchstens so viele Zeilen insgesamt (16 Byte je Zeile, mit Min/Max mehr); ältere Dateien fliegen zuerst heraus.
 MAX_CACHED_ROWS = 4_000_000
@@ -61,6 +64,70 @@ def _records(chunk: bytes):
         return
     # newline=None: dieselbe Zeilenerkennung wie beim Lesen der Datei im Textmodus.
     yield from hotbuffer.records_from_lines(io.StringIO(chunk.decode("utf-8"), newline=None), Path("<hot-cache>"))
+
+
+#: So viele Zeilen gibt CompactHotRows am Stück als Python-Tupel heraus.
+_COMPACT_CHUNK_ROWS = 8192
+
+
+class CompactHotRows:
+    """Zeilen einer Hot-Datei für EINEN Durchgang der Wartung, als Zahlenfelder (16 Byte je Zeile) statt als Tupel.
+
+    Die Ausreißer-Messung liest auch Entitäten mit Millionen Zeilen im laufenden Monat. Als Tupellisten samt sortierter
+    Kopie waren das rund 230 Byte je Zeile (1,4 GB bei 6 Mio.), und das Sortieren in Python hielt die Aufnahme am Stück
+    auf. Sortiert wird hier nur, wenn die Datei nicht schon in (ts, Wert)-Reihenfolge steht, und dann in Arrow, das
+    andere Threads weiterrechnen lässt."""
+
+    def __init__(self) -> None:
+        self._files: dict[Path, tuple[array.array, array.array]] = {}
+
+    def window(self, path: Path, start_ts: float, end_ts: float, extremes: bool = False) -> Iterator[tuple] | None:
+        """Als ``hot_window_loader`` von cleanup.iter_raw_rows(); None (nicht zuständig) mit Min/Max."""
+        if extremes:
+            return None
+        if path not in self._files:
+            self._files[path] = self._load(path)
+        times, values = self._files[path]
+        return self._rows(times, values, bisect_left(times, start_ts), bisect_left(times, end_ts))
+
+    @staticmethod
+    def _rows(times, values, first: int, last: int) -> Iterator[tuple]:
+        for start in range(first, last, _COMPACT_CHUNK_ROWS):
+            stop = min(start + _COMPACT_CHUNK_ROWS, last)
+            yield from zip(times[start:stop], values[start:stop])
+
+    @staticmethod
+    def _load(path: Path) -> tuple[array.array, array.array]:
+        times, values = array.array("d"), array.array("d")
+        ordered = True
+        last_ts = last_value = -math.inf
+        with timing.phase("hot_read"):
+            for ts, value, _event_id, _low, _high in hotbuffer.iter_records(path):
+                if ts < last_ts or (ts == last_ts and value < last_value):
+                    ordered = False
+                last_ts, last_value = ts, value
+                times.append(ts)
+                values.append(value)
+        timing.count("hot_rows", len(times))
+        if not ordered:
+            with timing.phase("sort"):
+                times, values = _sorted_columns(times, values)
+        return times, values
+
+
+def _sorted_columns(times: array.array, values: array.array) -> tuple[array.array, array.array]:
+    columns = [
+        pa.Array.from_buffers(pa.float64(), len(column), [None, pa.py_buffer(column)]) for column in (times, values)
+    ]
+    table = pa.table(columns, names=["ts", "value"]).sort_by([("ts", "ascending"), ("value", "ascending")])
+    result = []
+    for name in ("ts", "value"):
+        column = array.array("d")
+        for chunk in table.column(name).chunks:
+            data = memoryview(chunk.buffers()[1]).cast("B")
+            column.frombytes(data[chunk.offset * 8:(chunk.offset + len(chunk)) * 8])
+        result.append(column)
+    return result[0], result[1]
 
 
 class HotRowsCache:

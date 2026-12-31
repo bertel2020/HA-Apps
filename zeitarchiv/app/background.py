@@ -73,7 +73,7 @@ from .storage import resolution as resolution_mod
 from .storage import restore_selective
 from .storage import rotate as rotate_mod
 from .storage import retention as retention_mod
-from .storage import write_priority
+from .storage import timing, write_priority
 from .storage.coordinator import StorageCoordinator
 from .storage.index import Index, resolution_seconds
 from .storage.ingestion import IngestEvent
@@ -1109,20 +1109,23 @@ class BackgroundService:
         (nie gemessene zuerst, dann nur Entitäten mit neuen Werten)."""
         begonnen = time.monotonic()
         for entity in cleanup_stats.due_entities_for_outlier_rate(self.index, time.time()):
-            entity_started = time.monotonic()
-            counts = cleanup_stats.alltime_counts(
-                self.data_dir, self.index, self.tz, entity, datetime.now(self.tz), force=True
-            )
-            entity_seconds = time.monotonic() - entity_started
-            if entity_seconds >= self._OUTLIER_RATE_ENTITY_SLOW_SECONDS:
+            with timing.track() as spent:
+                counts = cleanup_stats.alltime_counts(
+                    self.data_dir, self.index, self.tz, entity, datetime.now(self.tz), force=True
+                )
+            if spent.total >= self._OUTLIER_RATE_ENTITY_SLOW_SECONDS:
                 log_rate_limited(
                     logger,
                     logging.WARNING,
                     f"outlier_rate_slow:{entity['entity_id']}",
-                    "Langsame Ausreißer-Messung · event=outlier_rate_slow entity=%s rows=%s duration_ms=%.1f",
+                    "Langsame Ausreißer-Messung · event=outlier_rate_slow entity=%s rows=%s duration_ms=%.1f "
+                    "hot_rows=%d %s %s",
                     entity["entity_id"],
                     counts.get("all", "?") if isinstance(counts, dict) else "?",
-                    entity_seconds * 1000,
+                    spent.total * 1000,
+                    spent.counts.get("hot_rows", 0),
+                    spent.fields(("hot_read", "sort", "archive", "pause", "index_lock", "index")),
+                    timing.memory_fields(),
                     interval_seconds=self._STEP_SLOW_LOG_INTERVAL_SECONDS,
                 )
             if (

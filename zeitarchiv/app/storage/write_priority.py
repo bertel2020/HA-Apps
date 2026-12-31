@@ -16,6 +16,8 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+from . import timing
+
 #: So viele Zeilen rechnet die Wartung höchstens am Stück (wenige Millisekunden).
 ROWS_PER_BREATH = 250
 #: Längste Pause am Stück; danach rechnet die Wartung mindestens MIN_RUN_SECONDS, sonst käme sie bei einem
@@ -83,7 +85,7 @@ def breathe() -> None:
         return
     if time.monotonic() < getattr(_local, "run_until", 0.0):
         return
-    with _condition:
+    with timing.phase("pause"), _condition:
         idle = _condition.wait_for(lambda: _writers == 0, timeout=MAX_PAUSE_SECONDS)
     if not idle:
         _local.run_until = time.monotonic() + MIN_RUN_SECONDS
