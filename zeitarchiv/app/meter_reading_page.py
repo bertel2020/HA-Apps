@@ -251,11 +251,12 @@ def rows(data_dir: Path, index: Index, config: dict, moment: Moment, tz: ZoneInf
     cache = query.QueryReadCache(hot_cache.SHARED)
     entities = index.get_entities([m["entity_id"] for m in config["meters"]])
     result = []
+    fractions: list[tuple[dict, str]] = []
     for meter in config["meters"]:
         entity_id = meter["entity_id"]
         entity = entities.get(entity_id)
         row = {"entity_id": entity_id, "name": entity_id, "number": meter["number"], "unit": "",
-               "value": None, "copy_value": "", "measured": "", "note": "", "warn": False}
+               "value": None, "pad": "", "copy_value": "", "measured": "", "note": "", "warn": False}
         result.append(row)
         if entity is None:
             row.update(note=tr("Nicht mehr im Archiv"), warn=True)
@@ -276,6 +277,7 @@ def rows(data_dir: Path, index: Index, config: dict, moment: Moment, tz: ZoneInf
             continue
         decimals = decimals_to_int(entity["decimals"])
         parts = truncate(reading.value, decimals)
+        fractions.append((row, parts[1]))
         row.update(value=_text(parts, grouped=True), copy_value=_text(parts, grouped=False),
                    measured=format_datetime_ts(reading.ts, tz))
         if reading.next_ts is None:
@@ -288,7 +290,17 @@ def rows(data_dir: Path, index: Index, config: dict, moment: Moment, tz: ZoneInf
             amount = _text(truncate(difference, decimals), grouped=True)
             sign = "+" if difference > 0 else ""
             row.update(note=tr("nächster Wert {date}: {amount}", date=when, amount=f"{sign}{amount} {row['unit']}".strip()), warn=True)
+    _pad(fractions)
     return result
+
+
+def _pad(fractions: list[tuple[dict, str]]) -> None:
+    """Unsichtbarer Platzhalter hinter jedem Stand, damit die Kommas untereinander stehen."""
+    longest = max((len(fraction) for _, fraction in fractions), default=0)
+    separator = formats.number_separators()["decimal"]
+    for row, fraction in fractions:
+        missing = "0" * (longest - len(fraction))
+        row["pad"] = separator + missing if missing and not fraction else missing
 
 
 def _url(pick: str, day: date | None, clock: str) -> str:

@@ -58,7 +58,7 @@
         {% if row.number %}<span class="meter-number">{{ _("Nr. {number}", number=row.number) }}</span>{% endif %}
       </div>
       <div class="meter-value" role="cell">
-        {% if row.value is not none %}<strong>{{ row.value }}</strong> <span>{{ row.unit }}</span>{% else %}<strong class="is-missing">–</strong>{% endif %}
+        {% if row.value is not none %}<strong>{{ row.value }}{% if row.pad %}<i class="meter-pad" aria-hidden="true">{{ row.pad }}</i>{% endif %}</strong> <span>{{ row.unit }}</span>{% else %}<strong class="is-missing">–</strong>{% endif %}
       </div>
       <div class="meter-copy" role="cell">
         {% if row.value is not none %}
@@ -88,16 +88,18 @@
   <dialog class="meter-editor" x-ref="editor" aria-labelledby="meter-editor-title">
     <h2 id="meter-editor-title">{{ _("Zähler für die Ablesung") }}</h2>
     <p class="meter-editor-sub">{{ _("Reihenfolge wie beim Rundgang.") }}</p>
-    {# Eigener Knopf statt @change: Unter Windows/Linux löst schon die Pfeiltaste im geschlossenen Feld ein change aus. #}
-    <div class="meter-add-row">
-      <select class="meter-add" x-ref="add" aria-label="{{ _('Zähler hinzufügen') }}">
-        <option value="">{{ _("Zähler hinzufügen …") }}</option>
-        <template x-for="option in available()" :key="option.entity_id">
-          <option :value="option.entity_id" x-text="option.label + ' (' + option.entity_id + ')'"></option>
+    {# Der Picker der App (entity-picker.js). Ein Treffer wird sofort angehängt, das Feld bleibt leer. #}
+    <span class="dd-picker-wrap meter-add" x-data="entityPicker([], '', (id) => add(id))"
+          x-effect="options = available()" @click.outside="open = false" @keydown.escape="if (open) { $event.preventDefault(); open = false; }">
+      <button type="button" class="btn" @click="toggleOpen($refs.search)" :aria-expanded="open.toString()">{{ _("Zähler hinzufügen …") }}</button>
+      <div class="dd-picker-popover dd-picker-popover-alpine" x-show="open" x-cloak>
+        <input type="search" class="dd-picker-popover-search" x-ref="search" x-model="search" placeholder="{{ _('Suchen …') }}" aria-label="{{ _('Zähler hinzufügen') }}">
+        <template x-for="opt in filtered()" :key="opt.entity_id">
+          <div class="dd-picker-row" tabindex="0" :title="opt.entity_id" @click="select(opt.entity_id)"
+               @keydown.enter.prevent="select(opt.entity_id)" x-text="opt.label"></div>
         </template>
-      </select>
-      <button type="button" class="btn" @click="add($refs.add.value); $refs.add.value = ''">{{ _("Hinzufügen") }}</button>
-    </div>
+      </div>
+    </span>
     <ul class="meter-edit-list">
       <template x-for="(meter, i) in meters" :key="meter.entity_id">
         <li>
@@ -137,5 +139,6 @@
   </dialog>
 </div>
 <script src="{{ asset('js/calendar-picker.js') }}"></script>
+<script src="{{ asset('js/entity-picker.js') }}"></script>
 <script src="{{ asset('js/pages/meter_readings.js') }}"></script>
 {% endblock %}

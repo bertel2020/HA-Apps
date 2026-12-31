@@ -4438,6 +4438,7 @@ def dashboards_list(request: Request) -> HTMLResponse:
             # Wie beim Energiedashboard: "enabled" kommt global aus _nav_dashboards_context.
             "wetter_configured": is_wetter_configured(index),
             "wetter_role_count": wetter_role_count(index),
+            "meter_count": len(meter_reading_page.load_config(index)["meters"]),
             # Für das Startseiten-Symbol an der Energiedashboard-Kachel unten
             # (STARTSEITE_LABELS oben) — Default "uebersicht" spiegelt
             # dieselbe Rückfallregel wie überall sonst, wo diese Einstellung

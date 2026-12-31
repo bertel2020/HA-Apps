@@ -6,7 +6,7 @@
 .meter-date{font-weight:600;font-variant-numeric:tabular-nums;}
 .meter-date.is-past{color:var(--accent-line);}
 .meter-time{display:flex;align-items:center;gap:6px;font-size:calc(12.5px * var(--font-scale, 1));color:var(--ink-muted);}
-.meter-page input[type="time"],.meter-editor input[type="text"],.meter-editor input[type="date"],.meter-editor select{
+.meter-page input[type="time"],.meter-editor input[type="text"],.meter-editor input[type="date"]{
   font:inherit;font-size:calc(13px * var(--font-scale, 1));padding:6px 9px;border-radius:8px;border:1px solid var(--border);
   background:var(--surface);color:var(--ink);box-sizing:border-box;max-width:100%;}
 .meter-actions{display:flex;gap:8px;margin-left:auto;}
@@ -16,8 +16,9 @@
 .meter-chips button.chip{font-family:inherit;}
 .meter-chips .chip.is-disabled{opacity:.35;cursor:default;}
 
-.meter-list{background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
-.meter-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(150px,auto) 44px minmax(0,1.5fr);gap:14px;align-items:center;padding:10px 20px;border-bottom:1px solid var(--border);}
+/* Ein Raster für die ganze Liste: Mit eigenem Raster je Zeile säße jede Spalte woanders. */
+.meter-list{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;column-gap:14px;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;}
+.meter-row{display:grid;grid-column:1 / -1;grid-template-columns:subgrid;align-items:center;padding:10px 20px;border-bottom:1px solid var(--border);}
 .meter-row:last-child{border-bottom:0;}
 .meter-head{font-size:calc(12px * var(--font-scale, 1));font-weight:600;color:var(--ink-muted);}
 .meter-name a{display:block;font-weight:600;color:var(--ink);text-decoration:none;overflow-wrap:anywhere;}
@@ -25,14 +26,16 @@
 .meter-number{display:block;font-family:var(--font-mono);font-size:calc(12px * var(--font-scale, 1));color:var(--ink-muted);}
 .meter-value{text-align:right;white-space:nowrap;}
 .meter-value strong{font-family:var(--font-mono);font-size:calc(21px * var(--font-scale, 1));font-weight:500;}
-.meter-value span{font-size:calc(13px * var(--font-scale, 1));color:var(--ink-muted);}
+.meter-value span{display:inline-block;min-width:3.2em;text-align:left;font-size:calc(13px * var(--font-scale, 1));color:var(--ink-muted);}
+.meter-pad{visibility:hidden;font-style:normal;}
 .meter-value strong.is-missing{color:var(--ink-faint);}
 .meter-copy .btn{width:32px;height:32px;padding:0;display:flex;align-items:center;justify-content:center;}
 .meter-copy .btn.is-copied{border-color:var(--accent-line);color:var(--accent-line);}
-.meter-when span{display:block;font-size:calc(13.5px * var(--font-scale, 1));}
+.meter-when{padding-left:18px;}
+.meter-when span{display:block;font-size:calc(13px * var(--font-scale, 1));color:var(--ink-muted);font-variant-numeric:tabular-nums;}
 .meter-note{display:block;font-size:calc(12.5px * var(--font-scale, 1));color:var(--ink-muted);}
 .meter-when .meter-note{font-size:calc(12.5px * var(--font-scale, 1));}
-.meter-note.is-warn{color:var(--warning);}
+.meter-when span.meter-note.is-warn,.meter-note.is-warn{color:var(--warning);}
 .meter-foot{font-size:calc(12.5px * var(--font-scale, 1));color:var(--ink-muted);}
 .meter-empty{text-align:center;max-width:460px;margin:0 auto;padding:28px 24px;}
 .meter-empty .btn{display:block;width:100%;margin-top:8px;box-sizing:border-box;}
@@ -42,8 +45,11 @@
 .meter-editor h2{margin:0 0 4px;font-size:calc(17px * var(--font-scale, 1));}
 .meter-editor h2 ~ h2{margin-top:22px;}
 .meter-editor-sub{margin:0 0 10px;font-size:calc(13px * var(--font-scale, 1));color:var(--ink-muted);}
-.meter-add-row{display:flex;gap:8px;}
-.meter-add{flex:1;min-width:0;}
+.meter-add{display:block;margin-bottom:4px;}
+.meter-add>.btn{width:100%;text-align:left;box-sizing:border-box;}
+/* Volle Feldbreite wie in den Dialogen des Energiedashboards; im Fluss statt schwebend, damit der Dialog mitwächst
+   und die Liste nicht in seinem Rand verschwindet. */
+.meter-add>.dd-picker-popover{position:static;width:100%;max-height:min(260px, 40vh);overflow-y:auto;box-sizing:border-box;}
 .meter-edit-list{list-style:none;margin:0 0 8px;padding:0;}
 .meter-edit-list li{display:grid;grid-template-columns:auto minmax(0,1fr) 210px auto;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);}
 .meter-date-list li{grid-template-columns:minmax(0,1fr) auto auto auto;}
@@ -69,7 +75,7 @@
   .meter-page{padding-bottom:80px;}
   .meter-chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;}
   .meter-chips .chip{white-space:nowrap;flex-shrink:0;}
-  .meter-list{background:none;border:0;border-radius:0;}
+  .meter-list{display:block;background:none;border:0;border-radius:0;}
   .meter-head{display:none;}
   .meter-row{grid-template-columns:minmax(0,1fr) 44px;grid-template-areas:"name copy" "value value" "when when";gap:4px 10px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px;}
   .meter-row:last-child{border-bottom:1px solid var(--border);}
@@ -77,6 +83,9 @@
   .meter-copy{grid-area:copy;}
   .meter-copy .btn{width:44px;height:44px;}
   .meter-value{grid-area:value;text-align:left;white-space:normal;}
+  .meter-pad{display:none;}
+  .meter-value span{min-width:0;}
+  .meter-when{padding-left:0;}
   .meter-value strong{font-size:calc(32px * var(--font-scale, 1));overflow-wrap:anywhere;}
   .meter-when{grid-area:when;}
   .meter-editor{padding:16px;}
@@ -86,5 +95,6 @@
   .meter-date-list li input[type="text"]{grid-column:1;grid-row:1;}
   .meter-date-list li .btn{grid-column:2;grid-row:1;}
   /* Unter 16px zoomt iOS beim Antippen in die Seite hinein. */
-  .meter-page input[type="time"],.meter-editor input[type="text"],.meter-editor input[type="date"],.meter-editor select{font-size:16px;}
+  .meter-page input[type="time"],.meter-editor input[type="text"],.meter-editor input[type="date"],.meter-editor input[type="search"]{font-size:16px;}
+  .meter-add .dd-picker-row{min-height:36px;}
 }

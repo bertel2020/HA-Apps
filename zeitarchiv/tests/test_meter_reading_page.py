@@ -159,6 +159,21 @@ def test_row_says_unchanged_when_the_next_value_is_the_same(tmp_path: Path, inde
     assert row["note"].startswith("unverändert bis")
 
 
+def test_rows_are_padded_so_the_decimal_separators_line_up(tmp_path: Path, index: Index) -> None:
+    values = {"sensor.drei": 1.125, "sensor.eine": 2167.2, "sensor.ganz": 40.0}
+    for entity_id, value in values.items():
+        _counter(index, entity_id)
+        _write(tmp_path, index, entity_id, datetime(2026, 11, 30, 12, 0, tzinfo=TZ), value)
+    _counter(index, "sensor.leer")
+    config = {"meters": [{"entity_id": e, "number": ""} for e in (*values, "sensor.leer")], "dates": []}
+
+    rows = page.rows(tmp_path, index, config, page.resolve_moment({"pick": "month"}, [], NOW), TZ, NOW)
+
+    # Unsichtbarer Platzhalter: angezeigt und kopiert wird weiterhin nur, was gemessen wurde.
+    assert [row["pad"] for row in rows] == ["", "00", ",000", ""]
+    assert [row["value"] for row in rows] == ["1,125", "2.167,2", "40", None]
+
+
 def test_rows_without_a_reading_say_why(tmp_path: Path, index: Index) -> None:
     _counter(index, "sensor.neu")
     _counter(index, "sensor.leer")
@@ -218,6 +233,15 @@ def test_the_page_and_saving_work_through_the_app() -> None:
             assert response.status_code == 200, query
             assert "<b>7</b>" not in response.text and "&lt;b&gt;7&lt;/b&gt;" in response.text
         assert "/zaehlerstaende" in client.get("/dashboards").text
+        # Neben dem Menüpunkt hat die Seite eine feste Karte in der Dashboard-Übersicht.
+        overview = client.get("/dashboards").text
+        card = overview[overview.index('id="meter-pin-card"'):][:1500]
+        assert 'href="zaehlerstaende"' in card and "1 Zähler" in card
+        # Zähler wählt man mit dem Picker der App, nicht mit dem Auswahlfeld des Browsers.
+        html = client.get("/zaehlerstaende").text
+        dialog = html[html.index('<dialog class="meter-editor"'):html.index("</dialog>")]
+        assert "entityPicker(" in dialog and "<select" not in dialog
+        assert "js/entity-picker.js" in html
         # Die Attribute der Bedienung müssen als Ganzes beim Browser ankommen (tojson in "…" schnitte sie ab).
         for name, value in _attributes(client.get("/zaehlerstaende?date=2026-01-31").text, ("x-data", "@change")):
             if value.startswith(("meterReadings", "calendarPicker", "openTime")):
