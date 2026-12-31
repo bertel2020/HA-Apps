@@ -5127,7 +5127,6 @@
     "unverändert bis {date}": "sem alterações até {date}",
     "{name} kopieren": "Copiar {name}",
     "Aktueller Stand": "Leitura atual",
-    "Aus dem Energiedashboard …": "Do painel de energia …",
     "Datum": "Data",
     "Datum wählen …": "Escolher data …",
     "Entladen": "Descarga",
@@ -5138,11 +5137,9 @@
     "Wähle aus, welche Zähler in die Liste kommen.": "Escolha os contadores que entram na lista.",
     "Zähler aus dem Energiedashboard": "Contadores do painel de energia",
     "Zählernummer": "Número do contador",
-    "optional": "opcional",
     "schon in der Liste": "já na lista",
     "Noch kein Zähler in der Liste.": "Ainda não há contadores na lista.",
     "Noch kein eigener Stichtag.": "Ainda não há datas próprias.",
-    "Reihenfolge wie beim Rundgang. Die Zählernummer ist freiwillig.": "Pela ordem da sua ronda. O número do contador é opcional.",
     "Stichtag hinzufügen": "Adicionar data de referência",
     "Zusätzlich zu Monats-, Quartals- und Jahresende. Gemeint ist jeweils der letzte Tag des Zeitraums.": "Além do fim do mês, do trimestre e do ano. É sempre o último dia do período.",
     "Zähler auswählen": "Escolher contadores",
@@ -5159,7 +5156,9 @@
     "Noch keine Zähler ausgewählt": "Ainda não há contadores selecionados",
     "Wähle einmal deine Zähler. Danach siehst du ihre Stände zu jedem Stichtag und kopierst sie für die Ablesung.": "Escolha os contadores uma vez. Depois vê as leituras em qualquer data de referência e pode copiá-las.",
     "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Assinale contadores do painel de energia ou adicione outro.",
-    "Wasser, Gas und alles außerhalb des Energiedashboards": "Água, gás e tudo o que está fora do painel de energia"
+    "Wasser, Gas und alles außerhalb des Energiedashboards": "Água, gás e tudo o que está fora do painel de energia",
+    "Die Reihenfolge gilt für die Tabelle und zum Kopieren.": "A ordem aplica-se à tabela e à cópia.",
+    "Aus dem Energiedashboard": "Do painel de energia"
   },
   "js": {
     "Anzahl": "Quantidade",

@@ -5127,7 +5127,6 @@
     "unverändert bis {date}": "unchanged until {date}",
     "{name} kopieren": "Copy {name}",
     "Aktueller Stand": "Current reading",
-    "Aus dem Energiedashboard …": "From the energy dashboard …",
     "Datum": "Date",
     "Datum wählen …": "Choose date …",
     "Entladen": "Discharging",
@@ -5138,11 +5137,9 @@
     "Wähle aus, welche Zähler in die Liste kommen.": "Choose which meters go into the list.",
     "Zähler aus dem Energiedashboard": "Meters from the energy dashboard",
     "Zählernummer": "Meter number",
-    "optional": "optional",
     "schon in der Liste": "already in the list",
     "Noch kein Zähler in der Liste.": "No meter in the list yet.",
     "Noch kein eigener Stichtag.": "No reference date of your own yet.",
-    "Reihenfolge wie beim Rundgang. Die Zählernummer ist freiwillig.": "In the order you walk past them. The meter number is optional.",
     "Stichtag hinzufügen": "Add reference date",
     "Zusätzlich zu Monats-, Quartals- und Jahresende. Gemeint ist jeweils der letzte Tag des Zeitraums.": "In addition to month, quarter and year end. This is always the last day of the period.",
     "Zähler auswählen": "Choose meters",
@@ -5159,7 +5156,9 @@
     "Noch keine Zähler ausgewählt": "No meters selected yet",
     "Wähle einmal deine Zähler. Danach siehst du ihre Stände zu jedem Stichtag und kopierst sie für die Ablesung.": "Choose your meters once. After that you see their readings for any reference date and can copy them for your meter reading.",
     "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Tick meters from the energy dashboard or add another one.",
-    "Wasser, Gas und alles außerhalb des Energiedashboards": "Water, gas and anything outside the energy dashboard"
+    "Wasser, Gas und alles außerhalb des Energiedashboards": "Water, gas and anything outside the energy dashboard",
+    "Die Reihenfolge gilt für die Tabelle und zum Kopieren.": "The order applies to the table and to copying.",
+    "Aus dem Energiedashboard": "From the energy dashboard"
   },
   "js": {
     "Anzahl": "Count",

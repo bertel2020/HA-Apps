@@ -5127,7 +5127,6 @@
     "unverändert bis {date}": "inchangé jusqu’au {date}",
     "{name} kopieren": "Copier {name}",
     "Aktueller Stand": "Relevé actuel",
-    "Aus dem Energiedashboard …": "Depuis le tableau de bord énergie …",
     "Datum": "Date",
     "Datum wählen …": "Choisir une date …",
     "Entladen": "Décharge",
@@ -5138,11 +5137,9 @@
     "Wähle aus, welche Zähler in die Liste kommen.": "Choisissez les compteurs à mettre dans la liste.",
     "Zähler aus dem Energiedashboard": "Compteurs du tableau de bord énergie",
     "Zählernummer": "Numéro de compteur",
-    "optional": "facultatif",
     "schon in der Liste": "déjà dans la liste",
     "Noch kein Zähler in der Liste.": "Aucun compteur dans la liste pour l’instant.",
     "Noch kein eigener Stichtag.": "Aucune date personnelle pour l’instant.",
-    "Reihenfolge wie beim Rundgang. Die Zählernummer ist freiwillig.": "Dans l’ordre de votre tournée. Le numéro de compteur est facultatif.",
     "Stichtag hinzufügen": "Ajouter une date de référence",
     "Zusätzlich zu Monats-, Quartals- und Jahresende. Gemeint ist jeweils der letzte Tag des Zeitraums.": "En plus des fins de mois, de trimestre et d’année. Il s’agit toujours du dernier jour de la période.",
     "Zähler auswählen": "Choisir les compteurs",
@@ -5159,7 +5156,9 @@
     "Noch keine Zähler ausgewählt": "Aucun compteur sélectionné pour l’instant",
     "Wähle einmal deine Zähler. Danach siehst du ihre Stände zu jedem Stichtag und kopierst sie für die Ablesung.": "Choisissez vos compteurs une fois. Vous verrez ensuite leurs relevés à chaque date de référence et pourrez les copier.",
     "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Cochez des compteurs du tableau de bord énergie ou ajoutez-en un autre.",
-    "Wasser, Gas und alles außerhalb des Energiedashboards": "Eau, gaz et tout ce qui est hors du tableau de bord énergie"
+    "Wasser, Gas und alles außerhalb des Energiedashboards": "Eau, gaz et tout ce qui est hors du tableau de bord énergie",
+    "Die Reihenfolge gilt für die Tabelle und zum Kopieren.": "L’ordre s’applique au tableau et à la copie.",
+    "Aus dem Energiedashboard": "Depuis le tableau de bord énergie"
   },
   "js": {
     "Anzahl": "Nombre",

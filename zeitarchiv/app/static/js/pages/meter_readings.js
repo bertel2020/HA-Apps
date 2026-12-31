@@ -22,7 +22,7 @@ function meterReadings(base, config, options, pick) {
 
   return {
     meters: [], dates: [], error: '', status: '', busy: false,
-    groups: [], extras: [], picked: [], intoEditor: false, loading: false, tab: 'meters', unfolded: [],
+    groups: [], extras: [], picked: [], intoEditor: false, loading: false, tab: 'meters', unfolded: [], dragFrom: null, dragOver: null,
     months: [t('Januar'), t('Februar'), t('März'), t('April'), t('Mai'), t('Juni'),
       t('Juli'), t('August'), t('September'), t('Oktober'), t('November'), t('Dezember')],
 
@@ -62,6 +62,17 @@ function meterReadings(base, config, options, pick) {
         const year = entry.date ? entry.date.slice(0, 4) : new Date().getFullYear();
         entry.date = `${year}-${monthDay(entry)}`;
       }
+    },
+    // Ziehen am Griff; am Handy gibt es das nicht, dafür sind die Pfeile da.
+    dragStart(i, event) {
+      this.dragFrom = i;
+      event.dataTransfer.setData('text/plain', String(i));  // Firefox zieht sonst nicht
+      const row = event.target.closest && event.target.closest('.meter-row');
+      if (row) event.dataTransfer.setDragImage(row, 12, 12);
+    },
+    dropOn(i) {
+      if (this.dragFrom !== null) this.meters.splice(i, 0, this.meters.splice(this.dragFrom, 1)[0]);
+      this.dragFrom = this.dragOver = null;
     },
     addDate() {
       this.dates.push({name: '', yearly: true, day: '', month: 12, date: ''});

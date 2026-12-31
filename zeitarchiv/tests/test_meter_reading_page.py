@@ -411,6 +411,9 @@ def test_the_dialog_is_named_after_what_it_edits_and_has_two_tabs() -> None:
     assert html.count("Zähler und Stichtage") == 2  # Knopf der Seite und Überschrift des Dialogs
     dialog = html[html.index('<dialog class="detail-dialog meter-editor"'):html.index("</dialog>")]
     assert dialog.count('class="entity-tab"') == 2 and "meter-date-dt" not in dialog
+    # Zeilen mit Griff wie im Räume-Dialog statt Tabelle; die Pfeile bleiben, weil Ziehen am Handy nicht geht.
+    assert "<table" not in dialog and "meter-grip" in dialog and 'draggable="true"' in dialog
+    assert "Die Reihenfolge gilt für die Tabelle und zum Kopieren." in dialog and dialog.count("meter-addbtn") >= 2
 
 
 _EDITOR = r"""
@@ -434,7 +437,12 @@ page.intoEditor = false;
 page.addExtra('sensor.b');
 page.addExtra('sensor.a');
 page.takeGrid();
-console.log(JSON.stringify({grid: sent[1].meters, opened, sent: sent[0].dates, switched, picked: page.picked, extras: page.extras.map(m => m.entity_id), values: page.extras.map(m => m.value === null)}));
+page.meters = [{entity_id: 'a'}, {entity_id: 'b'}, {entity_id: 'c'}];
+page.dragStart(0, {dataTransfer: {setData() {}}, target: {closest: () => null}});
+page.dropOn(2);
+page.dropOn(0);
+const dragged = page.meters.map(m => m.entity_id);
+console.log(JSON.stringify({dragged, grid: sent[1].meters, opened, sent: sent[0].dates, switched, picked: page.picked, extras: page.extras.map(m => m.entity_id), values: page.extras.map(m => m.value === null)}));
 """
 
 
@@ -462,6 +470,8 @@ def test_yearly_dates_are_edited_as_day_and_month_without_a_year() -> None:
     assert result["picked"] == ["sensor.b", "sensor.a"] and result["extras"] == ["sensor.b"]
     # „Übernehmen“ auf der Startkarte nimmt nur die Netzzähler, nicht die Häkchen aus dem Dialog.
     assert result["grid"] == [{"entity_id": "sensor.a", "number": ""}]
+    # Ziehen verschiebt einmal; ein Ablegen ohne laufendes Ziehen tut nichts.
+    assert result["dragged"] == ["b", "c", "a"]
     assert result["values"] == [True]  # ohne Stand steht in der Zelle „—“, nicht nichts
 
 

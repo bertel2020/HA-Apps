@@ -5127,7 +5127,6 @@
     "unverändert bis {date}": "invariato fino al {date}",
     "{name} kopieren": "Copia {name}",
     "Aktueller Stand": "Lettura attuale",
-    "Aus dem Energiedashboard …": "Dalla dashboard energia …",
     "Datum": "Data",
     "Datum wählen …": "Scegli data …",
     "Entladen": "Scarica",
@@ -5138,11 +5137,9 @@
     "Wähle aus, welche Zähler in die Liste kommen.": "Scegli quali contatori inserire nell’elenco.",
     "Zähler aus dem Energiedashboard": "Contatori dalla dashboard energia",
     "Zählernummer": "Numero del contatore",
-    "optional": "facoltativo",
     "schon in der Liste": "già nell’elenco",
     "Noch kein Zähler in der Liste.": "Ancora nessun contatore nell’elenco.",
     "Noch kein eigener Stichtag.": "Ancora nessuna data personale.",
-    "Reihenfolge wie beim Rundgang. Die Zählernummer ist freiwillig.": "Nell’ordine del tuo giro. Il numero del contatore è facoltativo.",
     "Stichtag hinzufügen": "Aggiungi data di riferimento",
     "Zusätzlich zu Monats-, Quartals- und Jahresende. Gemeint ist jeweils der letzte Tag des Zeitraums.": "Oltre a fine mese, trimestre e anno. È sempre l’ultimo giorno del periodo.",
     "Zähler auswählen": "Scegli contatori",
@@ -5159,7 +5156,9 @@
     "Noch keine Zähler ausgewählt": "Ancora nessun contatore selezionato",
     "Wähle einmal deine Zähler. Danach siehst du ihre Stände zu jedem Stichtag und kopierst sie für die Ablesung.": "Scegli i contatori una volta. Poi vedi le letture a ogni data di riferimento e le copi per l’autolettura.",
     "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Spunta i contatori della dashboard energia o aggiungine un altro.",
-    "Wasser, Gas und alles außerhalb des Energiedashboards": "Acqua, gas e tutto ciò che è fuori dalla dashboard energia"
+    "Wasser, Gas und alles außerhalb des Energiedashboards": "Acqua, gas e tutto ciò che è fuori dalla dashboard energia",
+    "Die Reihenfolge gilt für die Tabelle und zum Kopieren.": "L’ordine vale per la tabella e per la copia.",
+    "Aus dem Energiedashboard": "Dalla dashboard energia"
   },
   "js": {
     "Anzahl": "Numero",

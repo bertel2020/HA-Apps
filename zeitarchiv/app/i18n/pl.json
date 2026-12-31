@@ -5271,7 +5271,6 @@
     "unverändert bis {date}": "bez zmian do {date}",
     "{name} kopieren": "Kopiuj {name}",
     "Aktueller Stand": "Aktualny stan",
-    "Aus dem Energiedashboard …": "Z panelu energii …",
     "Datum": "Data",
     "Datum wählen …": "Wybierz datę …",
     "Entladen": "Rozładowanie",
@@ -5282,11 +5281,9 @@
     "Wähle aus, welche Zähler in die Liste kommen.": "Wybierz, które liczniki trafią na listę.",
     "Zähler aus dem Energiedashboard": "Liczniki z panelu energii",
     "Zählernummer": "Numer licznika",
-    "optional": "opcjonalnie",
     "schon in der Liste": "już na liście",
     "Noch kein Zähler in der Liste.": "Na liście nie ma jeszcze licznika.",
     "Noch kein eigener Stichtag.": "Nie ma jeszcze własnej daty odczytu.",
-    "Reihenfolge wie beim Rundgang. Die Zählernummer ist freiwillig.": "W kolejności obchodu. Numer licznika jest opcjonalny.",
     "Stichtag hinzufügen": "Dodaj datę odczytu",
     "Zusätzlich zu Monats-, Quartals- und Jahresende. Gemeint ist jeweils der letzte Tag des Zeitraums.": "Oprócz końca miesiąca, kwartału i roku. Zawsze chodzi o ostatni dzień okresu.",
     "Zähler auswählen": "Wybierz liczniki",
@@ -5303,7 +5300,9 @@
     "Noch keine Zähler ausgewählt": "Nie wybrano jeszcze liczników",
     "Wähle einmal deine Zähler. Danach siehst du ihre Stände zu jedem Stichtag und kopierst sie für die Ablesung.": "Wybierz liczniki raz. Potem zobaczysz ich stany na każdą datę odczytu i skopiujesz je.",
     "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Zaznacz liczniki z panelu energii lub dodaj inny.",
-    "Wasser, Gas und alles außerhalb des Energiedashboards": "Woda, gaz i wszystko spoza panelu energii"
+    "Wasser, Gas und alles außerhalb des Energiedashboards": "Woda, gaz i wszystko spoza panelu energii",
+    "Die Reihenfolge gilt für die Tabelle und zum Kopieren.": "Kolejność obowiązuje w tabeli i przy kopiowaniu.",
+    "Aus dem Energiedashboard": "Z panelu energii"
   },
   "js": {
     "Anzahl": "Liczba",

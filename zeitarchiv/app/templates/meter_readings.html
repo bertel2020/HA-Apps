@@ -110,7 +110,7 @@
 
   <dialog class="detail-dialog meter-editor" x-ref="editor" aria-labelledby="meter-editor-title">
     <div class="detail-dialog-header">
-      <h2 id="meter-editor-title">{{ _("Zähler und Stichtage") }}</h2>
+      <div><h2 id="meter-editor-title">{{ _("Zähler und Stichtage") }}</h2><p class="hint">{{ _("Die Reihenfolge gilt für die Tabelle und zum Kopieren.") }}</p></div>
       <button type="button" class="btn" @click="$refs.editor.close()" aria-label="{{ _('Schließen') }}">✕</button>
     </div>
     <div class="entity-tabs" role="tablist">
@@ -120,33 +120,28 @@
 
     <div role="tabpanel" x-show="tab === 'meters'">
       <p class="meter-empty" x-show="!meters.length">{{ _("Noch kein Zähler in der Liste.") }}</p>
-      <p class="hint meter-lead" x-show="meters.length">{{ _("Reihenfolge wie beim Rundgang. Die Zählernummer ist freiwillig.") }}</p>
-      <div class="tbl-wrap" x-show="meters.length">
-      <table class="dt meter-edit-dt" data-cards="off">
-        <thead><tr><th>{{ _("Zähler") }}</th><th>{{ _("Zählernummer") }}</th><th></th></tr></thead>
-        <tbody>
-          <template x-for="(meter, i) in meters" :key="meter.entity_id">
-            <tr>
-              <td class="entity">
-                <span class="name"><span class="name-text" x-text="label(meter.entity_id)"></span></span><span class="id" x-text="meter.entity_id"></span>
-                <span class="meter-note is-warn" x-show="warning(meter.entity_id)" x-text="warning(meter.entity_id)"></span>
-              </td>
-              <td class="va-mid"><input type="text" class="search" maxlength="40" x-model="meter.number" placeholder="{{ _('optional') }}" :aria-label="t('Zählernummer {name}', {name: label(meter.entity_id)})"></td>
-              <td class="va-mid meter-right"><span class="meter-acts">
-                <button type="button" class="btn navbtn" @click="move(i, -1)" :disabled="i === 0" :aria-label="t('{name} nach oben', {name: label(meter.entity_id)})">↑</button>
-                <button type="button" class="btn navbtn" @click="move(i, 1)" :disabled="i === meters.length - 1" :aria-label="t('{name} nach unten', {name: label(meter.entity_id)})">↓</button>
-                <button type="button" class="btn navbtn" @click="meters.splice(i, 1)" :aria-label="t('{name} entfernen', {name: label(meter.entity_id)})">×</button>
-              </span></td>
-            </tr>
-          </template>
-        </tbody>
-      </table>
+      <div class="meter-list" x-show="meters.length">
+        <template x-for="(meter, i) in meters" :key="meter.entity_id">
+          <div class="meter-row" :class="{'is-drag-over': dragOver === i && dragFrom !== null && dragFrom !== i}"
+               @dragover.prevent="dragOver = i" @drop.prevent="dropOn(i)">
+            <span class="meter-grip" draggable="true" title="{{ _('Ziehen zum Sortieren') }}" aria-hidden="true"
+                  @dragstart="dragStart(i, $event)" @dragend="dragFrom = dragOver = null">⠿</span>
+            <span class="meter-name"><span x-text="label(meter.entity_id)"></span><span class="meter-id" x-text="meter.entity_id"></span>
+              <span class="meter-note is-warn" x-show="warning(meter.entity_id)" x-text="warning(meter.entity_id)"></span></span>
+            <input type="text" class="meter-number" maxlength="40" x-model="meter.number" placeholder="{{ _('Zählernummer') }}" :aria-label="t('Zählernummer {name}', {name: label(meter.entity_id)})">
+            <span class="meter-arrows">
+              <button type="button" class="btn navbtn" @click="move(i, -1)" :disabled="i === 0" :aria-label="t('{name} nach oben', {name: label(meter.entity_id)})">↑</button>
+              <button type="button" class="btn navbtn" @click="move(i, 1)" :disabled="i === meters.length - 1" :aria-label="t('{name} nach unten', {name: label(meter.entity_id)})">↓</button>
+            </span>
+            <button type="button" class="meter-del" @click="meters.splice(i, 1)" :aria-label="t('{name} entfernen', {name: label(meter.entity_id)})">✕</button>
+          </div>
+        </template>
       </div>
       <div class="meter-add-row">
     {# Der Picker der App (entity-picker.js). Ein Treffer wird sofort angehängt, das Feld bleibt leer. #}
     <span class="dd-picker-wrap meter-add" x-data="entityPicker([], '', (id) => add(id))"
           x-effect="options = available()" @click.outside="open = false" @keydown.escape="if (open) { $event.preventDefault(); open = false; }">
-      <button type="button" class="btn" @click="toggleOpen($refs.search)" :aria-expanded="open.toString()">{{ _("Zähler hinzufügen …") }}</button>
+      <button type="button" class="meter-addbtn" @click="toggleOpen($refs.search)" :aria-expanded="open.toString()">+ {{ _("Zähler hinzufügen") }}</button>
       <div class="dd-picker-popover dd-picker-popover-alpine" x-show="open" x-cloak>
         <input type="search" class="dd-picker-popover-search" x-ref="search" x-model="search" placeholder="{{ _('Suchen …') }}" aria-label="{{ _('Zähler hinzufügen') }}">
         <template x-for="opt in filtered()" :key="opt.entity_id">
@@ -156,7 +151,7 @@
       </div>
     </span>
         {% if energy_count %}
-        <button type="button" class="btn" @click="openEnergy(true)">{{ _("Aus dem Energiedashboard …") }}</button>
+        <button type="button" class="meter-addbtn" @click="openEnergy(true)">+ {{ _("Aus dem Energiedashboard") }}</button>
         {% endif %}
       </div>
     </div>
@@ -164,7 +159,7 @@
     <div role="tabpanel" x-show="tab === 'dates'">
       <p class="hint meter-lead">{{ _("Zusätzlich zu Monats-, Quartals- und Jahresende. Gemeint ist jeweils der letzte Tag des Zeitraums.") }}</p>
       <p class="meter-empty" x-show="!dates.length">{{ _("Noch kein eigener Stichtag.") }}</p>
-      <div class="meter-dates" x-show="dates.length">
+      <div class="meter-list" x-show="dates.length">
         <template x-for="(entry, i) in dates" :key="i">
           <div class="meter-date">
             <input type="text" class="meter-date-name" maxlength="40" x-model="entry.name" placeholder="{{ _('Name') }}" aria-label="{{ _('Name des Stichtags') }}">
@@ -191,11 +186,11 @@
                 <input type="date" x-model="entry.date" aria-label="{{ _('Datum des Stichtags') }}">
               </template>
             </span>
-            <button type="button" class="btn navbtn meter-date-del" @click="dates.splice(i, 1)" aria-label="{{ _('Stichtag entfernen') }}">×</button>
+            <button type="button" class="meter-del meter-date-del" @click="dates.splice(i, 1)" aria-label="{{ _('Stichtag entfernen') }}">✕</button>
           </div>
         </template>
       </div>
-      <div class="meter-add-row"><button type="button" class="btn" @click="addDate()">{{ _("Stichtag hinzufügen") }}</button></div>
+      <div class="meter-add-row"><button type="button" class="meter-addbtn" @click="addDate()">+ {{ _("Stichtag hinzufügen") }}</button></div>
     </div>
 
     <p class="meter-error" role="alert" x-show="error" x-text="error"></p>

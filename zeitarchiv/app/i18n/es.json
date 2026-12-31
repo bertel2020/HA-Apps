@@ -5127,7 +5127,6 @@
     "unverändert bis {date}": "sin cambios hasta {date}",
     "{name} kopieren": "Copiar {name}",
     "Aktueller Stand": "Lectura actual",
-    "Aus dem Energiedashboard …": "Del panel de energía …",
     "Datum": "Fecha",
     "Datum wählen …": "Elegir fecha …",
     "Entladen": "Descarga",
@@ -5138,11 +5137,9 @@
     "Wähle aus, welche Zähler in die Liste kommen.": "Elige qué contadores van a la lista.",
     "Zähler aus dem Energiedashboard": "Contadores del panel de energía",
     "Zählernummer": "Número de contador",
-    "optional": "opcional",
     "schon in der Liste": "ya en la lista",
     "Noch kein Zähler in der Liste.": "Todavía no hay ningún contador en la lista.",
     "Noch kein eigener Stichtag.": "Todavía no hay ninguna fecha propia.",
-    "Reihenfolge wie beim Rundgang. Die Zählernummer ist freiwillig.": "En el orden de tu recorrido. El número de contador es opcional.",
     "Stichtag hinzufügen": "Añadir fecha de referencia",
     "Zusätzlich zu Monats-, Quartals- und Jahresende. Gemeint ist jeweils der letzte Tag des Zeitraums.": "Además del fin de mes, de trimestre y de año. Siempre es el último día del periodo.",
     "Zähler auswählen": "Elegir contadores",
@@ -5159,7 +5156,9 @@
     "Noch keine Zähler ausgewählt": "Todavía no hay contadores seleccionados",
     "Wähle einmal deine Zähler. Danach siehst du ihre Stände zu jedem Stichtag und kopierst sie für die Ablesung.": "Elige tus contadores una vez. Después verás sus lecturas en cualquier fecha de referencia y podrás copiarlas.",
     "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Marca contadores del panel de energía o añade otro.",
-    "Wasser, Gas und alles außerhalb des Energiedashboards": "Agua, gas y todo lo que no está en el panel de energía"
+    "Wasser, Gas und alles außerhalb des Energiedashboards": "Agua, gas y todo lo que no está en el panel de energía",
+    "Die Reihenfolge gilt für die Tabelle und zum Kopieren.": "El orden se aplica a la tabla y al copiar.",
+    "Aus dem Energiedashboard": "Del panel de energía"
   },
   "js": {
     "Anzahl": "Cantidad",

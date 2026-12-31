@@ -5127,7 +5127,6 @@
     "unverändert bis {date}": "ongewijzigd tot {date}",
     "{name} kopieren": "{name} kopiëren",
     "Aktueller Stand": "Huidige stand",
-    "Aus dem Energiedashboard …": "Uit het energiedashboard …",
     "Datum": "Datum",
     "Datum wählen …": "Datum kiezen …",
     "Entladen": "Ontladen",
@@ -5138,11 +5137,9 @@
     "Wähle aus, welche Zähler in die Liste kommen.": "Kies welke meters in de lijst komen.",
     "Zähler aus dem Energiedashboard": "Meters uit het energiedashboard",
     "Zählernummer": "Meternummer",
-    "optional": "optioneel",
     "schon in der Liste": "al in de lijst",
     "Noch kein Zähler in der Liste.": "Nog geen meter in de lijst.",
     "Noch kein eigener Stichtag.": "Nog geen eigen peildatum.",
-    "Reihenfolge wie beim Rundgang. Die Zählernummer ist freiwillig.": "In de volgorde van je ronde. Het meternummer is optioneel.",
     "Stichtag hinzufügen": "Peildatum toevoegen",
     "Zusätzlich zu Monats-, Quartals- und Jahresende. Gemeint ist jeweils der letzte Tag des Zeitraums.": "Naast maand-, kwartaal- en jaareinde. Het gaat steeds om de laatste dag van de periode.",
     "Zähler auswählen": "Meters kiezen",
@@ -5159,7 +5156,9 @@
     "Noch keine Zähler ausgewählt": "Nog geen meters geselecteerd",
     "Wähle einmal deine Zähler. Danach siehst du ihre Stände zu jedem Stichtag und kopierst sie für die Ablesung.": "Kies je meters één keer. Daarna zie je de standen op elke peildatum en kopieer je ze voor de meteropname.",
     "Aus dem Energiedashboard ankreuzen oder einen anderen Zähler hinzufügen.": "Vink meters uit het energiedashboard aan of voeg een andere toe.",
-    "Wasser, Gas und alles außerhalb des Energiedashboards": "Water, gas en alles buiten het energiedashboard"
+    "Wasser, Gas und alles außerhalb des Energiedashboards": "Water, gas en alles buiten het energiedashboard",
+    "Die Reihenfolge gilt für die Tabelle und zum Kopieren.": "De volgorde geldt voor de tabel en bij het kopiëren.",
+    "Aus dem Energiedashboard": "Uit het energiedashboard"
   },
   "js": {
     "Anzahl": "Aantal",
