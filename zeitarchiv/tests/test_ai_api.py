@@ -277,7 +277,7 @@ def test_config_endpoint_reports_state_and_remembers_api_id(anlage) -> None:
     on = client.get("/api/ai/config", headers=AUTH).json()
     assert on["config_rev"] == rev + 1
     names = [tool["name"] for tool in on["tools"]]
-    assert "zeitarchiv_get_energy_overview" not in names and len(names) == 5
+    assert "zeitarchiv_get_energy_overview" not in names and len(names) == 6
     assert on["energy_configured"] is False
     assert on["tools"][0]["title"]["de"].startswith("Zeitarchiv")
     assert ai_settings.known_api_ids(index) == ["zeitarchiv_abc"]
@@ -740,7 +740,7 @@ def test_settings_form_saves_tools_and_notes_and_shows_usage(client) -> None:
         })
         assert saved.status_code == 200 and "Wärmepumpe = WP" in saved.text
         access = ai_settings.load(app_index)
-        assert access.tools_disabled == {"get_series", "compare_periods", "get_energy_overview", "get_notices"}
+        assert access.tools_disabled == {"get_series", "compare_periods", "get_energy_overview", "get_meter_readings", "get_notices"}
         assert access.instructions == "Wärmepumpe = WP"
         ai_usage.USAGE.record(app_index, "get_summary", "admin")
         page = client.get("/settings/ai").text

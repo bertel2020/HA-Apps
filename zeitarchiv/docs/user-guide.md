@@ -961,6 +961,17 @@ mindestens ein Zähler im Archiv ist.
   - Die Balken zeigen die letzten 12 Monate, 8 Quartale oder 5 Jahre, je nach
     gewählter Schnellwahl.
   - Ein Klick auf die Zeile klappt die früheren Stichtage auf.
+- **Bericht:** Der Knopf **Bericht** öffnet eine Druckseite (Drucken oder als PDF
+  speichern, über den Browser):
+  - **Ableseprotokoll:** alle Zählerstände zu einem Stichtag mit Zählernummer und
+    Messzeit, wahlweise mit Feld für Bemerkungen und Unterschriftszeilen.
+  - **Verbrauch im Zeitraum:** Anfangs- und Endstand, Zuwachs, Vorjahr und
+    Monatswerte, für Monat, Quartal, Jahr, einen eigenen jährlichen Stichtag oder
+    frei von/bis. Vorgabe ist das letzte abgeschlossene Jahr.
+- **Für Skripte und KI:** Die Stände liefern auch die
+  [Export-API](api-reference.md) (`/api/v1/export/readings`, mit dem Lese-Token)
+  und das KI-Werkzeug „Zeitarchiv: Zählerstände“ (braucht eine Integration, die
+  es kennt). Beide zeigen nur freigegebene Zähler.
 - **Kopieren:** Der Knopf je Zähler kopiert nur die Zahl, **Alle kopieren** die
   ganze Liste mit Name, Nummer, Stand, Einheit und Messzeitpunkt.
 - **Aufbewahrung:** Für Jahresablesungen sollten die Zähler mindestens zwei

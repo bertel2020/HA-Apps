@@ -51,7 +51,7 @@ REQUIRED = ("entity_ids", "start", "end")
 #: Gruppe in Swagger UI (sonst „default“).
 TAG = "Export"
 #: Was die Beschreibung zeigt, in dieser Reihenfolge.
-DOCUMENTED = ("/api/health", "/api/v1/export/entities", "/api/v1/export/query")
+DOCUMENTED = ("/api/health", "/api/v1/export/entities", "/api/v1/export/query", "/api/v1/export/readings")
 
 # Texte der Beschreibung: Englisch wie die Fehlermeldungen (Clients und Postman lesen sie, nicht die Oberfläche).
 DESCRIPTION = (
@@ -70,6 +70,15 @@ HEALTH_DOC = {
 }
 _ERROR = {"type": "object", "properties": {"detail": {"type": "object", "properties": {
     "code": {"type": "string"}, "message": {"type": "string"}}}}}
+
+
+_READINGS_EXAMPLE = {
+    "api_version": "1", "time_zone": "Europe/Berlin", "at_ts": 1798757999, "at": "2026-12-31T23:59:59+01:00",
+    "meters": [{
+        "entity_id": "sensor.grid_import", "name": "Grid import", "meter_number": "1EMH0012345678", "unit": "kWh",
+        "value": 12375.678, "ts": 1798756200, "time": "2026-12-31T23:30:00+01:00",
+    }],
+}
 
 
 def _errors(*cases: tuple[int, str, str]) -> dict:
@@ -290,6 +299,53 @@ def create_export_router(
             )
         try:
             answer = export_api.query_answer(data_dir, index, tz, parsed, clock())
+        except export_api.ExportError as err:
+            raise _error(err.status, err.code, err.message) from None
+        finally:
+            slots.release()
+        response.headers[VERSION_HEADER] = export_api.API_VERSION
+        return answer
+
+    @router.get(
+        "/api/v1/export/readings",
+        summary="Meter readings at a point in time",
+        description="The last stored value of each counter up to the given time (never interpolated); `value` is `null` "
+        "if there is none. Without `entity_ids`: the meters chosen on the page \"Meter readings\" that are shared, "
+        "with their meter numbers. `date` means the end of that day in the app's time zone, `at` is Unix time; "
+        "without both: now.",
+        responses={
+            200: {"content": {"application/json": {"example": _READINGS_EXAMPLE}}},
+            **_errors(
+                (400, "bad_parameter", "a value is missing or invalid"),
+                (400, "not_a_counter", "readings exist for counters only"),
+                *_AUTH_ERRORS[:2],
+                (404, "unknown_entity", "unknown or not shared (deliberately the same)"),
+                (429, "busy", "two queries are already running; see Retry-After"),
+                _AUTH_ERRORS[2],
+            ),
+        },
+    )
+    def export_readings(
+        request: Request,
+        response: Response,
+        entity_ids: str | None = Query(
+            default=None, description="Comma-separated counter entity IDs.", examples=["sensor.grid_import"],
+        ),
+        date: str | None = Query(default=None, description="YYYY-MM-DD, end of that day.", examples=["2026-12-31"]),
+        at: str | None = Query(default=None, description="Unix time in seconds or milliseconds."),
+        authorization: str | None = Header(default=None),
+    ) -> dict:
+        """Zählerstände zu einem Zeitpunkt."""
+        access = authorize(request, authorization)
+        if not slots.acquire(timeout=WAIT_SECONDS):
+            raise _error(
+                429, "busy", "too many queries at the same time; try again shortly",
+                {"Retry-After": str(RETRY_AFTER_SECONDS)},
+            )
+        try:
+            answer = export_api.readings_answer(
+                data_dir, index, access, tz, entity_ids=entity_ids, date_text=date, at=at, now=clock(),
+            )
         except export_api.ExportError as err:
             raise _error(err.status, err.code, err.message) from None
         finally:

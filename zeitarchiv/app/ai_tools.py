@@ -24,10 +24,11 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import ai_settings
+from . import ai_settings, meter_reading_page
 from .chart_period import stichtag_window
 from .formatting import decimals_to_int, entity_display_name
 from .i18n import N_, tr
+from .storage import meter_reading
 from .storage import query as query_mod
 from .storage.index import STATE_TYPE, Index
 
@@ -108,7 +109,7 @@ class AiToolContext:
 
 #: Werkzeuge, die einzelne Entitäten abfragen. Konten ohne Administratorrechte dürfen sie nicht nutzen — dieselbe
 #: Regel wie bei der Karte, wo "Entitäten direkt" Administratoren vorbehalten sind (card.py der Integration).
-ENTITY_TOOLS = frozenset({"search_entities", "get_summary", "get_series", "compare_periods"})
+ENTITY_TOOLS = frozenset({"search_entities", "get_summary", "get_series", "compare_periods", "get_meter_readings"})
 
 #: Meldungen, deren Text Entitätsnamen oder -IDs nennt. Schränkt der Besitzer die Entitäten ein (scope "include" oder
 #: "exclude"), bekommt die KI sie nicht: Eine Meldung trägt keine strukturierte Entität, der Name steht nur im Text.
@@ -119,6 +120,9 @@ ENTITY_NOTICE_PREFIXES = (
     "entities.", "housekeeping.counter_", "housekeeping.duplicates_", "housekeeping.historic_alive",
     "housekeeping.inactive_entities_", "housekeeping.data_quality_new", "housekeeping.purge_available",
 )
+
+#: So viele Zähler beantwortet get_meter_readings auf einmal.
+MAX_METERS = 50
 
 #: Sammelposten für Verbraucher und Erzeuger, die der Besitzer der KI nicht freigegeben hat.
 UNSHARED_LABEL = "Other (not shared)"
@@ -247,7 +251,7 @@ _ORIENTATION = (
     "(cleaned data, per-entity retention), {coverage}. Use it for historical "
     "values, comparisons and trends; use Home Assistant's own tools for live states. "
     "What works: summaries per period (hour to decade), trends within a period, "
-    "comparisons between periods{energy}. "
+    "comparisons between periods, meter readings on a date{energy}. "
     "What does not: controlling devices, current live state, finer than the "
     "archive's resolution, forecasts, entities that are not archived or not shared. "
     "Limits: at most {max_entities} entities per summary or comparison, "
@@ -785,6 +789,56 @@ def get_energy_overview(ctx: AiToolContext, period: str, on_date: str | None = N
 # ---------------------------------------------------------------- Notices
 
 
+def get_meter_readings(ctx: AiToolContext, on_date: str | None = None, entity_ids: list[str] | None = None) -> dict:
+    """Zählerstände am Ende eines Tages (Vorgabe jetzt); ohne entity_ids die Liste der Seite „Zählerstände“."""
+    now = datetime.now(ctx.tz)
+    before = now.timestamp() + 1.0
+    day = now.date()
+    if on_date is not None:
+        try:
+            day = date.fromisoformat(on_date)
+        except ValueError:
+            raise AiToolError("invalid_date", "date must be YYYY-MM-DD.") from None
+        if not 1971 <= day.year or day > now.date():
+            raise AiToolError("invalid_date", "date must not be in the future.")
+        before = min(meter_reading.end_of_day(day, ctx.tz), before)
+    numbers = {meter["entity_id"]: meter["number"] for meter in meter_reading_page.load_config(ctx.index)["meters"]}
+    if entity_ids:
+        ids = _entity_ids(entity_ids, MAX_METERS)
+    else:
+        ids = [entity_id for entity_id in numbers if _resolve(ctx, entity_id) is not None][:MAX_METERS]
+    out: dict = {"as_of": as_of(ctx, now), "date": day.isoformat(), "meters": []}
+    if not ids:
+        out["note"] = "No meters are chosen on the meter readings page. Pass entity_ids of counters."
+        return out
+    read_cache = query_mod.QueryReadCache()
+    for entity_id in ids:
+        ctx.check_deadline()
+        row = _resolve(ctx, entity_id)
+        if row is None:
+            out["meters"].append(_not_found(entity_id))
+            continue
+        entry = {
+            "entity_id": entity_id,
+            "name": clean_text(entity_display_name(entity_id, row["friendly_name"], row["custom_name"])),
+            "meter_number": numbers.get(entity_id, ""), "unit": clean_text(row["unit"]), "value": None,
+            "measured": None,
+        }
+        out["meters"].append(entry)
+        if row["aggregation_type"] != "counter":
+            entry["note"] = "Not a counter; use zeitarchiv_get_summary."
+            continue
+        reading = meter_reading.reading_at(
+            ctx.data_dir, ctx.index, entity_id, before, ctx.tz, now=now, read_cache=read_cache, with_next=False,
+        ) if row["first_ts"] and row["first_ts"] < before else None
+        if reading is None:
+            entry["note"] = "No value up to this day."
+            continue
+        entry["value"] = round(float(reading.value), 6) + 0.0
+        entry["measured"] = _iso(reading.ts, ctx.tz)
+    return out
+
+
 def get_notices(ctx: AiToolContext) -> dict:
     notices = ctx.collect_notices() if ctx.collect_notices else []
     # "healthy" aus ALLEN Meldungen: Es nennt keine Entität, und ein "alles in Ordnung" neben verschwiegenen
@@ -820,7 +874,7 @@ API_PROMPT = (
     "Zeitarchiv is the user's long-term archive of Home Assistant history. Use it "
     "for historical values, comparisons and trends; use Home Assistant's own tools "
     "for live states. Call zeitarchiv_search_entities first to find entity IDs, "
-    "then query. Counters report consumption (total), sensors report averages "
+    "then query (zeitarchiv_get_meter_readings gives the stored meter readings on a date). Counters report consumption (total), sensors report averages "
     "(never add them up), switches report on-time. Answer in the user's language."
 )
 
@@ -888,6 +942,14 @@ TOOL_TEXTS: dict[str, tuple[str, str, str]] = {
         "Use it for 'what did electricity cost in 2025', 'how much did the solar system produce'. costs are "
         "null with a note when no prices are configured; they are not zero. Only available when the energy "
         "dashboard is set up. " + _DATE_RULE + " " + _DATA_RULE,
+    ),
+    "get_meter_readings": (
+        "Zeitarchiv: Zählerstände", "Zeitarchiv: Meter readings",
+        "The stored meter readings (the counter value itself, not the consumption) at the end of a day, e.g. "
+        "'what did the electricity meter show on 31 December'. Without entity_ids it returns the meters the owner "
+        "chose for meter readings, with their meter numbers. date is YYYY-MM-DD, default today (then: now). "
+        "measured says when the value was stored; mention it if it is well before the asked day. For consumption "
+        "over a period use zeitarchiv_get_summary. " + _DATA_RULE,
     ),
     "get_notices": (
         "Zeitarchiv: Zustand des Archivs", "Zeitarchiv: Archive health",

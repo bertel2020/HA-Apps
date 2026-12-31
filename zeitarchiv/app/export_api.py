@@ -29,15 +29,15 @@ import bisect
 import itertools
 import math
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from . import energy_series
+from . import energy_series, meter_reading_page
 from .formatting import entity_display_name
 from .read_access import ReadAccess
-from .storage import cleanup, rollup
+from .storage import cleanup, hot_cache, meter_reading, rollup
 from .storage import query as query_mod
 from .storage.index import STATE_TYPE, STATE_UNAVAILABLE_INDEX, Index, entity_last_seen
 from .storage.paths import InvalidEntityIdError, validate_entity_id
@@ -164,6 +164,62 @@ def entities_answer(index: Index, access: ReadAccess, app_tz: ZoneInfo) -> dict:
             "last_ts": _ts_out(last), "last": iso(last, app_tz),
         })
     return {"api_version": API_VERSION, "time_zone": app_tz.key, "entities": items}
+
+
+# --- Zählerstände ---------------------------------------------------------------------------------------------------
+
+
+def readings_answer(
+    data_dir: Path, index: Index, access: ReadAccess, app_tz: ZoneInfo, *, entity_ids: str | None,
+    date_text: str | None, at: str | None, now: datetime,
+) -> dict:
+    """Stand je Zähler zu einem Zeitpunkt (Vorgabe jetzt). Ohne ``entity_ids`` die Liste der Seite „Zählerstände“,
+    davon nur die freigegebenen."""
+    numbers = {meter["entity_id"]: meter["number"] for meter in meter_reading_page.load_config(index)["meters"]}
+    if date_text is not None and at is not None:
+        raise _bad("use either date or at")
+    moment = now.timestamp()
+    if date_text is not None:
+        try:
+            day = date.fromisoformat(date_text)
+        except ValueError:
+            raise _bad("date must be YYYY-MM-DD") from None
+        if not 1971 <= day.year <= 9999 or day > now.astimezone(app_tz).date():
+            raise _bad("date must not be in the future")
+        before = meter_reading.end_of_day(day, app_tz)
+    elif at is not None:
+        before = parse_time(at, "at") + 1.0
+    else:
+        before = moment + 1.0
+    before = min(before, moment + 1.0)
+    if entity_ids is None:
+        rows = [row for entity_id in numbers if (row := visible(index, access, entity_id)) is not None]
+    else:
+        wanted = list(dict.fromkeys(part.strip() for part in entity_ids.split(",") if part.strip()))
+        if not wanted or len(wanted) > MAX_ENTITIES:
+            raise ExportError(400, "too_many_entities" if wanted else "bad_parameter",
+                              f"entity_ids needs 1 to {MAX_ENTITIES} entities")
+        rows = [visible(index, access, entity_id) for entity_id in wanted]
+        if any(row is None for row in rows):
+            raise ExportError(404, "unknown_entity", "unknown or not shared entity")
+        if any(kind_of(row) != "counter" for row in rows):
+            raise ExportError(400, "not_a_counter", "readings exist for counters only")
+    cache = query_mod.QueryReadCache(hot_cache.SHARED)
+    meters = []
+    for row in rows:
+        entity = _entity(row)
+        reading = meter_reading.reading_at(
+            data_dir, index, entity.entity_id, before, app_tz, now=now, read_cache=cache, with_next=False,
+        ) if entity.kind == "counter" and row["first_ts"] and row["first_ts"] < before else None
+        meters.append({
+            "entity_id": entity.entity_id, "name": entity.name, "meter_number": numbers.get(entity.entity_id, ""),
+            "unit": entity.unit, "value": None if reading is None else _round(reading.value),
+            "ts": None if reading is None else _ts_out(reading.ts),
+            "time": None if reading is None else iso(reading.ts, app_tz),
+        })
+    at_ts = min(before, moment) if at is None else before - 1.0
+    return {"api_version": API_VERSION, "time_zone": app_tz.key, "at_ts": _ts_out(at_ts), "at": iso(at_ts, app_tz),
+            "meters": meters}
 
 
 # --- Parameter ----------------------------------------------------------------------------------------------------

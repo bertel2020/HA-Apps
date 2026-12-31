@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Zeitarchiv — Zählerstände") }}{% endblock %}
+{% block page_css %}
+<link rel="stylesheet" href="{{ asset('css/pages/meter_report.css') }}">
+<style>{{ print_css | safe }}</style>
+{% endblock %}
+{# Eigenständige Druckseite ohne App-Rahmen, wie der Energiebericht. #}
+{% block topnav %}{% endblock %}
+{% from "_energiedashboard_print_parts.html" import report_mark, print_light_script with context %}
+{% block content %}
+<div class="meter-report">
+  <div class="mr-bar noprint">
+    <a class="mr-back" href="{{ app_root }}/zaehlerstaende{{ '?' ~ back_query if back_query }}">← {{ _("Zählerstände") }}</a>
+    <button type="button" class="btn primary" onclick="window.print()">{{ _("Drucken / Als PDF speichern") }}</button>
+  </div>
+  <nav class="mr-pills noprint" aria-label="{{ _('Berichtsart') }}">
+    <a href="{{ reading_url }}"{% if kind == 'reading' %} class="is-active" aria-current="page"{% endif %}>{{ _("Ableseprotokoll") }}</a>
+    <a href="{{ use_url }}"{% if kind == 'use' %} class="is-active" aria-current="page"{% endif %}>{{ _("Verbrauch im Zeitraum") }}</a>
+  </nav>
+  <div class="mr-bar noprint">
+    <nav class="mr-pills" aria-label="{{ _('Zeitraum') }}">
+      {% for chip in chips %}
+      {% if chip.url %}<a href="{{ chip.url }}"{% if chip.active %} class="is-active" aria-current="true"{% endif %}>{{ chip.label }}</a>
+      {% else %}<span class="is-disabled">{{ chip.label }}</span>{% endif %}
+      {% endfor %}
+    </nav>
+    {% if kind == "use" %}
+    <span class="mr-steps">
+      {% if previous_url %}<a href="{{ previous_url }}" aria-label="{{ _('Vorheriger Zeitraum') }}">‹</a>{% endif %}
+      {% if next_url %}<a href="{{ next_url }}" aria-label="{{ _('Nächster Zeitraum') }}">›</a>{% endif %}
+    </span>
+    {% endif %}
+  </div>
+  <form class="mr-bar mr-form noprint" method="get">
+    {% if kind == "use" %}
+    <input type="hidden" name="kind" value="use">
+    <label>{{ _("Von") }} <input type="date" name="from" value="{{ from_iso }}" max="{{ today }}" required></label>
+    <label>{{ _("Bis") }} <input type="date" name="to" value="{{ to_iso }}" max="{{ today }}" required></label>
+    {% else %}
+    <label>{{ _("Stichtag") }} <input type="date" name="date" value="{{ date_iso }}" max="{{ today }}" required></label>
+    {% endif %}
+    <button type="submit" class="btn">{{ _("Anzeigen") }}</button>
+  </form>
+  <div class="mr-options noprint">
+    {% if kind == "reading" %}
+    <label><input type="checkbox" data-part="meter-report-sign" checked> {{ _("Unterschriftszeilen") }}</label>
+    <label><input type="checkbox" data-part="meter-report-remark" checked> {{ _("Feld für Bemerkungen") }}</label>
+    {% else %}
+    <label><input type="checkbox" data-part="mr-prior" checked> {{ _("Vergleich zum Vorjahr") }}</label>
+    {% if months %}<label><input type="checkbox" data-part="meter-report-months" checked> {{ _("Monatswerte") }}</label>{% endif %}
+    {% endif %}
+  </div>
+
+  <div class="mr-page">
+    <div class="mr-head">
+      {{ report_mark() }}
+      <div class="mr-title"><h1>{{ title }}</h1><div>{{ subtitle }}</div></div>
+    </div>
+
+    {% if not rows %}
+    <p class="hint">{{ _("Noch keine Zähler ausgewählt.") }}</p>
+    {% elif kind == "reading" %}
+    <table class="mr-table">
+      <thead><tr><th>{{ _("Zählername") }}</th><th>{{ _("Zählernummer") }}</th><th>{{ _("Zählerstand") }}</th><th>{{ _("Gemessen") }}</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td><b>{{ row.name }}</b></td>
+          <td data-label="{{ _('Zählernummer') }}">{{ row.number or "—" }}</td>
+          <td data-label="{{ _('Zählerstand') }}">{% if row.value is not none %}<span><b class="mr-stand">{{ row.value }}</b> {{ row.unit }}</span>{% else %}<span>{{ row.note }}</span>{% endif %}</td>
+          <td data-label="{{ _('Gemessen') }}">{{ row.measured or "—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div id="meter-report-remark" class="mr-remark">{{ _("Bemerkungen") }}<i></i><i></i></div>
+    <div id="meter-report-sign" class="mr-sign"><div>{{ _("Ort, Datum, Unterschrift Übergebende") }}</div><div>{{ _("Ort, Datum, Unterschrift Übernehmende") }}</div></div>
+    {% else %}
+    <table class="mr-table">
+      <thead><tr><th>{{ _("Zählername") }}</th><th>{{ _("Stand {date}", date=start_label) }}</th><th>{{ _("Stand {date}", date=end_label) }}</th><th>{{ _("Zuwachs") }}</th><th class="mr-prior">{{ _("Vorjahr") }}</th><th class="mr-prior">{{ _("Änderung") }}</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td><b>{{ row.name }}</b>{% if row.number %}<span class="mr-sub">{{ row.number }}</span>{% endif %}{% if row.note %}<span class="mr-sub mr-note">{{ row.note }}</span>{% endif %}</td>
+          <td data-label="{{ _('Stand {date}', date=start_label) }}">{{ row.start or "—" }}</td>
+          <td data-label="{{ _('Stand {date}', date=end_label) }}">{{ row.end or "—" }}</td>
+          <td data-label="{{ _('Zuwachs') }}">{% if row.gain %}<span><b>{{ row.gain }}</b> {{ row.unit }}</span>{% else %}—{% endif %}</td>
+          <td class="mr-prior" data-label="{{ _('Vorjahr') }}">{% if row.prior %}<span>{{ row.prior }} {{ row.unit }}</span>{% else %}—{% endif %}</td>
+          <td class="mr-prior{{ ' is-' ~ row.tone if row.tone }}" data-label="{{ _('Änderung') }}">{{ row.percent or "—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% if months %}
+    <div id="meter-report-months">
+      <h2>{{ _("Monatswerte") }}</h2>
+      {% for block in months %}
+      <div class="mr-scroll">
+        <table class="mr-table mr-months">
+          <thead><tr><th>{{ _("Zählername") }}</th>{% for column in block.columns %}<th>{{ column.label }}</th>{% endfor %}</tr></thead>
+          <tbody>
+            {% for row in block.rows %}
+            <tr><td>{{ row.name }}<span class="mr-sub">{{ row.unit }}</span></td>{% for value in row["values"] %}<td>{{ value }}</td>{% endfor %}</tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% endif %}
+    <div class="mr-foot">{{ created }}</div>
+  </div>
+</div>
+<script>
+  document.querySelectorAll('.mr-options input[data-part]').forEach(box => box.addEventListener('change', () => {
+    const part = box.dataset.part;
+    const found = document.getElementById(part) ? [document.getElementById(part)] : document.querySelectorAll('.' + part);
+    found.forEach(element => element.classList.toggle('mr-hidden', !box.checked));
+  }));
+</script>
+{{ print_light_script() }}
+{% endblock %}

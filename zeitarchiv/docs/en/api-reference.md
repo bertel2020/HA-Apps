@@ -9,7 +9,7 @@ Two audiences, two reachabilities (see [security.md](security.md)):
   - Selection assistant: `/api/catalog`, `/api/selection/jobs`, `/api/selection/ack`
   - Lovelace card: `/api/card/*` (each route released individually)
   - Energy for other integrations: `/api/energy/months`, `/api/energy`
-  - Export for scripts and Grafana: `/api/v1/export/entities`, `/api/v1/export/query` (read token only)
+  - Export for scripts and Grafana: `/api/v1/export/entities`, `/api/v1/export/query`, `/api/v1/export/readings` (read token only)
   - AI access: `/api/ai/*` (additionally behind the "AI access" switch)
 
   The integration token allows both reading and writing. For your own
@@ -297,6 +297,7 @@ LLM API (MCP). All behind the API token; implemented in `app/ai_routes.py` and
 | `POST /api/ai/get_series` | Course inside a period (`metric` selectable) |
 | `POST /api/ai/compare_periods` | Two periods compared (fair while a period is running) |
 | `POST /api/ai/get_energy_overview` | Energy balance with costs; 409 without an energy dashboard |
+| `POST /api/ai/get_meter_readings` | Meter readings at the end of a day (`date`, `entity_ids` optional; without them the list of the “Meter readings” page) |
 | `POST /api/ai/get_notices` | Health of the archive |
 
 The period is `period` (`hour` … `decade`) plus `date` (YYYY-MM-DD, any day in
@@ -599,6 +600,20 @@ dashboard time zone only shifts the display: daily bars follow `tz`.
 | `503` | `demo_mode` | Zeitarchiv runs in demo mode (before the token check) |
 
 Parameters are checked only after the token.
+
+### `GET /api/v1/export/readings`
+
+Meter readings at a point in time: for each counter the last stored value up to then, never interpolated.
+
+| Parameter | Meaning |
+|---|---|
+| `date` | `YYYY-MM-DD`, meaning the end of that day (the app's time zone); not in the future |
+| `at` | instead of `date`: Unix time in seconds or milliseconds |
+| `entity_ids` | optional, comma-separated, counters only; without it the shared counters of the “Meter readings” page |
+
+Without `date` and `at`: now. Answer: `at_ts`, `at`, `time_zone` and `meters` with `entity_id`, `name`,
+`meter_number`, `unit`, `value`, `ts`, `time` (`value` is `null` if there is none up to then).
+Additional error: `400` `not_a_counter`.
 
 ### `GET /api/v1/export/openapi.json`
 

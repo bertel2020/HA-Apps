@@ -379,6 +379,13 @@ TIPS = [
         "meta": N_("Einstellungen"),
         "link": "/settings#darstellung",
     },
+    {
+        "slug": "zaehlerstaende",
+        "title": N_("Tipp: Zählerstände zum Stichtag"),
+        "detail": N_("Unter „Zählerstände“ stehen alle Zähler zu einem Datum beisammen, zum Ablesen und Kopieren. „Bericht“ druckt daraus ein Ableseprotokoll oder den Verbrauch im Zeitraum mit Vorjahresvergleich."),
+        "meta": N_("Dashboards"),
+        "link": "/zaehlerstaende",
+    },
 ]
 
 

@@ -180,7 +180,7 @@ from .energiedashboard_routes import (
     entity_has_energiedashboard_role,
     is_energiedashboard_configured,
 )
-from . import meter_reading_page
+from . import meter_reading_page, meter_reading_report
 from .wetter_routes import WetterDependencies, WetterService, back_wetter, is_wetter_configured, wetter_role_count
 from . import cleanup_course, cleanup_stats, counter_bulk, data_quality, entity_usage, gap_recommendation, outlier_recommendation
 from . import backup_page, card_elements, dashboard_links, dashboard_tiles, growth_history, overview_tiles, page_layout, page_refresh, top_entities
@@ -819,6 +819,7 @@ app.include_router(
 app.include_router(read_access_routes.make_router(lambda: index, templates, TZ, lambda: _CONNECTION_STATS))
 app.include_router(consumers.make_router(templates, TZ))
 app.include_router(meter_reading_page.make_router(lambda: index, templates, DATA_DIR, TZ))
+app.include_router(meter_reading_report.make_router(lambda: index, templates, DATA_DIR, TZ))
 
 _report_service = ReportService(ReportDependencies(
     data_dir=DATA_DIR,

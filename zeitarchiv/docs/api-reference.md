@@ -9,7 +9,7 @@ Zwei Zielgruppen, zwei Erreichbarkeiten (siehe [security.md](security.md)):
   - Auswahl-Assistent: `/api/catalog`, `/api/selection/jobs`, `/api/selection/ack`
   - Lovelace-Karte: `/api/card/*` (je Route einzeln freigegeben)
   - Energie für andere Integrationen: `/api/energy/months`, `/api/energy`
-  - Export für Skripte und Grafana: `/api/v1/export/entities`, `/api/v1/export/query` (nur mit dem Lese-Token)
+  - Export für Skripte und Grafana: `/api/v1/export/entities`, `/api/v1/export/query`, `/api/v1/export/readings` (nur mit dem Lese-Token)
   - KI-Zugriff: `/api/ai/*` (zusätzlich hinter dem Schalter „KI-Zugriff“)
 
   Der Token der Integration berechtigt zum Lesen und zum Schreiben. Für
@@ -313,6 +313,7 @@ Assistant anbietet (MCP). Alle hinter dem API-Token; implementiert in
 | `POST /api/ai/get_series` | Verlauf innerhalb eines Zeitraums (`metric` wählbar) |
 | `POST /api/ai/compare_periods` | Zwei Zeiträume im Vergleich (fair bei laufender Periode) |
 | `POST /api/ai/get_energy_overview` | Energiebilanz mit Kosten; 409 ohne Energiedashboard |
+| `POST /api/ai/get_meter_readings` | Zählerstände zum Ende eines Tages (`date`, `entity_ids` optional; ohne sie die Liste der Seite „Zählerstände“) |
 | `POST /api/ai/get_notices` | Zustand des Archivs |
 
 Der Zeitraum kommt als `period` (`hour` … `decade`) plus `date` (JJJJ-MM-TT,
@@ -326,7 +327,7 @@ man sie trotzdem auf, kommt `403` `tool_disabled`. Die Hinweise des Besitzers st
 `api_prompt` der Konfiguration und als `owner_notes` in der Antwort von `search_entities`.
 Der Kopf `X-Zeitarchiv-Ai-User` (`admin` oder `user`) sagt, mit welchem Konto der Client in
 Home Assistant angemeldet ist. Für `user` lehnt die App die Werkzeuge ab, die einzelne Entitäten
-abfragen (`search_entities`, `get_summary`, `get_series`, `compare_periods`; `ENTITY_TOOLS` in
+abfragen (`search_entities`, `get_summary`, `get_series`, `compare_periods`, `get_meter_readings`; `ENTITY_TOOLS` in
 `app/ai_tools.py`): `403` `admin_only`. Das ist dieselbe Regel wie bei der Karte, wo „Entitäten direkt“
 Administratoren vorbehalten sind; die Integration bietet diese Werkzeuge solchen Konten gar nicht erst an
 (`ai.py`). Ohne Kopf (etwa der lokale Gesprächsagent) und für `admin` gilt keine Einschränkung.
@@ -629,6 +630,20 @@ eintragen. Die Zeitzone des Dashboards verschiebt nur die Anzeige: Tagesbalken r
 | `503` | `demo_mode` | Zeitarchiv läuft im Demo-Modus (vor der Token-Prüfung) |
 
 Parameter werden erst nach dem Token geprüft.
+
+### `GET /api/v1/export/readings`
+
+Zählerstände zu einem Zeitpunkt: je Zähler der letzte gespeicherte Wert bis dahin, nie interpoliert.
+
+| Parameter | Bedeutung |
+|---|---|
+| `date` | `JJJJ-MM-TT`, gemeint ist das Ende dieses Tages (Zeitzone der App); nicht in der Zukunft |
+| `at` | statt `date`: Unix-Zeit in Sekunden oder Millisekunden |
+| `entity_ids` | optional, kommagetrennt, nur Zähler; ohne die Angabe die freigegebenen Zähler der Seite „Zählerstände“ |
+
+Ohne `date` und `at` gilt jetzt. Antwort: `at_ts`, `at`, `time_zone` und `meters` mit `entity_id`, `name`,
+`meter_number`, `unit`, `value`, `ts`, `time` (`value` ist `null`, wenn es bis dahin keinen Wert gibt).
+Fehler zusätzlich: `400` `not_a_counter`.
 
 ### `GET /api/v1/export/openapi.json`
 

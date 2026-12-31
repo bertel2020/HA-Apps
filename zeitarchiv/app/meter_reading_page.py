@@ -443,6 +443,31 @@ def _year_before(moment_ts: float, tz: ZoneInfo) -> float:
     return at.replace(year=at.year - 1, day=min(at.day, monthrange(at.year - 1, at.month)[1])).timestamp()
 
 
+def period_reader(data_dir: Path, index: Index, entity_id: str, first_ts: float, tz: ZoneInfo, now: datetime, cache):
+    """(stand, gained) eines Zählers für Zeitraumgrenzen: ``stand(ts)`` = (Wert, Messzeit) oder None,
+    ``gained(älter, neuer, start_ts, end_ts)`` = Zuwachs nach der Zählerregel der App."""
+    unarchived = _unarchived(data_dir, entity_id, tz, now)
+
+    def stand(before_ts: float) -> tuple[Decimal, float] | None:
+        if before_ts <= first_ts:
+            return None
+        reading = meter_reading.reading_at(
+            data_dir, index, entity_id, before_ts, tz, now=now, read_cache=cache, with_next=False)
+        return None if reading is None else (_decimal(reading.value), reading.ts)
+
+    def gained(older: tuple | None, newer: tuple | None, start_ts: float, end_ts: float) -> Decimal | None:
+        if older is None or newer is None:
+            return None
+        return _gain(data_dir, index, entity_id, start_ts, end_ts, newer[0] - older[0], unarchived, tz, now, cache)
+
+    return stand, gained
+
+
+def stale(point: tuple | None, at: float) -> bool:
+    """Ist der Stand an einer Grenze so alt, dass sich der Zeitraum nicht vergleichen lässt?"""
+    return point is not None and at - point[1] > GAP_AFTER
+
+
 def add_history(data_dir: Path, index: Index, meter_rows: list[dict], moment: Moment, dates: list[dict],
                 tz: ZoneInfo, now: datetime) -> dict:
     """Ergänzt je Zeile Zuwachs seit dem vorigen Stichtag, Balken und frühere Stichtage; liefert die Spaltenköpfe.
@@ -469,23 +494,7 @@ def add_history(data_dir: Path, index: Index, meter_rows: list[dict], moment: Mo
         if entity is None or entity["first_ts"] is None:
             continue
         decimals = decimals_to_int(entity["decimals"])
-        def stand(before_ts: float, row: dict = row, entity: dict = entity) -> tuple[Decimal, float] | None:
-            if before_ts <= entity["first_ts"]:
-                return None
-            reading = meter_reading.reading_at(
-                data_dir, index, row["entity_id"], before_ts, tz, now=now, read_cache=cache, with_next=False)
-            return None if reading is None else (_decimal(reading.value), reading.ts)
-
-        unarchived = _unarchived(data_dir, row["entity_id"], tz, now)
-
-        def gained(older: tuple | None, newer: tuple | None, start_ts: float, end_ts: float, row: dict = row,
-                   unarchived: list = unarchived) -> Decimal | None:
-            if older is None or newer is None:
-                return None
-            return _gain(data_dir, index, row["entity_id"], start_ts, end_ts, newer[0] - older[0], unarchived, tz, now, cache)
-
-        def stale(point: tuple | None, at: float) -> bool:
-            return point is not None and at - point[1] > GAP_AFTER
+        stand, gained = period_reader(data_dir, index, row["entity_id"], entity["first_ts"], tz, now, cache)
 
         points = [stand(before_ts) for before_ts in moments]
         values = [None if point is None else point[0] for point in points]
@@ -585,6 +594,7 @@ def context(data_dir: Path, index: Index, params, tz: ZoneInfo, now: datetime | 
         "date_chosen": bool(moment.pick) or not moment.is_now,
         "has_numbers": any(row["number"] for row in meter_rows),
         "has_notes": any(row["note"] for row in meter_rows),
+        "report_query": urlencode({key: value for key in ("pick", "date", "time") if (value := params.get(key))}),
         "energy_count": sum(len(group["meters"]) for group in energy_groups(index)),
         "counter_count": len(counters),
     }

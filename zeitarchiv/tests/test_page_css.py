@@ -32,6 +32,7 @@ JINJA_INLINE = {
     "statistik_index.html",
     "_energiedashboard_report.html",
     "_energiedashboard_ladebeleg.html",
+    "meter_report.html",
 }
 
 #: Seiten, die bewusst die Datei einer anderen Seite verlinken: Der Ladebeleg ist
@@ -80,7 +81,7 @@ def test_the_one_inline_exception_holds_only_what_jinja_has_to_render() -> None:
 
 
 def test_the_print_header_exception_holds_nothing_but_the_rendered_rules() -> None:
-    for name in ("_energiedashboard_report.html", "_energiedashboard_ladebeleg.html"):
+    for name in ("_energiedashboard_report.html", "_energiedashboard_ladebeleg.html", "meter_report.html"):
         source = template_text(name)
         assert source.count("<style>") == 1, name
         block = source[source.index("<style>") : source.index("</style>") + len("</style>")]

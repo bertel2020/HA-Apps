@@ -79,6 +79,11 @@ class EnergyRequest(BaseModel):
     date: str | None = Field(default=None, max_length=10)
 
 
+class MeterReadingsRequest(BaseModel):
+    date: str | None = Field(default=None, max_length=10)
+    entity_ids: list[str] | None = Field(default=None, max_length=ai_tools.MAX_METERS)
+
+
 class NoticesRequest(BaseModel):
     pass
 
@@ -284,6 +289,16 @@ def create_ai_router(deps: AiDependencies) -> APIRouter:
     ):
         return run(request, authorization, x_zeitarchiv_integration_version, "get_energy_overview", 0,
                    lambda ctx: ai_tools.get_energy_overview(ctx, body.period, body.date))
+
+    @router.post("/api/ai/get_meter_readings")
+    def get_meter_readings(
+        body: MeterReadingsRequest, request: Request,
+        authorization: str | None = Header(default=None),
+        x_zeitarchiv_integration_version: str | None = Header(default=None),
+    ):
+        ids = body.entity_ids or []
+        return run(request, authorization, x_zeitarchiv_integration_version, "get_meter_readings", len(ids),
+                   lambda ctx: ai_tools.get_meter_readings(ctx, body.date, body.entity_ids), entity_ids=ids)
 
     @router.post("/api/ai/get_notices")
     def get_notices(

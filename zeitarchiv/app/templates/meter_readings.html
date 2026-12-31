@@ -44,6 +44,7 @@
       <span class="hint meter-hint">{{ hint }}</span>
       <span class="toolbar-right">
         <button type="button" class="btn" @click="openEditor()">{{ _("Zähler und Stichtage") }}</button>
+        <a class="btn" href="{{ app_root }}/zaehlerstaende/bericht{{ '?' ~ report_query if report_query }}">{{ _("Bericht") }}</a>
         {% if rows | length > 1 %}
         <button type="button" class="btn primary" @click="copyAll($event.currentTarget)" data-done="{{ _('Kopiert') }}">{{ _("Alle kopieren") }}</button>
         {% endif %}

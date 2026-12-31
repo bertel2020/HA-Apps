@@ -154,6 +154,7 @@ ENTITY_CALLS = {
     "get_summary": {"entity_ids": ["sensor.temperatur"], "period": "day"},
     "get_series": {"entity_ids": ["sensor.temperatur"], "period": "day"},
     "compare_periods": {"entity_ids": ["sensor.temperatur"], "period": "month"},
+    "get_meter_readings": {"entity_ids": ["sensor.temperatur"]},
 }
 
 
