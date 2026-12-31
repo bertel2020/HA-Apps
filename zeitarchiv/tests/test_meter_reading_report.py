@@ -191,7 +191,12 @@ def test_the_report_pages_and_the_button_appear_in_the_app() -> None:
         assert "window.print()" in reading and 'id="meter-report-sign"' in reading and "A4 landscape" not in reading
         use = client.get("/zaehlerstaende/bericht?kind=use").text
         assert "A4 landscape" in use and "Vorjahr" in use and "css/pages/meter_report.css" in use
-        assert 'name="from"' in use and 'name="to"' in use
+        # Wie der Energiebericht: Zeitraumkarte und Kalender der App, keine Browser-Datumsfelder.
+        for html in (reading, use):
+            assert 'class="report-period' in html and "calendarPicker(" in html and 'type="date"' not in html
+            assert "vendor/alpine.min.js" in html  # ohne Kopfleiste lädt sonst niemand Alpine, der Kalender bliebe tot
+            assert 'type="checkbox"' not in html and 'class="chip active" data-part=' in html
+        assert 'openDay("from"' in use and 'openDay("to"' in use and 'openDay("date"' in reading
     finally:
         main.index.set_setting(page.SETTING, "")
 

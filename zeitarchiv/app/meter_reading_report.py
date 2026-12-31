@@ -60,6 +60,7 @@ def _reading(data_dir: Path, index: Index, config: dict, params, tz: ZoneInfo, n
     return {
         "kind": "reading", "title": tr("Zählerstände"), "subtitle": subtitle, "landscape": False, "chips": chips,
         "rows": page.rows(data_dir, index, config, moment, tz, now), "date_iso": moment.day.isoformat(),
+        "date_label": _date_text(moment.day),
         "pick": moment.pick, "date": params.get("date") or "", "time": moment.time,
     }
 
@@ -180,7 +181,7 @@ def _use(data_dir: Path, index: Index, config: dict, params, tz: ZoneInfo, now: 
         "months": months, "chips": [{"label": label, "url": _link(kind="use", pick=pick), "active": period["pick"] == pick}
                                     for pick, label in fixed + own],
         "start_label": _date_text(period["start_day"]), "end_label": _date_text(period["end_day"]),
-        "from_iso": first_day.isoformat(), "to_iso": period["end_day"].isoformat(),
+        "from_label": _date_text(first_day), "from_iso": first_day.isoformat(), "to_iso": period["end_day"].isoformat(),
         "previous_url": period["previous_url"], "next_url": period["next_url"],
         "pick": period["pick"], "date": params.get("date") or "", "time": "",
     }
@@ -189,7 +190,12 @@ def _use(data_dir: Path, index: Index, config: dict, params, tz: ZoneInfo, now: 
 def context(data_dir: Path, index: Index, params, tz: ZoneInfo, now: datetime | None = None) -> dict:
     now = now or datetime.now(tz)
     build = _use if params.get("kind") == "use" else _reading
-    data = build(data_dir, index, page.load_config(index), params, tz, now)
+    config = page.load_config(index)
+    data = build(data_dir, index, config, params, tz, now)
+    # Der Kalender reicht so weit zurück wie der älteste Zähler der Liste.
+    entities = index.get_entities([meter["entity_id"] for meter in config["meters"]])
+    first = min((row["first_ts"] for row in entities.values() if row["first_ts"]), default=now.timestamp())
+    data["first_date"] = datetime.fromtimestamp(first, tz).date().isoformat()
     # Beim Wechsel der Berichtsart und zurück zur Seite bleibt die Schnellwahl erhalten.
     pick, day = data["pick"], data["date"]
     data.update(
