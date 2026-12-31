@@ -12,8 +12,19 @@
 
 ## Unreleased
 
+### Highlights
+
+- Meter readings: all chosen meters at one reference date, ready to copy or print as a report
+- Meter readings for scripts and AI through the export API and a new AI tool
+- Several fixes for tables and for slow saving with very large entities
+
 ### New
 
+- **Tables with a calendar year:**
+  - “Time reference” ties a table to the current or a fixed year, January to December stay in place
+  - “Add 12 month columns” creates the yearly overview in one step
+  - Page through the years with ‹ › when viewing
+  - Update the integration too for the year and paging in the Lovelace card
 - **Meter readings** (Dashboards menu):
   - All chosen meters at one reference date: now, month, quarter or year end, your own dates or any day
   - Meter numbers, order of your round, copy a single reading or the whole list
@@ -22,6 +33,7 @@
   - A new tip points to the page
 - **Meter readings for scripts and AI** (shared meters only):
   - Export API: `/api/v1/export/readings`
+  - Finished report, e.g. for an e-mail: `/api/v1/export/report`
   - AI tool for meter readings (needs the matching integration version; administrators only)
 
 ### Fixed

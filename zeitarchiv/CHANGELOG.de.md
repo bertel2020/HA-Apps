@@ -12,8 +12,19 @@
 
 ## Unreleased
 
+### Das Wichtigste
+
+- Zählerstände: alle ausgewählten Zähler zu einem Stichtag, zum Kopieren oder als gedruckter Bericht
+- Zählerstände für Skripte und KI über die Export-API und ein neues KI-Werkzeug
+- Mehrere Korrekturen an Tabellen und beim langsamen Speichern sehr großer Entitäten
+
 ### Neu
 
+- **Tabellen mit Kalenderjahr:**
+  - Unter „Zeitbezug“ gehört eine Tabelle zum laufenden oder zu einem festen Jahr, Januar bis Dezember bleiben an ihrem Platz
+  - „12 Monatsspalten anlegen“ erzeugt die Jahresübersicht in einem Schritt
+  - Beim Ansehen mit ‹ › durch die Jahre blättern
+  - Für Jahreszahl und Blättern in der Lovelace-Karte auch die Integration aktualisieren
 - **Zählerstände** (Menü „Dashboards“):
   - Alle ausgewählten Zähler zu einem Stichtag: jetzt, Monats-, Quartals- oder Jahresende, eigene Stichtage oder ein beliebiger Tag
   - Zählernummern, Reihenfolge des Rundgangs, einzelnen Stand oder die ganze Liste kopieren
@@ -22,6 +33,7 @@
   - Ein neuer Tipp weist auf die Seite hin
 - **Zählerstände für Skripte und KI** (nur freigegebene Zähler):
   - Export-API: `/api/v1/export/readings`
+  - Fertiger Bericht, etwa für eine E-Mail: `/api/v1/export/report`
   - KI-Werkzeug für Zählerstände (braucht die passende Version der Integration; nur für Administratoren)
 
 ### Behoben
